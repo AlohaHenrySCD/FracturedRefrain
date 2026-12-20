@@ -1,8 +1,11 @@
+using System;
+using System.Collections.Generic;
 using FracturedRefrain.Content.Items.Weapons;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
+using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -14,10 +17,17 @@ public sealed class FrostForkProj : ModProjectile
     private const int MaxForks = 6;
     private const int ChargeInterval = 14;
     private const int ShotInterval = 5;
-    private const float Radius = 76f;
+    private const float RadiusX = 58f;
+    private const float RadiusY = 12f;
+
+    private readonly record struct OrbitFork(Vector2 Center, float Depth)
+    {
+        public float Perspective => (Depth + 1f) * 0.5f;
+        public float Scale => MathHelper.Lerp(0.75f, 1.12f, Perspective);
+    }
 
     // One ring shares a hit cooldown across its forks. Each shot becomes an independent projectile.
-    private int ForkCount => (int)Projectile.ai[0];
+    private int ForkCount => Math.Clamp((int)Projectile.ai[0], 0, MaxForks);
     private ref float Angle => ref Projectile.ai[1];
     private ref float Timer => ref Projectile.ai[2];
 
@@ -92,7 +102,7 @@ public sealed class FrostForkProj : ModProjectile
 
     private void Fire(Player player)
     {
-        Vector2 origin = Projectile.Center + Offset(ForkCount - 1);
+        Vector2 origin = GetFork(ForkCount - 1).Center;
         if (!Collision.CanHitLine(player.Center, 1, 1, origin, 1, 1))
             origin = player.Center;
 
@@ -111,8 +121,13 @@ public sealed class FrostForkProj : ModProjectile
         Projectile.netUpdate = true;
     }
 
-    private Vector2 Offset(int index) =>
-        (Angle + MathHelper.TwoPi * index / ForkCount).ToRotationVector2() * Radius;
+    private OrbitFork GetFork(int index)
+    {
+        float theta = Angle + MathHelper.TwoPi * index / ForkCount;
+        (float depth, float x) = MathF.SinCos(theta);
+        Vector2 offset = new(x * RadiusX, depth * RadiusY * Main.player[Projectile.owner].gravDir);
+        return new OrbitFork(Projectile.Center + offset, depth);
+    }
 
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
@@ -121,12 +136,11 @@ public sealed class FrostForkProj : ModProjectile
 
         for (int i = 0; i < ForkCount; i++)
         {
-            Vector2 offset = Offset(i);
-            Vector2 center = Projectile.Center + offset;
-            Vector2 halfLength = offset * (26f / Radius);
+            OrbitFork fork = GetFork(i);
+            Vector2 halfLength = Vector2.UnitY * (24f * fork.Scale);
             float point = 0f;
             if (Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(),
-                center - halfLength, center + halfLength, 14f, ref point))
+                fork.Center - halfLength, fork.Center + halfLength, 14f, ref point))
                 return true;
         }
         return false;
@@ -137,33 +151,72 @@ public sealed class FrostForkProj : ModProjectile
         target.AddBuff(BuffID.Frostburn2, 180);
     }
 
+    public override void DrawBehind(int index, List<int> behindNPCsAndTiles, List<int> behindNPCs,
+        List<int> behindProjectiles, List<int> overPlayers, List<int> overWiresUI)
+    {
+        if (Main.netMode == NetmodeID.Server)
+            return;
+
+        Projectile.hide = ForkCount > 0;
+        if (Projectile.hide)
+            overPlayers.Add(index);
+    }
+
     public override bool PreDraw(ref Color lightColor)
     {
         if (Main.netMode == NetmodeID.Server)
             return false;
 
+        if (ForkCount > 0)
+        {
+            DrawOrbit();
+            return false;
+        }
+
         Texture2D texture = TextureAssets.Projectile[Type].Value;
         Color color = Color.Lerp(lightColor, Color.White, 0.7f);
-        if (ForkCount == 0)
+        float rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver4;
+        for (int i = 3; i >= 0; i--)
         {
-            float rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver4;
-            for (int i = 3; i >= 0; i--)
-            {
-                Vector2 position = Projectile.Center - Projectile.velocity * (i * 0.6f);
-                Main.EntitySpriteDraw(texture, position - Main.screenPosition, null,
-                    color * (i == 0 ? 1f : (4 - i) * 0.14f), rotation, texture.Size() / 2f, 1f, SpriteEffects.None);
-            }
-        }
-        else
-        {
-            for (int i = 0; i < ForkCount; i++)
-            {
-                Vector2 offset = Offset(i);
-                Main.EntitySpriteDraw(texture, Projectile.Center + offset - Main.screenPosition, null,
-                    color, offset.ToRotation() + MathHelper.PiOver4, texture.Size() / 2f, 1f, SpriteEffects.None);
-            }
+            Vector2 position = Projectile.Center - Projectile.velocity * (i * 0.6f);
+            Main.EntitySpriteDraw(texture, position - Main.screenPosition, null,
+                color * (i == 0 ? 1f : (4 - i) * 0.14f), rotation, texture.Size() / 2f, 1f, SpriteEffects.None);
         }
         return false;
+    }
+
+    internal void DrawOrbit(List<DrawData> backLayer = null)
+    {
+        Span<OrbitFork> forks = stackalloc OrbitFork[MaxForks];
+        int count = 0;
+        for (int i = 0; i < ForkCount; i++)
+        {
+            OrbitFork fork = GetFork(i);
+            if ((fork.Depth < 0f) == (backLayer != null))
+                forks[count++] = fork;
+        }
+
+        if (count == 0)
+            return;
+
+        forks = forks[..count];
+        forks.Sort(static (a, b) => a.Depth.CompareTo(b.Depth));
+        Texture2D texture = TextureAssets.Projectile[Type].Value;
+        Color color = Color.Lerp(Lighting.GetColor(Projectile.Center.ToTileCoordinates()), Color.White, 0.7f);
+        float rotation = -MathHelper.PiOver4;
+        if (Main.player[Projectile.owner].gravDir < 0f)
+            rotation += MathHelper.Pi;
+
+        foreach (OrbitFork fork in forks)
+        {
+            float brightness = MathHelper.Lerp(0.62f, 1f, fork.Perspective);
+            DrawData data = new(texture, fork.Center - Main.screenPosition, null, color * brightness,
+                rotation, texture.Size() / 2f, fork.Scale, SpriteEffects.None) { ignorePlayerRotation = true };
+            if (backLayer != null)
+                backLayer.Add(data);
+            else
+                Main.EntitySpriteDraw(data);
+        }
     }
 
     private void FlightEffects()
