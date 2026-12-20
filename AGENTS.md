@@ -6,7 +6,8 @@
 ## 硬边界
 
 - 不提交凭据、私钥、服务器配置、`*.tmod`、`bin/`、`obj/`。禁止把 `exp/*` 推到 `origin` 或任何 GitHub remote。
-- 除纯杂务（错别字、注释、格式化、无关紧要的脚本小修）外，PR 合入 `main` 前必须人工审核确认，AI 禁止自行合并。玩法、机制、数值、贴图、联机改动都须人审。
+- 双人互信开发，不卡人工审批：小改动（文档、调参、明确小修）可直接推 `main`；多步功能或改动 `Common/`、网络包、存盘结构时切分支提 PR。同仓协作者的非 Draft PR 通过 `pr-check-and-merge` 静态检查后自动 Squash Merge；希望先等人看时标为 Draft 或加 `do-not-merge` 标签。
+- AI 在主分支或 PR 中不得擅自改动与当前任务无关的模块；动到联机协议、存盘兼容或公共骨架时，须明确提示另一方。
 - 粒子、音效、纯视觉仅在 `Main.netMode != NetmodeID.Server` 时执行。
 - 生成 NPC、改世界、掉落、核心随机仅在 `Main.netMode != NetmodeID.MultiplayerClient` 时执行。
 - 弹幕/NPC 状态用 `ai[]` 或 `SendExtraAI` / `ReceiveExtraAI`，关键变更设 `netUpdate = true`。自定义包统一登记 `PacketType`。

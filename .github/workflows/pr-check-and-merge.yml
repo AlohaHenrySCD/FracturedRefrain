@@ -1,0 +1,64 @@
+name: PR Check and Auto-Merge
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, unlabeled]
+
+concurrency:
+  group: pr-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Static checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run mod static checks
+        run: python3 scripts/check_mod.py
+      - name: Reject blocked files
+        run: |
+          python3 - <<'PY'
+          import subprocess, sys
+
+          paths = subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0")
+          for raw in paths:
+              if not raw:
+                  continue
+              path = raw.decode(errors="replace")
+              for part in path.lower().split("/"):
+                  if (
+                      part in {"bin", "obj", ".vs", "modconfigs", "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519"}
+                      or part.startswith((".env", "token", "serverconfig"))
+                      or "secret" in part
+                      or "credential" in part
+                      or part.endswith((".tmod", ".pem", ".key", ".p12", ".pfx", ".user", ".wld", ".twld"))
+                  ):
+                      sys.exit(f"blocked file in repository: {path!r}")
+          print("OK: no blocked files")
+          PY
+
+  auto-merge:
+    name: Auto-merge collaborator PR
+    needs: check
+    runs-on: ubuntu-latest
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(fromJSON('["OWNER", "COLLABORATOR", "MEMBER"]'), github.event.pull_request.author_association) &&
+      !contains(github.event.pull_request.labels.*.name, 'do-not-merge')
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Squash and merge PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge "$PR_URL" --squash --delete-branch

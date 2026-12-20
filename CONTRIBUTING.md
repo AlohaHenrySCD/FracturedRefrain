@@ -14,11 +14,11 @@
 
 ```fish
 python3 scripts/check_mod.py
-nix-shell -p dotnet-sdk_8 --run "dotnet build -p:BuildMod=false"
+dotnet build -p:BuildMod=false
 rg 'ModifyWeaponDamage' ../tmod-ref/sdk/tModLoader.xml ../tmod-ref/decompiled/Terraria/ModLoader
 ```
 
-已有 .NET 8 时可直接执行 `dotnet build -p:BuildMod=false`。项目依次查找 `$TML_SDK_DIR/tMLMod.targets`、`../tmod-ref/sdk/tMLMod.targets`、`../tModLoader.targets`。若 SDK 在别处可先执行 `set -gx TML_SDK_DIR /path/to/sdk`。离线编译只产出 DLL，不能用它代替游戏打包或试载。
+若本机未将 .NET 8 加入默认环境，可改用 `nix-shell -p dotnet-sdk_8 --run "dotnet build -p:BuildMod=false"`。项目依次查找 `$TML_SDK_DIR/tMLMod.targets`、`../tmod-ref/sdk/tMLMod.targets`、`../tModLoader.targets`。若 SDK 在别处可先执行 `set -gx TML_SDK_DIR /path/to/sdk`。离线编译只产出 DLL，不能用它代替游戏打包或试载。
 
 ## 游戏主机
 
@@ -36,8 +36,11 @@ cd FracturedRefrain
 
 ## 两人协作
 
-- `main` 是自动部署分支。常规开发从最新 `main` 切 `feat/<人-功能>`，用 PR 说明改了什么、测过什么、还缺哪层验证。除纯杂务外必须经人工审核确认，AI 不得自行合并。
-- `exp/<实验名>` 仅供本地或游戏主机尝试。确定采用后从 `main` 新建功能分支，挑选整理过的改动提交评审。禁止将实验分支推向 GitHub 或 `origin`。
+- `main` 是自动部署分支，按双人互信轻量协作，不卡人工审批：
+  - **小改动**（文档、数值微调、明确小修）可直接推送 `main`。
+  - **多步功能、半成品开发，或改动 `Common/`、网络包、存盘结构**时，从最新 `main` 切 `feat/<人-功能>` 提 PR，写清改了什么、测过什么。
+  - 仓库已配置 `.github/workflows/pr-check-and-merge.yml`：同仓协作者的非 Draft PR 通过静态检查（`check_mod.py` 与禁推文件检查）后会自动 Squash Merge 并删分支，60 秒后由 CT 107 自动编译试载上线。想先等人看时，把 PR 设为 **Draft** 或加 `do-not-merge` 标签即可暂停自动合入。
+- `exp/<实验名>` 仅供本地或游戏主机尝试。确定采用后从 `main` 新建功能分支，整理改动再合入。禁止将实验分支推向 GitHub 或 `origin`。
 - 点子放 `board/`，按 README 从讨论、拍板到归档。只有确认实施的内容才进入 `docs/features/<slug>.md`，随代码更新规则和验证方法。
 - 动共享文件前查活跃 PR 和文件列表，先协调包号、公共 Buff、掉落和钩子的归属。大类按功能拆成同一命名空间下的 `partial class`，同一个 override 只保留一个入口。见 `docs/contracts/`。
 
@@ -74,4 +77,4 @@ set -gx PLAYBOX_MODS user@host:/path/to/Mods
 
 试载成功后用 `say` 通知玩家，执行 `exit` 等待存档并正常退服。自动备份旧 `.tmod` 和大世界的配套存档（`.wld`、`.twld`），再换包启动。记录对应提交和备份时间。
 
-上线异常时先暂停自动更新，保留故障现场，正常退服并恢复最近可用的包。只有世界损坏或不兼容时才在两人确认进度损失后恢复同一批次的世界文件。复测通过后，用经审核的 revert PR 修正 `main` 再恢复轮询，防止再次部署故障版本。
+上线异常时先暂停自动更新，保留故障现场，正常退服并恢复最近可用的包。只有世界损坏或不兼容时才在两人确认进度损失后恢复同一批次的世界文件。复测通过后，用 revert 提交修正 `main` 再恢复轮询，防止再次部署故障版本。
