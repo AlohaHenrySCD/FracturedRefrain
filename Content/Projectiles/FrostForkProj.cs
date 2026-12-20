@@ -70,7 +70,7 @@ public sealed class FrostForkProj : ModProjectile
         Projectile.penetrate = -1;
         Projectile.localNPCHitCooldown = 18;
         Projectile.timeLeft = 2;
-        Angle = MathHelper.WrapAngle(Angle + 0.13f);
+        Angle = MathHelper.WrapAngle(Angle + 0.10f);
 
         if (!owner)
             return;

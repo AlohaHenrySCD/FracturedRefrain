@@ -26,7 +26,7 @@ public sealed class FrostFork : ModItem
         Item.channel = true;
         Item.noMelee = true;
         Item.shoot = ModContent.ProjectileType<FrostForkProj>();
-        Item.shootSpeed = 18f;
+        Item.shootSpeed = 22f;
         Item.rare = ItemRarityID.Pink;
         Item.value = Item.sellPrice(gold: 3);
     }
