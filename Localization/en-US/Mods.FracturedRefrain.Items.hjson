@@ -2,3 +2,13 @@ RefrainBlade: {
     DisplayName: Refrain Blade
     Tooltip: A sliver of frost hums along the edge
 }
+
+FrostFork: {
+    DisplayName: Frost Fork
+    Tooltip:
+        '''
+        Hold to spend mana and summon up to 6 frost forks that orbit you
+        Release to launch them one by one toward the cursor
+        Inflicts Frostbite both in orbit and in flight
+        '''
+}

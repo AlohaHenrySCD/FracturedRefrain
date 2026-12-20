@@ -2,3 +2,13 @@ RefrainBlade: {
     DisplayName: 回响之刃
     Tooltip: 刃上一线薄霜，挥过仍有余音
 }
+
+FrostFork: {
+    DisplayName: 寒冰叉
+    Tooltip:
+        '''
+        按住消耗魔力，召唤最多 6 把寒冰叉环绕自身
+        松开后依次射向光标
+        环绕和飞行时命中均会造成冻伤
+        '''
+}
