@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <DevFiles>docs/**;board/**;scripts/**;.githooks/**</DevFiles>
+    <DefaultItemExcludes>$(DefaultItemExcludes);$(DevFiles)</DefaultItemExcludes>
+
+    <TmlTargets Condition="'$(TML_SDK_DIR)' != '' and Exists('$(TML_SDK_DIR)/tMLMod.targets')">$(TML_SDK_DIR)/tMLMod.targets</TmlTargets>
+    <TmlTargets Condition="'$(TmlTargets)' == '' and Exists('../tmod-ref/sdk/tMLMod.targets')">../tmod-ref/sdk/tMLMod.targets</TmlTargets>
+    <TmlTargets Condition="'$(TmlTargets)' == ''">../tModLoader.targets</TmlTargets>
+  </PropertyGroup>
+
+  <Import Project="$(TmlTargets)" />
+  <ItemGroup>
+    <Compile Remove="$(DevFiles)" />
+    <EmbeddedResource Remove="$(DevFiles)" />
+    <None Remove="$(DevFiles)" />
+    <AdditionalFiles Remove="$(DevFiles)" />
+  </ItemGroup>
+</Project>

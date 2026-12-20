@@ -1,0 +1,2 @@
+Craft a Refrain Blade from 10 wood at a work bench. Tune its damage in the server config.
+在工作台用 10 个木材合成回响之刃。可在服务端配置中调整伤害倍率。

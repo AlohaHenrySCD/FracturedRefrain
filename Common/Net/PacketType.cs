@@ -1,0 +1,7 @@
+namespace FracturedRefrain.Common.Net;
+
+internal enum PacketType : byte
+{
+    // Reserve zero so a default value cannot trigger gameplay.
+    Reserved = 0,
+}

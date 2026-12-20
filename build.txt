@@ -1,0 +1,7 @@
+displayName = Fractured Refrain
+author = AlohaHenrySCD
+version = 0.1.0
+hideCode = false
+hideResources = false
+includeSource = false
+buildIgnore = *.tmod, serverconfig*.txt, ModConfigs\*, *.pem, *.key, *.pfx, *.p12, .env*, token*, *secret*, *credential*, *.csproj, *.user, obj\*, bin\*, .vs\*, .git\*, .githooks\*, docs\*, board\*, scripts\*, *.md, .gitignore

@@ -1,0 +1,7 @@
+FracturedRefrainServerConfig: {
+    DisplayName: Fractured Refrain server settings
+    RefrainBladeDamageScale: {
+        Label: Refrain Blade damage multiplier
+        Tooltip: Applies to all players as soon as the server accepts the change
+    }
+}
