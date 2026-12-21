@@ -15,4 +15,5 @@ internal enum PacketType : byte
     FirmamentTravelRequest = 9,
     FirmamentBurst = 10,
     FirmamentExit = 11,
+    GrandLibraryClearStructure = 12,
 }

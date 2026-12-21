@@ -208,9 +208,10 @@ internal static class GrandLibraryBuilder
 
     internal sealed record Maze(List<int>[] Links, List<int> Route, int[] Treasure);
 
-    internal static Maze PlanMaze(int x, int y)
+    internal static Maze PlanMaze(int x, int y, bool fresh = false)
     {
         UnifiedRandom random = WorldGen.gen ? WorldGen.genRand :
+            fresh ? new UnifiedRandom(Main.rand.Next()) :
             new UnifiedRandom(unchecked(Main.ActiveWorldFileData.Seed ^ (x * 397) ^ (y * 7919)));
         // Preserve dead ends when adding loops. Only accept shortest paths with matching
         // arrows (left, right, down). Leave the site untouched if no layout qualifies.

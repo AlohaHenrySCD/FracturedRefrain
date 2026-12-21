@@ -159,7 +159,7 @@ TriadSoulCore: {
 
 GrandLibraryBuilderTool: {
     DisplayName: "大图书馆建造器（测试）"
-    Tooltip: "以光标为一楼地面中心，覆盖附近地形并建造地下密室。每个世界限一座"
+    Tooltip: "无配方测试工具：左键在光标处强制覆盖生成新图书馆，右键拆除当前已登记的图书馆"
 }
 
 ChewedPage: {

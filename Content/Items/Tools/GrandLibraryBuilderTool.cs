@@ -17,10 +17,19 @@ public sealed class GrandLibraryBuilderTool : ModItem
         Item.rare = ItemRarityID.Purple;
     }
 
+    public override bool AltFunctionUse(Player player) => true;
+
     public override bool? UseItem(Player player)
     {
         if (Main.netMode == NetmodeID.Server || player.whoAmI != Main.myPlayer)
             return null;
+        if (player.altFunctionUse == 2)
+        {
+            if (Main.netMode == NetmodeID.SinglePlayer)
+                return GrandLibraryWorldSystem.TryClear(player);
+            PacketHandler.Request(PacketType.GrandLibraryClearStructure);
+            return true;
+        }
         int x = Player.tileTargetX, y = Player.tileTargetY;
         if (Main.netMode == NetmodeID.SinglePlayer)
             return GrandLibraryWorldSystem.TryBuild(player, x, y);

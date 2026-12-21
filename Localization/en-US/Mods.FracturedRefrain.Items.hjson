@@ -159,7 +159,7 @@ TriadSoulCore: {
 
 GrandLibraryBuilderTool: {
     DisplayName: "Grand Library Builder (Test)"
-    Tooltip: "Replaces terrain around and below the cursor to build the library. One per world"
+    Tooltip: "Uncraftable test tool: Left-click to force-build a fresh library at the cursor; Right-click to clear the registered library"
 }
 
 ChewedPage: {

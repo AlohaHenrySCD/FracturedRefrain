@@ -175,19 +175,22 @@ public sealed class GrandLibraryWorldSystem : ModSystem
         return -1;
     }
 
-    public static bool BuildGrandLibrary(int originTileX, int surfaceTileY)
+    public static bool BuildGrandLibrary(int originTileX, int surfaceTileY, bool force = false)
     {
-        if (HasLibrary || Main.netMode == NetmodeID.MultiplayerClient)
+        if (!force && HasLibrary || Main.netMode == NetmodeID.MultiplayerClient)
             return false;
         Rectangle site = GrandLibraryBuilder.Site(originTileX, surfaceTileY);
-        if (!WorldGen.InWorld(site.Left, site.Top, 52) || !WorldGen.InWorld(site.Right, site.Bottom, 52) ||
-            !GrandLibraryBuilder.CanClear(site))
+        int margin = force ? 10 : 52;
+        if (!WorldGen.InWorld(site.Left, site.Top, margin) || !WorldGen.InWorld(site.Right, site.Bottom, margin) ||
+            !force && !GrandLibraryBuilder.CanClear(site))
             return false;
 
         int x = originTileX, y = surfaceTileY;
-        GrandLibraryBuilder.Maze maze = GrandLibraryBuilder.PlanMaze(x, y);
+        GrandLibraryBuilder.Maze maze = GrandLibraryBuilder.PlanMaze(x, y, force);
         if (maze == null)
             return false;
+        if (force)
+            ClearEntitiesIn(site);
         SurfaceBounds = new Rectangle(x - 32, y - 36, 65, 37);
         VaultBounds = new Rectangle(x - 82, y + 14, 164, 184);
         BookshelfOrigin = new Point16(x - 2, y - 4);
@@ -198,11 +201,7 @@ public sealed class GrandLibraryWorldSystem : ModSystem
         WorldGen.RangeFrame(site.Left, site.Top, site.Right - 1, site.Bottom - 1);
         if (Main.netMode == NetmodeID.Server && !WorldGen.gen)
         {
-            // Leave room for frame, liquid and paint data within the packet size limit.
-            site.Inflate(2, 2);
-            for (int i = site.Left; i < site.Right; i += 48)
-                for (int j = site.Top; j < site.Bottom; j += 48)
-                    NetMessage.SendTileSquare(-1, i, j, Math.Min(48, site.Right - i), Math.Min(48, site.Bottom - j));
+            SendTiles(site);
             // Action 100 includes the mod tile ID. PlaceChestDirect expects the lower left.
             for (int id = 0; id < Main.maxChests; id++)
             {
@@ -216,13 +215,115 @@ public sealed class GrandLibraryWorldSystem : ModSystem
         return true;
     }
 
+    private static void ClearEntitiesIn(Rectangle area)
+    {
+        for (int id = 0; id < Main.maxChests; id++)
+        {
+            Chest chest = Main.chest[id];
+            if (chest == null || !area.Intersects(new Rectangle(chest.x, chest.y, 2, 2)))
+                continue;
+            int cx = chest.x, cy = chest.y;
+            foreach (Player p in Main.ActivePlayers)
+                if (p.chest == id)
+                    p.chest = -1;
+            Main.chest[id] = null;
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.ChestUpdates, -1, -1, null, 1, cx, cy, 0, id);
+        }
+        for (int id = 0; id < Sign.maxSigns; id++)
+            if (Main.sign[id] is { } sign && area.Intersects(new Rectangle(sign.x, sign.y, 2, 2)))
+                Main.sign[id] = null;
+        List<Point16> remove = [];
+        foreach (Point16 pos in TileEntity.ByPosition.Keys)
+            if (area.Contains(pos.X, pos.Y))
+                remove.Add(pos);
+        foreach (Point16 pos in remove)
+        {
+            TileEntity entity;
+            lock (TileEntity.EntityCreationLock)
+            {
+                if (!TileEntity.ByPosition.TryGetValue(pos, out entity))
+                    continue;
+                if (entity is ModTileEntity modEntity)
+                    modEntity.OnKill();
+                TileEntity.ByID.Remove(entity.ID);
+                TileEntity.ByPosition.Remove(pos);
+            }
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.TileEntitySharing, -1, -1, null, entity.ID);
+        }
+    }
+
+    private static void SendTiles(Rectangle area)
+    {
+        // Leave room for frame, liquid and paint data within the packet size limit.
+        area.Inflate(2, 2);
+        int left = Math.Max(1, area.Left), top = Math.Max(1, area.Top);
+        int right = Math.Min(Main.maxTilesX - 1, area.Right), bottom = Math.Min(Main.maxTilesY - 1, area.Bottom);
+        for (int i = left; i < right; i += 48)
+            for (int j = top; j < bottom; j += 48)
+                NetMessage.SendTileSquare(-1, i, j, Math.Min(48, right - i), Math.Min(48, bottom - j));
+    }
+
+    internal static bool TryClear(Player player)
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient || !player.active || player.dead || player.CCed ||
+            player.noItems || player.HeldItem.type != ModContent.ItemType<GrandLibraryBuilderTool>())
+            return false;
+        if (!HasLibrary)
+        {
+            Tell(player, "None");
+            return false;
+        }
+
+        Rectangle hall = new(SurfaceBounds.Left - 2, SurfaceBounds.Top, SurfaceBounds.Width + 4, SurfaceBounds.Height);
+        Rectangle foundation = new(SurfaceBounds.Left, SurfaceBounds.Bottom, SurfaceBounds.Width,
+            Math.Max(0, VaultBounds.Top - SurfaceBounds.Bottom));
+        Rectangle[] parts = [hall, foundation, ShaftBounds, VaultBounds];
+        foreach (Rectangle raw in parts)
+        {
+            if (raw.Width <= 0 || raw.Height <= 0)
+                continue;
+            int left = Math.Max(1, raw.Left), top = Math.Max(1, raw.Top);
+            int right = Math.Min(Main.maxTilesX - 1, raw.Right), bottom = Math.Min(Main.maxTilesY - 1, raw.Bottom);
+            if (right <= left || bottom <= top)
+                continue;
+            Rectangle part = new(left, top, right - left, bottom - top);
+            ClearEntitiesIn(part);
+            for (int i = part.Left; i < part.Right; i++)
+                for (int j = part.Top; j < part.Bottom; j++)
+                    Main.tile[i, j].ClearEverything();
+        }
+
+        HasLibrary = BookshelfOpen = false;
+        SurfaceBounds = VaultBounds = Rectangle.Empty;
+        BookshelfOrigin = EaselOrigin = default;
+        foreach (Rectangle raw in parts)
+        {
+            if (raw.Width <= 0 || raw.Height <= 0)
+                continue;
+            int left = Math.Max(1, raw.Left), top = Math.Max(1, raw.Top);
+            int right = Math.Min(Main.maxTilesX - 1, raw.Right), bottom = Math.Min(Main.maxTilesY - 1, raw.Bottom);
+            if (right <= left || bottom <= top)
+                continue;
+            Rectangle part = new(left, top, right - left, bottom - top);
+            WorldGen.RangeFrame(part.Left, part.Top, part.Right - 1, part.Bottom - 1);
+            if (Main.netMode == NetmodeID.Server)
+                SendTiles(part);
+        }
+        if (Main.netMode == NetmodeID.Server)
+            NetMessage.SendData(MessageID.WorldData);
+        Tell(player, "Cleared");
+        return true;
+    }
+
     internal static bool TryBuild(Player player, int x, int y)
     {
         if (Main.netMode == NetmodeID.MultiplayerClient || !player.active || player.dead || player.CCed ||
             player.noItems || player.HeldItem.type != ModContent.ItemType<GrandLibraryBuilderTool>())
             return false;
-        bool success = BuildGrandLibrary(x, y);
-        Tell(player, success ? "Built" : HasLibrary ? "Exists" : "Blocked");
+        bool success = BuildGrandLibrary(x, y, force: true);
+        Tell(player, success ? "Built" : "Blocked");
         return success;
     }
 

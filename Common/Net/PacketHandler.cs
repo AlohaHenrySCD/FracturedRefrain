@@ -128,6 +128,9 @@ internal static class PacketHandler
             case PacketType.FirmamentTravelRequest:
                 ShatteredFirmamentSystem.UsePrism(player, type == PacketType.FirmamentTravelRequest);
                 break;
+            case PacketType.GrandLibraryClearStructure:
+                GrandLibraryWorldSystem.TryClear(player);
+                break;
             case PacketType.AzureLoongFateChoice:
                 AzureLoongWorldSystem.Choose(player, choice);
                 break;

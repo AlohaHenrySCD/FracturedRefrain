@@ -26,8 +26,10 @@ UndyingWyrms: {
 Library: {
     Generation: "Cataloguing the Grand Library…"
     Built: "Grand Library built. Pick up your card on the ground floor."
+    Cleared: "Cleared the registered Grand Library."
+    None: "No Grand Library is registered in this world."
     Exists: "This world already has a Grand Library."
-    Blocked: "Too close to the edge, or a chest, protected tile or other obstacle is in the way."
+    Blocked: "Too close to the world edge to build the Grand Library."
     Locked: "A heavy presence seeps through the gap. Perhaps you must defeat the Wall of Flesh…"
     Sealed: "The red seal holds. Defeat Golem, the stone guardian of the Jungle Temple."
     Ready: "The seal is broken. Use a Blank Sketchbook here to wake the sleeping notebook."
