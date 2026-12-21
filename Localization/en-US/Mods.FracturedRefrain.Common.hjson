@@ -57,6 +57,8 @@ Library: {
 }
 
 Firmament: {
+    SatelliteLock: "The Steel Satellite high above has locked on!"
+    SatelliteDown: "The orbital signal fades. The sky falls silent."
     Shatter: "The firmament has shattered! Fly past the highest clouds to cross the rift."
     Replay: "The prism echoes the shattering of the sky."
     Sealed: "The firmament is still sealed. Use the prism with left click first."

@@ -57,6 +57,8 @@ Library: {
 }
 
 Firmament: {
+    SatelliteLock: "头顶高空的钢铁卫星已锁定你！"
+    SatelliteDown: "轨道信号消失了，天空重归寂静。"
     Shatter: "天穹碎裂了！飞越最高的云层，穿过天顶的裂口。"
     Replay: "棱镜中再次回响起天穹碎裂的声音。"
     Sealed: "天穹尚未破碎，先左键使用棱镜。"

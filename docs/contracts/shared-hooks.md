@@ -19,6 +19,8 @@
 - 星月夜巡匣的 `StarryEncorePlayer`（`Common/Players/StarryEncorePlayer.cs`）按玩家维护 `EncoreCooldown`（1200 帧）、`AutoKaltonCooldown`（18 帧）与 `KaltonSustainTimer`（300 帧），不新增 `PacketType`；三技能领域锚点 `PlayerStarryDomain` 由归属客户端生成并走原生弹幕同步（`FerStarrySkySceneEffect` 据此在客户端触发安可星夜天穹）。`ModifyHurt` 与 `OnHurt` 仅在受击本机（`Main.myPlayer == Player.whoAmI`）查询归属活跃 `PlayerStarryDomain` 与最低耐久 `PlayerKalton`（`ai[1]`），将 70% 伤害转移并同步 `ai[1]`（归零炸开 1.8× 护主圆舞曲并 50% 重生，客户端绘制 22 帧替伤光丝）。双人联机验证各自冷却、队友侧低透明度界环、替伤与卡尔顿爆裂同步，见[星月夜巡匣](../features/starry-encore-valise.md)。
 - 碎穹由 `ShatteredFirmamentSystem.PostUpdateEverything` 在单人或服务端检测月总进度、触顶、触底和返回落点。仅主世界能生成残岛，`FirmamentTraveler` 按玩家维护冷却。可选子世界独立保存，主世界进度只向子世界复制。`FirmamentScene` 管理独立天空，`FirmamentEffects` 在客户端叠加震屏和碎裂界面。双人验证一次生成、同屏演出、独立往返和重连，见[碎穹](../features/shattered-firmament.md)。
 
+- 钢铁卫星由碎穹系统在子世界权威端生成，NPC ai[0..1] 为轨道和射击计时。狙击弹 ai[0..2] 为卫星槽、玩家槽和帧数，位置与速度同步锁定点和方向。服务端通过 ExtraAI 同步 32 字节命中位图，每人每束只确认一次。卫星死亡清弹并同步世界数据。FirmamentTraveler.PostUpdateEquips 在子世界设置 slowFall，与原有羽落共用同一标记。双人验证轮选、穿线、清场和重进，见[碎穹](../features/shattered-firmament.md)。
+
 ## 不死之龙 V2
 
 - `UndyingWyrmsWorldSystem.PostUpdateProjectiles` 在服务端合并同帧致死，负责各龙独立的 1,200 帧复生、最终汇聚、世界标记 `DownedUndyingWyrms` 与撤退清理。召唤沿用原生 SpawnBossUseLicenseStartEvent。战局用 NPC 与敌弹 ExtraAI 同步，客户端和服务端一起升级。胜利由焚骸合并三龙参战名单后结算一次。经典直掉与宝藏袋共用四选二奖励表。
