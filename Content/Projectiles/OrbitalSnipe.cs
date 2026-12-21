@@ -56,6 +56,8 @@ public sealed class OrbitalSnipe : SatelliteBeam
             if (stage > soundStage)
             {
                 soundStage = stage;
+                if (stage is 1 or 3 && sourceAlive && Main.npc[source].ModNPC is SkySatellite satellite)
+                    satellite.FlashSniper();
                 SoundEngine.PlaySound(stage == 3 ? SoundID.Item122 : SoundID.MaxMana, Projectile.Center);
             }
         }

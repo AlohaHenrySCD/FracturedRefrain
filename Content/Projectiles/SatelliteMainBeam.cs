@@ -51,6 +51,14 @@ public sealed class SatelliteMainBeam : SatelliteBeam
             Texture2D ring = TextureAssets.Projectile[Type].Value;
             Main.spriteBatch.Draw(ring, Start - Main.screenPosition, null, Color.White, Age * 0.06f,
                 ring.Size() / 2, 2f - Age / (float)Charge, SpriteEffects.None, 0);
+            float radius = 60 - 36 * Age / (float)Charge;
+            for (int i = 0; i < 32; i++)
+            {
+                float angle = i * MathHelper.TwoPi / 32 - Age * 0.05f;
+                Vector2 point = Start + angle.ToRotationVector2() * radius;
+                Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, point - Main.screenPosition, new Rectangle(0, 0, 1, 1),
+                    new Color(40, 230, 255, 0), angle, new Vector2(0.5f), new Vector2(3, radius * 0.16f), SpriteEffects.None, 0);
+            }
         }
         else
         {

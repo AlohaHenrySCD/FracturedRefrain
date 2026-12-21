@@ -16,19 +16,25 @@ namespace FracturedRefrain.Content.NPCs.Bosses.Orbit;
 [AutoloadBossHead]
 public sealed class SkySatellite : ModNPC
 {
-    internal const int OrbitY = 46 * 16;
-    internal const int HullHeight = 156;
+    internal const int OrbitY = 51 * 16;
+    internal const int HullHeight = 208;
     internal const int EngagementY = 170 * 16;
-    private const int Edge = 41 * 16 + 288;
+    private const int Edge = 41 * 16 + 320;
     private enum Phase { Approach, Volley, Sweep, Align, Cannon, Cooldown }
     private Phase State => (Phase)NPC.ai[1];
     private int Tick => (int)NPC.ai[0];
     // Texture coordinates share the draw origin. At full tilt and +12 px bob the top stays above Y=656.
-    private static readonly Vector2 Origin = new(168, 112);
+    private static readonly Vector2 Origin = new(320, 190);
     private Vector2 Mount(float x, float y) => NPC.Center + ((new Vector2(x, y) - Origin) * NPC.scale).RotatedBy(NPC.rotation);
-    private Vector2 Lens => Mount(168, 318);
-    private Vector2 Turret(int barrel) => barrel == 0 ? Mount(11.5f, 75.5f) : Mount(265, 235.5f);
+    private Vector2 ScytheBlade => Mount(104, 282);
+    private Vector2 SniperMuzzle => Mount(223, 310);
+    private Vector2 MainCannon => Mount(320, 298);
+    private Vector2 HeavyCannon => Mount(414, 296);
+    private Vector2 PlasmaPod => Mount(536, 187);
+    private Vector2 sniperLock;
+    private bool Aiming => State == Phase.Volley && Tick is >= 34 and < 54 or >= 70 and < 90;
     private bool broken, cannonDue, showedBreak;
+    private byte bobTick;
     private int snipeTimer;
     private int nextSnipeSlot;
 
@@ -41,7 +47,7 @@ public sealed class SkySatellite : ModNPC
 
     public override void SetDefaults()
     {
-        NPC.width = 152;
+        NPC.width = 576;
         NPC.height = HullHeight;
         NPC.aiStyle = -1;
         NPC.boss = NPC.netAlways = NPC.noGravity = NPC.noTileCollide = true;
@@ -66,12 +72,16 @@ public sealed class SkySatellite : ModNPC
     {
         writer.Write(broken);
         writer.Write(cannonDue);
+        writer.WriteVector2(sniperLock);
+        writer.Write(bobTick);
     }
 
     public override void ReceiveExtraAI(BinaryReader reader)
     {
         broken = reader.ReadBoolean();
         cannonDue = reader.ReadBoolean();
+        sniperLock = reader.ReadVector2();
+        bobTick = reader.ReadByte();
     }
 
     public override bool CheckActive() => false;
@@ -100,10 +110,16 @@ public sealed class SkySatellite : ModNPC
             Fight(Main.player[(int)NPC.ai[2] - 1]);
 
         NPC.velocity.X = MathHelper.Clamp(NPC.velocity.X, Edge - NPC.Center.X, Main.maxTilesX * 16 - Edge - NPC.Center.X);
-        // Only horizontal motion tracks players. Hold the lens still throughout the beam.
-        float bob = State is Phase.Align or Phase.Cannon ? 0 : 12 * MathF.Sin((float)(Main.GameUpdateCount % 240) * MathHelper.TwoPi / 240);
-        NPC.velocity.Y = MathHelper.Clamp(OrbitY + bob - NPC.Center.Y, -0.6f, 0.6f);
-        NPC.rotation = NPC.velocity.X * 0.0018f;
+        // Keep the bob phase in sync even when a client joins mid-fight.
+        if (++bobTick == 240)
+            bobTick = 0;
+        float bob = State is Phase.Align or Phase.Cannon ? 0 : 12 * MathF.Sin(bobTick * MathHelper.TwoPi / 240);
+        NPC.velocity.Y = State is Phase.Cannon or Phase.Cooldown ? 0 : MathHelper.Clamp(OrbitY + bob - NPC.Center.Y, -0.6f, 0.6f);
+        NPC.rotation = MathHelper.Clamp(NPC.velocity.X * 0.0015f, -0.036f, 0.036f);
+        if (State == Phase.Volley)
+            Volley(Main.player[(int)NPC.ai[2] - 1]);
+        else if (State == Phase.Sweep)
+            Sweep();
         if (Main.netMode != NetmodeID.Server)
             Effects();
     }
@@ -130,19 +146,11 @@ public sealed class SkySatellite : ModNPC
                 break;
             case Phase.Volley:
                 FlyTo(hover);
-                if (Tick is >= 25 and <= 85 && (Tick - 25) % 10 == 0)
-                {
-                    int shot = (Tick - 25) / 10;
-                    Vector2 muzzle = Turret(shot % 2);
-                    FireLaser(muzzle, (target.Center + target.velocity * 9 - muzzle).SafeNormalize(Vector2.UnitY) * 10, 30);
-                }
                 if (Tick >= 105)
                     Enter(Phase.Sweep);
                 break;
             case Phase.Sweep:
                 NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, -side * 22, 0.22f);
-                if (Tick <= 41 && (Tick - 1) % 8 == 0)
-                    FireLaser(Lens, new Vector2(side * 2.5f, 8), 32);
                 if (Tick >= 42 && Main.netMode != NetmodeID.MultiplayerClient)
                 {
                     NPC.ai[3] = -side;
@@ -158,7 +166,7 @@ public sealed class SkySatellite : ModNPC
                 {
                     NPC.velocity = Vector2.Zero;
                     NPC.rotation = 0;
-                    Projectile.NewProjectile(NPC.GetSource_FromAI(), Lens, (target.Center - Lens).SafeNormalize(Vector2.UnitY),
+                    Projectile.NewProjectile(NPC.GetSource_FromAI(), MainCannon, (target.Center - MainCannon).SafeNormalize(Vector2.UnitY),
                         ModContent.ProjectileType<SatelliteMainBeam>(), 48, 0, Main.myPlayer, NPC.whoAmI);
                     Enter(Phase.Cannon);
                 }
@@ -219,36 +227,80 @@ public sealed class SkySatellite : ModNPC
         }
     }
 
-    // SaucerLaser has one extra update, so velocity 10 travels 20 pixels per tick.
-    private void FireLaser(Vector2 muzzle, Vector2 velocity, int damage)
+    private void Volley(Player target)
     {
-        if (Main.netMode != NetmodeID.Server)
-            SoundEngine.PlaySound(SoundID.Item12, muzzle);
+        // SaucerLaser, DeathLaser and PhantasmalBolt update 2, 3 and 4 times per tick.
+        if (Tick is >= 21 and <= 81 && (Tick - 21) % 12 == 0)
+        {
+            Vector2 aim = target.Center + target.velocity * 9 - HeavyCannon;
+            Shoot(HeavyCannon, aim.SafeNormalize(Vector2.UnitY) * 10, ProjectileID.SaucerLaser, 30);
+        }
+        if (Tick is 34 or 70 && Main.netMode != NetmodeID.MultiplayerClient)
+        {
+            sniperLock = target.Center;
+            NPC.netUpdate = true;
+        }
+        if (Tick is 54 or 90)
+            Shoot(SniperMuzzle, (sniperLock - SniperMuzzle).SafeNormalize(Vector2.UnitY) * 10, ProjectileID.DeathLaser, 38);
+    }
+
+    private void Sweep()
+    {
+        if (Tick is 6 or 20 or 34)
+        {
+            float angle = -0.32f + NPC.ai[3] * (Tick - 20) * 0.014f;
+            Shoot(ScytheBlade, Vector2.UnitY.RotatedBy(angle) * 17, ModContent.ProjectileType<SatelliteBladeWave>(), 32);
+        }
+        if (Tick is >= 4 and <= 36 && (Tick - 4) % 8 == 0)
+        {
+            float angle = 0.32f + NPC.ai[3] * (Tick - 20) * 0.022f;
+            Shoot(PlasmaPod, Vector2.UnitY.RotatedBy(angle) * 5, ProjectileID.PhantasmalBolt, 30);
+        }
+    }
+
+    private void Shoot(Vector2 muzzle, Vector2 velocity, int type, int damage)
+    {
         if (Main.netMode != NetmodeID.MultiplayerClient)
-            Projectile.NewProjectile(NPC.GetSource_FromAI(), muzzle, velocity, ProjectileID.SaucerLaser, damage, 0, Main.myPlayer);
+            Projectile.NewProjectile(NPC.GetSource_FromAI(), muzzle, velocity, type, damage, 0, Main.myPlayer);
+        if (Main.netMode == NetmodeID.Server)
+            return;
+        bool sniper = type == ProjectileID.DeathLaser;
+        if (type == ProjectileID.SaucerLaser || type == ModContent.ProjectileType<SatelliteBladeWave>())
+            SoundEngine.PlaySound(type == ProjectileID.SaucerLaser ? SoundID.Item12 : SoundID.Item71, muzzle);
+        for (int i = 0; i < 12; i++)
+            Dust.NewDustPerfect(muzzle, sniper ? DustID.RedTorch : DustID.IceTorch,
+                velocity.SafeNormalize(Vector2.UnitY).RotatedByRandom(0.8) * Main.rand.NextFloat(2, 9), Scale: 1.65f).noGravity = true;
+    }
+
+    internal void FlashSniper()
+    {
+        if (Main.netMode == NetmodeID.Server)
+            return;
+        for (int i = 0; i < 20; i++)
+            Dust.NewDustPerfect(SniperMuzzle, DustID.RedTorch, Main.rand.NextVector2Circular(5, 5), Scale: 2).noGravity = true;
     }
 
     private void Effects()
     {
-        for (int side = -1; side <= 1; side += 2)
-        {
-            Vector2 jet = Mount(168 + side * 52, 119);
-            Dust.NewDustPerfect(jet, DustID.Electric, new Vector2(-NPC.velocity.X * 0.15f, 3), Scale: 1.3f).noGravity = true;
-        }
+        if (Aiming)
+            Dust.NewDustPerfect(SniperMuzzle, DustID.RedTorch, Vector2.Zero, Scale: 1.6f).noGravity = true;
         if (broken && !showedBreak)
         {
             showedBreak = true;
             SoundEngine.PlaySound(SoundID.NPCDeath14, NPC.Center);
             for (int i = 0; i < 80; i++)
-                Dust.NewDustPerfect(Mount(168 + Main.rand.NextFloat(-48, 48), Main.rand.NextFloat(65, 138)), i % 2 == 0 ? DustID.Iron : DustID.Electric,
+                Dust.NewDustPerfect(Mount(320 + Main.rand.NextFloat(-61, 61), Main.rand.NextFloat(100, 280)), i % 2 == 0 ? DustID.Iron : DustID.Electric,
                     Main.rand.NextVector2Circular(9, 9), Scale: 1.5f);
         }
         if (broken && Main.rand.NextBool(2))
             Dust.NewDust(NPC.position, NPC.width, NPC.height, Main.rand.NextBool() ? DustID.Electric : DustID.Torch);
         if (State == Phase.Cooldown)
-            for (int side = -1; side <= 1; side += 2)
-                Dust.NewDustPerfect(Mount(168 + side * 32, 189), Tick % 3 == 0 ? DustID.Torch : DustID.Smoke,
-                    new Vector2(side * Main.rand.NextFloat(1, 4), Main.rand.NextFloat(1, 4)), Scale: 1.5f);
+            for (int side = -1; side <= 1; side++)
+            {
+                Vector2 vent = side == 0 ? MainCannon : Mount(320 + side * 54, 204);
+                Dust.NewDustPerfect(vent, DustID.Torch, Main.rand.NextVector2Circular(5, 5), Scale: 1.6f).noGravity = true;
+                Dust.NewDustPerfect(vent, DustID.Smoke, new Vector2(side * 2, -3), Scale: 1.5f).noGravity = true;
+            }
     }
 
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
@@ -266,14 +318,29 @@ public sealed class SkySatellite : ModNPC
         };
         Texture2D glow = TextureAssets.Extra[ExtrasID.ThePerfectGlow].Value;
         Color tint = State == Phase.Cooldown ? new Color(255, 100, 10, 0) : new Color(255, 12, 20, 0);
-        spriteBatch.Draw(glow, Lens - screenPos, null, tint * ((broken ? 0.7f : 0.35f) + charge), 0,
+        spriteBatch.Draw(glow, MainCannon - screenPos, null, tint * ((broken ? 0.7f : 0.35f) + charge), 0,
             glow.Size() / 2, (96 + charge * 96) / glow.Width, SpriteEffects.None, 0);
+        void Glow(Vector2 point, Color color, float size) =>
+            spriteBatch.Draw(glow, point - screenPos, null, color, 0, glow.Size() / 2,
+                size / glow.Width, SpriteEffects.None, 0);
+
+        Color cyan = new(40, 240, 255, 0);
         if (State == Phase.Volley)
         {
-            float intensity = Math.Min(Tick / 24f, 1);
-            for (int barrel = 0; barrel < 2; barrel++)
-                spriteBatch.Draw(glow, Turret(barrel) - screenPos, null, tint * intensity, 0,
-                    glow.Size() / 2, (24 + 56 * intensity) / glow.Width, SpriteEffects.None, 0);
+            Glow(HeavyCannon, cyan, Tick <= 20 ? 20 + Tick * 4 : Math.Clamp(88 - (Tick - 81) * 5, 0, 88));
+            if (Aiming)
+            {
+                Glow(SniperMuzzle, new Color(255, 12, 24, 0), 68);
+                Vector2 aim = sniperLock - SniperMuzzle;
+                spriteBatch.Draw(TextureAssets.MagicPixel.Value, SniperMuzzle - screenPos, new Rectangle(0, 0, 1, 1), Color.Red * 0.85f,
+                    aim.ToRotation(), new Vector2(0, 0.5f), new Vector2(2400, 2), SpriteEffects.None, 0);
+            }
+        }
+        if (State == Phase.Sweep)
+        {
+            Glow(ScytheBlade, cyan, 124);
+            Glow(ScytheBlade, new Color(220, 255, 255, 0), 62);
+            Glow(PlasmaPod, cyan, 84);
         }
         return false;
     }
