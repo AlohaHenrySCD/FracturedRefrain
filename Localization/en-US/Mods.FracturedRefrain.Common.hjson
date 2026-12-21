@@ -53,3 +53,13 @@ Library: {
     Chat5: "Need graphite for a sketchbook? Check between the dictionary’s teeth."
     Chat6: "The handwriting on our old library cards looks just like the Guide’s."
 }
+
+Firmament: {
+    Shatter: "The firmament has shattered! Fly past the highest clouds to cross the rift."
+    Replay: "The prism echoes the shattering of the sky."
+    Sealed: "The firmament is still sealed. Use the prism with left click first."
+    Missing: "Install and enable SubworldLibrary to fly beyond the firmament."
+    Blocked: "The air above the rift is obstructed. You remain where you are."
+    Crowded: "There is no clear space for the ruins. Clear the upper sky and use the prism to try again."
+    Loading: "Ascending the cloud steps…"
+}

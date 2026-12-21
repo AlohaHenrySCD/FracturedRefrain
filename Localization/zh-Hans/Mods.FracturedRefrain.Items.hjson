@@ -261,3 +261,18 @@ SketchPinboard: {
     DisplayName: "素描挂画板"
     Tooltip: "挂在背景墙上，随机展示便签板、折纸龙蓝图或素描本内页"
 }
+
+FirmamentDebugPrism: {
+    DisplayName: "碎穹调试棱镜"
+    Tooltip:
+        '''
+        左键击碎天穹，已碎裂时重播演出
+        右键抵达裂口，再次右键穿过天顶
+        在穹顶之外右键返回主世界
+        '''
+}
+
+FirmamentShardBlock: {
+    DisplayName: "碎穹晶块"
+    Tooltip: "断面还映着云海上方的冷光"
+}

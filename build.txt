@@ -1,6 +1,7 @@
 displayName = Fractured Refrain
 author = AlohaHenrySCD
 version = 0.1.0
+weakReferences = SubworldLibrary
 hideCode = false
 hideResources = false
 includeSource = false

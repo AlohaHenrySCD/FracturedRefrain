@@ -1,6 +1,7 @@
 using System.IO;
 using FracturedRefrain.Content.NPCs.Bosses.BlankNotebook;
 using FracturedRefrain.Common.Systems;
+using FracturedRefrain.Common.Visuals;
 using FracturedRefrain.Content.Items.Tools;
 using Terraria;
 using Terraria.ID;
@@ -50,9 +51,16 @@ internal static class PacketHandler
         packet.Send();
     }
 
+    internal static void Notify(PacketType type, int recipient = -1)
+    {
+        ModPacket packet = ModContent.GetInstance<FracturedRefrain>().GetPacket();
+        packet.Write((byte)type);
+        packet.Send(recipient);
+    }
+
     internal static void Handle(BinaryReader reader, int whoAmI)
     {
-        if (Main.netMode != NetmodeID.Server || (uint)whoAmI >= Main.maxPlayers)
+        if (Main.netMode == NetmodeID.SinglePlayer || (Main.netMode == NetmodeID.Server && (uint)whoAmI >= Main.maxPlayers))
             return;
 
         // tML passes the entire MessageBuffer. Its Length includes unrelated packets.
@@ -69,6 +77,14 @@ internal static class PacketHandler
             return;
 
         PacketType type = (PacketType)reader.ReadByte();
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+        {
+            if (size == 1 && type == PacketType.FirmamentBurst)
+                FirmamentEffects.Play();
+            if (size == 1 && type == PacketType.FirmamentExit)
+                ShatteredFirmamentSystem.Exit();
+            return;
+        }
         if (type == PacketType.BlankNotebookCounterHit)
         {
             if (size != 10)
@@ -105,6 +121,10 @@ internal static class PacketHandler
         {
             case PacketType.BlankNotebookSummon:
                 GrandLibraryWorldSystem.TrySummonBlankNotebook(player);
+                break;
+            case PacketType.FirmamentShatterRequest:
+            case PacketType.FirmamentTravelRequest:
+                ShatteredFirmamentSystem.UsePrism(player, type == PacketType.FirmamentTravelRequest);
                 break;
             case PacketType.AzureLoongFateChoice:
                 AzureLoongWorldSystem.Choose(player, choice);

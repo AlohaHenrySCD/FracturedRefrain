@@ -10,7 +10,11 @@
   </PropertyGroup>
 
   <Import Project="$(TmlTargets)" />
+  <PropertyGroup>
+    <SUBWORLD_LIB_DLL Condition="'$(SUBWORLD_LIB_DLL)' == ''">$(tMLSteamPath)../mod-kb/repos/wrath-of-the-gods/lib/refs/SubworldLibrary.dll</SUBWORLD_LIB_DLL>
+  </PropertyGroup>
   <ItemGroup>
+    <Reference Include="$(SUBWORLD_LIB_DLL)" Condition="Exists('$(SUBWORLD_LIB_DLL)')" Private="false" />
     <Compile Remove="$(DevFiles)" />
     <EmbeddedResource Remove="$(DevFiles)" />
     <None Remove="$(DevFiles)" />
