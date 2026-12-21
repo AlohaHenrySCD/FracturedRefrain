@@ -32,6 +32,7 @@ public sealed class ShatteredFirmamentSystem : ModSystem
     private const float Ceiling = 760f;
     private static readonly Color Glow = new(148, 240, 255);
     private static readonly ISocket[] Departures = new ISocket[Main.maxPlayers];
+    private static readonly bool[] LeftMainServer = new bool[Main.maxPlayers];
     private static int riftX;
     private static bool prompted;
 
@@ -47,6 +48,7 @@ public sealed class ShatteredFirmamentSystem : ModSystem
         FirmamentShattered = MainWorldRemnantsGenerated = prompted = Returning = false;
         riftX = 0;
         Array.Clear(Departures);
+        Array.Clear(LeftMainServer);
     }
 
     public override void SaveWorldData(TagCompound tag)
@@ -83,7 +85,7 @@ public sealed class ShatteredFirmamentSystem : ModSystem
         if (Main.netMode != NetmodeID.MultiplayerClient && InMainWorld && NPC.downedMoonlord && !FirmamentShattered)
             Shatter();
 
-        if (!FirmamentShattered)
+        if (!FirmamentShattered && !InFirmament)
             return;
 
         if (Travel == null)
@@ -104,6 +106,25 @@ public sealed class ShatteredFirmamentSystem : ModSystem
         if (Main.netMode == NetmodeID.MultiplayerClient || (!InMainWorld && !InFirmament))
             return;
 
+        if (Main.netMode == NetmodeID.Server && InMainWorld)
+        {
+            for (int i = 0; i < Main.maxPlayers; i++)
+            {
+                if (Departures[i] == null)
+                    continue;
+                RemoteClient client = Netplay.Clients[i];
+                if (client.Socket != Departures[i])
+                {
+                    Departures[i] = null;
+                    LeftMainServer[i] = false;
+                }
+                else if (client.State < 10)
+                {
+                    LeftMainServer[i] = true;
+                }
+            }
+        }
+
         foreach (Player player in Main.ActivePlayers)
         {
             if (player.dead)
@@ -113,12 +134,13 @@ public sealed class ShatteredFirmamentSystem : ModSystem
                 continue;
 
             FirmamentTraveler traveler = player.GetModPlayer<FirmamentTraveler>();
-            if (InMainWorld && (Returning || Departures[id] != null))
+            if (InMainWorld && (Returning || (Departures[id] != null && LeftMainServer[id])))
             {
                 // SubworldLibrary keeps the same socket while the main server's player is inactive.
                 bool sameConnection = Returning || Departures[id] == Netplay.Clients[id].Socket;
                 Returning = false;
                 Departures[id] = null;
+                LeftMainServer[id] = false;
                 if (sameConnection)
                 {
                     Land(player);
@@ -155,6 +177,8 @@ public sealed class ShatteredFirmamentSystem : ModSystem
             else
                 Announce(true);
         }
+        else if (InFirmament)
+            Cross(player);
         else if (!FirmamentShattered)
             Tell(player, "Sealed");
         else if (InMainWorld && player.position.Y > 1280f)
@@ -215,9 +239,12 @@ public sealed class ShatteredFirmamentSystem : ModSystem
         }
         else
         {
-            if (Main.netMode == NetmodeID.Server)
-                Departures[player.whoAmI] = Netplay.Clients[player.whoAmI].Socket;
             Travel.Enter(player.whoAmI);
+            if (Main.netMode == NetmodeID.Server && !player.active)
+            {
+                Departures[player.whoAmI] = Netplay.Clients[player.whoAmI].Socket;
+                LeftMainServer[player.whoAmI] = false;
+            }
         }
     }
 

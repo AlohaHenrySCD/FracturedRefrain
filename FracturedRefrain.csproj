@@ -11,13 +11,18 @@
 
   <Import Project="$(TmlTargets)" />
   <PropertyGroup>
-    <SUBWORLD_LIB_DLL Condition="'$(SUBWORLD_LIB_DLL)' == ''">$(tMLSteamPath)../mod-kb/repos/wrath-of-the-gods/lib/refs/SubworldLibrary.dll</SUBWORLD_LIB_DLL>
+    <SUBWORLD_LIB_DLL Condition="'$(SUBWORLD_LIB_DLL)' == '' and '$(TML_SDK_DIR)' != '' and Exists('$(TML_SDK_DIR)/SubworldLibrary.dll')">$(TML_SDK_DIR)/SubworldLibrary.dll</SUBWORLD_LIB_DLL>
+    <SUBWORLD_LIB_DLL Condition="'$(SUBWORLD_LIB_DLL)' == '' and Exists('$(tMLSteamPath)../mod-kb/repos/wrath-of-the-gods/lib/refs/SubworldLibrary.dll')">$(tMLSteamPath)../mod-kb/repos/wrath-of-the-gods/lib/refs/SubworldLibrary.dll</SUBWORLD_LIB_DLL>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="$(SUBWORLD_LIB_DLL)" Condition="Exists('$(SUBWORLD_LIB_DLL)')" Private="false" />
+    <Reference Include="$(SUBWORLD_LIB_DLL)" Condition="'$(SUBWORLD_LIB_DLL)' != '' and Exists('$(SUBWORLD_LIB_DLL)')" Private="false" />
     <Compile Remove="$(DevFiles)" />
     <EmbeddedResource Remove="$(DevFiles)" />
     <None Remove="$(DevFiles)" />
     <AdditionalFiles Remove="$(DevFiles)" />
   </ItemGroup>
+
+  <Target Name="CheckSubworldLibraryReference" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true' and ('$(SUBWORLD_LIB_DLL)' == '' or !Exists('$(SUBWORLD_LIB_DLL)'))">
+    <Error Text="SubworldLibrary.dll was not found. Pass -p:SUBWORLD_LIB_DLL=/path/to/SubworldLibrary.dll (or set the SUBWORLD_LIB_DLL environment variable) before running dotnet build." />
+  </Target>
 </Project>

@@ -76,18 +76,18 @@ internal sealed class ShatteredFirmamentSky : CustomSky
             batch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(0, i * h / 48, w, h / 48 + 1), color * opacity);
         }
         Vector2 focus = new(w * (0.5f + 0.04f * MathF.Sin(time * 0.13f)), h * 0.17f);
-        for (int i = -55; i <= 55; i++)
+        for (int i = -54; i <= 54; i += 3)
         {
             float bend = MathF.Sin(time * 0.51f + i * 0.15f);
             Vector2 start = focus + new Vector2(i * w * 0.009f, h * (0.055f * bend + 0.001f * Math.Abs(i)));
             Vector2 end = start + new Vector2((i - 20) * w * 0.003f, h * (0.4f + 0.18f * bend));
             Color color = Color.Lerp(Aqua, Lilac, 0.5f + 0.5f * bend);
-            for (int j = 0; j < 7; j++)
-                Line(batch, Vector2.Lerp(start, end, j / 7f), Vector2.Lerp(start, end, (j + 1) / 7f),
-                    w * 0.014f, color * ((7 - j) * 0.023f * opacity));
+            for (int j = 0; j < 5; j++)
+                Line(batch, Vector2.Lerp(start, end, j / 5f), Vector2.Lerp(start, end, (j + 1) / 5f),
+                    w * 0.036f, color * ((5 - j) * 0.032f * opacity));
         }
         Cracks(batch, focus, 1f, opacity);
-        for (int i = 0; i < 150; i++)
+        for (int i = 0; i < 90; i++)
         {
             float pulse = 0.55f + 0.45f * MathF.Sin(i + time * 2f);
             Vector2 star = new((i * 397.31f + 12 * MathF.Sin(time + i) + w) % w,
@@ -99,11 +99,11 @@ internal sealed class ShatteredFirmamentSky : CustomSky
         if (loading)
         {
             for (int i = 0; i < 3; i++)
-                for (int x = 0; x < w; x += 6)
+                for (int x = 0; x < w; x += 24)
                 {
                     float wave = MathF.Sin(x * 0.012f + time + i) + 0.5f * MathF.Sin(x * 0.033f - time);
                     int top = (int)(h * (0.72f + i * 0.09f + wave * 0.035f));
-                    batch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(x, top, 6, h - top), Aqua * 0.21f);
+                    batch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(x, top, 24, h - top), Aqua * 0.21f);
                 }
         }
     }

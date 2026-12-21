@@ -53,6 +53,8 @@ internal static class PacketHandler
 
     internal static void Notify(PacketType type, int recipient = -1)
     {
+        if (Main.netMode != NetmodeID.Server)
+            return;
         ModPacket packet = ModContent.GetInstance<FracturedRefrain>().GetPacket();
         packet.Write((byte)type);
         packet.Send(recipient);
