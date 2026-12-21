@@ -216,7 +216,7 @@ public sealed class AzureLoong : ModNPC
         public string GetConditionDescription() => null;
     }
 
-    internal void Dissolve()
+    private void Dissolve()
     {
         Enter(Pose.Dissolving);
         NPC.velocity = Vector2.Zero;
@@ -253,12 +253,26 @@ public sealed class AzureLoong : ModNPC
         if (Tick < 30 || Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
+        BecomeTownNPC();
+    }
+
+    internal void BecomeTownNPC()
+    {
+        // Release the head slot first so even a full NPC array can accommodate the town form.
         NPC.active = false;
         if (Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.SyncNPC, number: NPC.whoAmI);
         int town = ModContent.NPCType<AzureLoongTownNPC>();
-        if (!isSparring && !NPC.AnyNPCs(town))
-            NPC.NewNPC(NPC.GetSource_FromAI(), (int)NPC.Center.X, (int)NPC.Bottom.Y, town);
+        if (isSparring || NPC.AnyNPCs(town))
+            return;
+
+        int index = NPC.NewNPC(NPC.GetSource_FromAI(), (int)NPC.Center.X, (int)NPC.Bottom.Y, town, Start: NPC.whoAmI);
+        if (index >= Main.maxNPCs)
+            return;
+        if (Main.netMode == NetmodeID.Server)
+            NetMessage.SendData(MessageID.SyncNPC, number: index);
+        Point feet = NPC.Bottom.ToTileCoordinates();
+        Main.npc[index].UpdateHomeTileState(true, feet.X, feet.Y);
     }
 
     public override void AI()

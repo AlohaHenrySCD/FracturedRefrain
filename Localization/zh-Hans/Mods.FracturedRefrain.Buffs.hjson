@@ -7,3 +7,8 @@ LoongWhipTagBuff: {
     DisplayName: "龙鳞印记"
     Description: "受到的召唤标记伤害增加 7 点"
 }
+
+ThunderThornsCooldownBuff: {
+    DisplayName: "雷电荆棘充能中"
+    Description: "雷电荆棘反冲护盾正在重新蓄电"
+}

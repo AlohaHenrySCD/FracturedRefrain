@@ -7,3 +7,8 @@ LoongWhipTagBuff: {
     DisplayName: "Loongscale Mark"
     Description: "Takes 7 extra summon tag damage"
 }
+
+ThunderThornsCooldownBuff: {
+    DisplayName: "Thunder Thorns Recharging"
+    Description: "Thunder Thorns recoil ward is recharging"
+}

@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using FracturedRefrain.Common.Net;
 using FracturedRefrain.Common.Systems;
-using FracturedRefrain.Content.NPCs.Bosses.AzureLoong;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.Localization;
@@ -16,77 +16,62 @@ namespace FracturedRefrain.Common.UI;
 [Autoload(Side = ModSide.Client)]
 public sealed class AzureLoongChoiceSystem : ModSystem
 {
-    private UserInterface menu;
-    private AzureLoongChoiceUI choice;
-    private GameTime lastUpdate;
+    private Rectangle panel, slay, spare;
+    private AzureLoongFate hover;
+    private bool visible, leftDown;
 
-    public override void PostSetupContent()
-    {
-        menu = new UserInterface();
-        choice = new AzureLoongChoiceUI();
-    }
+    public override void OnWorldUnload() => visible = leftDown = false;
 
     public override void UpdateUI(GameTime gameTime)
     {
-        if (Main.netMode == NetmodeID.Server)
+        // UpdateUI and the UI layer both use UI pixels. Never divide the mouse by UIScale again.
+        Player player = Main.LocalPlayer;
+        bool pressed = visible && Main.hasFocus && Main.mouseLeft && !leftDown;
+        leftDown = Main.mouseLeft || !Main.hasFocus;
+        visible = !Main.mapFullscreen && !Main.playerInventory && player.talkNPC < 0 && !Main.drawingPlayerChat &&
+            AzureLoongWorldSystem.FindChoice(player) != null;
+        if (!visible)
+        {
+            hover = AzureLoongFate.None;
             return;
-        lastUpdate = gameTime;
-        int index = NPC.FindFirstNPC(ModContent.NPCType<AzureLoong>());
-        bool visible = !Main.gameMenu && !Main.mapFullscreen && !Main.playerInventory && !Main.LocalPlayer.dead &&
-            AzureLoongWorldSystem.Fate == AzureLoongFate.None && index >= 0 &&
-            Main.npc[index].ModNPC is AzureLoong { Defeated: true } dragon &&
-            Main.LocalPlayer.WithinRange(dragon.NPC.Center, AzureLoongWorldSystem.ChoiceRange);
-        menu.SetState(visible ? choice : null);
-        if (visible)
-            menu.Update(gameTime);
+        }
+
+        int width = System.Math.Min(580, Main.screenWidth - 24);
+        panel = new Rectangle((Main.screenWidth - width) / 2, Main.screenHeight - 182, width, 154);
+        slay = new Rectangle(panel.Left + 12, panel.Top + 46, width - 24, 44);
+        spare = new Rectangle(panel.Left + 12, panel.Top + 96, width - 24, 44);
+        Point mouse = new(Main.mouseX, Main.mouseY);
+        hover = slay.Contains(mouse) ? AzureLoongFate.Slain :
+            spare.Contains(mouse) ? AzureLoongFate.Spared : AzureLoongFate.None;
+        if (panel.Contains(mouse))
+            player.mouseInterface = true;
+        if (pressed && hover != AzureLoongFate.None)
+        {
+            Main.mouseLeftRelease = false;
+            SoundEngine.PlaySound(SoundID.MenuTick);
+            PacketHandler.Request(PacketType.AzureLoongFateChoice, hover);
+        }
     }
 
     public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
     {
+        if (!visible)
+            return;
         int index = layers.FindIndex(layer => layer.Name == "Vanilla: Mouse Text");
-        if (index >= 0 && menu.CurrentState != null)
-            layers.Insert(index, new LegacyGameInterfaceLayer("FracturedRefrain: Loong Choice", () =>
-            {
-                menu.Draw(Main.spriteBatch, lastUpdate);
-                return true;
-            }, InterfaceScaleType.UI));
-    }
-}
-
-internal sealed class AzureLoongChoiceUI : UIState
-{
-    public override void OnInitialize()
-    {
-        Width.Set(-24, 1f);
-        MaxWidth.Set(580, 0);
-        Height.Set(154, 0);
-        HAlign = 0.5f;
-        VAlign = 1f;
-        Top.Set(-28, 0);
-        AddButton(46, AzureLoongFate.Slain);
-        AddButton(96, AzureLoongFate.Spared);
+        layers.Insert(index < 0 ? layers.Count : index,
+            new LegacyGameInterfaceLayer("FracturedRefrain: Loong Choice", Draw, InterfaceScaleType.UI));
     }
 
-    private void AddButton(int top, AzureLoongFate fate)
+    private bool Draw()
     {
-        UIElement button = new();
-        button.Top.Set(top, 0);
-        button.Left.Set(12, 0);
-        button.Width.Set(-24, 1f);
-        button.Height.Set(44, 0);
-        button.OnLeftClick += (_, _) => PacketHandler.Request(PacketType.AzureLoongFateChoice, fate);
-        Append(button);
-    }
-
-    protected override void DrawSelf(SpriteBatch spriteBatch)
-    {
-        Rectangle panel = GetDimensions().ToRectangle();
-        if (IsMouseHovering)
+        SpriteBatch spriteBatch = Main.spriteBatch;
+        if (panel.Contains(Main.mouseX, Main.mouseY))
             Main.LocalPlayer.mouseInterface = true;
         Utils.DrawInvBG(spriteBatch, panel);
         Label("Plea", panel.Top + 24, Color.White);
-        Button("Slay", Elements[0]);
-        Button("Spare", Elements[1]);
+        Button("Slay", slay, hover == AzureLoongFate.Slain);
+        Button("Spare", spare, hover == AzureLoongFate.Spared);
+        return true;
 
         void Label(string key, int centerY, Color color)
         {
@@ -95,12 +80,16 @@ internal sealed class AzureLoongChoiceUI : UIState
             Utils.DrawBorderString(spriteBatch, text, new Vector2(panel.Center.X, centerY), color, scale, 0.5f, 0.5f);
         }
 
-        void Button(string key, UIElement button)
+        void Button(string key, Rectangle rect, bool highlighted)
         {
-            Rectangle rect = button.GetDimensions().ToRectangle();
-            bool hover = button.IsMouseHovering;
-            Utils.DrawInvBG(spriteBatch, rect, hover ? new Color(66, 112, 152) : new Color(31, 49, 95));
-            Label(key, rect.Center.Y, hover ? Color.Gold : Color.White);
+            if (highlighted)
+            {
+                Rectangle border = rect;
+                border.Inflate(2, 2);
+                Utils.DrawInvBG(spriteBatch, border, Color.Gold);
+            }
+            Utils.DrawInvBG(spriteBatch, rect, highlighted ? new Color(55, 127, 170) : new Color(31, 49, 95));
+            Label(key, rect.Center.Y, highlighted ? Color.Gold : Color.White);
         }
     }
 }

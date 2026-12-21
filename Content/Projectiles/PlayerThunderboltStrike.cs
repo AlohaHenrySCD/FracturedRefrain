@@ -23,20 +23,26 @@ public sealed class PlayerThunderboltStrike : ModProjectile
     public override void AI()
     {
         if (Main.netMode != NetmodeID.Server && Projectile.timeLeft == 10)
+        {
             SoundEngine.PlaySound(SoundID.Item93, Projectile.Center);
+            for (int i = 0; i < 10; i++)
+            {
+                Vector2 vel = new Vector2(Main.rand.NextFloat(-4f, 4f), Main.rand.NextFloat(-5f, -1f));
+                Dust.NewDustPerfect(Projectile.Center, DustID.Electric, vel, Scale: 0.9f).noGravity = true;
+            }
+        }
     }
 
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) =>
-        new Rectangle(projHitbox.X, projHitbox.Y - 360, projHitbox.Width, projHitbox.Height + 360).Intersects(targetHitbox);
+        new Rectangle(projHitbox.X, projHitbox.Y - 420, projHitbox.Width, projHitbox.Height + 420).Intersects(targetHitbox);
 
     public override bool PreDraw(ref Color lightColor)
     {
         Vector2 end = Projectile.Center;
         float fade = Projectile.timeLeft / 10f;
-        LoongArc.DrawArc(end - new Vector2(0, 360), end, fade, 4f);
-        LoongArc.DrawArc(end - new Vector2(0, 225), end + new Vector2(54, -140), fade);
-        LoongArc.DrawArc(end - new Vector2(0, 120), end + new Vector2(-44, -52), fade);
-        lightColor = Color.White * fade;
-        return true;
+        LoongArc.DrawArc(end - new Vector2(0, 420), end, fade, 4f);
+        LoongArc.DrawArc(end - new Vector2(0, 260), end + new Vector2(54, -145), fade);
+        LoongArc.DrawArc(end - new Vector2(0, 140), end + new Vector2(-44, -55), fade);
+        return false;
     }
 }

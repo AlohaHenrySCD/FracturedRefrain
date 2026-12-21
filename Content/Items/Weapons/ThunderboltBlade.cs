@@ -1,3 +1,4 @@
+using System;
 using FracturedRefrain.Common.Players;
 using Terraria.DataStructures;
 using FracturedRefrain.Content.Projectiles;
@@ -30,11 +31,48 @@ public sealed class ThunderboltBlade : ModItem
         Vector2 velocity, int type, int damage, float knockback)
     {
         var state = player.GetModPlayer<AzureLoongPlayer>();
-        if (player.whoAmI == Main.myPlayer && state.strikeCooldown == 0)
+        if (player.whoAmI == Main.myPlayer && state.strikeCooldown == 0 && TryFindGroundStrikePoint(Main.MouseWorld, out Vector2 groundPos))
         {
             state.strikeCooldown = 28;
-            Projectile.NewProjectile(source, Main.MouseWorld, Vector2.Zero, type, damage, knockback, player.whoAmI);
+            Projectile.NewProjectile(source, groundPos, Vector2.Zero, type, damage, knockback, player.whoAmI);
         }
+        return false;
+    }
+
+    private static bool TryFindGroundStrikePoint(Vector2 cursor, out Vector2 groundPos)
+    {
+        int tileX = Math.Clamp((int)(cursor.X / 16f), 2, Main.maxTilesX - 3);
+        int startY = Math.Clamp((int)(cursor.Y / 16f), 2, Main.maxTilesY - 3);
+
+        // If cursor is inside solid terrain, step upward to find the top surface (Starfury-like ground strike).
+        if (WorldGen.SolidTile(tileX, startY))
+        {
+            for (int up = 0; up < 16 && startY > 2; up++)
+            {
+                if (!WorldGen.SolidTile(tileX, startY - 1))
+                {
+                    groundPos = new Vector2(cursor.X, startY * 16f);
+                    return true;
+                }
+                startY--;
+            }
+            groundPos = default;
+            return false;
+        }
+
+        // Otherwise scan downward to land on the first solid ground or platform tile.
+        int maxY = Math.Min(Main.maxTilesY - 3, startY + 42);
+        for (int y = startY; y <= maxY; y++)
+        {
+            Tile tile = Framing.GetTileSafely(tileX, y);
+            if (tile.HasUnactuatedTile && (Main.tileSolid[tile.TileType] || Main.tileSolidTop[tile.TileType]))
+            {
+                groundPos = new Vector2(cursor.X, y * 16f);
+                return true;
+            }
+        }
+
+        groundPos = default;
         return false;
     }
 }

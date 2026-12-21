@@ -16,6 +16,7 @@ namespace FracturedRefrain.Content.NPCs.Town;
 [AutoloadHead]
 public sealed class AzureLoongTownNPC : ModNPC
 {
+    private bool appeared;
     private static bool Away => NPC.AnyNPCs(ModContent.NPCType<AzureLoong>());
 
     public override void SetStaticDefaults()
@@ -62,8 +63,20 @@ public sealed class AzureLoongTownNPC : ModNPC
         {
             NPC.velocity = Vector2.Zero;
             if (Main.netMode != NetmodeID.Server && Main.LocalPlayer.talkNPC == NPC.whoAmI)
+            {
                 Main.LocalPlayer.SetTalkNPC(-1);
+                Main.npcChatText = "";
+            }
         }
+        if (Main.netMode != NetmodeID.Server && !away && !appeared)
+        {
+            for (int i = 0; i < 16; i++)
+            {
+                Vector2 offset = Main.rand.NextVector2CircularEdge(18f, 28f);
+                Dust.NewDustPerfect(NPC.Center + offset, DustID.Electric, offset * 0.07f, Scale: 1.25f).noGravity = true;
+            }
+        }
+        appeared = !away;
         return !away;
     }
 
@@ -86,10 +99,8 @@ public sealed class AzureLoongTownNPC : ModNPC
         if (firstButton)
             shop = "Shop";
         else
-        {
-            Main.LocalPlayer.SetTalkNPC(-1);
+            // Vanilla still indexes talkNPC after this callback. PreAI closes chat once the spar starts.
             PacketHandler.Request(PacketType.AzureLoongSparRequest);
-        }
     }
 
     public override void AddShops() => new NPCShop(Type)

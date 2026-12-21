@@ -50,12 +50,12 @@ LoongScaleWhip: {
 
 ThunderboltBlade: {
     DisplayName: "Thunderbolt Blade"
-    Tooltip: "Calls down forked lightning at the cursor up to once every 28 frames"
+    Tooltip: "Calls down forked lightning onto ground or platforms in line with the cursor up to once every 28 frames"
 }
 
 BallLightningRifle: {
     DisplayName: "Ball Lightning Rifle"
-    Tooltip: "Converts bullets into ball lightning that arcs to up to two other nearby enemies on impact"
+    Tooltip: "Converts bullets into ball lightning that chains up to 4 times, losing damage with each jump to the nearest new enemy within 15 tiles"
 }
 
 BallLightningTome: {

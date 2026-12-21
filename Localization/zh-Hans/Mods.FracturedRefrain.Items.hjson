@@ -50,12 +50,12 @@ LoongScaleWhip: {
 
 ThunderboltBlade: {
     DisplayName: "雷电剑"
-    Tooltip: "在光标处召下分叉天雷，每 28 帧最多触发一次"
+    Tooltip: "在光标所在列的地面或平台上召下分叉天雷，每 28 帧最多触发一次"
 }
 
 BallLightningRifle: {
     DisplayName: "球状闪电枪"
-    Tooltip: "将子弹转化为球状闪电，命中后向附近最多两个其他敌人放电"
+    Tooltip: "将子弹转化为球状闪电，命中后最多连锁 4 次，每跳寻找 15 格内最近的未命中敌人，伤害逐跳降低"
 }
 
 BallLightningTome: {

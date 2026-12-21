@@ -14,7 +14,7 @@ public enum AzureLoongFate : byte { None = 0, Slain = 1, Spared = 2 }
 public sealed class AzureLoongWorldSystem : ModSystem
 {
     private const string Key = "AzureLoongFate";
-    internal const int ChoiceRange = 220;
+    private const int ChoiceRange = 220;
     public static AzureLoongFate Fate { get; private set; }
 
     public override void ClearWorld() => Fate = AzureLoongFate.None;
@@ -23,30 +23,33 @@ public sealed class AzureLoongWorldSystem : ModSystem
     public override void NetSend(BinaryWriter writer) => writer.Write((byte)Fate);
     public override void NetReceive(BinaryReader reader) => Fate = (AzureLoongFate)reader.ReadByte();
 
+    internal static AzureLoong FindChoice(Player player)
+    {
+        if (!player.active || player.dead || Fate != AzureLoongFate.None)
+            return null;
+        foreach (NPC head in Main.ActiveNPCs)
+            if (head.ModNPC is AzureLoong { Defeated: true } dragon && player.WithinRange(head.Center, ChoiceRange))
+                return dragon;
+        return null;
+    }
+
     internal static void Choose(Player player, AzureLoongFate choice)
     {
-        if (Main.netMode == NetmodeID.MultiplayerClient || !player.active || player.dead ||
-            Fate != AzureLoongFate.None || choice is not (AzureLoongFate.Slain or AzureLoongFate.Spared))
+        if (Main.netMode == NetmodeID.MultiplayerClient || choice is not (AzureLoongFate.Slain or AzureLoongFate.Spared)
+            || FindChoice(player) is not AzureLoong dragon)
             return;
 
-        foreach (NPC head in Main.ActiveNPCs)
+        Fate = choice;
+        if (Main.netMode == NetmodeID.Server)
+            NetMessage.SendData(MessageID.WorldData);
+
+        if (choice == AzureLoongFate.Slain)
         {
-            if (head.ModNPC is not AzureLoong { Defeated: true } dragon || !player.WithinRange(head.Center, ChoiceRange))
-                continue;
-
-            Fate = choice;
-            if (Main.netMode == NetmodeID.Server)
-                NetMessage.SendData(MessageID.WorldData);
-
-            if (choice == AzureLoongFate.Slain)
-            {
-                head.dontTakeDamage = false;
-                head.StrikeInstantKill();
-            }
-            else
-                dragon.Dissolve();
-            return;
+            dragon.NPC.dontTakeDamage = false;
+            dragon.NPC.StrikeInstantKill();
         }
+        else
+            dragon.BecomeTownNPC();
     }
 
     internal static void Spar(Player player)
