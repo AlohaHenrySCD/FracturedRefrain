@@ -17,3 +17,256 @@ AzureLoongTownNPC: {
         Princess_LovesNPC: "I love the stories {NPCName} tells about the clouds!"
     }
 }
+
+Fer: {
+	DisplayName: Whimsy Girl
+	GivenName: Fer
+
+	TownNPCMood: {
+		Content: Passable enough, I suppose. The room's warm, and nobody's lecturing me on rules all day. I'll begrudgingly give you a passing grade.
+		NoHome:
+			'''
+			Lead the way—where's my room? Only the grandest, roomiest quarters suit someone of my stature. Surely I don't have to spell it out?
+			(Mr. Barnaby: By my ledger, this adventurer barely assembled a wooden table. I suggest lowering your palace expectations by two tiers, Miss.)
+			'''
+		FarFromHome: Hey, why'd we wander all the way out here? I can't even find my way back to my den—you're carrying me home later!
+		LoveSpace: Haha, all this wide-open space belongs to me now! I'm dragging that plush chair dead center, and nobody gets to claim it.
+		DislikeCrowded: Why do people keep piling in here? Footsteps and nagging everywhere—I can't even find a decent spot to stash my snacks.
+		HateCrowded:
+			'''
+			Way too cramped! A house packed with nosy grown-ups—move me somewhere quieter, or I'll flip every single cupboard upside down!
+			(Mr. Barnaby: Had you not displayed three plates of cream puffs on the windowsill to gloat, the doorway crowd would be sixty percent smaller.)
+			'''
+		LoveBiome: I adore {BiomeName}! Even the grass and sky sparkle like someone dumped a whole jar of rainbow sugar on them. I'm practically floating!
+		LikeBiome: "{BiomeName} is pretty neat. Cool shade under the trees, tall grass for slacking off—or recruiting a couple of unsuspecting underlings."
+		DislikeBiome:
+			'''
+			{BiomeName} is sticky and salty everywhere. Sand in my boots, damp sleeves in the wind—it puts me in a terrible mood.
+			(Mr. Barnaby: Moreover, sea salt is steadily corroding my patchwork seams. I strongly advise relocating the accounts.)
+			'''
+		HateBiome: Why'd you dump me in a dreary place like {BiomeName}? Freezing, stuffy, zero fun anywhere—pack it up, we're moving!
+		LoveNPC: "{NPCName} is way cooler than the other grown-ups! Never preaches boring rules, always conjures ribbons and balloons—officially my number-one playmate!"
+		LikeNPC: Don't ask me about recipes or research—I dumped all that boring stuff on {NPCName} and Barnaby. Well... {NPCName} does have a solid memory. Decent deputy.
+		DislikeNPC:
+			'''
+			{NPCName} frowns all day about what I can't eat or touch, waving syringes around like a threat. Hmph, I'm bouncing with energy—why's she always watching me?
+			(Mr. Barnaby: For the record, the individual who scraped her knee climbing a tree and quietly accepted a bandage clashes sharply with 'bouncing with energy.')
+			'''
+		HateNPC: Keep that sour-faced {NPCName} away from me! He actually tried to charge me rent and confiscate my shiny trinkets? Watch me hide his cane on the roof!
+		LikeNPC_Princess:
+			'''
+			{NPCName} knows how to behave—shared half a frosted cake with me yesterday and never once asked if I was a 'good kid.' Fine, she's under my wing now!
+			(Mr. Barnaby: Permit a correction: you stared at her plate for three straight minutes until Her Highness intervened on humanitarian grounds.)
+			'''
+		Princess_LovesNPC: "{NPCName} is bursting with energy! She's always pulling everyone into games of 'Captain and Crew,' and that floating patchwork plush beside her is ever so polite!"
+	}
+
+	Bestiary: {
+		Entry1: A mischievous self-proclaimed 'Captain' eager to enlist new 'underlings.' She despises dull rules and turns every quiet room upside down.
+		Entry2: The floating ash-gray patchwork plush at her shoulder is Mr. Barnaby—a deadpan, old-fashioned bookkeeper who gently deflates Fer's tall tales and tracks her cookie crumbs.
+	}
+
+	DeathMessage: "{0} snatched Mr. Barnaby out of midair, huffed 'this round doesn't count,' and bolted out of sight!"
+	DeathMessageAlt: "{0} frantically pulled her pilled knit beanie over her ears, clutching the heavy old plush tight as she slipped into the shadows..."
+	Census.SpawnCondition: Moves in with Mr. Barnaby once a vacant house is ready and early progression is met.
+
+	Dialogue: {
+		FirstMeet_1: Yo, fresh face! Who runs this place? Never mind, doesn't matter—listen up, everyone calls me Captain from now on. C'mon, show me my new turf!
+		FirstMeet_2:
+			'''
+			So you're the boss around here? Great, that makes you my number-one rookie underling. Don't bug me with chores or ledgers—dump all that on Barnaby!
+			(Mr. Barnaby: Pleased to meet you, and my apologies. 'Full responsibility' means Miss creates the chaos while I write off the bad debt.)
+			'''
+		Day_1: That stack of scribbled papers on top of your chest? You looked miserable staring at them yesterday, so I tossed the whole lot in the bin. Touched, aren't you?
+		Day_2: Only 'good kids' get rewards? Who came up with such rotten rules? Around me, anyone gets something fun—assuming I'm in a good mood today.
+		Day_3: Hmm... that soft sofa in your corner sits pretty nicely. Mine now. What do you mean you just built it? What's the Captain's is the Captain's, and whatever I eye is mine too!
+		Day_4:
+			'''
+			Those cookie crumbs behind the wardrobe? Definitely wasn't me! ...Honestly, Barnaby, running errands is one thing, don't get cheeky in front of company!
+			(Mr. Barnaby: I advise wiping the two butter-biscuit crumbs from your cheek before testifying, Miss. Your alibi is presently insolvent.)
+			'''
+		Night_1: Why're you yawning like that? Hey, for the record, I wasn't the one messing with your sleep this time! ...Though if you beg nicely, I might take a look for you.
+		Night_2: Stop nagging me about bedtime—I'm wide awake! Hard to picture what you were like as a kid... Me? I'm nowhere near turning into a boring grown-up, not even a hundred years from now.
+		Night_3:
+			'''
+			Those shambling creeps outside banging on the door are blocking all the moonlight on the roof. Quick, while Barnaby isn't looking, let's sneak onto the rafters!
+			(Mr. Barnaby: Regrettably, I am hovering three inches above your left shoulder and heard every word. Also, bitter cold medicine will be billed to your allowance.)
+			'''
+		Annoyed_1: Hey, watch it! Do my ears and bow look like free game to you? Keep poking and I'll tie your shoelaces into dead knots!
+		Annoyed_2: Poke, poke, poke—are you done yet? If you've got that much spare time, go round up two entertaining underlings instead of looming here like a dusty lecturer!
+		LowHealth_1:
+			'''
+			Whoa, how'd you get yourself banged up like that? If my underling keels over outside, it makes me look terrible as Captain! Sit down and rest already!
+			(Mr. Barnaby: Emergency bandages loaned at zero interest; also, Miss nearly knocked an entire potion crate off the shelf when she saw you stumble in.)
+			'''
+		LowHealth_2: Tch, don't you watch where you're going? Dragging yourself over here in that state... Here, take the last candy from my pocket. Eat it and perk up—no slacking!
+		Rain_1: Pitter-patter nonstop—nothing worse than muddy boots. Perfect excuse: everyone's on holiday today! Nobody makes me work while I polish off a whole snack jar on the sofa!
+		Rain_2:
+			'''
+			Hey, seal that window crack—rain's splashing on my loot! If Barnaby gets soaked he sinks like a wet brick and can't stay afloat.
+			(Mr. Barnaby: Your concern is touching, Miss, though you were the one who threw the shutter wide to catch rainwater and drenched my left sleeve.)
+			'''
+		Storm_1:
+			'''
+			Boom-crash-rumble—is the thunder trying to steal my spotlight? Ahem—I'm not scared! Captain's orders: everyone inside and bolt the door tight!
+			(Mr. Barnaby: Do not fret, Fer. The roof is sturdy, and I shall keep watch by the window.)
+			'''
+		Windy_1: Wahaha, what a gust—almost blew my ribbon right into the sky! Grab a kite already; today we're flying it higher than the clouds!
+		Windy_2:
+			'''
+			Hold still, Barnaby! Your floppy ears flutter like little signal flags in this wind—best weather vane ever!
+			(Mr. Barnaby: Kindly release me, Miss. Should my left ear seam declare bankruptcy, your cotton-refurbishment debt will compound with interest.)
+			'''
+		BloodMoon_1: Why's the sky red like someone kicked over a paint bucket? Those noisy monsters barging in without the Captain's permission—how rude! Underling, chase 'em all off!
+		BloodMoon_2: Air feels all clammy tonight—gets on my nerves. Whoever pounds on that door next gets an entire jar of pepper dumped on their head from the window!
+		BloodMoon_3:
+			'''
+			Why are they all crowding over here like they lost their minds? Hey, back away from the door—if you get bitten I'm not cleaning up the mess!
+			(Mr. Barnaby: The bolt is reinforced, Fer. Kindly refrain from leaning so far out the windowsill yourself.)
+			'''
+		Party_1: Party time! Balloons, streamers, cream cake—everything shiny and sweet falls under my command today! Since I'm feeling generous, you can split the first slice with me!
+		Party_2: Haha, the whole town's cheering along with me—now that's proper! Even the stiffest grown-ups have to wear pointy paper hats today!
+		Graveyard_1: All gray, chilly, and smelling like damp mold. Not an ounce of fun in a dreary dump like this—why don't you smash all those gloomy tombstones?
+		Graveyard_2: Hey, quit dawdling around here. It's so quiet even Barnaby stiffened up and stopped chatting. Let's bounce back somewhere bright!
+		Shimmer_1: Uh-oh—no, wait! What're you staring at? Turn around! That weird puddle just washed the color out of my outfit, that's all! ...Stop gawking at this nightgown—you've totally seen styles like this in picture books before, right?!
+		Shimmer_2: Hands off Barnaby! ...He's NOT just some ordinary stuffed toy, the dumb water just drained his lift for a bit! The one time I need him to smooth things over and he goes dead quiet... Hey, his old coat fabric doesn't look familiar to you, does it? Good—keep it that way!
+		Shimmer_3: Tch, of all places to slip up... Listen up: no asking where this pilled knit hat came from, and no snooping into what that glowing pool really is! I'll snap back on my own soon—forget everything you just saw, right now!
+		Shimmer_4: Hey, why're you just standing there frowning at me? ...Don't overthink it! Everything here is totally normal—nothing weird at all! Shoo, shoo, slimes are practically knocking at the door, go handle them!
+		Shimmer_5: Ugh, the harder I try to cover it up the clumsier it gets... Fine, fine, the Captain owes you a favor! Back up a little, and do NOT breathe a word of this shabby look to anyone in town—especially don't go cross-checking books with the Guide, got it?!
+		Multiplayer_1: Whoa, a whole squad of errand-runners popped up at once? Alright, attention everyone—uniform title is Captain. Fastest worker gets first dibs on the good toys.
+		Multiplayer_2:
+			'''
+			What're you two whispering about over there? Don't you dare plot a secret mission behind my back—count me in!
+			(Mr. Barnaby: She merely overheard you discussing which snacks to pack.)
+			'''
+		Multiplayer_3: Having extra hands around is nice—at least I don't have to watch you sprint solo in a brawl. Come on, let's go recruit even more underlings!
+		Equip_RefrainBlade_1: Hey, that sword of yours hums when you swing it—pretty neat! Let me give it a couple whacks to hear it ring. Don't worry, I won't pay if I chip it.
+		Equip_RefrainBlade_2: Refrain Blade, huh? Fancy name. Still, humming isn't enough—go clang it against a big sheet of iron sometime so I can judge the tone.
+		Equip_FrostFork_1: Hauling a giant ice fork around the world—planning to skewer an iceberg or a fruit platter? Looks chilly; keep it away from my sofa or you're drying the cushions.
+		Equip_FrostFork_2:
+			'''
+			Frost Fork... hmm, shave off a chunk of ice with that and pour sweet syrup over it—bet it'd taste awesome! What? Putting gear to good use isn't a crime!
+			(Mr. Barnaby: Last time you dined on ice blocks, you rolled on the floor clutching your stomach at midnight. It remains logged in the ledger.)
+			'''
+		NPC_Guide_1: "{0} hugs that brick of a book all day droning 'don't touch this, careful with that.' Mind-numbing! Rulebooks like that belong down the drain with soggy rags—don't you agree?"
+		NPC_Guide_2: If {0} goes hunting frantically for his handwritten notes later, zip your lips. He looked stressed staring at that stack yesterday, so I folded them into paper planes off the roof. Pretty thoughtful, huh?
+		NPC_PartyGirl_1: "{0} gets it—none of that 'only good kids get candy' nonsense, just confetti cannons whenever the mood strikes. If I'm feeling generous, I might promote her to second-in-command."
+		NPC_PartyGirl_2: Snagged half a roll of glitter ribbon from {0}'s crate while she wasn't looking. Quick, find a high roof—who says you need a holiday to paint the sky loud?
+		NPC_TaxCollector_1: That grumpy old {0} knocks every morning demanding rent—so annoying! Only the finest quarters suit me; tell him to take it up with Barnaby, I don't do lectures.
+		NPC_TaxCollector_2:
+			'''
+			I tied a string of jingle bells to {0}'s cane yesterday—his mustache practically stood on end, hilarious!
+			(Mr. Barnaby: Whereupon he slipped a triple repair invoice under the door, Fer. Half of this month's allowance has been garnished.)
+			'''
+		NPC_Nurse_1:
+			'''
+			Who's hiding from {0}? I just hate that sharp medicine smell in her clinic, so taking the rooftops is cooler—that's all!
+			(Mr. Barnaby: You scaled the rafters clutching half a bag of caramel drops lest she confiscate them.)
+			'''
+		NPC_Nurse_2: One tiny scrape and {0} acts like the sky's falling with her bandages. Hey, go see her yourself if you get hurt—leave me out of it, I'm tough.
+		NPC_Clothier_1:
+			'''
+			{0}'s stitching is passable, I guess, just way too stuffy. Next time I'm having him tailor a cape with huge pockets for stashing loot.
+			(Mr. Barnaby: May I recommend prioritizing a spool of coarse twine—my left ear's stitching approaches insolvency after your weather-vane experiment.)
+			'''
+		NPC_Princess_1: "{0} keeps beaming and handing out compliments nonstop—I don't even know how to sass her back... Fine, since she split her softest cushion with me, she counts as half one of us."
+		PostEarlyBoss_1: Took care of that giant bouncy brute outside? Looked fierce enough, then burst into a sticky mess—wipe your boots before coming into my room!
+		PostEarlyBoss_2:
+			'''
+			Not half bad—guess I picked a solid underling. Next trip out, bring back real shiny loot instead of dry scrap iron.
+			(Mr. Barnaby: One wonders who was leaning out the window shouting 'dodge left, dodge left' and nearly kicked over a flowerpot.)
+			'''
+		PostEvilBoss_1: Just crawled back from that dark, stinky wasteland? Stand back—you reek of damp dirt, you'll ruin my beanbag chair!
+		PostEvilBoss_2: Those crooked creeps underground finally quieted down a bit. About time—all that burrowing at midnight was driving me nuts.
+		PostQueenBee_1: Knocked that oversized jungle bee out of the sky? Hand over the sweetest jar of honey—don't be stingy, I'll toss you two sugar crumbs if I'm happy.
+		PostSkeletron_1: That bony old fossil blocking the Dungeon gate is finally out of the way! Putting up signs saying no going out after dark and stay put on schedule—rules like that make my blood boil.
+		PostSkeletron_2:
+			'''
+			What's so great about guarding a pitch-black stone hall anyway? It's not like the lights-out bell rings on the hour and you have to—...Ahem! I mean, rules forcing you to sit still at night are the worst, got it?!
+			(Mr. Barnaby: ...Quite right, Miss. Everyone understands completely.)
+			'''
+		PostWallOfFlesh_1: What was all that rumbling underneath just now? Shook my sofa half an inch across the floorboards—hurry up and settle things down there!
+		PostWallOfFlesh_2:
+			'''
+			So the monsters outside got louder and faster—big deal! I still sleep like a rock.
+			(Mr. Barnaby: ...Indeed, aside from checking the door bolt and window latches four separate times before retiring last night.)
+			'''
+		PostMechBoss_1: Finally fewer of those clanking tin cans rattling overhead—my ears can breathe again! Spraying lasers all over the sky ruined my afternoon naps.
+		PostMechBoss_2:
+			'''
+			Sweep that oily scrap metal far away! That freezing iron-rust smell and those pale searchlights sweeping at midnight make my skin crawl.
+			(Mr. Barnaby: All metallic debris near the doorway has been cleared beyond the yard wall, Miss.)
+			'''
+		PostQueenSlime_1: Popped that giant bouncing sparkle-jelly in the Hallow? Should've told me sooner—that glitter looks way better than plain old slime!
+		PostEmpressOfLight_1:
+			'''
+			Sent that rainbow-beam showoff in the sky packing too? Tch, flashier than my glitter ribbons—just wait, I'll cook up a brighter light show to top her!
+			(Mr. Barnaby: I implore mercy, Miss; the parlor chandelier cannot survive a second high-intensity test.)
+			'''
+		PostPlantGolem_1: Flattened that snapping jungle flower AND the stone hunk inside the temple? Hah, guess the Captain's eye for talent never misses.
+		PostPlantGolem_2: Those creaky old temple traps are the worst—step on one tile and darts fly everywhere. Whoever built that place had zero sense of fun. Good riddance!
+		PreMoonLord_1: First things first, those creepy pillars in the sky were definitely NOT my doing! ...Quit staring and smash 'em already before they wreck our roof!
+		PreMoonLord_2:
+			'''
+			Air's gone freezing outside and the door's rattling—whatever's coming feels dead wrong. Stuff extra potions in your pack and don't crawl back looking pathetic.
+			(Mr. Barnaby: ...Miss has not let go of my cuff for half an hour. The wind is bitter out there; please return safely.)
+			'''
+		PostML_AnomalyEcho_1: ...Wait, why is the sky actually cracking? We chased that giant thing off already—why's cold, damp coal-soot wind pouring in... No, I forbid everyone from packing up and leaving!
+		PostML_AnomalyEcho_2: Right after that crack, even the sound of rain drumming on tin windowsills leaked through... Hold on tight, Barnaby, don't let the cold wind blow everyone away—nobody's allowed to leave!
+		PostML_NightmareTheater_1: ...Alright, fine. My full name's Niar Fer. Back in that old ward, dirty soot-rain never stopped outside the glass, and the second the lights-out bell rang, the hallway went so dark there wasn't a soul left to talk to.
+		PostML_NightmareTheater_2:
+			'''
+			Back then, I was terrified of waking up to find even this old plush stitched from my father's coat gone—empty hands, cold quiet room, all alone. ...Hey, quit giving me that look! He isn't lost now!
+			(Mr. Barnaby: Never lost, Miss Fer. Whenever you reach out, I am right here.)
+			'''
+		PostML_DaydreamPeace_1: I used to only hear stories about how huge the sky outside was. Seeing it myself... well, it's a little different than I pictured. Still—running wild together, stealing the sofa, hearing you knock... why bother drawing a sharp line between dreams and reality?
+		PostML_DaydreamPeace_2: Were you just trying to pat my head? Hey, hands off! My ears and hair aren't open to the public! ...Still, since you stuck with my nonsense all the way here, I'll let you share the edge of the sofa for a bit.
+		PostML_DaydreamPeace_3:
+			'''
+			I'm still miles away from turning into a stiff grown-up. Even a hundred years from now, I'll keep claiming sofas and hunting for fun, not changing a thing—and you'd better keep playing along, deal?
+			(Mr. Barnaby: It appears my ledger and sewing kit will require a century's worth of extra stock.)
+			'''
+	}
+
+	MysteryBox: {
+		Button: Airdrop Gacha
+		OpenPrompt:
+			'''
+			Wanna spin 'Captain Fer's Supreme Cosmic Drop-Silver-For-Vibes-Gold-For-Double-Thrills-Platinum-To-Kick-The-Crate-Down Airdrop Surprise Machine'? Dead simple: toss in Silver, Gold, or Platinum coins and a gift crate drops straight from the sky!
+			(Mr. Barnaby: The full title exceeded the dialogue button by forty-one characters, so I took the liberty of shortening it. Also: prize pools and drop crates are still being tallied for Phase 2.)
+			'''
+		InsertSilver_1: Just Silver? Eh, better than pocket lint. Watch your head—a small crate's dropping right now, not my fault if it bonks you!
+		InsertSilver_2:
+			'''
+			Clink—Silver logged! Don't expect a gold mine from small change, though it's worth a laugh.
+			(Mr. Barnaby: Silver coin recorded. Kindly step back two paces to avoid bruised shoulders.)
+			'''
+		InsertGold_1: Ooh, big spender! Since you shelled out Gold, I'll pick a nice hefty crate to toss down—catch!
+		InsertGold_2: Gold rings way sweeter than Silver! Bombs away—let's see if anything shiny enough to make me jealous pops out.
+		InsertPlatinum_1:
+			'''
+			Whoa, actual Platinum?! Look at moneybags over here! Hold tight—I'm kicking our vault-grade jumbo crate straight through the clouds!
+			(Mr. Barnaby: Platinum? One moment while I retrieve Miss's jaw from the floor and fetch the crimson leather ledger.)
+			'''
+		InsertPlatinum_2: Big bucks deserve a grand entrance! Clear the drop zone—mega sky-crate inbound, any craters are on my tab!
+		RejectItem_1: Hey, why're you jamming junk into the coin slot? This machine isn't a trash bin—take it back before you jam my gears!
+		RejectItem_2:
+			'''
+			Don't try fobbing off random clutter on me—I've got no use for your scrap. Sending it right back; coins only next time!
+			(Mr. Barnaby: Your item has been returned intact. This unit accepts solely Silver, Gold, and Platinum currency.)
+			'''
+		RejectItem_3: Huh? Trying to pay with that—looking for a freebie or trying to bust my box? Scram, shiny coins only!
+		RareDrop_1: Whoa! You actually pulled THAT? Lucky stiff—I was halfway tempted to keep it for my own stash. Don't you dare lose it!
+		RareDrop_2: Jackpot!! Well, aren't you thrilled? Hurry up and praise the Captain's top-shelf curation!
+		BarnabyAudit_1:
+			'''
+			Don't bug me about receipts, I handed full accounting over to Barnaby... Hey, why're you staring at my pocket?
+			(Mr. Barnaby: Today's crate balance barely broke even—provided Miss returns the Silver coin she pilfered for fruit drops.)
+			'''
+		BarnabyAudit_2:
+			'''
+			Quit clacking that old abacus all day—as long as everyone's having fun, who cares? Honestly, you're getting bossier by the minute!
+			(Mr. Barnaby: You stuffed three extra rare prizes into standard crates last session; at this deficit, next month's ribbon budget is doomed.)
+			'''
+	}
+}
