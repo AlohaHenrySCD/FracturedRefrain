@@ -108,6 +108,7 @@ public sealed class WeaveboneStaffHoldout : WyrmPlayerShot
         DrawItem(Owner.MountedCenter, Projectile.rotation + MathHelper.PiOver4, new Vector2(.06f, .94f), 1.14f);
         WyrmArt.Core(Projectile.Center, soul, Projectile.ai[0] * .08f, .5f);
         WyrmArt.Core(Center, soul, -Projectile.ai[0] * .08f, Power * .65f);
+        WyrmArt.Light("SoulStar", Center, Color.Lavender * .7f, Projectile.ai[0] * .035f, Power);
         for (int i = 0; i < 3; i++)
             WyrmStripDrawer.DrawBeam(Vertex(i), Vertex((i + 1) % 3), soul, 10, 1, false);
         return false;

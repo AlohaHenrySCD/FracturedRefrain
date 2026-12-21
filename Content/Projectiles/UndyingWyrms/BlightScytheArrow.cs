@@ -1,5 +1,6 @@
 using FracturedRefrain.Common.NPCs;
 using FracturedRefrain.Common.Projectiles;
+using FracturedRefrain.Common.VFX;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
@@ -15,6 +16,12 @@ public sealed class BlightScytheArrow : WyrmPlayerShot
     internal override bool Derived => Mode != 0;
     internal override int MarkSoul => Mode is 0 or Slash ? 1 : -1;
 
+    public override void SetStaticDefaults()
+    {
+        ProjectileID.Sets.TrailCacheLength[Type] = 7;
+        ProjectileID.Sets.TrailingMode[Type] = 0;
+    }
+
     public override void SetDefaults()
     {
         Defaults(26, 76, DamageClass.Ranged, -1);
@@ -25,7 +32,7 @@ public sealed class BlightScytheArrow : WyrmPlayerShot
     {
         if (Projectile.localAI[0]++ == 0)
         {
-            Projectile.penetrate = Mode == 0 ? 8 : Mode == Slash ? -1 : 2;
+            Projectile.penetrate = Mode == 0 ? 6 : Mode == Slash ? -1 : 2;
             if (Mode == Slash)
                 Projectile.timeLeft = 9;
         }
@@ -70,12 +77,28 @@ public sealed class BlightScytheArrow : WyrmPlayerShot
 
     public override bool PreDraw(ref Color lightColor)
     {
-        if (Mode != Slash || Main.netMode == NetmodeID.Server)
+        if (Main.netMode == NetmodeID.Server)
+            return false;
+        Color soul = WyrmArt.Soul(1);
+        Vector2 dir = Projectile.velocity.SafeNormalize(Vector2.UnitX);
+        if (Mode != Slash)
+        {
+            WyrmStripDrawer.DrawTrail(Projectile, soul, Mode == 0 ? 24 : 15);
+            Vector2 tip = Projectile.Center + dir * 21;
+            WyrmArt.Light("SoftGlow", tip, soul * .8f, 0, .58f);
+            WyrmArt.Light("SoulStar", tip, Color.White, Projectile.rotation, .29f);
             return true;
-        Vector2 back = Projectile.Center - Projectile.velocity * 2;
-        WyrmArt.Line(Main.spriteBatch, back, Projectile.Center, WyrmArt.Soul(1), 13);
-        WyrmArt.Arc(Main.spriteBatch, back, 76, WyrmArt.Soul(1), 12, Projectile.velocity.ToRotation() - 1, 2);
-        WyrmArt.Line(Main.spriteBatch, back, Projectile.Center, Color.White, 4);
+        }
+
+        float fade = MathHelper.Clamp(Projectile.timeLeft / 3f, 0, 1);
+        // Run the tangent of each blade along its diagonal hit line.
+        Vector2 normal = new(-dir.Y, dir.X);
+        if (dir.X < 0)
+            normal = -normal;
+        WyrmStripDrawer.DrawSlash(Projectile.Center - normal * 34, 34, normal.ToRotation(), 2.45f,
+            soul * fade, dir.X < 0);
+        WyrmArt.Light("SoulStar", Projectile.Center, Color.White * fade, Projectile.rotation,
+            Projectile.timeLeft is 4 or 5 ? .95f : .36f);
         return false;
     }
 }

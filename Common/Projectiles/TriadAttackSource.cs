@@ -1,4 +1,3 @@
-using FracturedRefrain.Content.Items.Weapons;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
@@ -6,11 +5,11 @@ using Terraria.ModLoader;
 
 namespace FracturedRefrain.Common.Projectiles;
 
-// Only the firing player resolves hits. Special ammunition owns all of its ai slots.
+// Only the firing player resolves hits.
 public sealed class TriadAttackSource : GlobalProjectile
 {
     public override bool InstancePerEntity => true;
-    internal bool BlightArrow, Derived;
+    internal bool Derived;
 
     public override void OnSpawn(Projectile projectile, IEntitySource source)
     {
@@ -18,11 +17,6 @@ public sealed class TriadAttackSource : GlobalProjectile
         Derived = source is IEntitySource_OnHit ||
             projectile.ModProjectile is not WyrmPlayerShot && source is EntitySource_Parent { Entity: Projectile parent } &&
             !IsPrimaryShot(projectile, parent);
-        BlightArrow = projectile.ModProjectile is not WyrmPlayerShot &&
-            source is EntitySource_ItemUse_WithAmmo { Item.ModItem: BlightboneBow };
-        // Restore launch speed after vanilla's arrow clamp without changing special ammo AI or penetration.
-        if (BlightArrow && projectile.velocity.LengthSquared() > 0)
-            projectile.velocity = Microsoft.Xna.Framework.Vector2.Normalize(projectile.velocity) * 24;
     }
 
     private static bool IsPrimaryShot(Projectile shot, Projectile parent)

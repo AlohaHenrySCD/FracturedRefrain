@@ -149,11 +149,7 @@ public sealed class TriadSoulCorePlayer : ModPlayer
         bool primary = shot?.Derived != true;
         int mark = shot?.MarkSoul ?? -1;
         if (proj != null && proj.TryGetGlobalProjectile(out TriadAttackSource source))
-        {
             primary &= !source.Derived;
-            if (source.BlightArrow)
-                mark = 1;
-        }
         if (target.active && target.life > 0)
         {
             bool anchor = primary && BlightAnchorScythe.TryRequest(Player, target);

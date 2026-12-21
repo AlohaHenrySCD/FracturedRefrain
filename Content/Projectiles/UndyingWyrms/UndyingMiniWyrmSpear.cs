@@ -18,6 +18,8 @@ public sealed class UndyingMiniWyrmSpear : WyrmPlayerShot
 
     public override void SetStaticDefaults()
     {
+        ProjectileID.Sets.TrailCacheLength[Type] = 7;
+        ProjectileID.Sets.TrailingMode[Type] = 0;
         ProjectileID.Sets.MinionShot[Type] = true;
         ProjectileID.Sets.CultistIsResistantTo[Type] = true;
         ProjectileID.Sets.DrawScreenCheckFluff[Type] = 480;
@@ -60,8 +62,13 @@ public sealed class UndyingMiniWyrmSpear : WyrmPlayerShot
 
     public override bool PreDraw(ref Color lightColor)
     {
-        if (Mode == 0 || Main.netMode == NetmodeID.Server)
+        if (Main.netMode == NetmodeID.Server)
+            return false;
+        if (Mode == 0)
+        {
+            WyrmStripDrawer.DrawTrail(Projectile, WyrmArt.Soul(1), 20);
             return true;
+        }
         float fade = Projectile.timeLeft / 14f;
         Color soul = WyrmArt.Soul(MarkSoul);
         WyrmStripDrawer.DrawRing(Projectile.Center, (1 - fade * fade) * (Mode == Nova ? 410 : 72),

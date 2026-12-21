@@ -559,15 +559,17 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
             Shot<BlightBoneSpear>(slot, at, v.RotatedBy((j - (count - 1) * .5f) * gap), 26);
     }
 
-    private void Runes(int slot, Player p, int count)
+    private void Runes(int slot, Player p, int flank = 0)
     {
-        Vector2 path = p.velocity.SafeNormalize(new Vector2(p.direction, 0));
-        for (int i = 0; i < count; i++)
-        {
-            Vector2 offset = count == 3 ? path * (110 + i * 155)
-                : Vector2.UnitX.RotatedBy(MathHelper.TwoPi * i / count) * 200;
-            Shot<WeaveRuneSigil>(slot, p.Center + offset, Vector2.Zero, 28);
-        }
+        Vector2 dir = p.velocity.SafeNormalize(new Vector2(p.direction, 0));
+        Vector2 predict = p.Center + WyrmArt.Limit(p.velocity * 20, 280);
+        Shield(dir, 0);
+        if (flank != 0)
+            Shield(dir.RotatedBy(flank * MathHelper.ToRadians(55)), 12);
+
+        void Shield(Vector2 heading, int stagger) =>
+            Shot<WeaveRuneSigil>(slot, predict + heading * 320, Vector2.Zero, 28,
+                (float)RuneMode.Shield, stagger, (-heading).ToRotation());
     }
 
     private void Direct(Player p)
@@ -641,7 +643,7 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
                 if (!intercept && t == 94)
                     Fan(1, Dragon(1).NPC.Center, other.Center + other.velocity * 14);
                 if (t == 12)
-                    Runes(2, p, 3);
+                    Runes(2, p);
                 break;
             case WyrmAttack.Triangle:
                 if (t == 36)
@@ -656,7 +658,7 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
                 if (caster == 2 && t % 104 == 5)
                 {
                     if (melee == 1)
-                        Runes(2, p, 6);
+                        Runes(2, p, sign);
                     else
                         for (int i = -1; i <= 1; i += 2)
                         {

@@ -140,4 +140,10 @@ public sealed class WeaveChainSigil : WyrmPlayerShot
         WyrmArt.Core(Projectile.Center, soul, Projectile.rotation, .5f);
         return true;
     }
+
+    public override void PostDraw(Color lightColor)
+    {
+        if (Main.netMode != NetmodeID.Server && !Collapsing)
+            WyrmArt.Light("SoulStar", Projectile.Center, Color.Lavender, -Projectile.rotation, .46f);
+    }
 }

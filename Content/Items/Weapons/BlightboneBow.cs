@@ -25,8 +25,8 @@ public sealed class BlightboneBow : ModItem
         Item.rare = ItemRarityID.Red;
         Item.value = Item.sellPrice(gold: 20);
         Item.UseSound = SoundID.Item5;
-        Item.shoot = ProjectileID.WoodenArrowFriendly;
-        Item.shootSpeed = 24;
+        Item.shoot = ModContent.ProjectileType<BlightScytheArrow>();
+        Item.shootSpeed = 26;
     }
 
     public override bool AltFunctionUse(Player player) => true;
@@ -55,8 +55,8 @@ public sealed class BlightboneBow : ModItem
         }
 
         int bone = ModContent.ProjectileType<BlightScytheArrow>();
-        bool wood = type == ProjectileID.WoodenArrowFriendly;
-        Projectile.NewProjectile(source, position, dir * 24, wood ? bone : type, damage * 3 / 2, knockback, player.whoAmI);
+        // PickAmmo already applied the ammo stats and conservation roll for this volley.
+        Projectile.NewProjectile(source, position, velocity, bone, damage * 3 / 2, knockback, player.whoAmI);
         for (int side = -1; side <= 1; side += 2)
             Projectile.NewProjectile(source, position, dir.RotatedBy(side * .19f) * 26, bone,
                 (int)(damage * .85f), knockback, player.whoAmI, BlightScytheArrow.Seeker);

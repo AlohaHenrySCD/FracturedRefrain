@@ -18,6 +18,12 @@ public sealed class CinderFangSlash : WyrmPlayerShot
     internal override bool Derived => Mode >= Fang;
     internal override int MarkSoul => Mode is Heavy or Fang or Ring ? 0 : -1;
 
+    public override void SetStaticDefaults()
+    {
+        ProjectileID.Sets.TrailCacheLength[Type] = 7;
+        ProjectileID.Sets.TrailingMode[Type] = 0;
+    }
+
     public override void SetDefaults()
     {
         Defaults(44, 52, DamageClass.Melee, -1);
@@ -75,11 +81,16 @@ public sealed class CinderFangSlash : WyrmPlayerShot
                 12 * fade, soul * fade);
             return false;
         }
-        Vector2 back = Projectile.Center - Projectile.velocity * 1.8f;
-        WyrmArt.Line(Main.spriteBatch, back, Projectile.Center, soul * .7f, 6);
-        if (Mode != Fang)
-            WyrmArt.Arc(Main.spriteBatch, back, 54, soul, Mode == Heavy ? 13 : 8,
-                Projectile.rotation - .84f, 1.68f);
-        return true;
+        if (Mode == Fang)
+        {
+            WyrmStripDrawer.DrawTrail(Projectile, soul, 26);
+            WyrmArt.Light("SoftGlow", Projectile.Center, soul, 0, 1.1f);
+            WyrmArt.Light("SoulStar", Projectile.Center, Color.LightGoldenrodYellow, Projectile.rotation, .56f);
+            return true;
+        }
+        float radius = Mode == Heavy ? 84 : 60;
+        Vector2 back = Projectile.Center - Projectile.rotation.ToRotationVector2() * radius;
+        WyrmStripDrawer.DrawSlash(back, radius, Projectile.rotation, .86f, soul, Projectile.velocity.X < 0);
+        return false;
     }
 }

@@ -10,7 +10,6 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
-using Terraria.GameContent;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.Graphics.CameraModifiers;
 using Terraria.ID;
@@ -502,9 +501,7 @@ public abstract class UndyingWyrmBase : ModNPC
             float phase = Main.GlobalTimeWrappedHourly * speed;
             if (urgent)
                 color = Color.Lerp(color, Color.White, .5f + .5f * MathF.Sin(phase * 7));
-            WyrmArt.Line(batch, a, z, color * (to.Down ? .42f : .22f), 2);
-            Span<Vector2> chain = stackalloc Vector2[2] { a, z };
-            WyrmStripDrawer.DrawRibbon(chain, color * .5f, 9);
+            WyrmStripDrawer.DrawBeam(a, z, color * (to.Down ? .55f : .36f), 6, 1, false);
             for (int i = 0; i < 5; i++)
                 WyrmArt.Light("SoulStar", Vector2.Lerp(a, z, (phase * .4f + i * .2f) % 1), color, phase, .22f);
         }
@@ -768,12 +765,8 @@ internal static class WyrmArt
         return Collision.CheckAABBvLineCollision(target.TopLeft(), target.Size(), a, b, width, ref distance);
     }
 
-    internal static void Line(SpriteBatch batch, Vector2 a, Vector2 b, Color tint, float thickness)
-    {
-        Vector2 delta = b - a;
-        batch.Draw(TextureAssets.MagicPixel.Value, a - Main.screenPosition, new Rectangle(0, 0, 1, 1),
-            tint, delta.ToRotation(), new Vector2(0, .5f), new Vector2(delta.Length(), thickness), SpriteEffects.None, 0);
-    }
+    internal static void Line(SpriteBatch batch, Vector2 a, Vector2 b, Color tint, float thickness) =>
+        WyrmStripDrawer.DrawSegment(batch, a, b, tint, thickness * 2, additive: tint.R != 0 || tint.G != 0 || tint.B != 0);
 
     internal static void Dashes(SpriteBatch batch, Vector2 a, Vector2 b, Color tint, float width)
     {

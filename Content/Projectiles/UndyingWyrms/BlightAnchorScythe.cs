@@ -1,5 +1,6 @@
 using FracturedRefrain.Common.NPCs;
 using FracturedRefrain.Common.Projectiles;
+using FracturedRefrain.Common.VFX;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
@@ -108,7 +109,8 @@ public sealed class BlightAnchorScythe : WyrmPlayerShot
     {
         if (Main.netMode == NetmodeID.Server)
             return false;
-        WyrmArt.Arc(Main.spriteBatch, Projectile.Center, Range, WyrmArt.Soul(1) * .28f, 2);
+        WyrmStripDrawer.DrawRing(Projectile.Center, Range, 2.6f, WyrmArt.Soul(1) * .22f);
+        WyrmArt.Core(Projectile.Center, WyrmArt.Soul(1) * .7f, -Projectile.rotation * .5f, .88f);
         return true;
     }
 }

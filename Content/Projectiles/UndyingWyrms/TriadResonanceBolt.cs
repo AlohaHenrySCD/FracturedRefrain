@@ -30,6 +30,12 @@ public sealed class TriadResonanceBolt : WyrmPlayerShot
             Spark + (mark < 0 ? 3 : mark), target.whoAmI, kind + (anchor ? 8 : 0));
     }
 
+    public override void SetStaticDefaults()
+    {
+        ProjectileID.Sets.TrailCacheLength[Type] = 7;
+        ProjectileID.Sets.TrailingMode[Type] = 0;
+    }
+
     public override void SetDefaults() => Defaults(24, 75, DamageClass.Generic, -1);
     public override bool? CanDamage() => Mode >= Spark ? false : null;
 
@@ -100,8 +106,6 @@ public sealed class TriadResonanceBolt : WyrmPlayerShot
                 UndyingTriadMarkNPC.Apply(target, Owner, damageClass, Mode - Spark);
             }
         }
-        if (Main.netMode != NetmodeID.Server)
-            WyrmArt.Burst(Projectile.Center, WyrmArt.Soul(SparkSoul), 5);
     }
 
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) =>
@@ -115,6 +119,7 @@ public sealed class TriadResonanceBolt : WyrmPlayerShot
         if (Mode < Spark)
         {
             Color soul = WyrmArt.Soul(Mode);
+            WyrmStripDrawer.DrawTrail(Projectile, soul, Mode == 0 ? 30 : 18);
             if (Mode == 2)
                 WyrmStripDrawer.DrawBeam(Projectile.Center - Projectile.velocity, Projectile.Center, soul, 10, 1, false);
             else
@@ -122,14 +127,26 @@ public sealed class TriadResonanceBolt : WyrmPlayerShot
             lightColor = soul;
             return true;
         }
-        float t = 1 - Projectile.timeLeft / 10f;
-        int rings = Mode == Shatter ? 3 : 1;
-        for (int i = 0; i < rings; i++)
+        float fade = Projectile.timeLeft / 10f;
+        if (Mode != Shatter)
         {
-            int soul = Mode == Shatter ? i : SparkSoul;
-            WyrmStripDrawer.DrawRing(Projectile.Center, 8 + t * (54 + i * 18),
-                9 - 6 * t, WyrmArt.Soul(soul) * (1 - t));
+            float flash = fade * fade;
+            WyrmArt.Light("SoftGlow", Projectile.Center, WyrmArt.Soul(SparkSoul) * flash, 0, .5f * fade);
+            WyrmArt.Light("SoulStar", Projectile.Center, Color.White * flash, 1 - fade, .35f * fade);
+            return false;
         }
+
+        float spread = 1 - fade * fade;
+        for (int i = 0; i < 3; i++)
+        {
+            float angle = i * MathHelper.TwoPi / 3 + spread * .7f;
+            Color soul = WyrmArt.Soul(i) * fade;
+            Vector2 offset = angle.ToRotationVector2() * (spread * 24);
+            WyrmStripDrawer.DrawRing(Projectile.Center + offset, 10 + spread * (80 + i * 16),
+                6 + 13 * fade, soul);
+            WyrmArt.Light("SoulStar", Projectile.Center, soul, angle, 2.7f * fade);
+        }
+        WyrmArt.Light("SoftGlow", Projectile.Center, Color.White * fade, 0, 2 * fade);
         return false;
     }
 }

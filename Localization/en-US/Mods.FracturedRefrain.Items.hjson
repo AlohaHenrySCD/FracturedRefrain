@@ -113,9 +113,9 @@ BlightboneBow: {
     DisplayName: "Blightbone Longbow"
     Tooltip:
         '''
-        Hold to fire a 150% damage arrow flanked by two homing bone arrows for 85% each
-        Only wooden arrows become blight arrows. Special arrows keep their effects
-        Every third volley calls in two crossing scythes for 150% each. Main arrows and scythes apply the Blight Mark
+        Converts all arrows into blight scythe arrows, retaining ammo damage, speed bonuses and conservation effects
+        Hold to fire a 150% damage scythe arrow that hits up to 6 enemies and two homing bone arrows for 85% each
+        Every third volley adds two crossing scythes for 150% each. Main arrows and scythes apply the Blight Mark
         Right click to throw a hunting anchor that follows foes for 6 seconds. Replaces your last anchor. 2.5 second cooldown
         Direct hits by you or allies near the anchor launch three homing spears, once every 10 frames per anchor
         '''
