@@ -15,6 +15,7 @@
 - [空白笔记本](../features/grand-library.md) 由 `BlankNotebookBoss` 在权威端维护唯一生命和时钟。`ai[0..3]` 保存模式、页、节拍下标、帧数，ExtraAI 依次为战局号、攻击序号、强化标记。形态 `realLife` 与 `ai[0]` 指向书本，`ai[1..2]` 按形态存冲刺段号、反击消耗标记或打断伤害和恢复帧。形态 ExtraAI 同步战局号、攻击序号和两个轨迹点。弹幕 `ai[0..2]` 存书本索引、年龄（负值为延迟）、目标或前摇，ExtraAI 同步战局号、攻击序号、起点与向量。切拍后旧弹失效，翻页、脱战和致死清场。红框命中见[包登记](packets.md)。
 - `FadedDraftBuff` 持续 240 帧，同名刷新。`BlankNotebookPlayer` 每帧重置标记，在 PostUpdateEquips 只扣一次 25 防御和 0.10 endurance，TransformDrawData 只改变本玩家绘制，不清除其他 Buff。双人分别受击，核对叠加、到期和药水保留。
 - `CheckDead` 拦截第一次致死，120 帧后由书本唯一提交原版掉落、Boss 药水与 OnKill。各难度均掉一份图书馆纸材礼包，由 `LibraryPaperBundle.ModifyItemLoot` 注册拆包材料。`GrandLibraryWorldSystem.DownedBlankNotebook` 首次击杀写入并广播 WorldData，旧存档缺键默认 false。验证两人同帧致死、团灭不结算、重连和存档重进。
+- 菲尔的 `FerDrowsyGlobalNPC`（`Common/NPCs/FerDrowsyGlobalNPC.cs`，`InstancePerEntity = true`）仅挂载非友好/非小动物/非 Boss 敌怪，通过 `BitWriter`/`BitReader` 压缩同步 1 bit 打盹标记；`PreAI` 减速定身、`HitEffect` 在权威端触发 115px 范围 240 惊醒爆裂伤害（严格跳过 Boss 与 `realLife` Boss 体节）、`OnKill` 在菲尔常态星空领域内触发召唤/叠层卡尔顿。双人联机验证敌怪头顶困倦星尘、惊醒爆裂同步与领域内击杀长卡尔顿，见[菲尔](../features/fer-npc.md)。
 
 ## 不死之龙 V2
 

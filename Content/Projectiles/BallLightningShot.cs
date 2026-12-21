@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -29,6 +30,23 @@ public sealed class BallLightningShot : ModProjectile
 
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) =>
         LoongArc.Chain(Projectile, target);
+
+    public override bool OnTileCollide(Vector2 oldVelocity)
+    {
+        if (Main.netMode != NetmodeID.Server)
+        {
+            Collision.HitTiles(Projectile.position, oldVelocity, Projectile.width, Projectile.height);
+            SoundEngine.PlaySound(SoundID.Item10 with { Volume = 0.7f, Pitch = 0.25f }, Projectile.Center);
+            Vector2 bounce = -oldVelocity.SafeNormalize(Vector2.UnitY);
+            for (int i = 0; i < 8; i++)
+            {
+                Vector2 vel = bounce.RotatedByRandom(1.15f) * Main.rand.NextFloat(1.8f, 4.8f);
+                Dust.NewDustPerfect(Projectile.Center, DustID.Electric, vel, Scale: Main.rand.NextFloat(0.6f, 0.95f)).noGravity = true;
+            }
+            Lighting.AddLight(Projectile.Center, 0.5f, 0.85f, 1f);
+        }
+        return true;
+    }
 
     public override bool PreDraw(ref Color lightColor)
     {
