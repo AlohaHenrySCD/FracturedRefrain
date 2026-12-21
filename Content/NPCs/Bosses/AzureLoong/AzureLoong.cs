@@ -865,11 +865,44 @@ public sealed class AzureLoong : ModNPC
             if (Tick <= CloudBreak)
                 return false;
         }
-        for (int i = 4; i < spine.Length; i += 4)
+        // During CloudTransition, blanket the entire upper sky with storm clouds instead of attaching clouds to body segments.
+        if (Cloud > 0.01f)
         {
-            Vector2 p = spine[i].Position + new Vector2(35 * Sin(Clock + i), 0);
-            batch.Draw(mist, p - screenPos, null, Color.LightSteelBlue * ((0.12f + Cloud * 0.33f) * spine[i].Reveal),
-                0, mist.Size() / 2, new Vector2(320, 104) / mist.Size(), SpriteEffects.None, 0);
+            float span = Main.screenWidth + 520f;
+            float bandTop = -30f;
+            float bandHeight = Math.Max(220f, Main.screenHeight * 0.42f);
+            for (int row = 0; row < 3; row++)
+            {
+                int count = 8;
+                float rowFrac = row / 2f;
+                float speed = 18f + row * 9f;
+                for (int c = 0; c < count; c++)
+                {
+                    int idx = row * count + c;
+                    float x = ((c / (float)count) * span + Clock * speed + (row * 137f) - screenPos.X * (0.18f + row * 0.08f)) % span;
+                    if (x < 0)
+                        x += span;
+                    x -= 260f;
+                    float y = bandTop + bandHeight * (0.18f + rowFrac * 0.68f) + 22f * Sin(Clock * 0.45f + idx * 1.7f);
+                    Vector2 size = new(440f + (idx % 3) * 95f, 150f + (idx % 4) * 26f);
+                    Color skyInk = Color.Lerp(new Color(14, 26, 46), new Color(56, 88, 108),
+                        0.32f + 0.35f * Sin(Clock * 0.35f + idx * 1.3f));
+                    float alpha = Cloud * (0.58f - row * 0.09f);
+                    batch.Draw(mist, new Vector2(x, y), null, skyInk * alpha,
+                        0.06f * Sin(Clock * 0.3f + idx), mist.Size() / 2, size / mist.Size(), SpriteEffects.None, 0);
+                }
+            }
+        }
+
+        float bodyMistAlpha = 0.12f * (1f - Cloud);
+        if (bodyMistAlpha > 0.01f)
+        {
+            for (int i = 4; i < spine.Length; i += 4)
+            {
+                Vector2 p = spine[i].Position + new Vector2(35 * Sin(Clock + i), 0);
+                batch.Draw(mist, p - screenPos, null, Color.LightSteelBlue * (bodyMistAlpha * spine[i].Reveal),
+                    0, mist.Size() / 2, new Vector2(320, 104) / mist.Size(), SpriteEffects.None, 0);
+            }
         }
         Layer(false);
 
