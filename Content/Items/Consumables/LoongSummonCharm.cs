@@ -2,7 +2,6 @@ using FracturedRefrain.Common.Systems;
 using Terraria.Localization;
 using FracturedRefrain.Content.NPCs.Bosses.AzureLoong;
 using Terraria;
-using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -39,7 +38,6 @@ public sealed class LoongSummonCharm : ModItem
             Main.NewText(Language.GetTextValue("Mods.FracturedRefrain.Common.Loong.Visit"));
             return true;
         }
-        SoundEngine.PlaySound(SoundID.Roar, player.Center);
         int type = ModContent.NPCType<AzureLoong>();
         if (Main.netMode == NetmodeID.MultiplayerClient)
             NetMessage.SendData(MessageID.SpawnBossUseLicenseStartEvent, number: player.whoAmI, number2: type);
