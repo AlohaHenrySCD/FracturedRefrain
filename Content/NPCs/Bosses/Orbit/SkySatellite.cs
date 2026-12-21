@@ -17,15 +17,15 @@ namespace FracturedRefrain.Content.NPCs.Bosses.Orbit;
 public sealed class SkySatellite : ModNPC
 {
     internal const int OrbitY = 48 * 16;
-    internal const int HullHeight = 120;
+    internal const int HullHeight = 200;
     internal const int EngagementY = 170 * 16;
-    private const int Edge = 41 * 16 + 160;
+    private const int Edge = 41 * 16 + 260;
     private enum Phase { Approach, Volley, Sweep, Align, Cannon, Cooldown }
     private Phase State => (Phase)NPC.ai[1];
     private int Tick => (int)NPC.ai[0];
     private Vector2 Mount(float x, float y) => NPC.Center + new Vector2(x, y).RotatedBy(NPC.rotation);
-    private Vector2 Lens => Mount(0, 10);
-    private Vector2 Turret(int side) => Mount(side * 146, 32);
+    private Vector2 Lens => Mount(0, 30);
+    private Vector2 Turret(int side) => Mount(side * 156, 4);
     private bool broken, cannonDue, showedBreak;
     private int snipeTimer;
     private int nextSnipeSlot;
@@ -39,7 +39,7 @@ public sealed class SkySatellite : ModNPC
 
     public override void SetDefaults()
     {
-        NPC.width = 320;
+        NPC.width = 400;
         NPC.height = HullHeight;
         NPC.aiStyle = -1;
         NPC.boss = NPC.netAlways = NPC.noGravity = NPC.noTileCollide = true;
@@ -139,7 +139,7 @@ public sealed class SkySatellite : ModNPC
             case Phase.Sweep:
                 NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, -side * 22, 0.22f);
                 if (Tick <= 41 && (Tick - 1) % 8 == 0)
-                    FireLaser(Mount(0, 58), new Vector2(side * 2.5f, 8), 32);
+                    FireLaser(Lens, new Vector2(side * 2.5f, 8), 32);
                 if (Tick >= 42 && Main.netMode != NetmodeID.MultiplayerClient)
                 {
                     NPC.ai[3] = -side;
@@ -229,7 +229,7 @@ public sealed class SkySatellite : ModNPC
     {
         for (int side = -1; side <= 1; side += 2)
         {
-            Vector2 jet = Mount(side * 202, 2);
+            Vector2 jet = Mount(side * 208, -32);
             Dust.NewDustPerfect(jet, DustID.Electric, new Vector2(-NPC.velocity.X * 0.15f, 3), Scale: 1.3f).noGravity = true;
         }
         if (broken && !showedBreak)
@@ -244,7 +244,7 @@ public sealed class SkySatellite : ModNPC
             Dust.NewDust(NPC.position, NPC.width, NPC.height, Main.rand.NextBool() ? DustID.Electric : DustID.Torch);
         if (State == Phase.Cooldown)
             for (int side = -1; side <= 1; side += 2)
-                Dust.NewDustPerfect(Mount(side * 84, 34), Tick % 3 == 0 ? DustID.Torch : DustID.Smoke,
+                Dust.NewDustPerfect(Mount(side * 94, 52), Tick % 3 == 0 ? DustID.Torch : DustID.Smoke,
                     new Vector2(side * Main.rand.NextFloat(1, 4), Main.rand.NextFloat(1, 4)), Scale: 1.5f);
     }
 
@@ -253,7 +253,8 @@ public sealed class SkySatellite : ModNPC
         if (Main.netMode == NetmodeID.Server)
             return false;
         Texture2D body = TextureAssets.Npc[Type].Value;
-        spriteBatch.Draw(body, NPC.Center - screenPos, null, Color.Lerp(drawColor, Color.White, 0.55f), NPC.rotation, new Vector2(240, 196),
+        // At Y=628 the flat top stays above the camera even with 12 px of bob and full tilt.
+        spriteBatch.Draw(body, NPC.Center - screenPos, null, Color.Lerp(drawColor, Color.White, 0.55f), NPC.rotation, new Vector2(260, 140),
             NPC.scale, SpriteEffects.None, 0);
         float charge = State switch
         {
