@@ -12,3 +12,13 @@ ThunderThornsCooldownBuff: {
     DisplayName: "雷电荆棘充能中"
     Description: "雷电荆棘反冲护盾正在重新蓄电"
 }
+
+OverdueSlowBuff: {
+    DisplayName: "逾期未还"
+    Description: "脚步被红印拖慢了"
+}
+
+FadedDraftBuff: {
+    DisplayName: "褪色草稿"
+    Description: "防御降低 25，伤害减免降低 10 个百分点"
+}

@@ -132,3 +132,33 @@ TriadSoulCore: {
         Every 3.5 seconds, hitting an enemy unleashes a cycling Crimson burst, Viridian split, or Violet soul-chain
         '''
 }
+
+GrandLibraryBuilderTool: {
+    DisplayName: "Grand Library Builder (Test)"
+    Tooltip: "Replaces terrain around and below the cursor to build the library. One per world"
+}
+
+ChewedPage: {
+    DisplayName: "Chewed Page"
+    Tooltip: "The footnote reads “No eating in the library”"
+}
+
+OrigamiCardstock: {
+    DisplayName: "Origami Cardstock"
+    Tooltip: "Fold along the dotted line. Let go if teeth appear"
+}
+
+ForbiddenGraphiteCore: {
+    DisplayName: "Forbidden Graphite Core"
+    Tooltip: "The pointed end is tracing your shadow"
+}
+
+BlankSketchbook: {
+    DisplayName: "Blank Sketchbook"
+    Tooltip: "Use in the Sealed Archive after defeating Golem. Not consumed"
+}
+
+LibraryPaperBundle: {
+    DisplayName: "Library Paper Bundle"
+    Tooltip: "Right-click to unpack pages, origami cardstock and forbidden graphite cores"
+}

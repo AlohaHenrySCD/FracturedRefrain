@@ -1,1 +1,6 @@
 NeutroniumTile.MapEntry: 中子质
+
+LibraryLoreShelfTile.MapEntry: "藏书架"
+SlidingBookshelfTile.MapEntry: "第 404 号不存在藏书"
+LibraryComputerTile.MapEntry: "老式检索终端"
+BlankEaselTile.MapEntry: "空白画架"

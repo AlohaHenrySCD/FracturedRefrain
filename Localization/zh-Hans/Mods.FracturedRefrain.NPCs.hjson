@@ -279,3 +279,33 @@ Fer: {
 			'''
 	}
 }
+
+BookWormNPC.DisplayName: "书虫"
+OrigamiDragonNPC.DisplayName: "折纸龙"
+OrigamiWraithNPC.DisplayName: "折纸怨灵"
+WiseMirrorNPC.DisplayName: "智者魔镜"
+ChompingTomeNPC.DisplayName: "暴走大辞典"
+CrumpledDraft404NPC.DisplayName: "404 废稿团"
+
+LibraryArchivistNPC: {
+    DisplayName: "老编目员"
+    TownNPCMood: {
+        Content: "书都在架上，茶也还温着。"
+        NoHome: "劳驾，给我找个放得下书桌的地方。"
+        FarFromHome: "再走下去，我自己都要逾期了。"
+        LoveSpace: "真宽敞，还能再加六排书架。"
+        DislikeCrowded: "小声点，有人在读书。"
+        HateCrowded: "这里是借阅室，谁把集市搬来了？"
+        LikeBiome: "{BiomeName}的树荫下最适合读书。"
+        DislikeBiome: "{BiomeName}太潮，书页都卷边了。"
+        HateBiome: "{BiomeName}连书脊都能腐蚀掉！"
+        LikeNPC_Princess: "{NPCName}从来不折书角。"
+        Princess_LovesNPC: "{NPCName}总能找到我想看的童话！"
+    }
+}
+
+BlankNotebookBoss.DisplayName: "空白笔记本"
+SketchGunKatNPC.DisplayName: "机炮铁猫"
+SketchPapalotlNPC.DisplayName: "假面矛客"
+SketchXolotlNPC.DisplayName: "骨杖巫祝"
+SketchGlaurungNPC.DisplayName: "渊蠕古龙"

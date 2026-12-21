@@ -132,3 +132,33 @@ TriadSoulCore: {
         命中敌人时每 3.5 秒在焚骸爆裂、蚀骸裂矛与织骸魂链间循环触发共鸣追击
         '''
 }
+
+GrandLibraryBuilderTool: {
+    DisplayName: "大图书馆建造器（测试）"
+    Tooltip: "以光标为一楼地面中心，覆盖附近地形并建造地下密室。每个世界限一座"
+}
+
+ChewedPage: {
+    DisplayName: "啃过的书页"
+    Tooltip: "页脚写着“请勿在馆内进食”"
+}
+
+OrigamiCardstock: {
+    DisplayName: "折纸硬卡"
+    Tooltip: "沿虚线折叠。若折出牙齿，请立即松手"
+}
+
+ForbiddenGraphiteCore: {
+    DisplayName: "禁忌石墨芯"
+    Tooltip: "削尖的一端正缓慢地描画你的影子"
+}
+
+BlankSketchbook: {
+    DisplayName: "空白速写本"
+    Tooltip: "击败石巨人后，在封存书库中使用。不会消耗"
+}
+
+LibraryPaperBundle: {
+    DisplayName: "图书馆纸材礼包"
+    Tooltip: "右键打开，取出书页、折纸硬卡和禁忌石墨芯"
+}

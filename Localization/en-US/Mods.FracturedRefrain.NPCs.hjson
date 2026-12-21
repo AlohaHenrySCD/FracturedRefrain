@@ -279,3 +279,33 @@ Fer: {
 			'''
 	}
 }
+
+BookWormNPC.DisplayName: "Bookworm"
+OrigamiDragonNPC.DisplayName: "Origami Dragon"
+OrigamiWraithNPC.DisplayName: "Origami Wraith"
+WiseMirrorNPC.DisplayName: "Wise Mirror"
+ChompingTomeNPC.DisplayName: "Chomping Dictionary"
+CrumpledDraft404NPC.DisplayName: "Draft 404"
+
+LibraryArchivistNPC: {
+    DisplayName: "Archivist"
+    TownNPCMood: {
+        Content: "Every book is shelved and my tea is still warm."
+        NoHome: "Could you find me a room with space for a desk?"
+        FarFromHome: "At this rate I’ll be overdue myself."
+        LoveSpace: "Room for six more rows of shelves!"
+        DislikeCrowded: "Quiet, please. People are reading."
+        HateCrowded: "Who moved the market into the reading room?"
+        LikeBiome: "The shade in {BiomeName} is perfect for reading."
+        DislikeBiome: "The damp in {BiomeName} curls the pages."
+        HateBiome: "Even the bindings rot in {BiomeName}!"
+        LikeNPC_Princess: "{NPCName} never dog-ears a page."
+        Princess_LovesNPC: "{NPCName} always knows which fairy tale I mean!"
+    }
+}
+
+BlankNotebookBoss.DisplayName: "Blank Notebook"
+SketchGunKatNPC.DisplayName: "GunKat, the Iron Maw"
+SketchPapalotlNPC.DisplayName: "Papalotl, the Masked Lancer"
+SketchXolotlNPC.DisplayName: "Xolotl, the Bone Shaman"
+SketchGlaurungNPC.DisplayName: "Glaurung, the Deep Wyrm"

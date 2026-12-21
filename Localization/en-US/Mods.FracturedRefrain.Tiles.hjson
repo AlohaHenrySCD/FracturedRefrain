@@ -1,1 +1,6 @@
 NeutroniumTile.MapEntry: Neutronium
+
+LibraryLoreShelfTile.MapEntry: "Reading Shelf"
+SlidingBookshelfTile.MapEntry: "Missing Volume No. 404"
+LibraryComputerTile.MapEntry: "Card Catalog Terminal"
+BlankEaselTile.MapEntry: "Blank Easel"

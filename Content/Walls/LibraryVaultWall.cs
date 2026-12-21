@@ -1,0 +1,18 @@
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ModLoader;
+
+namespace FracturedRefrain.Content.Walls;
+
+public sealed class LibraryVaultWall : ModWall
+{
+    public override void SetStaticDefaults()
+    {
+        Main.wallHouse[Type] = false;
+        AddMapEntry(new Color(64, 45, 46), CreateMapEntryName());
+    }
+
+    public override void KillWall(int i, int j, ref bool fail) => fail = true;
+
+    public override bool CanExplode(int i, int j) => false;
+}
