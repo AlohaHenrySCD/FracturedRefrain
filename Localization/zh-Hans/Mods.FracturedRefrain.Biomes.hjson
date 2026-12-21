@@ -1,0 +1,4 @@
+LibraryVaultBiome: {
+    DisplayName: "封存书库"
+    TownNPCDialogueName: "封存书库"
+}

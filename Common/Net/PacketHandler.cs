@@ -1,4 +1,5 @@
 using System.IO;
+using FracturedRefrain.Content.NPCs.Bosses.BlankNotebook;
 using FracturedRefrain.Common.Systems;
 using FracturedRefrain.Content.Items.Tools;
 using Terraria;
@@ -26,6 +27,29 @@ internal static class PacketHandler
         packet.Send();
     }
 
+    internal static void RequestLibrary(PacketType type, int x, int y)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient)
+            return;
+        ModPacket packet = ModContent.GetInstance<FracturedRefrain>().GetPacket();
+        packet.Write((byte)type);
+        packet.Write((short)x);
+        packet.Write((short)y);
+        packet.Send();
+    }
+
+    internal static void ReportCounterHit(int index, int encounterId, int attackSeq)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient)
+            return;
+        ModPacket packet = ModContent.GetInstance<FracturedRefrain>().GetPacket();
+        packet.Write((byte)PacketType.BlankNotebookCounterHit);
+        packet.Write((byte)index);
+        packet.Write(encounterId);
+        packet.Write(attackSeq);
+        packet.Send();
+    }
+
     internal static void Handle(BinaryReader reader, int whoAmI)
     {
         if (Main.netMode != NetmodeID.Server || (uint)whoAmI >= Main.maxPlayers)
@@ -41,14 +65,33 @@ internal static class PacketHandler
         stream.Position -= header;
         int size = reader.ReadUInt16() - header;
         stream.Position = start;
-        if (size is not (1 or 2 or 5) || start + size > stream.Length)
+        if (size is not (1 or 2 or 5 or 10) || start + size > stream.Length)
             return;
 
         PacketType type = (PacketType)reader.ReadByte();
-        if (type == PacketType.NeutroniumDismantle)
+        if (type == PacketType.BlankNotebookCounterHit)
         {
-            if (size == 5)
-                NeutroniumDismantler.TryDismantle(Main.player[whoAmI], reader.ReadInt16(), reader.ReadInt16());
+            if (size != 10)
+                return;
+            int index = reader.ReadByte();
+            int encounterId = reader.ReadInt32();
+            int attackSeq = reader.ReadInt32();
+            if (index < Main.maxNPCs && Main.npc[index].active && Main.npc[index].ModNPC is SketchPapalotlNPC mask)
+                mask.Report(Main.player[whoAmI], encounterId, attackSeq);
+            return;
+        }
+        if (type is PacketType.NeutroniumDismantle or PacketType.GrandLibraryBookshelfToggle or PacketType.GrandLibraryBuildStructure)
+        {
+            if (size != 5)
+                return;
+            Player player = Main.player[whoAmI];
+            int x = reader.ReadInt16(), y = reader.ReadInt16();
+            if (type == PacketType.NeutroniumDismantle)
+                NeutroniumDismantler.TryDismantle(player, x, y);
+            else if (type == PacketType.GrandLibraryBookshelfToggle)
+                GrandLibraryWorldSystem.Toggle(player, x, y);
+            else
+                GrandLibraryWorldSystem.TryBuild(player, x, y);
             return;
         }
         if (size != (type == PacketType.AzureLoongFateChoice ? 2 : 1))
@@ -60,6 +103,9 @@ internal static class PacketHandler
     {
         switch (type)
         {
+            case PacketType.BlankNotebookSummon:
+                GrandLibraryWorldSystem.TrySummonBlankNotebook(player);
+                break;
             case PacketType.AzureLoongFateChoice:
                 AzureLoongWorldSystem.Choose(player, choice);
                 break;

@@ -156,3 +156,108 @@ TriadSoulCore: {
         同一敌人集齐两色骸印触发三魂破环，基础伤害 3200，随职业加成最高 4200，共享冷却 0.75 秒
         '''
 }
+
+GrandLibraryBuilderTool: {
+    DisplayName: "大图书馆建造器（测试）"
+    Tooltip: "以光标为一楼地面中心，覆盖附近地形并建造地下密室。每个世界限一座"
+}
+
+ChewedPage: {
+    DisplayName: "啃过的书页"
+    Tooltip: "页脚写着“请勿在馆内进食”"
+}
+
+OrigamiCardstock: {
+    DisplayName: "折纸硬卡"
+    Tooltip: "沿虚线折叠。若折出牙齿，请立即松手"
+}
+
+ForbiddenGraphiteCore: {
+    DisplayName: "禁忌石墨芯"
+    Tooltip: "削尖的一端正缓慢地描画你的影子"
+}
+
+BlankSketchbook: {
+    DisplayName: "空白速写本"
+    Tooltip: "击败石巨人后，在封存书库中使用。不会消耗"
+}
+
+LibraryPaperBundle: {
+    DisplayName: "图书馆纸材礼包"
+    Tooltip: "右键打开，取出书页、折纸硬卡和禁忌石墨芯"
+}
+
+SketchPaperBlock: {
+    DisplayName: "草稿纸块"
+    Tooltip: "对折了八次的绘图纸"
+}
+
+EraserBlock: {
+    DisplayName: "橡皮擦块"
+    Tooltip: "两头都擦不掉墨水"
+}
+
+NotebookBindingBlock: {
+    DisplayName: "活页装订脊块"
+    Tooltip: "让散页各归其位"
+}
+
+RulerPlatform: {
+    DisplayName: "直尺平台"
+    Tooltip: "可以踩在上面的木直尺"
+}
+
+SketchLamp: {
+    DisplayName: "涂鸦纸灯"
+    Tooltip: "在背景墙上画一盏灯"
+}
+
+PaperclipChain: {
+    DisplayName: "回形针链"
+    Tooltip: "扣成一串的回形针，可以攀爬"
+}
+
+SketchWorkbench: {
+    DisplayName: "纸折工作台"
+    Tooltip: "可以在这里制作纸艺家具"
+}
+
+SketchTable: {
+    DisplayName: "草稿纸桌"
+    Tooltip: "当心墨迹未干"
+}
+
+SketchChair: {
+    DisplayName: "折纸椅"
+    Tooltip: "请沿虚线折好再坐下"
+}
+
+SketchBookcase: {
+    DisplayName: "草稿书架"
+    Tooltip: "可以在这里装订魔法书"
+}
+
+SketchDoor: {
+    DisplayName: "折叠纸门"
+    Tooltip: "合页上还钉着订书钉"
+}
+
+SketchChest: {
+    DisplayName: "纸盒宝箱"
+    Tooltip: "红蓝两条胶带，一张手写封签"
+}
+
+SketchChandelier: {
+    DisplayName: "折纸吊灯"
+    Tooltip: "三颗纸星星，照亮一间房"
+}
+
+SketchPaperDecor: {
+    DisplayName: "纸艺杂物堆"
+    Tooltip: "随机摆放一摞素描本、废纸篓或绘图工具筒"
+}
+
+SketchPinboard: {
+    DisplayName: "素描挂画板"
+    Tooltip: "挂在背景墙上，随机展示便签板、折纸龙蓝图或素描本内页"
+}

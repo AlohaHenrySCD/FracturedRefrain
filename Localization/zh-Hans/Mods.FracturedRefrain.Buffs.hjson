@@ -32,3 +32,13 @@ UndyingReliquaryBuff: {
     DisplayName: "三魂骨匣"
     Description: "迷你骨龙为你而战"
 }
+
+OverdueSlowBuff: {
+    DisplayName: "逾期未还"
+    Description: "脚步被红印拖慢了"
+}
+
+FadedDraftBuff: {
+    DisplayName: "褪色草稿"
+    Description: "防御降低 25，伤害减免降低 10 个百分点"
+}

@@ -32,3 +32,13 @@ UndyingReliquaryBuff: {
     DisplayName: "Triad Reliquary"
     Description: "Undying wyrmlings fight for you"
 }
+
+OverdueSlowBuff: {
+    DisplayName: "Overdue"
+    Description: "A red stamp slows your steps"
+}
+
+FadedDraftBuff: {
+    DisplayName: "Faded Draft"
+    Description: "Defense reduced by 25 and damage reduction by 10 percentage points"
+}

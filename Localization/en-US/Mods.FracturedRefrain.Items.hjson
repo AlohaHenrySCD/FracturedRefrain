@@ -156,3 +156,108 @@ TriadSoulCore: {
         Two different marks trigger Triad Break for 3200 base damage, scaling with class bonuses up to 4200. Shared 0.75 second cooldown
         '''
 }
+
+GrandLibraryBuilderTool: {
+    DisplayName: "Grand Library Builder (Test)"
+    Tooltip: "Replaces terrain around and below the cursor to build the library. One per world"
+}
+
+ChewedPage: {
+    DisplayName: "Chewed Page"
+    Tooltip: "The footnote reads “No eating in the library”"
+}
+
+OrigamiCardstock: {
+    DisplayName: "Origami Cardstock"
+    Tooltip: "Fold along the dotted line. Let go if teeth appear"
+}
+
+ForbiddenGraphiteCore: {
+    DisplayName: "Forbidden Graphite Core"
+    Tooltip: "The pointed end is tracing your shadow"
+}
+
+BlankSketchbook: {
+    DisplayName: "Blank Sketchbook"
+    Tooltip: "Use in the Sealed Archive after defeating Golem. Not consumed"
+}
+
+LibraryPaperBundle: {
+    DisplayName: "Library Paper Bundle"
+    Tooltip: "Right-click to unpack pages, origami cardstock and forbidden graphite cores"
+}
+
+SketchPaperBlock: {
+    DisplayName: "Sketch Paper Block"
+    Tooltip: "Cream paper, folded eight times"
+}
+
+EraserBlock: {
+    DisplayName: "Eraser Block"
+    Tooltip: "Neither end erases ink"
+}
+
+NotebookBindingBlock: {
+    DisplayName: "Notebook Binding Block"
+    Tooltip: "Keeps loose pages together"
+}
+
+RulerPlatform: {
+    DisplayName: "Ruler Platform"
+    Tooltip: "A wooden ruler you can stand on"
+}
+
+SketchLamp: {
+    DisplayName: "Sketch Lamp"
+    Tooltip: "Draw a light on a background wall"
+}
+
+PaperclipChain: {
+    DisplayName: "Paperclip Chain"
+    Tooltip: "Climb a chain of interlocking paperclips"
+}
+
+SketchWorkbench: {
+    DisplayName: "Folded Paper Work Bench"
+    Tooltip: "Craft paper furniture here"
+}
+
+SketchTable: {
+    DisplayName: "Sketch Paper Table"
+    Tooltip: "Mind the wet ink"
+}
+
+SketchChair: {
+    DisplayName: "Origami Chair"
+    Tooltip: "Fold along the dotted line before sitting"
+}
+
+SketchBookcase: {
+    DisplayName: "Sketchbook Bookcase"
+    Tooltip: "A place to bind spell tomes"
+}
+
+SketchDoor: {
+    DisplayName: "Folding Paper Door"
+    Tooltip: "Stapled at the hinges"
+}
+
+SketchChest: {
+    DisplayName: "Paper Box Chest"
+    Tooltip: "Sealed with two strips of tape"
+}
+
+SketchChandelier: {
+    DisplayName: "Origami Chandelier"
+    Tooltip: "Three folded stars light the room"
+}
+
+SketchPaperDecor: {
+    DisplayName: "Papercraft Clutter"
+    Tooltip: "Places a random stack of sketchbooks, wastebasket or drafting stand"
+}
+
+SketchPinboard: {
+    DisplayName: "Sketch Pinboard"
+    Tooltip: "Hang on a wall for a random display of notes, a dragon blueprint or a sketchbook page"
+}
