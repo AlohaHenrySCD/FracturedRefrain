@@ -14,7 +14,7 @@ namespace FracturedRefrain.Content.Projectiles;
 public sealed class OrbitalSnipe : ModProjectile
 {
     private const int Lock = 51, Fire = Lock + 33, FireEnd = Fire + 18, End = FireEnd + 15;
-    private const int Reach = 4096, Width = 28;
+    private const int Reach = 4096, Width = 60;
     private readonly byte[] hits = new byte[(Main.maxPlayers + 7) / 8];
     private int Age => (int)Projectile.ai[2];
     private Vector2 Extent => Projectile.velocity * Reach;
@@ -58,6 +58,13 @@ public sealed class OrbitalSnipe : ModProjectile
             return;
         }
 
+        if (Main.netMode != NetmodeID.MultiplayerClient && Age < Fire &&
+            Main.player[target].Center.Y <= SkySatellite.EngagementY)
+        {
+            Projectile.Kill();
+            return;
+        }
+
         confirmedThisTick = pendingHit;
         pendingHit = false;
         if (Age < Lock)
@@ -76,7 +83,7 @@ public sealed class OrbitalSnipe : ModProjectile
                 foreach (Player player in Main.ActivePlayers)
                 {
                     int id = player.whoAmI;
-                    if (player.dead || player.ghost || Hit(id) || !Intersects(player.Hitbox))
+                    if (player.dead || player.ghost || player.Center.Y <= SkySatellite.EngagementY || Hit(id) || !Intersects(player.Hitbox))
                         continue;
                     hits[id / 8] |= (byte)(1 << (id % 8));
                     if (id == Main.myPlayer)
@@ -136,10 +143,11 @@ public sealed class OrbitalSnipe : ModProjectile
         {
             bool locked = Age >= Lock;
             float pulse = locked ? 0.75f + 0.25f * MathF.Cos(Age * 0.8f) : 0.55f;
-            Beam(locked ? 8 + (Fire - Age) * 0.6f : 6, Color.Red * (pulse * 0.4f));
-            Beam(locked ? 4 : 2, Color.Red * (locked ? 1 : 0.8f));
+            Beam(Width, Color.Red * (locked ? 0.22f : 0.12f));
+            Beam(locked ? 16 + (Fire - Age) * 1.2f : 12, Color.Red * (pulse * 0.4f));
+            Beam(locked ? 8 : 4, Color.Red * (locked ? 1 : 0.8f));
             if (locked)
-                Beam(2, Color.White * pulse);
+                Beam(4, Color.White * pulse);
             Texture2D sight = TextureAssets.Projectile[Type].Value;
             Main.spriteBatch.Draw(sight, Projectile.Center - Main.screenPosition, null,
                 locked ? Color.White : Color.OrangeRed, locked ? 0 : Age * 0.03f,
