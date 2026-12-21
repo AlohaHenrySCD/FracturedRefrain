@@ -160,35 +160,14 @@ public sealed class FerStarrySky : CustomSky
         float time = (float)Main.GameUpdateCount;
 
         // A. Deepest sky layer: midnight backdrop + infinite wrap-X vortex sea + centered feathered 2K dome.
+        // Main.DrawBG already begins spriteBatch with BlendState.AlphaBlend, SamplerState.LinearClamp,
+        // and the zoom-compensated background matrix; keep it intact so subsequent CustomSky masks
+        // (Moon Lord, Undying Wyrms, etc.) and background layers do not shift by ZoomMatrix.Translation.
         if (maxDepth >= 3.4028235E+38f && minDepth < 3.4028235E+38f)
         {
-            spriteBatch.End();
-            spriteBatch.Begin(
-                SpriteSortMode.Deferred,
-                BlendState.AlphaBlend,
-                SamplerState.LinearClamp,
-                DepthStencilState.None,
-                RasterizerState.CullNone,
-                null,
-                Main.BackgroundViewMatrix.EffectMatrix);
-            try
-            {
-                DrawMidnightBackdrop(spriteBatch, sw, sh);
-                DrawVortexCloudSea(spriteBatch, sw, sh);
-                DrawFeatheredDome(spriteBatch, sw, sh);
-            }
-            finally
-            {
-                spriteBatch.End();
-                spriteBatch.Begin(
-                    SpriteSortMode.Deferred,
-                    BlendState.AlphaBlend,
-                    Main.DefaultSamplerState,
-                    DepthStencilState.None,
-                    Main.Rasterizer,
-                    null,
-                    Main.BackgroundViewMatrix.TransformationMatrix);
-            }
+            DrawMidnightBackdrop(spriteBatch, sw, sh);
+            DrawVortexCloudSea(spriteBatch, sw, sh);
+            DrawFeatheredDome(spriteBatch, sw, sh);
         }
 
         // B. Multi-depth 3D parallax stars woven across background mountain layers without switching SpriteBatch.
