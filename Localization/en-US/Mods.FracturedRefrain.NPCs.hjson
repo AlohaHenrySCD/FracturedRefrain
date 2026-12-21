@@ -235,6 +235,20 @@ Fer: {
 			I'm still miles away from turning into a stiff grown-up. Even a hundred years from now, I'll keep claiming sofas and hunting for fun, not changing a thing—and you'd better keep playing along, deal?
 			(Mr. Barnaby: It appears my ledger and sewing kit will require a century's worth of extra stock.)
 			'''
+		EncoreShout_1: Spotlights up—encore time, Kaltons, roll out!
+		EncoreShout_2: Won't quit making a racket, huh? Time for the Captain's grand finale!
+		RetreatNormal_1:
+			'''
+			(The latch snaps shut) Way too noisy out there—the Captain's taking snack inventory inside the trunk until it quiets down!
+			(Mr. Barnaby: More precisely, a tactical withdrawal combined with quarterly biscuit auditing. Kindly refrain from tapping the brass clasps.)
+			'''
+		RetreatNormal_2:
+			'''
+			Hey, quit poking my suitcase! Barnaby and I are packed tight in here—once the coast is clear, I'll make my grand comeback!
+			(Mr. Barnaby: Along with half a tin of fruit drops and three spare ribbons. We shall resume the stage once the area is safe.)
+			'''
+		RetreatShimmer_1: D-don't lift the quilt! It's way too loud and bright out there—let me curl up in here for a minute... I'll crawl back out once things calm down!
+		RetreatShimmer_2: Hey, I said stop poking this blanket lump! Barnaby's tucked in here too... tell me when those monsters are gone!
 	}
 
 	MysteryBox: {

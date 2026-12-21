@@ -34,9 +34,9 @@
     3. **快乐（幸福度）**（`UI.NPCCheckHappiness`）：调用 `Main.ShopHelper.GetShoppingSettings(Main.LocalPlayer, npc)` 刷新幸福度并显示 `HappinessReport`；
     4. **关闭**（`LegacyInterface.52`）：调用 `Main.CloseNPCChatOrSign()` 关闭对话。
 
-## 多场景台词与自卫攻击
+## 多场景台词与月总级清杂战斗/退席保命系统
 
-- 双语本地化（`Localization/zh-Hans/Mods.FracturedRefrain.NPCs.hjson` 与 `Localization/en-US/Mods.FracturedRefrain.NPCs.hjson`）完整收录 106 条台词：
+- 双语本地化（`Localization/zh-Hans/Mods.FracturedRefrain.NPCs.hjson` 与 `Localization/en-US/Mods.FracturedRefrain.NPCs.hjson`）完整收录 112 条台词：
   - M1 幸福度 16 键、图鉴 2 段、退场播报 2 条、Census 条件 1 条；
   - M2 初见、昼夜闲聊、短时连续点击惹烦（`rapidChatCount` 实例字段本地节流，不跨玩家污染）、低血量（`< 40%`）；
   - M3 天气与事件（血月、派对、墓地、雷雨、雨天、大风）；
@@ -44,13 +44,31 @@
   - M5 双人联机在场、持有 `RefrainBlade` / `FrostFork`、在场邻居（向导/派对女孩/税收官/护士/服装商/公主）；
   - M6 月前全 Boss 阶段进度（史莱姆王/克眼 → 邪恶 Boss → 蜂王 → 骷髅王 → 血肉墙 → 机械 Boss → 史莱姆皇后 → 光之女皇 → 世纪之花/石巨人 → 天界柱期间）；
   - M7 月后真相台词 7 条已写入 `.hjson` 预留，当前不绑定原版月总击败触发，避免提前剧透；
-  - M8 空投惊喜机 15 条台词已写入 `.hjson` 预留。
-- 城镇自卫：`Content/Projectiles/FerSparkleTrick.cs`（基础伤害 18，击退 4，最多穿透/弹跳 2 次，粒子与音效严格限制在 `Main.netMode != NetmodeID.Server`，撞墙反弹后在权威端 `Main.myPlayer == Projectile.owner` 设置 `Projectile.netUpdate = true` 以优化联机弹道同步）。
+  - M8 空投惊喜机 15 条台词已写入 `.hjson` 预留；
+  - 战斗与退席台词 6 条：`EncoreShout_1` / `EncoreShout_2`（三技能开启喊话）、`RetreatNormal_1` / `RetreatNormal_2`（常态旧皮箱藏身吐槽）、`RetreatShimmer_1` / `RetreatShimmer_2`（微光格纹棉被藏身吐槽，巴纳比 0 发声）。
+- **严格无法攻击 Boss 红线**：统一封装 `FerKalton.IsValidNonBossTarget(NPC)`（判定 `active && !friendly && !townNPC && !CountsAsACritter && !immortal && !dontTakeDamage && !boss && !NPCID.Sets.ShouldBeCountedAsBoss[type]`，并校验 `realLife` 本体非 Boss），卡尔顿接触伤、碰碰撞圆舞曲、打盹与惊醒爆裂、以及星光戏法全链路严格跳过 Boss，对 Boss 绝不锁定且 0 伤害。
+- **穿墙卡尔顿召唤体（`Content/Projectiles/FerKalton.cs`）与星空领域**：
+  - 面板：`lifeMax = 600`、`defense = 35`、`DangerDetectRange = 700`；常驻星光自卫升级为 `damage = 150`、`knockback = 6`、冷却 `24 + rand(12)`；
+  - 常态非藏身期间，当领域内有非 Boss 敌怪、存在卡尔顿或处于三技能期时，启用**后景原生 `CustomSky` 2K 高清《星月夜》油画天穹 + `LinearClamp` 平滑采样 + 差速无缝星风流光融入 + 前景零灰膜丝光星尘界环**：客户端由 `Common/Visuals/FerStarrySky.cs`（`FerStarrySky` + `FerStarrySkySceneEffect`，温和优先级 `SceneEffectPriority.Environment` 不抢占 Boss 天空）通过 `ModVfxAssets` 加载 `2560×1120` 2K 真迹油画天幕（`vfx_sky_vangogh_base`）与 `2560×1120` 2K 水平无缝金青星风流光层（`vfx_sky_vangogh_wind`），以 `SamplerState.LinearClamp` 硬件抗锯齿平滑采样绘制（含微飘移主画幅、水平无缝星风与 26 颗 `StarFlare4Pt` 细腻闪烁微光星尘），并按 `_encoreStrength` 由常态清透平滑过渡至三技能浓韵同时柔和压淡原版云层；前景 `Fer.DrawStarlightDomain` 彻底摒弃圆盘贴纸与灰膜，以 `EnergyBeam` 绘制平时 `550px` / 三技能 `850px` 纤细青蓝×暖金微浪星尘界环（入地自动羽化）、24/42 颗四芒星尘、2/4 道流星与三技能扩张冲击波；
+  - 卡尔顿（`FerKalton.png`，4 帧纵条）无视地形穿墙（`tileCollide = false`），高耐久 `1200`、最高叠层 `3`（上限平时 5 / 三技能期 8，满上限自动给未满层卡尔顿叠层并回满耐久，高叠层在客户端显示 `BloomCircle` 柔光底辉与环绕旋转 `StarFlare4Pt` 星芒）；
+  - 平时每 140 帧（三技能期 75 帧）及领域内击杀非 Boss 敌怪（`FerDrowsyGlobalNPC.OnKill`，内置 45 帧冷却）生成或叠层卡尔顿；领域内穿墙高速扑咬非 Boss（接触伤 `145 × (1 + 0.25 × (StackLevel - 1))`），无目标时在 `55..210px` 俏皮画弧蹦跳巡游；
+  - **碰碰撞圆舞曲**：耐久归零、临近到期或被菲尔的 `FerSparkleTrick` 碰触主动点爆时进入 40 帧旋转爆裂（背后叠加双层高速旋转 `MagicVortex` 柔白×孔雀青旋涡），在倒计时 `36 / 24 / 12` 帧对 `150px` 内非 Boss 敌怪造成 3 段范围伤害（`210 × (1 + 0.35 × (StackLevel - 1))`）并同步绽放 `ShockwaveRing` 柔边爆裂环，尾帧判定邻近重生（菲尔主动点爆 100% 必定，否则 40% 概率，遵守当前上限）。
+- **一技能「群星高高挂」与三技能【盛大安可】**：
+  - `Content/Projectiles/FerSparkleTrick.cs`：`CanHitNPC` 严格过滤 Boss；权威端碰触 `32px` 内未爆裂卡尔顿立刻触发点爆（`DetonatedByFer = true`）并保留 1 次穿透支持连爆；`ai[0] >= 1f` 的安可强化弹命中或消散时对 `115px` 内非 Boss 敌怪额外造成 70% 溅射伤害；
+  - 三技能【盛大安可】：冷却 1500 帧，领域内非 Boss `>= 3` 或血量 `< 70%` 且存在非 Boss 时权威端自动开启 720 帧（12 秒），立刻补召 3 只卡尔顿，客户端弹双语 `CombatText` 与星光音效；期间每 22 帧向最多 2 个不同非 Boss 敌怪发射强化星光弹（`damage = 195`），且每 2 次齐射在场上有 `>= 2` 只未爆裂卡尔顿顺手点爆其中 1 只。
+- **二技能「闹钟静悄悄」（`Common/NPCs/FerDrowsyGlobalNPC.cs`）**：
+  - 领域内有非 Boss 敌怪时每 480 帧对最近最多 3 只施加 108 帧打盹定身（`velocity *= 0.80f`，双端同步头顶漂浮困倦星尘）并在首目标脚边长出 1 只卡尔顿；
+  - 打盹目标受到任意攻击惊醒时，在权威端立刻清除打盹并向周围 `115px` 内所有有效非 Boss 敌怪造成 `240` 范围星光爆裂伤害。
+- **伤害转移 & 旧皮箱/棉被退席兜底**：
+  - `ModifyIncomingHit`（权威端）：常态存在活跃未爆裂卡尔顿时，将 85%（三技能期 95%）伤害转移至耐久最低的卡尔顿（耐久归零直接触发圆舞曲爆裂），客户端使用 `EnergyBeam` + 两端 `BloomCircle`/`StarFlare4Pt` 绘制 18 帧孔雀青×暖金替伤连线；
+  - 血量跌至 `<= 25%` 或 `CheckDead()` 拦截致死时进入退席藏身态（常态绘制 `Fer_Suitcase.png` 旧皮箱、微光态绘制 `Fer_Quilt.png` 复古格纹棉被，进箱/进被吸入段通过 `npcProfile.GetTextureNPCShouldUse(NPC)` 正确匹配常态/微光残影并叠加 `BloomCircle` + 双层逆向旋转 `MagicVortex` 旋涡，落定与掀箱跳出伴随 `ShockwaveRing` + `StarFlare8Pt` 八芒礼花；隐藏本体与浮空巴纳比；冻结移动、完全无敌、回收未爆裂卡尔顿；若场上有活跃 Boss 且有绑定房屋则安全瞬移回屋不拉仇恨）；
+  - 轻戳皮箱/棉被对话会触发 Q 弹抖动、轻响与独占退席吐槽；当场上无 Boss 且 `420px` 内无敌对威胁持续 240 帧（4 秒）后自动满血伴随星尘纸屑跳出。
 
 ## 联机权威分工
 
 - 存盘解锁写入与世界数据广播仅在 `Main.netMode != NetmodeID.MultiplayerClient` 执行；
-- 浮空巴纳比绘制、对话肖像界面（`[Autoload(Side = ModSide.Client)]`）、受击与弹幕星尘粒子、音效仅在客户端/非服务端执行；
+- 卡尔顿生成/叠层/耐久扣减/点爆/重生、三技能开关与齐射、打盹定身与惊醒爆裂、领域内击杀触发、伤害转移与退席状态切换均仅在权威端（`Main.netMode != NetmodeID.MultiplayerClient`）结算，并通过 `ModNPC`/`ModProjectile`/`GlobalNPC` 的 `SendExtraAI` + `ReceiveExtraAI` 与 `netUpdate = true` 同步；
+- 星空领域前景界环、后景天穹（`Common/Visuals/FerStarrySky.cs`）、替伤连线、皮箱/棉被外观与魔术过渡特效、浮空巴纳比、客户端 VFX 资源表（`Common/Visuals/ModVfxAssets.cs`）、对话肖像界面（`[Autoload(Side = ModSide.Client)]`）、`CombatText`、粒子与音效严格限制在 `Main.netMode != NetmodeID.Server` 执行；
 - `GetChat()` 初见与连点计数保存于 `ModNPC` 实例字段，仅影响本地客户端对话节奏，不污染其他玩家或专服状态；
 - 本期未触及 `Common/Net/PacketType.cs` 与 `PacketHandler.cs`。
 
@@ -62,7 +80,9 @@
 4. 逐一测试面板底部 4 枚胶囊按钮：点击「商店」正常进入菲尔货架且面板平滑淡出不拦鼠标；点击「空投惊喜机」触发 41 字全名吐槽并重播打字机；点击「幸福度」正常更新并显示双语幸福度报告；点击「关闭」干净收起；切到其他 NPC 时原版对话框不受影响；鼠标悬停面板不穿透挥武器。
 5. 切换中英文检查商店、幸福度、图鉴，以及雨天/血月/残血/持有 `RefrainBlade` 或 `FrostFork`/在场邻居与花后/石巨人后精准拆条台词。
 6. 将菲尔引入微光池：确认切为睡裙冷白肤色+抱布偶造型、浮空巴纳比消失、微光小地图头像正常、微光对话独占 5 条池且巴纳比不发声、微光面板切为梦境淡紫冰蓝流光配小菱形点缀、退场播报切为 `DeathMessageAlt`。
-7. 联机专服（2 人在线）验证：入住解锁在重进/离场后仍自动重来；双人同时在线触发 `Multiplayer_*` 台词；仅与菲尔对话的本地客户端接管并显示对话面板且专服无异常；城镇自卫弹幕撞墙反弹位置同步与受击粒子无异常报错。
+7. 战斗与清杂验收：在菲尔附近放出多只月总级/血月普通怪，验证后景原生 `CustomSky` 2K 高清《星月夜》油画天穹 + `LinearClamp` 平滑采样 + 差速无缝星风流光（常态清透、2K 真迹双漩涡与暖金大弯月无锯齿平滑呈现、26 颗细腻闪烁微光星尘、云层柔和退散）在远山房屋之后平滑融入，前景零遮挡丝光星尘界环（入地柔和羽化）、24 颗星尘与流星清晰同步显现；验证卡尔顿穿墙扑咬与高叠层星晕、击杀领域内小怪自动长/叠卡尔顿、每 8 秒「闹钟静悄悄」打盹定身与受击惊醒 240 范围爆裂；3 怪以上自动触发【盛大安可】喊话 + 天穹升华浓韵 + `850px` 丝光星尘界环扩圈冲击波 + 42 颗星尘与 4 道流星 + 双目标强化星光弹点爆卡尔顿触发「碰碰撞圆舞曲」并 100% 重生。
+8. Boss 零伤害与退席保命验收：在菲尔附近召唤 Boss（含多体节蠕虫 Boss 如毁灭者），确认卡尔顿、圆舞曲、打盹与星光弹对 Boss 全部 0 伤害且不锁定；让敌怪/Boss 压低菲尔血量至 25% 以下或致命一击，确认先有卡尔顿 85%/95% 替伤连线，触发兜底后绝不死亡爆尸、常态缩进旧皮箱（微光态缩进格纹棉被）、有 Boss 且有房时瞬移回屋；轻戳箱子/棉被验证 Q 弹抖动与独占双语吐槽；清除周边威胁 4 秒后满血跳出。
+9. 联机专服（2 人在线）验证：入住解锁在重进/离场后仍自动重来；双人同时在线触发 `Multiplayer_*` 台词；领域光环、安可喊话、打盹头顶星尘、替伤连线、卡尔顿叠层/圆舞曲及皮箱/棉被藏身与跳出在双端同步一致且专服无报错。
 
 ## [待补齐/待替换] 后续清单
 
