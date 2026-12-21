@@ -14,10 +14,20 @@ public sealed class AzureLoongWeatherSystem : ModSystem
     private bool stormActive;
     private int lingerTicks;
     private int syncCooldown;
+    private int bellTicks;
+
+    internal void CallStorm()
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+        bellTicks = 60 * 60;
+        syncCooldown = 0;
+    }
 
     public override void ClearWorld()
     {
         stormActive = false;
+        bellTicks = 0;
         lingerTicks = 0;
         syncCooldown = 0;
     }
@@ -38,7 +48,10 @@ public sealed class AzureLoongWeatherSystem : ModSystem
                 break;
             }
         }
-        if (stormBossAlive)
+        bool bellActive = bellTicks > 0;
+        if (bellActive)
+            bellTicks--;
+        if (stormBossAlive || bellActive)
         {
             bool justStarted = !stormActive;
             stormActive = true;

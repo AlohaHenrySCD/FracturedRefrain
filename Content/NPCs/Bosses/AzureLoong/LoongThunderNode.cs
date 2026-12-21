@@ -51,7 +51,7 @@ public sealed class LoongThunderNode : ModNPC
     {
         NPC head = Main.npc[(int)NPC.ai[0]];
         NPC.ai[1]++;
-        if (!head.active || head.ModNPC is not AzureLoong)
+        if (!head.active || head.ModNPC is not AzureLoong { Fighting: true })
         {
             if (Main.netMode != NetmodeID.MultiplayerClient)
             {

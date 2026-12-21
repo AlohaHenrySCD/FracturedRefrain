@@ -17,3 +17,18 @@ LoongSummonCharm: {
     DisplayName: Stormcall Talisman
     Tooltip: Summons the Azure Storm Loong without consuming the talisman
 }
+
+StormcallerBell: {
+    DisplayName: "Stormcaller Bell"
+    Tooltip: "Calls a thunderstorm for about a minute. Reusable"
+}
+
+ThunderInfusionPotion: {
+    DisplayName: "Thunder Infusion Potion"
+    Tooltip: "Increases all damage by 5% and marks you as thunder-infused. Further interactions are planned"
+}
+
+WindstrideBoots: {
+    DisplayName: "Windstride Boots"
+    Tooltip: "Increases movement speed by 5% and prevents wind push and slowdown in sandstorms and blizzards"
+}

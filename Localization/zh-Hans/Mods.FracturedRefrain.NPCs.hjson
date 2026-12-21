@@ -1,3 +1,19 @@
 AzureLoong.DisplayName: 青霄雷龙
 AzureLoongClawHitbox.DisplayName: 青霄龙爪
 LoongThunderNode.DisplayName: 驻雷珠
+
+AzureLoongTownNPC: {
+    DisplayName: "青霄雷龙"
+    TownNPCMood: {
+        Content: "此处正好听雨。"
+        NoHome: "也该找个屋檐栖身了。"
+        FarFromHome: "离住处有些远了。"
+        LoveSpace: "天地开阔，舒坦。"
+        DislikeCrowded: "这里有些吵闹。"
+        HateCrowded: "人声都要盖过雷声了。"
+        LikeBiome: "我喜欢{BiomeName}，风清气爽。"
+        DislikeBiome: "在{BiomeName}待久了，有些憋闷。"
+        LikeNPC_Princess: "和{NPCName}说话很是自在。"
+        Princess_LovesNPC: "我喜欢听{NPCName}讲云上的故事！"
+    }
+}

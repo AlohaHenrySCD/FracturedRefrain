@@ -1,3 +1,7 @@
+using FracturedRefrain.Common.Systems;
+using FracturedRefrain.Content.NPCs.Town;
+using Terraria.Chat;
+using Terraria.Localization;
 using System;
 using System.IO;
 using FracturedRefrain.Content.Projectiles;
@@ -14,7 +18,7 @@ namespace FracturedRefrain.Content.NPCs.Bosses.AzureLoong;
 [AutoloadBossHead]
 public sealed class AzureLoong : ModNPC
 {
-    private enum Pose { Coil, GlideFlat, GlideVertical, CloudTransition }
+    private enum Pose { Coil, GlideFlat, GlideVertical, CloudTransition, Defeated, Dissolving }
 
     private struct SpineNode
     {
@@ -36,7 +40,10 @@ public sealed class AzureLoong : ModNPC
     private int HoverSide => hoverRight ? 1 : -1;
     internal bool BodyAttack => State == Pose.Coil;
     internal bool Coiling => State == Pose.Coil;
-    internal bool StormPhase => State == Pose.CloudTransition || Charged;
+    private bool isSparring;
+    internal bool Defeated => State == Pose.Defeated;
+    internal bool Fighting => !Defeated && State != Pose.Dissolving;
+    internal bool StormPhase => Fighting && (State == Pose.CloudTransition || Charged);
     internal bool ClawBroken => clawBroken;
     internal Vector2 Palm => claws[1].Palm;
     private int Slam => Tick - (Tick < Pace(230) ? Pace(130) : Pace(330));
@@ -112,6 +119,7 @@ public sealed class AzureLoong : ModNPC
         writer.Write(nextVerticalGlide);
         writer.Write(clawBroken);
         writer.Write(hoverRight);
+        writer.Write(isSparring);
     }
 
     public override void ReceiveExtraAI(BinaryReader reader)
@@ -123,6 +131,7 @@ public sealed class AzureLoong : ModNPC
         nextVerticalGlide = reader.ReadBoolean();
         clawBroken = reader.ReadBoolean();
         hoverRight = reader.ReadBoolean();
+        isSparring = reader.ReadBoolean();
     }
 
     internal void BreakClaw()
@@ -145,9 +154,111 @@ public sealed class AzureLoong : ModNPC
         NPC.netUpdate = true;
     }
 
+    internal void BeginSpar()
+    {
+        isSparring = true;
+        NPC.netUpdate = true;
+    }
+
+    public override bool CheckActive() => Fighting;
+
+    public override bool CheckDead()
+    {
+        if (!isSparring && AzureLoongWorldSystem.Fate == AzureLoongFate.Slain)
+            return true;
+
+        NPC.life = 1;
+        NPC.damage = 0;
+        NPC.dontTakeDamage = true;
+        NPC.velocity = Vector2.Zero;
+        if (Main.netMode == NetmodeID.MultiplayerClient || Defeated || State == Pose.Dissolving)
+            return false;
+
+        if (isSparring || AzureLoongWorldSystem.Fate == AzureLoongFate.Spared)
+        {
+            const string key = "Mods.FracturedRefrain.Common.Loong.Praise";
+            if (Main.netMode == NetmodeID.Server)
+                ChatHelper.BroadcastChatMessage(NetworkText.FromKey(key), Color.Aquamarine);
+            else
+                Main.NewText(Language.GetTextValue(key), Color.Aquamarine);
+            Dissolve();
+        }
+        else
+        {
+            Enter(Pose.Defeated);
+            NPC.ai[2] = 0;
+            leavingGlide = false;
+        }
+        return false;
+    }
+
+    public override void ModifyNPCLoot(NPCLoot npcLoot)
+    {
+        // Register slain-route loot here. Sparring bypasses death and NPCLoot entirely.
+    }
+
+    internal void Dissolve()
+    {
+        Enter(Pose.Dissolving);
+        NPC.velocity = Vector2.Zero;
+    }
+
+    private void Rest()
+    {
+        NPC.damage = 0;
+        NPC.life = 1;
+        NPC.dontTakeDamage = true;
+        NPC.ai[1]++;
+        NPC.velocity = Vector2.Zero;
+        if (Defeated)
+        {
+            // A narrow probe lets the head settle on platforms as well as solid tiles.
+            Vector2 feet = NPC.Bottom - new Vector2(14, 8);
+            float fall = Collision.TileCollision(feet, new Vector2(0, 3), 28, 8).Y;
+            if (NPC.Bottom.Y < Main.maxTilesY * 16 - 200)
+                NPC.velocity.Y = fall;
+            NPC.rotation = NPC.rotation.AngleLerp(HoverSide > 0 ? PI : 0, 0.1f);
+            BuildPose(NPC.Center + NPC.velocity);
+            return;
+        }
+
+        if (Main.netMode != NetmodeID.Server)
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                Vector2 p = initialized ? spine[Main.rand.Next(spine.Length)].Position : NPC.Center;
+                Dust.NewDustPerfect(p, DustID.Electric, Main.rand.NextVector2Circular(3, 3) - Vector2.UnitY * 2,
+                    0, Color.Aquamarine, 1.4f).noGravity = true;
+            }
+        }
+        if (Tick < 30 || Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+
+        NPC.active = false;
+        if (Main.netMode == NetmodeID.Server)
+            NetMessage.SendData(MessageID.SyncNPC, number: NPC.whoAmI);
+        int town = ModContent.NPCType<AzureLoongTownNPC>();
+        if (!isSparring && !NPC.AnyNPCs(town))
+            NPC.NewNPC(NPC.GetSource_FromAI(), (int)NPC.Center.X, (int)NPC.Bottom.Y, town);
+    }
+
     public override void AI()
     {
+        if (!Fighting)
+        {
+            Rest();
+            return;
+        }
         bool authority = Main.netMode != NetmodeID.MultiplayerClient;
+        // Vanilla boss requests carry no item context. Only the town interaction
+        // can start a fight after the world has chosen mercy.
+        if (authority && !isSparring && AzureLoongWorldSystem.Fate == AzureLoongFate.Spared)
+        {
+            NPC.active = false;
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.SyncNPC, number: NPC.whoAmI);
+            return;
+        }
         if (authority && !NPC.HasValidTarget)
         {
             NPC.TargetClosest(false);
@@ -403,6 +514,13 @@ public sealed class AzureLoong : ModNPC
                 p += back * (19.5f - 8.5f * t * t * t);
             }
             Vector2 position = p;
+            if (Defeated)
+            {
+                float bend = t * 2.6f * PI;
+                Vector2 coil = head + new Vector2(HoverSide * (155 * (1 - Cos(bend)) + t * 55),
+                    8 - 18 * Sin(bend) - t * 12);
+                position = Vector2.Lerp(position, coil, Smooth(Tick / 48f));
+            }
             if (initialized && State == Pose.CloudTransition && Tick < 30 && i > 5)
                 position = Vector2.Lerp(spine[i].Position, position, 0.12f + 0.88f * Smooth(Tick / 30f));
             spine[i] = new SpineNode
@@ -451,6 +569,11 @@ public sealed class AzureLoong : ModNPC
                     palm = root + toPalm.SafeNormalize(Vector2.UnitY) * maxReach;
                 elbow = Vector2.Lerp(elbow, Vector2.Lerp(root, palm, 0.55f) - new Vector2(24 * facing, 64), weight);
             }
+            if (Defeated)
+            {
+                elbow = root + new Vector2(-14 * facing, 10);
+                palm = root + new Vector2(18 * facing, 18);
+            }
             claws[i] = new ClawState
             {
                 Root = root, Elbow = elbow, Depth = spine[joint].Depth,
@@ -475,7 +598,7 @@ public sealed class AzureLoong : ModNPC
 
     public override bool PreDraw(SpriteBatch batch, Vector2 screenPos, Color drawColor)
     {
-        if (Main.netMode == NetmodeID.Server || !NPC.HasValidTarget)
+        if (Main.netMode == NetmodeID.Server || State == Pose.Dissolving || (!Defeated && !NPC.HasValidTarget))
             return false;
 
         Texture2D pixel = TextureAssets.MagicPixel.Value;

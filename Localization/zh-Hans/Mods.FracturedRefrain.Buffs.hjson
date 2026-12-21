@@ -1,0 +1,4 @@
+ThunderInfusionBuff: {
+    DisplayName: "雷元灌注"
+    Description: "全伤害提高 5%，带有雷属性标记"
+}

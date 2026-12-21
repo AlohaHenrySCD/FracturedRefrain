@@ -1,3 +1,5 @@
+using FracturedRefrain.Common.Systems;
+using Terraria.Localization;
 using FracturedRefrain.Content.NPCs.Bosses.AzureLoong;
 using Terraria;
 using Terraria.Audio;
@@ -18,13 +20,19 @@ public sealed class LoongSummonCharm : ModItem
         Item.consumable = false;
     }
 
-    public override bool CanUseItem(Player player) => !NPC.AnyNPCs(ModContent.NPCType<AzureLoong>());
+    public override bool CanUseItem(Player player) => AzureLoongWorldSystem.Fate == AzureLoongFate.Spared ||
+        !NPC.AnyNPCs(ModContent.NPCType<AzureLoong>());
 
     public override bool? UseItem(Player player)
     {
         if (Main.netMode == NetmodeID.Server || player.whoAmI != Main.myPlayer)
             return true;
 
+        if (AzureLoongWorldSystem.Fate == AzureLoongFate.Spared)
+        {
+            Main.NewText(Language.GetTextValue("Mods.FracturedRefrain.Common.Loong.Visit"));
+            return true;
+        }
         SoundEngine.PlaySound(SoundID.Roar, player.Center);
         int type = ModContent.NPCType<AzureLoong>();
         if (Main.netMode == NetmodeID.MultiplayerClient)
@@ -36,9 +44,13 @@ public sealed class LoongSummonCharm : ModItem
 
     public override void AddRecipes()
     {
-        // Temporary effortless recipe for playtesting without cheat mods.
-        CreateRecipe()
-            .AddIngredient(ItemID.DirtBlock, 1)
-            .Register();
+        foreach (int bar in new[] { ItemID.GoldBar, ItemID.PlatinumBar })
+            CreateRecipe()
+                .AddIngredient(ItemID.Cloud, 20)
+                .AddIngredient(ItemID.Feather, 5)
+                .AddIngredient(ItemID.FallenStar, 5)
+                .AddIngredient(bar, 8)
+                .AddTile(TileID.Anvils)
+                .Register();
     }
 }

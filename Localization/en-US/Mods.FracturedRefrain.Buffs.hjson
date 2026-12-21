@@ -1,0 +1,4 @@
+ThunderInfusionBuff: {
+    DisplayName: "Thunder Infusion"
+    Description: "Thunder-infused, increasing all damage by 5%"
+}

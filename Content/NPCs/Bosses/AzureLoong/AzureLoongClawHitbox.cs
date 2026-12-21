@@ -42,7 +42,7 @@ public sealed class AzureLoongClawHitbox : ModNPC
     public override void AI()
     {
         NPC head = Main.npc[(int)NPC.ai[0]];
-        if (!head.active || head.ModNPC is not AzureLoong dragon || dragon.ClawBroken)
+        if (!head.active || head.ModNPC is not AzureLoong { Fighting: true } dragon || dragon.ClawBroken)
         {
             if (Main.netMode != NetmodeID.MultiplayerClient)
             {

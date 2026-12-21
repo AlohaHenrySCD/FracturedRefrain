@@ -1,1 +1,13 @@
 InvalidScale: Choose a damage multiplier between 0.5 and 2.
+
+Loong: {
+    Plea: "The thunder falls silent… My life is in your hands."
+    Slay: "Slay (claim loot and sever ties forever)"
+    Spare: "Spare (gains a human form and moves in, no treasure bag)"
+    Spar: "Spar again"
+    Praise: "Azure Storm Loong: Well fought! You read the gaps between my lightning strikes."
+    Visit: "The Azure Storm Loong now lives among mortals. Visit him for a spar."
+    Chat0: "Above the clouds, rain was a single roar. Down here, it sings one tune on tiles and another on leaves."
+    Chat1: "From up there, even the smoke from your chimneys looks like clouds."
+    Chat2: "Care for another round? Just for practice this time. No stakes."
+}

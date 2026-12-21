@@ -1,3 +1,19 @@
 AzureLoong.DisplayName: Azure Storm Loong
 AzureLoongClawHitbox.DisplayName: Azure Loong Claw
 LoongThunderNode.DisplayName: Storm Pearl
+
+AzureLoongTownNPC: {
+    DisplayName: "Azure Storm Loong"
+    TownNPCMood: {
+        Content: "A fine place to listen to the rain."
+        NoHome: "I could use a roof of my own."
+        FarFromHome: "My home is a long way from here."
+        LoveSpace: "So much room to stretch my wings."
+        DislikeCrowded: "It is a little noisy here."
+        HateCrowded: "I can barely hear the thunder over this crowd."
+        LikeBiome: "I like the crisp air in the {BiomeName}."
+        DislikeBiome: "The {BiomeName} feels stifling."
+        LikeNPC_Princess: "I enjoy talking with {NPCName}."
+        Princess_LovesNPC: "I love the stories {NPCName} tells about the clouds!"
+    }
+}

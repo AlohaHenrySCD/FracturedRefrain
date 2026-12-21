@@ -17,3 +17,18 @@ LoongSummonCharm: {
     DisplayName: 引霄雷符
     Tooltip: 召唤青霄雷龙，可重复使用
 }
+
+StormcallerBell: {
+    DisplayName: "呼雷铃"
+    Tooltip: "唤来约一分钟雷雨，可重复使用"
+}
+
+ThunderInfusionPotion: {
+    DisplayName: "雷元药剂"
+    Tooltip: "全伤害提高 5%，赋予雷属性标记（后续联动待扩展）"
+}
+
+WindstrideBoots: {
+    DisplayName: "御风踏云靴"
+    Tooltip: "移动速度提高 5%，免受沙暴和暴风雪的强风推力与减速"
+}
