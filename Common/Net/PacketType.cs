@@ -16,4 +16,7 @@ internal enum PacketType : byte
     FirmamentBurst = 10,
     FirmamentExit = 11,
     GrandLibraryClearStructure = 12,
+    SkyAiChallenge = 13,
+    SkyAiEvent = 14,
+    SkyAiAck = 15,
 }

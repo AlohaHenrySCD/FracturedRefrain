@@ -82,14 +82,7 @@ public sealed class ShatteredFirmamentSystem : ModSystem
             return;
 
         if (existingWorld)
-        {
-            if (TerrainVersion >= FirmamentTerrain.CurrentTerrainVersion)
-                return;
-            Main.tile.ClearEverything();
-            Array.Clear(Main.chest);
-            Array.Clear(Main.sign);
-            Terraria.DataStructures.TileEntity.Clear();
-        }
+            return;
 
         FirmamentTerrain.BuildSky();
         TerrainVersion = FirmamentTerrain.CurrentTerrainVersion;
@@ -288,7 +281,10 @@ public sealed class ShatteredFirmamentSystem : ModSystem
         if (InFirmament)
         {
             if (Main.netMode == NetmodeID.Server)
+            {
+                SkyAi.SkyAiEncounterSystem.Leave(player);
                 PacketHandler.Notify(PacketType.FirmamentExit, player.whoAmI);
+            }
             else
                 Exit();
         }
@@ -306,7 +302,10 @@ public sealed class ShatteredFirmamentSystem : ModSystem
     internal static void Exit()
     {
         if (InFirmament)
+        {
+            SkyAi.SkyAiEncounterSystem.AbortLocal();
             Travel.Exit();
+        }
     }
 
     private static void Land(Player player)

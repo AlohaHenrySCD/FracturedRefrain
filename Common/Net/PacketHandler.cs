@@ -75,10 +75,15 @@ internal static class PacketHandler
         stream.Position -= header;
         int size = reader.ReadUInt16() - header;
         stream.Position = start;
-        if (size is not (1 or 2 or 5 or 10) || start + size > stream.Length)
+        if (size is not (1 or 2 or 5 or 7 or 10 or 11 or 19) || start + size > stream.Length)
             return;
 
         PacketType type = (PacketType)reader.ReadByte();
+        if (type is PacketType.SkyAiChallenge or PacketType.SkyAiEvent or PacketType.SkyAiAck)
+        {
+            SkyAiPackets.Handle(reader, whoAmI, type, size);
+            return;
+        }
         if (Main.netMode == NetmodeID.MultiplayerClient)
         {
             if (size == 1 && type == PacketType.FirmamentBurst)

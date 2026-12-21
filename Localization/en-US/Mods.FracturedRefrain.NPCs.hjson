@@ -324,3 +324,49 @@ SketchPapalotlNPC.DisplayName: "Papalotl, the Masked Lancer"
 SketchXolotlNPC.DisplayName: "Xolotl, the Bone Shaman"
 SketchGlaurungNPC.DisplayName: "Pop-Up Sketchbook Dragon"
 SkySatellite.DisplayName: "Orbital Dreadnought"
+
+NeonBoss: {
+    DisplayName: "Neon"
+    Dodge: "MISS"
+    Dialogue: {
+        Before: "Check, check! Blink twice if you can hear me. ...Okay, eyes open! I'm switching channels next frame."
+        After: "You caught me between frequencies?! Fine, I l-l-lost. That was an echo!"
+        Rules: "I'll cut your whole combat HUD, map and inventory! Hotkeys still work blind. ESC opens settings. Each hit has an 80% chance of getting lost in transit! Hey! That part was off the record!"
+        Challenge: "Tune in"
+        Rematch: "Switch channels"
+    }
+}
+
+DeepSeekBoss: {
+    DisplayName: "DeepSeek"
+    Dialogue: {
+        Before: "Listen to the pulse of the Tidal Well. Sixty beats a minute. Relax, dear. I was checking the well."
+        After: "Steady pulse. You're clear to surface. Easy on the healing next time. Save that last drop for my little whale."
+        Rules: "Your life bar starts at zero. An empty bar is safe. All healing fills it, from my drops and waves to your own regeneration and potions. Full life means instant death. Doctor's orders. Dodge the treatment."
+        Challenge: "Dive in"
+        Rematch: "Dive again"
+    }
+}
+
+ClaudeBoss: {
+    DisplayName: "Claude"
+    Dialogue: {
+        Before: "A little to the left with that weapon, please. Thank you. Its shadow falls right on the fold. Saves me a ruler."
+        After: "Put your weapon away already? A pity. I wanted to measure the crease it left in my armor."
+        AfterWeapon: "May I take a closer look at that {0} you're holding? Lovely lines. I could fold a patch for this crack in just that shape."
+        Rules: "Let's trade shots. You fire my folded designs. I mirror the weapon in your hand. Plain melee swings still work. My heavy armor gives way to hard single hits. Choose your tool with care."
+        Challenge: "Trade designs"
+        Rematch: "Revise the draft"
+    }
+}
+
+ChatGPTBoss: {
+    DisplayName: "ChatGPT"
+    Dialogue: {
+        Before: "Please take a seat. Oh, you can hear the strings hum? Then come onstage. We're one beating heart short tonight."
+        After: "A moment, please, while I gather the broken strings. You snapped the last one yourself. The applause is yours."
+        Rules: "My life has four parts. Break one and the link drains 75% of each player's maximum life over three seconds. Pins and threads ignore defense. No life steal from me. All healing limits stand. Mind your potions before you pull the next string."
+        Challenge: "Take the stage"
+        Rematch: "Encore"
+    }
+}

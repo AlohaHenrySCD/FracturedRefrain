@@ -67,3 +67,14 @@ Firmament: {
     Crowded: "There is no clear space for the ruins. Clear the upper sky and use the prism to try again."
     Loading: "Ascending the cloud steps…"
 }
+
+SkyAi: {
+    RulesButton: "How do we play?"
+    SiteUnavailable: "Some sky sanctums are unavailable. If the sky is crowded, clear some space and return."
+    Start: "Signal acquired! {0} accepts your challenge."
+    Outside: "You're outside the arena! Return now or you'll be out of the fight."
+    Death: {
+        DeepSeek: "DeepSeek prescribed one drop too many. {0} died in perfect health."
+        ChatGPT: "At curtain call, ChatGPT reeled in the strings and the last beat of {0}'s heart."
+    }
+}

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using FracturedRefrain.Common.Systems;
 using FracturedRefrain.Common.Visuals;
+using FracturedRefrain.Common.Systems.SkyAi;
 using Microsoft.Xna.Framework;
 using SubworldLibrary;
 using Terraria;
@@ -42,13 +43,14 @@ public sealed class ShatteredFirmamentSubworld : Subworld, IFirmamentTravel
     {
         progress.Message = Language.GetTextValue(ShatteredFirmamentSystem.TextKey + "Loading");
         ShatteredFirmamentSystem.BuildTerrain(existingWorld: false);
+        SkyAiWorldSystem.EnsureSites();
         progress.Set(1);
     }
 
     public override void PostReadFile()
     {
-        // WorldIO has restored tiles and mod data. Let the library settle liquids on the new terrain.
-        ShatteredFirmamentSystem.BuildTerrain(existingWorld: true);
+        // WorldIO has restored the existing map, including player builds and mod entities.
+        SkyAiWorldSystem.EnsureSites();
         base.PostReadFile();
     }
 
@@ -57,6 +59,7 @@ public sealed class ShatteredFirmamentSubworld : Subworld, IFirmamentTravel
         SubworldSystem.CopyWorldData(DataKey, new TagCompound
         {
             ["MoonLord"] = NPC.downedMoonlord,
+            ["SkyAiGoodWorld"] = Main.getGoodWorld,
             ["Mode"] = Main.GameMode,
             ["Hardmode"] = Main.hardMode,
             ["Shattered"] = ShatteredFirmamentSystem.FirmamentShattered
@@ -69,6 +72,7 @@ public sealed class ShatteredFirmamentSubworld : Subworld, IFirmamentTravel
             return;
         TagCompound data = SubworldSystem.ReadCopiedWorldData<TagCompound>(DataKey);
         NPC.downedMoonlord = data.GetBool("MoonLord");
+        SkyAiWorldSystem.SkyAiGoodWorld = data.GetBool("SkyAiGoodWorld");
         Main.GameMode = data.GetInt("Mode");
         Main.hardMode = data.GetBool("Hardmode");
         ShatteredFirmamentSystem.FirmamentShattered = data.GetBool("Shattered");

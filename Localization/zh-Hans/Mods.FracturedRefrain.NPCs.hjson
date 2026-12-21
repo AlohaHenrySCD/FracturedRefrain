@@ -324,3 +324,49 @@ SketchPapalotlNPC.DisplayName: "假面矛客"
 SketchXolotlNPC.DisplayName: "骨杖巫祝"
 SketchGlaurungNPC.DisplayName: "裂页立体书素描龙"
 SkySatellite.DisplayName: "巨型轨道卫星"
+
+NeonBoss: {
+    DisplayName: "Neon"
+    Dodge: "MISS"
+    Dialogue: {
+        Before: "喂、喂？听得见就眨两下眼。……好啦，别眨了，下一帧我就换台了！"
+        After: "你连我跳频的空隙都抓得住？！好吧，我输、输、输了。最后两声是回音！"
+        Rules: "开打就屏蔽全部战斗界面，地图、背包也断线！快捷键照常盲操，ESC 还能开设置。每次打我都有 80% 的概率丢包！喂，这句不许录！"
+        Challenge: "接通信号"
+        Rematch: "再换个频道"
+    }
+}
+
+DeepSeekBoss: {
+    DisplayName: "DeepSeek"
+    Dialogue: {
+        Before: "听，潮汐井在跳。嗯……每分钟六十次。别紧张，刚才量的是井。"
+        After: "脉搏平稳，可以上浮了。下次别补过头，最后那一滴，留给我的小鲸鱼吧。"
+        Rules: "开战时你的血条归零，见底不会死。所有治疗都会涨潮，包括我的水滴、你的药水和自然回血。满血就会立刻死亡。听医嘱，躲开治疗。"
+        Challenge: "潜入井底"
+        Rematch: "再潜一次"
+    }
+}
+
+ClaudeBoss: {
+    DisplayName: "Claude"
+    Dialogue: {
+        Before: "把武器往左挪一点，好吗？谢谢。影子正好落在折线上，省了我一把尺。"
+        After: "武器收起来了？可惜，我还想量量那道穿透重甲的折痕。"
+        AfterWeapon: "能借我看看你手里的「{0}」吗？线条很漂亮。我想照着它，给这道裂缝折个补丁。"
+        Rules: "我们互换弹幕。你射出我的折纸，我照着你手里的武器还击。纯挥砍照旧。我的重甲怕的是单发重击，选好武器再落笔吧。"
+        Challenge: "交换图样"
+        Rematch: "再校一稿"
+    }
+}
+
+ChatGPTBoss: {
+    DisplayName: "ChatGPT"
+    Dialogue: {
+        Before: "请入座。啊，你听得见丝线的颤音？那就请上台，今晚还缺一颗会跳的心。"
+        After: "请稍候，我把断线收好。最后那一根，是你亲手挣断的。掌声归你。"
+        Rules: "我的生命分四段。每断一段，链接会在三秒内反噬每人最大生命的 75%。丝线和银针无视防御。你无法从我身上吸血，治疗限制照旧。请留好药，别急着拉断下一根线。"
+        Challenge: "登台"
+        Rematch: "再演一场"
+    }
+}
