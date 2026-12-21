@@ -1,6 +1,10 @@
 AzureLoong.DisplayName: Azure Storm Loong
 AzureLoongClawHitbox.DisplayName: Azure Loong Claw
 LoongThunderNode.DisplayName: Storm Pearl
+CinderWyrm.DisplayName: Cinderbone, the Undying
+BlightWyrm.DisplayName: Blightbone, the Undying
+WeaveWyrm.DisplayName: Weavebone, the Undying
+WeaveWardOrb.DisplayName: Soulward Bone Orb
 
 AzureLoongTownNPC: {
     DisplayName: "Azure Storm Loong"

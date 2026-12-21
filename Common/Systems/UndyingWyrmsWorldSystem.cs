@@ -1,0 +1,719 @@
+using System;
+using System.IO;
+using FracturedRefrain.Common.NPCs;
+using FracturedRefrain.Content.NPCs.Bosses.UndyingWyrms;
+using FracturedRefrain.Content.Projectiles.UndyingWyrms;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
+
+namespace FracturedRefrain.Common.Systems;
+
+internal enum WyrmAttack : byte
+{
+    Hunt, Intercept, Breath, Triangle, Frenzy, Scissors, Ambush, BloodSeal,
+    Inferno, Phantoms, Spiral, Rift, Elegy, Reunion
+}
+
+public sealed class UndyingWyrmsWorldSystem : ModSystem
+{
+    internal const int CasketDuration = 1200;
+    private const string Key = nameof(DownedUndyingWyrms);
+    public static bool DownedUndyingWyrms { get; private set; }
+    internal static UndyingWyrmsWorldSystem Current => ModContent.GetInstance<UndyingWyrmsWorldSystem>();
+
+    // The roster is server-only. Clients render snapshots from each NPC, even on late join.
+    private readonly int[] indices = new int[3];
+    private readonly int[] casketTimer = new int[3];
+    private int battleId, nextId, downMask, pendingDownMask, despawnGraceTimer;
+    private int cycleTimer, round, attackEpoch, wardTimer, lockedTargetPlayer, interceptCooldown;
+    private Vector2 lockedAnchorPos;
+    private WyrmAttack activeAttack;
+    private bool sync, interrupted;
+    private int DirectorPhase => downMask switch { 0 => 3, 1 or 2 or 4 => 2, _ => 1 };
+    internal bool VictoryCommitted { get; private set; }
+    internal bool IsFinisher(UndyingWyrmBase d) =>
+        VictoryCommitted && battleId != 0 && Dragon(0) == d && !d.SuppressLoot;
+    private bool skyActive;
+
+    public override void ClearWorld()
+    {
+        DownedUndyingWyrms = skyActive = VictoryCommitted = false;
+        battleId = nextId = 0;
+        Array.Fill(indices, -1);
+    }
+
+    public override void SaveWorldData(TagCompound tag)
+    {
+        if (DownedUndyingWyrms)
+            tag[Key] = true;
+    }
+
+    public override void LoadWorldData(TagCompound tag) => DownedUndyingWyrms = tag.GetBool(Key);
+    public override void NetSend(BinaryWriter writer) => writer.Write(DownedUndyingWyrms);
+    public override void NetReceive(BinaryReader reader) => DownedUndyingWyrms = reader.ReadBoolean();
+
+    internal static void RecordKill()
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient || DownedUndyingWyrms)
+            return;
+        DownedUndyingWyrms = true;
+        if (Main.netMode == NetmodeID.Server)
+            NetMessage.SendData(MessageID.WorldData);
+    }
+
+    public override void ModifySunLightColor(ref Color tileColor, ref Color backgroundColor)
+    {
+        if (Main.netMode != NetmodeID.Server && skyActive)
+            backgroundColor = Color.Lerp(backgroundColor, new Color(34, 23, 52), Main.dayTime ? .58f : .2f);
+    }
+
+    private void Atmosphere()
+    {
+        skyActive = NPC.AnyNPCs(ModContent.NPCType<CinderWyrm>());
+        if (!skyActive || Main.gamePaused || !Main.rand.NextBool(3))
+            return;
+        Vector2 at = Main.screenPosition + new Vector2(Main.rand.Next(Main.screenWidth), Main.rand.Next(Main.screenHeight));
+        Color tint = Main.rand.NextBool() ? Color.LightGray : WyrmArt.Soul(Main.rand.Next(3));
+        var dust = Dust.NewDustPerfect(at, DustID.TintableDustLighted, new Vector2(.6f, 1.15f), 145, tint, .8f);
+        dust.noGravity = true;
+    }
+
+    private UndyingWyrmBase Dragon(int slot)
+    {
+        int index = indices[slot];
+        return index >= 0 && Main.npc[index] is { active: true, ModNPC: UndyingWyrmBase d }
+            && d.BattleId == battleId && d.Slot == slot ? d : null;
+    }
+
+    internal static void Remove(NPC npc)
+    {
+        npc.life = 0;
+        npc.active = false;
+        npc.netUpdate = true;
+        if (Main.netMode == NetmodeID.Server)
+            NetMessage.SendData(MessageID.SyncNPC, number: npc.whoAmI);
+    }
+
+    internal void Awaken(UndyingWyrmBase first)
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+        if (battleId != 0 || first.Slot != 0 ||
+            first.NPC.HasValidTarget && Main.player[first.NPC.target].Center.ToTileCoordinates().Y > Main.worldSurface)
+        {
+            Remove(first.NPC);
+            return;
+        }
+        battleId = ++nextId;
+        VictoryCommitted = interrupted = false;
+        downMask = pendingDownMask = wardTimer = interceptCooldown = despawnGraceTimer = 0;
+        attackEpoch = round = cycleTimer = 0;
+        Array.Clear(casketTimer);
+        Array.Fill(indices, -1);
+        first.BattleId = battleId;
+        indices[0] = first.NPC.whoAmI;
+        if (!first.NPC.HasValidTarget)
+            first.NPC.TargetClosest(false);
+        lockedTargetPlayer = first.NPC.target;
+        Vector2 center = first.NPC.HasValidTarget ? Main.player[lockedTargetPlayer].Center : first.NPC.Center;
+        for (int i = 1; i < 3; i++)
+        {
+            int type = i == 1 ? ModContent.NPCType<BlightWyrm>() : ModContent.NPCType<WeaveWyrm>();
+            int id = NPC.NewNPC(first.NPC.GetSource_FromAI(), (int)center.X + (i == 1 ? -500 : 500),
+                (int)center.Y - 210, type, Target: lockedTargetPlayer);
+            if (id == Main.maxNPCs)
+            {
+                EndBattle(false);
+                return;
+            }
+            indices[i] = id;
+            ((UndyingWyrmBase)Main.npc[id].ModNPC).BattleId = battleId;
+            Main.npc[id].netUpdate = true;
+        }
+        sync = true;
+    }
+
+    internal void RegisterPendingDown(UndyingWyrmBase dragon)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient && !VictoryCommitted && Dragon(dragon.Slot) == dragon)
+            pendingDownMask |= 1 << dragon.Slot;
+    }
+
+    private static void ClearHazards()
+    {
+        foreach (Projectile p in Main.ActiveProjectiles)
+            if (p.ModProjectile is WyrmHazard)
+                p.Kill();
+        foreach (NPC n in Main.ActiveNPCs)
+            if (n.ModNPC is WeaveWardOrb)
+                Remove(n);
+    }
+
+    private void EndBattle(bool victory)
+    {
+        VictoryCommitted = victory;
+        ClearHazards();
+        var finisher = Dragon(0);
+        for (int i = victory ? 1 : 0; i < 3; i++)
+        {
+            var d = Dragon(i);
+            if (d == null)
+                continue;
+            if (victory)
+                for (int p = 0; p < Main.maxPlayers; p++)
+                    finisher.NPC.playerInteraction[p] |= d.NPC.playerInteraction[p];
+            d.SuppressLoot = true;
+            Remove(d.NPC);
+        }
+        if (victory)
+        {
+            finisher.NPC.dontTakeDamage = false;
+            finisher.NPC.StrikeInstantKill();
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.SyncNPC, number: finisher.NPC.whoAmI);
+        }
+        battleId = 0;
+    }
+
+    // Commit every lethal hit before ticking ANY resurrection. A last-frame kill wins ties.
+    private bool CommitDeaths(out bool reunion)
+    {
+        reunion = false;
+        int added = pendingDownMask & ~downMask;
+        pendingDownMask = 0;
+        downMask |= added;
+        if (downMask == 7)
+        {
+            EndBattle(true);
+            return false;
+        }
+        if (added != 0)
+        {
+            ClearHazards();
+            for (int i = 0; i < 3; i++)
+            {
+                Dragon(i).ClearWard();
+                if (Down(i) && (DirectorPhase == 1 || (added & (1 << i)) != 0))
+                    casketTimer[i] = CasketDuration;
+            }
+            ResetCycle();
+            return true; // all outstanding timers just received a full 1200 ticks
+        }
+
+        int revived = 0;
+        for (int i = 0; i < 3; i++)
+        {
+            if (!Down(i) || --casketTimer[i] > 0)
+                continue;
+            if (revived++ == 0)
+                ClearHazards();
+            downMask &= ~(1 << i);
+            NPC n = Dragon(i).NPC;
+            n.life = n.lifeMax;
+            n.dontTakeDamage = false;
+            n.netUpdate = true;
+            Shot<UndyingShockwave>(i, n.Center, Vector2.Zero, 30);
+        }
+        if (revived > 0)
+            ResetCycle();
+        reunion = revived == 2;
+        return true;
+    }
+
+    private bool Down(int i) => (downMask & (1 << i)) != 0;
+
+    private void ResetCycle()
+    {
+        round = cycleTimer = wardTimer = interceptCooldown = 0;
+        interrupted = false;
+        sync = true;
+    }
+
+    private bool InBattle(Player player)
+    {
+        if (!player.active || player.dead || player.ghost)
+            return false;
+        for (int i = 0; i < 3; i++)
+            if (player.WithinRange(Dragon(i).NPC.Center, 5200))
+                return true;
+        return false;
+    }
+
+    private Player NextPlayer(int after)
+    {
+        for (int i = 1; i <= Main.maxPlayers; i++)
+        {
+            Player player = Main.player[(after + i) % Main.maxPlayers];
+            if (InBattle(player))
+                return player;
+        }
+        return null;
+    }
+
+    public override void PostUpdateProjectiles()
+    {
+        if (Main.netMode != NetmodeID.Server)
+            Atmosphere();
+        if (Main.netMode == NetmodeID.MultiplayerClient || battleId == 0)
+            return;
+        for (int i = 0; i < 3; i++)
+            if (Dragon(i) == null)
+            {
+                EndBattle(false);
+                return;
+            }
+        if (!CommitDeaths(out bool reunion))
+            return;
+
+        Player target = Main.player[lockedTargetPlayer];
+        if (!InBattle(target))
+        {
+            target = NextPlayer(lockedTargetPlayer);
+            if (target == null)
+            {
+                if (++despawnGraceTimer == 1)
+                {
+                    ClearHazards();
+                    ResetCycle();
+                }
+                if (despawnGraceTimer >= 180)
+                {
+                    EndBattle(false);
+                    return;
+                }
+                for (int i = 0; i < 3; i++)
+                {
+                    Dragon(i).NPC.velocity *= .88f;
+                    Dragon(i).NPC.damage = 0;
+                }
+                Publish();
+                return;
+            }
+            lockedTargetPlayer = target.whoAmI;
+        }
+        despawnGraceTimer = 0;
+        if (cycleTimer == 0)
+        {
+            if (round > 0)
+                target = NextPlayer(lockedTargetPlayer);
+            Start(reunion ? WyrmAttack.Reunion : ChooseAttack(), target);
+            round++;
+        }
+        if (DirectorPhase == 3)
+        {
+            if (++wardTimer >= 450)
+            {
+                wardTimer = 0;
+                WeaveWardOrb.Launch(Dragon(2), Dragon(0), Dragon(1));
+            }
+            if (interceptCooldown > 0)
+                interceptCooldown--;
+            if (interceptCooldown == 0 && (activeAttack == WyrmAttack.Breath ||
+                activeAttack == WyrmAttack.Hunt && (cycleTimer < 24 || cycleTimer >= 86)))
+            {
+                foreach (Player p in Main.ActivePlayers)
+                    if (InBattle(p) && p.WithinRange(Dragon(2).NPC.Center, 420))
+                    {
+                        interrupted = activeAttack == WyrmAttack.Breath;
+                        target = p;
+                        Start(WyrmAttack.Intercept, target);
+                        interceptCooldown = 190;
+                        break;
+                    }
+            }
+        }
+        Direct(target);
+        Publish();
+        if (++cycleTimer >= Duration())
+            cycleTimer = 0;
+    }
+
+    private void Publish()
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            var d = Dragon(i);
+            d.Snapshot(downMask, casketTimer[i], activeAttack, cycleTimer, attackEpoch, lockedTargetPlayer, lockedAnchorPos);
+            d.NPC.netUpdate |= sync || cycleTimer % 6 == 0;
+        }
+        sync = false;
+    }
+
+    private void Start(WyrmAttack attack, Player target)
+    {
+        activeAttack = attack;
+        attackEpoch++;
+        cycleTimer = 0;
+        lockedTargetPlayer = target.whoAmI;
+        lockedAnchorPos = target.Center;
+        for (int i = 0; i < 3; i++)
+            Dragon(i).ResetPose();
+        sync = true;
+    }
+
+    private WyrmAttack ChooseAttack() => DirectorPhase switch
+    {
+        3 when round % 3 == 2 => WyrmAttack.Triangle,
+        3 => round % 3 == 0 ? WyrmAttack.Hunt : WyrmAttack.Breath,
+        2 when round % 2 == 0 => WyrmAttack.Frenzy,
+        2 => downMask switch { 4 => WyrmAttack.Scissors, 1 => WyrmAttack.Ambush, _ => WyrmAttack.BloodSeal },
+        _ when !Down(0) => WyrmAttack.Inferno,
+        _ when !Down(1) => round % 2 == 0 ? WyrmAttack.Phantoms : WyrmAttack.Spiral,
+        _ => round % 2 == 0 ? WyrmAttack.Rift : WyrmAttack.Elegy
+    };
+
+    private int Duration() => activeAttack switch
+    {
+        WyrmAttack.Triangle => 140,
+        WyrmAttack.Intercept => 112,
+        WyrmAttack.Frenzy => 208,
+        WyrmAttack.Scissors or WyrmAttack.BloodSeal => 150,
+        WyrmAttack.Ambush => 126,
+        WyrmAttack.Inferno => 4 * 88,
+        WyrmAttack.Phantoms => 3 * 94,
+        WyrmAttack.Spiral or WyrmAttack.Elegy => 216,
+        WyrmAttack.Rift => 3 * 96,
+        WyrmAttack.Reunion => 162,
+        _ => 148
+    };
+
+    private void Shot<T>(int slot, Vector2 at, Vector2 velocity, int damage, float a = 0, float b = 0, float c = 0)
+        where T : WyrmHazard
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+        Projectile.NewProjectile(Dragon(slot).NPC.GetSource_FromAI(), at, velocity, ModContent.ProjectileType<T>(),
+            damage, 0, Main.myPlayer, a, b, c);
+    }
+
+    private void Beam(int slot, Vector2 origin, Vector2 end, int wait, int duration, float turn = 0) =>
+        Shot<UndyingLinkBeam>(slot, origin, end - origin, 30, wait, duration, turn);
+
+    private void Fan(int slot, Vector2 at, Vector2 aim, int count = 5, float gap = .24f)
+    {
+        Vector2 v = (aim - at).SafeNormalize(Vector2.UnitY) * 14.5f;
+        for (int j = 0; j < count; j++)
+            Shot<BlightBoneSpear>(slot, at, v.RotatedBy((j - (count - 1) * .5f) * gap), 26);
+    }
+
+    private void Runes(int slot, Player p, int count)
+    {
+        Vector2 path = p.velocity.SafeNormalize(new Vector2(p.direction, 0));
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 offset = count == 3 ? path * (110 + i * 155)
+                : Vector2.UnitX.RotatedBy(MathHelper.TwoPi * i / count) * 200;
+            Shot<WeaveRuneSigil>(slot, p.Center + offset, Vector2.Zero, 28);
+        }
+    }
+
+    private void Direct(Player p)
+    {
+        int t = cycleTimer;
+        int melee = Down(0) ? 1 : 0;
+        int caster = Down(2) ? 1 : 2;
+        Player other = activeAttack is WyrmAttack.Hunt or WyrmAttack.Breath or WyrmAttack.Intercept or WyrmAttack.Frenzy
+            ? NextPlayer(p.whoAmI) : p;
+        bool parked = activeAttack == WyrmAttack.Elegy || activeAttack == WyrmAttack.Frenzy && !Down(0) && !Down(2);
+        int side = attackEpoch % 2 == 0 ? -1 : 1;
+        for (int i = 0; i < 3; i++)
+        {
+            var d = Dragon(i);
+            bool split = activeAttack == WyrmAttack.Intercept ? i == 0 : i == 1 && !Down(0);
+            Player focus = split ? other : p;
+            d.NPC.target = focus.whoAmI;
+            d.NPC.damage = Down(i) ? 0 : d.NPC.defDamage;
+            if (Down(i))
+            {
+                d.ResetPose();
+                int sign = i == 0 || i == 1 && !Down(0) ? -1 : 1;
+                if (parked)
+                    d.NPC.velocity = Vector2.Zero;
+                else
+                    d.Glide(p.Center + new Vector2(460 * sign, 220 * (i == 1 ? 1 : -1)));
+                continue;
+            }
+            if (d.NPC.Distance(focus.Center) > 1600)
+            {
+                d.ResetPose();
+                d.Glide(focus.Center + new Vector2(i == 0 ? -340 : 420, -210), 52);
+                d.NPC.damage = 0;
+                continue;
+            }
+            float wave = MathF.Sin((attackEpoch * 150 + t) * .022f + i);
+            Vector2 offset = i switch
+            {
+                0 => new Vector2(-side * 365, -155 + 120 * wave),
+                1 => new Vector2(side * 380, 175 + 95 * wave),
+                _ => new Vector2(side * (500 + wave * 60), -205 + wave * 35)
+            };
+            if ((activeAttack == WyrmAttack.Triangle && t >= 36) || (activeAttack == WyrmAttack.Reunion && t >= 28))
+                d.NPC.velocity = Vector2.Zero;
+            if (!ControlsMovement(i))
+                d.Glide(focus.Center + offset);
+        }
+
+        switch (activeAttack)
+        {
+            case WyrmAttack.Hunt:
+            case WyrmAttack.Breath:
+            case WyrmAttack.Intercept:
+                bool intercept = activeAttack == WyrmAttack.Intercept;
+                if (activeAttack == WyrmAttack.Hunt || intercept)
+                    Dash(intercept ? 1 : 0, p, t, 24, 32, 33, side);
+                if ((!intercept && activeAttack == WyrmAttack.Breath || intercept && interrupted) && t == 42)
+                {
+                    Vector2 from = Dragon(0).NPC.Center;
+                    Vector2 aim = (intercept ? other : p).Center - from;
+                    for (int i = -1; i <= 1; i++)
+                        Shot<CinderBoneRing>(0, from, aim.SafeNormalize(Vector2.UnitY).RotatedBy(i * .42f) * 9, 27);
+                }
+                if (!intercept && t == 94)
+                    Fan(1, Dragon(1).NPC.Center, other.Center + other.velocity * 14);
+                if (t == 12)
+                    Runes(2, p, 3);
+                break;
+            case WyrmAttack.Triangle:
+                if (t == 36)
+                    for (int i = 0; i < 3; i++)
+                        Beam(i, Dragon(i).NPC.Center, Dragon((i + 1) % 3).NPC.Center, 55, 35);
+                break;
+            case WyrmAttack.Frenzy:
+                int sign = t < 104 ? side : -side;
+                Dash(melee, p, t % 104, 22, 34, 36, sign);
+                if (caster == 1 && t % 52 == 16)
+                    Fan(1, Dragon(1).NPC.Center, other.Center + other.velocity * 20 + new Vector2(sign * 75, 0));
+                if (caster == 2 && t % 104 == 5)
+                {
+                    if (melee == 1)
+                        Runes(2, p, 6);
+                    else
+                        for (int i = -1; i <= 1; i += 2)
+                        {
+                            Vector2 a = p.Center + new Vector2(210 * i, 0);
+                            Vector2 span = new Vector2(130 * sign, 460);
+                            Beam(2, a - span, a + span, 55, 32);
+                        }
+                }
+                break;
+            case WyrmAttack.Scissors:
+                Scissors(p, t, side);
+                break;
+            case WyrmAttack.Ambush:
+                Dash(1, p, t, 14, 60, 40, side, portal: true);
+                break;
+            case WyrmAttack.BloodSeal:
+                BloodSeal(t, side);
+                break;
+            case WyrmAttack.Inferno:
+                Dash(0, p, t % 88, 8, 40, 42, t / 88 % 2 == 0 ? side : -side, portal: true);
+                if (t % 88 == 72)
+                {
+                    Vector2 from = Dragon(0).NPC.Center;
+                    for (int i = 0; i < 8; i++)
+                        Shot<CinderFlameSpike>(0, from, Vector2.UnitX.RotatedBy(MathHelper.PiOver4 * i) * 9, 26);
+                    Fan(0, from, p.Center, 3, .38f);
+                }
+                break;
+            case WyrmAttack.Phantoms:
+                Dash(1, p, t % 94, 12, 36, 39, t / 94 % 2 == 0 ? side : -side);
+                if (t % 94 == 12)
+                    for (int i = -1; i <= 1; i += 2)
+                        Shot<BlightPhantom>(1, p.Center + new Vector2(420 * i, -265), Vector2.Zero, 0,
+                            p.Center.X + p.velocity.X * 18, p.Center.Y + p.velocity.Y * 18);
+                break;
+            case WyrmAttack.Spiral:
+                Vector2 radial = Vector2.UnitX.RotatedBy(t * .032f * side);
+                Dragon(1).Glide(p.Center + radial * 450, 24);
+                if (t % 22 == 15)
+                    for (int i = 1; i <= 7; i++)
+                        Shot<BlightBoneSpear>(1, Dragon(1).NPC.Center, radial.RotatedBy(i * .78f) * 12, 26, side * .012f);
+                break;
+            case WyrmAttack.Rift:
+                Dash(2, p, t % 96, 8, 48, 39, t / 96 % 2 == 0 ? side : -side, portal: true);
+                if (t % 96 == 56)
+                    for (int i = 0; i < 4; i++)
+                        Beam(2, Dragon(2).NPC.Center, Dragon(2).NPC.Center + Vector2.UnitX.RotatedBy(i * MathHelper.PiOver2) * 240, 28, 16);
+                break;
+            case WyrmAttack.Elegy:
+                for (int i = 0; i < 2; i++)
+                {
+                    Vector2 from = Dragon(i).NPC.Center;
+                    if (t == 0)
+                    {
+                        Vector2 aim = (lockedAnchorPos - from).SafeNormalize(Vector2.UnitY).RotatedBy(-.65f * side);
+                        Beam(2, from, from + aim * 1340, 60, 145, side * MathHelper.PiOver4 / 60);
+                    }
+                    if (t % 56 == 26 + 18 * i)
+                    {
+                        Vector2 v = (p.Center - from).SafeNormalize(Vector2.UnitY);
+                        if (i == 0)
+                            Shot<CinderBoneRing>(0, from, v * 11, 26);
+                        else
+                            Fan(1, from, p.Center, 3, .34f);
+                    }
+                }
+                break;
+            case WyrmAttack.Reunion:
+                if (t == 28)
+                    for (int i = 0; i < 3; i++)
+                    {
+                        Vector2 from = Dragon(i).NPC.Center;
+                        Vector2 aim = (lockedAnchorPos - from).SafeNormalize(Vector2.UnitY).RotatedBy(-.45f * side);
+                        Beam(i, from, from + aim * 1300, 52 + i * 14, 48, side * .019f);
+                    }
+                break;
+        }
+    }
+
+    private bool ControlsMovement(int i) => activeAttack switch
+    {
+        WyrmAttack.Triangle => cycleTimer >= 36,
+        WyrmAttack.Reunion => cycleTimer >= 28,
+        WyrmAttack.Scissors => true,
+        WyrmAttack.Hunt or WyrmAttack.Inferno or WyrmAttack.BloodSeal => i == 0,
+        WyrmAttack.Intercept or WyrmAttack.Phantoms or WyrmAttack.Ambush or WyrmAttack.Spiral => i == 1,
+        WyrmAttack.Frenzy => i == (Down(0) ? 1 : 0),
+        WyrmAttack.Rift => i == 2,
+        _ => false
+    };
+
+    private void Dash(int slot, Player p, int tick, int prep, int warn, float speed, int side, bool portal = false)
+    {
+        var d = Dragon(slot);
+        NPC n = d.NPC;
+        int age = tick - prep - warn;
+        if (portal && age < 0)
+            n.damage = 0;
+        if (n.Distance(p.Center) > 1600 && !portal)
+            return;
+        // A dragon returning from outside the arena must not resume a missed windup with old endpoints.
+        if (tick > prep && age <= 0 && !d.Aiming)
+        {
+            n.damage = 0;
+            d.Glide(p.Center + new Vector2(-side * 395, -235), 28);
+            return;
+        }
+        if (tick < prep)
+        {
+            d.ResetPose();
+            d.Glide(p.Center + new Vector2(-side * 395, -235), 28);
+            return;
+        }
+        if (age < 0)
+        {
+            n.velocity = Vector2.Zero;
+            if (tick == prep)
+            {
+                d.AuxiliaryPos = portal ? p.Center + new Vector2(side * 365, -185) : n.Center;
+                if (portal)
+                {
+                    Gate(slot, n.Center, warn);
+                    Gate(slot, d.AuxiliaryPos, warn);
+                }
+            }
+            if (age <= -24)
+            {
+                Vector2 lead = WyrmArt.Limit(p.velocity * (24 + Vector2.Distance(d.AuxiliaryPos, p.Center) / speed), 480);
+                d.LockedPos = d.AuxiliaryPos + (p.Center + lead - d.AuxiliaryPos).SafeNormalize(Vector2.UnitY) * (speed * 24);
+            }
+            d.Aiming = true;
+            sync |= tick == prep || age == -24;
+            return;
+        }
+        if (age == 0 && d.Aiming)
+        {
+            if (portal)
+                n.Center = d.AuxiliaryPos;
+            n.velocity = (d.LockedPos - d.AuxiliaryPos) / 24;
+            d.Aiming = false;
+            d.Charging = true;
+            sync = true;
+        }
+        if (age < 24 && d.Charging)
+        {
+            if (slot == 0)
+                n.damage = (int)(n.defDamage * 1.15f);
+            if (age % 6 == 0 && slot != 2)
+            {
+                if (slot == 1 && DirectorPhase == 2)
+                    Shot<BlightBoneSpear>(slot, n.Center, n.velocity.RotatedBy(side * MathHelper.PiOver2) * .22f, 24);
+                else if (slot == 0 || DirectorPhase == 1)
+                    Shot<CinderFlameSpike>(slot, n.Center, Vector2.Zero, 25, 32);
+            }
+        }
+        else
+        {
+            sync |= d.Charging;
+            d.ResetPose();
+            n.velocity *= .72f;
+        }
+    }
+
+    private void Gate(int slot, Vector2 at, int wait) =>
+        Shot<WeaveRuneSigil>(slot, at, Vector2.Zero, 0, (float)RuneMode.Gate, wait);
+
+    private void Scissors(Player p, int t, int side)
+    {
+        var cinder = Dragon(0);
+        var blight = Dragon(1);
+        Vector2 pivot = lockedAnchorPos + new Vector2(380 * side, 0);
+        Vector2 arm = new Vector2(-740 * side, 0).RotatedBy(-1.1f * side);
+        if (t < 34)
+        {
+            cinder.Glide(pivot + arm, 36);
+            blight.Glide(pivot, 32);
+            return;
+        }
+        if (t == 34)
+        {
+            lockedAnchorPos = blight.NPC.Center;
+            cinder.AuxiliaryPos = cinder.NPC.Center - lockedAnchorPos;
+            Beam(0, lockedAnchorPos, cinder.NPC.Center, 52, 60, side * .037f);
+            sync = true;
+        }
+        blight.NPC.velocity = Vector2.Zero;
+        if (t == 72 || t == 114)
+            Fan(1, blight.NPC.Center, p.Center);
+        float angle = Math.Clamp(t - 86, 0, 60) * side * .037f;
+        cinder.NPC.velocity = lockedAnchorPos + cinder.AuxiliaryPos.RotatedBy(angle) - cinder.NPC.Center;
+        cinder.Charging = t is >= 86 and < 146;
+    }
+
+    private void BloodSeal(int t, int side)
+    {
+        var d = Dragon(0);
+        if (t == 0)
+            Shot<WeaveRuneSigil>(2, lockedAnchorPos, Vector2.Zero, 28, (float)RuneMode.Seal, 100, side);
+        if (t < 46)
+            d.Glide(lockedAnchorPos - new Vector2(0, 500), 35);
+        else if (t < 86)
+        {
+            d.NPC.velocity = Vector2.Zero;
+            d.Aiming = true;
+            d.AuxiliaryPos = d.NPC.Center;
+            d.LockedPos = lockedAnchorPos;
+            if (t == 70)
+                foreach (Projectile proj in Main.ActiveProjectiles)
+                    if (proj.ModProjectile is CinderFlameSpike && (proj.Center.X - lockedAnchorPos.X) * side > 0)
+                        proj.Kill();
+        }
+        else if (t < 100)
+        {
+            d.Aiming = false;
+            d.Charging = true;
+            d.NPC.velocity = (lockedAnchorPos - d.AuxiliaryPos) / 14;
+            sync |= t == 86;
+        }
+        else
+        {
+            d.ResetPose();
+            d.NPC.velocity = Vector2.Zero;
+            if (t == 100)
+                Shot<UndyingShockwave>(0, lockedAnchorPos, Vector2.Zero, 32);
+        }
+    }
+}

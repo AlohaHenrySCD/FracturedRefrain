@@ -77,3 +77,58 @@ NeutroniumDismantler: {
     DisplayName: 中子质解离器
     Tooltip: 可在更远处拆除并回收中子质
 }
+
+UndyingSoulPact: {
+    DisplayName: "三魂骸契"
+    Tooltip:
+        '''
+        在地表或高空召唤月后三骨龙「不死之龙」，可重复使用
+        击倒任意骨龙后，须在 20 秒内击溃同伴，否则倒下的龙将满血重生
+        '''
+}
+
+UndyingWyrmsBag: {
+    DisplayName: "宝藏袋（不死之龙）"
+    Tooltip: "右键打开，获得两件不同的不死之龙武器与骸魂碎晶，有几率获得三魂共鸣核"
+}
+
+UndyingSoulShard: {
+    DisplayName: "骸魂碎晶"
+    Tooltip: "三龙骸核崩裂后残留的共鸣晶骸，蕴含炽红、冥翠与幽紫三股魂火"
+}
+
+CinderboneGreatsword: {
+    DisplayName: "焚骸之颚"
+    Tooltip:
+        '''
+        挥舞斩出炽燃血焰骨牙波，命中赋予破晓灼烧
+        每第三次挥击额外唤出两道追踪扑杀的焚骸裂牙
+        '''
+}
+
+BlightboneBow: {
+    DisplayName: "蚀骸裂弓"
+    Tooltip:
+        '''
+        将箭矢化作三连齐射的微追踪幽翠骨矢，命中附加咒火
+        每第四次射击额外掷出一枚巨型穿透回旋的蚀骸镰矢
+        '''
+}
+
+WeaveboneStaff: {
+    DisplayName: "织骸冥杖"
+    Tooltip:
+        '''
+        在光标处凝聚幽紫锁魂法印，自动牵连附近至多 3 名敌人持续灼烧并周期引爆虚空新星
+        同时至多存在 2 枚法印，新印将替换最旧的一枚
+        '''
+}
+
+TriadSoulCore: {
+    DisplayName: "三魂共鸣核"
+    Tooltip:
+        '''
+        全伤害提高 12%，翅膀飞行时间延长 12%
+        命中敌人时每 3.5 秒在焚骸爆裂、蚀骸裂矛与织骸魂链间循环触发共鸣追击
+        '''
+}

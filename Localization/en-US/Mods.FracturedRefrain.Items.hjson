@@ -77,3 +77,58 @@ NeutroniumDismantler: {
     DisplayName: Neutronium Dismantler
     Tooltip: Recovers Neutronium blocks within extended reach
 }
+
+UndyingSoulPact: {
+    DisplayName: "Triad Bone Pact"
+    Tooltip:
+        '''
+        Summons the Undying Wyrms on the surface or in the sky without consuming the pact
+        Slay the remaining wyrms within 20 seconds of a takedown, or the fallen rises at full health
+        '''
+}
+
+UndyingWyrmsBag: {
+    DisplayName: "Treasure Bag (The Undying Wyrms)"
+    Tooltip: "Right click to open for two different Undying Wyrm weapons, Soul Shards and a chance at the Triad Soul Core"
+}
+
+UndyingSoulShard: {
+    DisplayName: "Undying Soul Shard"
+    Tooltip: "A fractured bone crystal humming with crimson, viridian and violet soulfire"
+}
+
+CinderboneGreatsword: {
+    DisplayName: "Maw of Cinderbone"
+    Tooltip:
+        '''
+        Sweeps flaming crimson fang waves that inflict Daybreak
+        Every third swing unleashes twin homing Cinderbone lunge fangs
+        '''
+}
+
+BlightboneBow: {
+    DisplayName: "Blightbone Longbow"
+    Tooltip:
+        '''
+        Converts arrows into a three-arrow spread of seeking viridian bone shafts that inflict Cursed Inferno
+        Every fourth volley launches a massive returning scythe-arrow
+        '''
+}
+
+WeaveboneStaff: {
+    DisplayName: "Staff of Weavebone"
+    Tooltip:
+        '''
+        Conjures a violet soul-sigil at the cursor that tethers up to 3 nearby foes and erupts in periodic void novas
+        Up to 2 sigils may exist at once
+        '''
+}
+
+TriadSoulCore: {
+    DisplayName: "Triad Soul Core"
+    Tooltip:
+        '''
+        Increases all damage by 12% and wing flight time by 12%
+        Every 3.5 seconds, hitting an enemy unleashes a cycling Crimson burst, Viridian split, or Violet soul-chain
+        '''
+}
