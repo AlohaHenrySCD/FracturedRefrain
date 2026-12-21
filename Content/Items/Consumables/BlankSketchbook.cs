@@ -20,9 +20,9 @@ public sealed class BlankSketchbook : ModItem
 
     public override bool? UseItem(Player player)
     {
-        if (Main.netMode == NetmodeID.Server || player.whoAmI != Main.myPlayer)
-            return null;
-        return GrandLibraryWorldSystem.TrySummonBlankNotebook(player);
+        if (Main.netMode != NetmodeID.Server && player.whoAmI == Main.myPlayer)
+            GrandLibraryWorldSystem.TrySummonBlankNotebook(player);
+        return true;
     }
 
     public override void AddRecipes() => CreateRecipe()
