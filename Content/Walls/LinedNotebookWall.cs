@@ -1,3 +1,4 @@
+using FracturedRefrain.Common.Systems;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
@@ -25,7 +26,11 @@ public sealed class LinedNotebookWall : ModWall
         return true;
     }
 
-    public override void KillWall(int i, int j, ref bool fail) => fail = true;
+    public override void KillWall(int i, int j, ref bool fail)
+    {
+        if (!GrandLibraryWorldSystem.DownedBlankNotebook)
+            fail = true;
+    }
 
-    public override bool CanExplode(int i, int j) => false;
+    public override bool CanExplode(int i, int j) => GrandLibraryWorldSystem.DownedBlankNotebook;
 }

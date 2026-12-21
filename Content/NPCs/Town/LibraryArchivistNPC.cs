@@ -71,6 +71,7 @@ public sealed class LibraryArchivistNPC : ModNPC
         .Add(ItemID.ChainLantern)
         .Add<ChewedPage>(Condition.Hardmode)
         .Add<SketchPaperBlock>(Condition.Hardmode)
+        .Add<SketchWorkbench>(Condition.Hardmode)
         .Add<EraserBlock>(Condition.Hardmode)
         .Add<NotebookBindingBlock>(Condition.Hardmode)
         .Add<RulerPlatform>(Condition.Hardmode)

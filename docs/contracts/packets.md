@@ -25,7 +25,8 @@
 下列请求均为客户端 → 服务端。4、5 号包在编号后依次为小端方块坐标 `Int16 x`、`Int16 y`，含编号恰好 5 字节。按 `whoAmI` 检查在线、存活、可操作。两端须一起更新。
 
 - `4 GrandLibraryBookshelfToggle` 在右键机关书架或竖井内侧开关时发送。服务端核对世界状态、困难模式、坐标、物块类型及基础交互距离。有人站在门内时不关门。成功后同步 4×5 格虚化状态和 WorldData。
-- `5 GrandLibraryBuildStructure` 使用无配方测试工具时发送，坐标为一楼地面中心。服务端核对手持工具、世界边界、单馆限制和施工区障碍。建成后分块同步方块（每块至多 48×48）、原版宝箱和 WorldData。持有工具即可改地形，不检查账号权限。
+- `5 GrandLibraryBuildStructure` 使用无配方测试工具时发送，坐标为一楼地面中心。服务端核对手持工具、世界边界、单馆限制和施工区障碍。建成后分块同步方块（每块至多 48×48），再同步五只纸盒宝箱和 WorldData。持有工具即可改地形，不检查账号权限。
+- 纸盒宝箱使用原生 `ChestUpdates`（34）动作 100，依次传左下格 `chest.x, chest.y + 1`、样式 0、宝箱槽号、`SketchChestTile` 类型。客户端据此还原左上格和容器记录。开箱时以左上格发送 `RequestChestOpen`，服务端向请求者同步 40 格物品与开箱状态。
 - 世界同步先写 `bool HasLibrary`。有馆时追加 `SurfaceBounds`、`VaultBounds`（各 4 个 Int16，顺序 X、Y、宽、高）、`BookshelfOrigin`、`EaselOrigin`（各 2 个 Int16，顺序 X、Y）、`bool BookshelfOpen`、`bool DownedBlankNotebook`。存档同名键，旧世界缺省无馆，旧馆缺省未击杀。
 - 双人测试错误方向、截断、尾随字节、越界、死亡、距离过远、肉前开启、空手建造和重复建造。检查两端开关、开箱和重连后的门、密室位置一致。
 - `6 BlankNotebookSummon` 无后续字段，含编号共 1 字节。使用空白速写本或手持它右键画架时提交相同请求。服务端复查存活、可操作、手持物品、石巨人击杀、已建图书馆、玩家中心在 `VaultBounds` 下层空白画厅内（`Y >= VaultBounds.Bottom - 94`）及场上无笔记本。位置取存档画架，禁用该 Boss 的原生任意召唤入口。

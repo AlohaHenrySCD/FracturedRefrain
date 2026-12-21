@@ -25,7 +25,7 @@ public sealed class GrandLibraryProtectionSystem : ModSystem
 
     // Vanilla wall swapping bypasses ModWall.KillWall.
     private static bool ReplaceWall(On_WorldGen.orig_ReplaceWall orig, int x, int y, ushort type) =>
-        (!WorldGen.InWorld(x, y) || !IsVaultWall(Main.tile[x, y].WallType)) && orig(x, y, type);
+        (!WorldGen.InWorld(x, y) || DownedBlankNotebook || !IsVaultWall(Main.tile[x, y].WallType)) && orig(x, y, type);
 
     private static bool ProtectedFromWiring(int x, int y)
     {
@@ -33,7 +33,7 @@ public sealed class GrandLibraryProtectionSystem : ModSystem
             return false;
         Tile tile = Main.tile[x, y];
         return tile.HasTile && (tile.TileType == ModContent.TileType<SlidingBookshelfTile>() ||
-            TileLoader.GetTile(tile.TileType) is NotebookTile && InVault(new Point(x, y)));
+            !DownedBlankNotebook && TileLoader.GetTile(tile.TileType) is NotebookTile && InVault(new Point(x, y)));
     }
 
     private static void ProtectGate(On_Wiring.orig_DeActive orig, int x, int y)
@@ -50,6 +50,8 @@ public sealed class GrandLibraryProtectionSystem : ModSystem
 
     internal static bool CanBlink(Player player, Point target)
     {
+        if (DownedBlankNotebook)
+            return true;
         bool inside = InVault(player.Center.ToTileCoordinates());
         return inside == InVault(target) && (!inside || BookshelfOpen);
     }
@@ -68,7 +70,7 @@ public sealed class LibraryTeleportGuard : ModPlayer
     {
         Point target = (teleportPosition + Player.Size / 2).ToTileCoordinates();
         if (context == "CheckForGoodTeleportationSpot")
-            return !InVault(target);
+            return DownedBlankNotebook || !InVault(target);
         return context != "TeleportRod" || GrandLibraryProtectionSystem.CanBlink(Player, target);
     }
 }
@@ -108,7 +110,16 @@ public abstract class NotebookTile : ModTile
         AddMapEntry(color, CreateMapEntryName());
     }
 
-    private bool Protected(int i, int j) => this is SketchSignpostTile || InVault(new Point(i, j));
+    private bool Protected(int i, int j) => !DownedBlankNotebook && (this is SketchSignpostTile || InVault(new Point(i, j)));
+
+    public override bool TileFrame(int i, int j, ref bool resetFrame, ref bool noBreak)
+    {
+        // A TileSquare can contain half an object. CheckModTile would repeatedly try
+        // to break it while KillTile refuses. Platforms still need their joining frames.
+        if (Main.tileFrameImportant[Type] && !TileID.Sets.Platforms[Type] && Protected(i, j))
+            noBreak = true;
+        return true;
+    }
 
     public override bool CanKillTile(int i, int j, ref bool blockDamaged)
     {

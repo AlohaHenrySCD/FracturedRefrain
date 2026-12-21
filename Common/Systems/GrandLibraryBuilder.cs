@@ -8,6 +8,7 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Terraria.ObjectData;
 using Terraria.Utilities;
 using static FracturedRefrain.Common.Systems.GrandLibraryWorldSystem;
 
@@ -24,7 +25,7 @@ internal static class GrandLibraryBuilder
         {
             if (chest == null)
                 freeChests++;
-            else if (site.Contains(chest.x, chest.y))
+            else if (site.Intersects(new Rectangle(chest.x, chest.y, 2, 2)))
                 return false;
         }
         if (freeChests < TreasureCount)
@@ -67,7 +68,7 @@ internal static class GrandLibraryBuilder
     {
         Hall(x, y);
         Vault(x, maze);
-        int shell = ModContent.TileType<NeutroniumTile>();
+        int shell = Paper;
         // The shaft never narrows below the four moving columns.
         for (int i = x - 5; i < x + 5; i++)
             for (int j = y + 1; j <= VaultBounds.Top + 1; j++)
@@ -272,7 +273,7 @@ internal static class GrandLibraryBuilder
     {
         var (links, route, treasure) = maze;
         Rectangle v = VaultBounds;
-        int shell = ModContent.TileType<NeutroniumTile>();
+        int shell = Paper;
         int gallery = v.Bottom - 92;
         ushort grid = (ushort)ModContent.WallType<LibraryVaultWall>();
         ushort lined = (ushort)ModContent.WallType<LinedNotebookWall>();
@@ -295,7 +296,7 @@ internal static class GrandLibraryBuilder
             Block(room.Left + 2, room.Top + 5, Lamp);
             Block(room.Right - 3, room.Top + 13, Lamp);
             if (treasure.Contains(cell))
-                Alcove(room, grid);
+                LineAlcove(room, grid);
         }
 
         for (int cell = 0; cell < CellCount; cell++)
@@ -331,6 +332,11 @@ internal static class GrandLibraryBuilder
         }
         for (int j = v.Top + 2; j < Room(Entrance).Bottom; j++)
             Block(x - 1, j, Chain);
+
+        // Carve all links before checking furniture supports, including the gallery arch.
+        for (int cell = 0; cell < CellCount; cell++)
+            FurnishRoom(cell, links[cell], treasure.Contains(cell), cell == route[^1]);
+        FurnishGallery(x, gallery, Room(route[^1]).Center.X);
     }
 
     private static void Clear(Rectangle area)
@@ -369,7 +375,7 @@ internal static class GrandLibraryBuilder
         }
     }
 
-    private static void Alcove(Rectangle room, ushort grid)
+    private static void LineAlcove(Rectangle room, ushort grid)
     {
         for (int i = room.Left - 1; i <= room.Right; i++)
             for (int j = room.Top - 1; j <= room.Bottom; j++)
@@ -382,10 +388,63 @@ internal static class GrandLibraryBuilder
                 else
                     Block(i, j, Eraser);
             }
-        Furniture(room.Left + 1, room.Bottom - 4, 4, 4, ModContent.TileType<LibraryLoreShelfTile>(), 54);
-        int id = WorldGen.PlaceChest(room.Right - 4, room.Bottom - 1);
-        if (id < 0)
+    }
+
+    // Layout coordinates are top-left. Let tML choose the correct frames and chair alternate.
+    private static void Place<T>(int left, int top, int variant = 0, int direction = -1) where T : NotebookFurniture
+    {
+        int type = ModContent.TileType<T>();
+        Point16 origin = TileObjectData.GetTileData(type, 0).Origin;
+        if (!TileObject.CanPlace(left + origin.X, top + origin.Y, type, 0, direction, out var placement,
+                forcedRandom: variant) || !TileObject.Place(placement))
+            ModContent.GetInstance<FracturedRefrain>().Logger.Warn($"Cannot place {typeof(T).Name} at {left}, {top}");
+    }
+
+    private static void FurnishRoom(int cell, List<int> links, bool treasure, bool exit)
+    {
+        Rectangle room = Room(cell);
+        bool foyer = cell == Entrance || cell == Entrance + 1;
+        bool left = cell == Entrance || !foyer && cell % 2 == 0;
+        int wall = left ? room.Left + 1 : room.Right - 4;
+        if (treasure || foyer || exit || cell % 3 == 0)
+            Place<SketchChandelierTile>(wall, room.Top);
+        Place<SketchPinboardTile>(wall, room.Top + 7, cell % 3);
+        if (exit)
             return;
+
+        // Keep the central six columns and every open side clear, even in through rooms.
+        bool openLeft = links.Contains(cell - 1), openRight = links.Contains(cell + 1);
+        if (treasure)
+        {
+            // Dead ends have at least one uninterrupted five-tile strip beside the shaft.
+            Place<SketchBookcaseTile>(openLeft ? room.Right - 3 : room.Left, room.Bottom - 4);
+            TreasureChest(openRight ? room.Left + 3 : room.Right - 5, room.Bottom - 1);
+            if (!openLeft && !openRight)
+                Place<SketchPaperDecorTile>(room.Left + 3, room.Bottom - 2, cell % 3);
+            return;
+        }
+
+        if (openLeft && openRight)
+            return;
+        bool onLeft = !openLeft && (openRight || left);
+        int edge = onLeft ? room.Left + 1 : room.Right - 5;
+        if (foyer || cell % 3 == 1)
+        {
+            Place<SketchTableTile>(edge + (onLeft ? 0 : 1), room.Bottom - 2);
+            Place<SketchChairTile>(edge + (onLeft ? 3 : 0), room.Bottom - 2, direction: onLeft ? -1 : 1);
+        }
+        else
+            Place<SketchPaperDecorTile>(edge + 1, room.Bottom - 2, (cell / 3) % 3);
+    }
+
+    private static void TreasureChest(int left, int bottom)
+    {
+        int id = WorldGen.PlaceChest(left, bottom, (ushort)ModContent.TileType<SketchChestTile>());
+        if (id < 0)
+        {
+            ModContent.GetInstance<FracturedRefrain>().Logger.Warn($"Cannot place sketch chest at {left}, {bottom}");
+            return;
+        }
         Chest chest = Main.chest[id];
         chest.item[0].SetDefaults(ItemID.Book);
         chest.item[0].stack = 3;
@@ -411,5 +470,17 @@ internal static class GrandLibraryBuilder
             for (int dx = -75; dx < 75; dx++)
                 Block(x + dx, floor - 6 - level * 19, Ruler);
         Furniture(EaselOrigin.X, EaselOrigin.Y, 3, 4, ModContent.TileType<BlankEaselTile>());
+    }
+
+    private static void FurnishGallery(int x, int top, int arch)
+    {
+        Place<SketchChandelierTile>(arch - 8, top);
+        Place<SketchChandelierTile>(arch + 6, top);
+        foreach (int wall in new[] { x - 79, x + 76 })
+        {
+            for (int row = 0; row < 4; row++)
+                Place<SketchPinboardTile>(wall, top + 11 + row * 19, row % 3);
+            Place<SketchPaperDecorTile>(wall, VaultBounds.Bottom - 4, wall < x ? 0 : 2);
+        }
     }
 }

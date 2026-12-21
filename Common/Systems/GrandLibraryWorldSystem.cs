@@ -107,7 +107,12 @@ public sealed class GrandLibraryWorldSystem : ModSystem
         DownedBlankNotebook = reader.ReadBoolean();
     }
 
-    public static bool InVault(Point p) => VaultBounds.Contains(p) ||
+    internal static Rectangle ShaftBounds => HasLibrary
+        ? new Rectangle(BookshelfOrigin.X - 3, BookshelfOrigin.Y + 5, 10,
+            Math.Max(0, VaultBounds.Top - (BookshelfOrigin.Y + 5) + 2))
+        : Rectangle.Empty;
+
+    public static bool InVault(Point p) => VaultBounds.Contains(p) || ShaftBounds.Contains(p) ||
         WorldGen.InWorld(p.X, p.Y) && IsVaultWall(Main.tile[p.X, p.Y].WallType);
 
     internal static bool IsVaultWall(ushort wall) =>
@@ -122,32 +127,37 @@ public sealed class GrandLibraryWorldSystem : ModSystem
                 if (Main.netMode == NetmodeID.MultiplayerClient)
                     return;
                 progress.Message = Language.GetTextValue(TextKey + "Generation");
-                if (!TryGenerate(6, 350) && !TryGenerate(18, 200))
+                if (!TryGenerate(12, 46, 140) && !TryGenerate(24, 46, 260) && !TryGenerate(32, 46, Main.maxTilesX / 3))
                     Mod.Logger.Warn("No unobstructed forest site for the Grand Library.");
             }));
     }
 
-    private static bool TryGenerate(int relief, int spawnClearance)
+    private static bool TryGenerate(int relief, int minDistance, int maxDistance)
     {
-        // Search both sides of spawn, relaxing only terrain and spawn clearance on the second pass.
-        int start = Main.maxTilesX / 5;
-        int count = (Main.maxTilesX - 2 * start) / 4;
-        int offset = WorldGen.genRand.Next(count);
-        for (int i = 0; i < count; i++)
+        // Search outward from spawn so the library sits right near spawn without overlapping it.
+        int firstSide = WorldGen.genRand.NextBool() ? 1 : -1;
+        int minX = Math.Max(140, Main.spawnTileX - maxDistance);
+        int maxX = Math.Min(Main.maxTilesX - 140, Main.spawnTileX + maxDistance);
+        for (int distance = minDistance; distance <= maxDistance; distance += 4)
         {
-            int x = start + (offset + i) % count * 4;
-            if (Math.Abs(x - Main.spawnTileX) < spawnClearance || Math.Abs(x - Main.dungeonX) < 260 ||
-                Math.Abs(x - GenVars.shimmerPosition.X) < 200)
-                continue;
+            for (int step = 0; step < 2; step++)
+            {
+                int x = Main.spawnTileX + (step == 0 ? firstSide : -firstSide) * distance;
+                if (x < minX || x > maxX || Math.Abs(x - Main.dungeonX) < 260 ||
+                    Math.Abs(x - GenVars.shimmerPosition.X) < 200)
+                    continue;
 
-            int y = ForestFloor(x);
-            if (y < 60 || Math.Abs(ForestFloor(x - 30) - y) > relief || Math.Abs(ForestFloor(x + 30) - y) > relief)
-                continue;
-            Rectangle site = GrandLibraryBuilder.Site(x, y);
-            if (!GenVars.structures.CanPlace(site, 3) || !BuildGrandLibrary(x, y))
-                continue;
-            GenVars.structures.AddProtectedStructure(site, 3);
-            return true;
+                int y = ForestFloor(x);
+                if (y < 60 || Math.Abs(ForestFloor(x - 30) - y) > relief || Math.Abs(ForestFloor(x + 30) - y) > relief)
+                    continue;
+                if (distance <= 84 && y + 14 <= Main.spawnTileY + 4)
+                    continue;
+                Rectangle site = GrandLibraryBuilder.Site(x, y);
+                if (!GenVars.structures.CanPlace(site, 3) || !BuildGrandLibrary(x, y))
+                    continue;
+                GenVars.structures.AddProtectedStructure(site, 3);
+                return true;
+            }
         }
         return false;
     }
@@ -193,11 +203,13 @@ public sealed class GrandLibraryWorldSystem : ModSystem
             for (int i = site.Left; i < site.Right; i += 48)
                 for (int j = site.Top; j < site.Bottom; j += 48)
                     NetMessage.SendTileSquare(-1, i, j, Math.Min(48, site.Right - i), Math.Min(48, site.Bottom - j));
+            // Action 100 includes the mod tile ID. PlaceChestDirect expects the lower left.
             for (int id = 0; id < Main.maxChests; id++)
             {
                 Chest chest = Main.chest[id];
                 if (chest != null && VaultBounds.Contains(chest.x, chest.y))
-                    NetMessage.SendData(MessageID.ChestUpdates, -1, -1, null, 0, chest.x, chest.y + 1, 0, id);
+                    NetMessage.SendData(MessageID.ChestUpdates, number: 100, number2: chest.x, number3: chest.y + 1,
+                        number4: 0, number5: id, number6: ModContent.TileType<SketchChestTile>());
             }
             NetMessage.SendData(MessageID.WorldData);
         }

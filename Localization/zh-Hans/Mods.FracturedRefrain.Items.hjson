@@ -192,3 +192,48 @@ PaperclipChain: {
     DisplayName: "回形针链"
     Tooltip: "扣成一串的回形针，可以攀爬"
 }
+
+SketchWorkbench: {
+    DisplayName: "纸折工作台"
+    Tooltip: "可以在这里制作纸艺家具"
+}
+
+SketchTable: {
+    DisplayName: "草稿纸桌"
+    Tooltip: "当心墨迹未干"
+}
+
+SketchChair: {
+    DisplayName: "折纸椅"
+    Tooltip: "请沿虚线折好再坐下"
+}
+
+SketchBookcase: {
+    DisplayName: "草稿书架"
+    Tooltip: "可以在这里装订魔法书"
+}
+
+SketchDoor: {
+    DisplayName: "折叠纸门"
+    Tooltip: "合页上还钉着订书钉"
+}
+
+SketchChest: {
+    DisplayName: "纸盒宝箱"
+    Tooltip: "红蓝两条胶带，一张手写封签"
+}
+
+SketchChandelier: {
+    DisplayName: "折纸吊灯"
+    Tooltip: "三颗纸星星，照亮一间房"
+}
+
+SketchPaperDecor: {
+    DisplayName: "纸艺杂物堆"
+    Tooltip: "随机摆放一摞素描本、废纸篓或绘图工具筒"
+}
+
+SketchPinboard: {
+    DisplayName: "素描挂画板"
+    Tooltip: "挂在背景墙上，随机展示便签板、折纸龙蓝图或素描本内页"
+}

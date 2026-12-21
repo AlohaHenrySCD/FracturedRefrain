@@ -13,6 +13,7 @@ public sealed class SketchLampTile : NotebookTile
     {
         base.SetStaticDefaults();
         Main.tileFrameImportant[Type] = Main.tileNoAttach[Type] = Main.tileLighted[Type] = true;
+        TileID.Sets.FramesOnKillWall[Type] = true;
         AddToArray(ref TileID.Sets.RoomNeeds.CountsAsTorch);
         AddMapEntry(new Color(248, 214, 132), CreateMapEntryName());
 
