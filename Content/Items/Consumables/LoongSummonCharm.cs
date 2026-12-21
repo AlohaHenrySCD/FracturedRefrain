@@ -20,7 +20,8 @@ public sealed class LoongSummonCharm : ModItem
         Item.consumable = false;
     }
 
-    public override bool CanUseItem(Player player) => AzureLoongWorldSystem.Fate == AzureLoongFate.Spared ||
+    public override bool CanUseItem(Player player) => Main.hardMode ||
+        AzureLoongWorldSystem.Fate == AzureLoongFate.Spared ||
         !NPC.AnyNPCs(ModContent.NPCType<AzureLoong>());
 
     public override bool? UseItem(Player player)
@@ -28,6 +29,11 @@ public sealed class LoongSummonCharm : ModItem
         if (Main.netMode == NetmodeID.Server || player.whoAmI != Main.myPlayer)
             return true;
 
+        if (Main.hardMode)
+        {
+            Main.NewText(Language.GetTextValue("Mods.FracturedRefrain.Common.Loong.HardmodeBlocked"));
+            return true;
+        }
         if (AzureLoongWorldSystem.Fate == AzureLoongFate.Spared)
         {
             Main.NewText(Language.GetTextValue("Mods.FracturedRefrain.Common.Loong.Visit"));

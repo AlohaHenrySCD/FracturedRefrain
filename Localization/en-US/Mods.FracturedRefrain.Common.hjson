@@ -7,6 +7,8 @@ Loong: {
     Spar: "Spar again"
     Praise: "Azure Storm Loong: Well fought! You read the gaps between my lightning strikes."
     Visit: "The Azure Storm Loong now lives among mortals. Visit him for a spar."
+    HardmodeBlocked: "The world's aura has shifted; the Azure Storm Loong no longer answers this charm in Hardmode."
+    HardmodeSparBlocked: "The world has grown far too fierce since the Wall fell. I am no longer fit to spar with you."
     Chat0: "Above the clouds, rain was a single roar. Down here, it sings one tune on tiles and another on leaves."
     Chat1: "From up there, even the smoke from your chimneys looks like clouds."
     Chat2: "Care for another round? Just for practice this time. No stakes."

@@ -55,7 +55,7 @@ public sealed class AzureLoongWorldSystem : ModSystem
     internal static void Spar(Player player)
     {
         int type = ModContent.NPCType<AzureLoong>();
-        if (Main.netMode == NetmodeID.MultiplayerClient || !player.active || player.dead ||
+        if (Main.netMode == NetmodeID.MultiplayerClient || Main.hardMode || !player.active || player.dead ||
             Fate != AzureLoongFate.Spared || NPC.AnyNPCs(type))
             return;
 

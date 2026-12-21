@@ -98,6 +98,8 @@ public sealed class AzureLoongTownNPC : ModNPC
             return;
         if (firstButton)
             shop = "Shop";
+        else if (Main.hardMode)
+            Main.npcChatText = Language.GetTextValue("Mods.FracturedRefrain.Common.Loong.HardmodeSparBlocked");
         else
             // Vanilla still indexes talkNPC after this callback. PreAI closes chat once the spar starts.
             PacketHandler.Request(PacketType.AzureLoongSparRequest);
