@@ -45,10 +45,10 @@ public sealed class SketchXolotlNPC : NotebookSketch
     {
         if (!Drawing)
             return;
-        Pencil.Ring(NPC.Center, 93, Pencil.Paper);
-        Pencil.Ring(NPC.Center, 93, Pencil.Lead, Time / 150f);
+        Pencil.SketchRing(NPC.Center, 93, Pencil.EaseOutCubic(Time / 16f), 1, Pencil.Paper);
+        Pencil.SketchRing(NPC.Center, 93, Time / 150f, 1, Pencil.Lead, 5);
         Vector2 top = NPC.Center - new Vector2(88, 112);
-        Pencil.Stroke(top, top + new Vector2(176, 0), 12);
+        Pencil.SketchLine(top, top + new Vector2(176, 0), 1, 1, Pencil.Lead, 12);
         Pencil.Line(top, top + new Vector2(176 * (1 - NPC.ai[1] / Threshold), 0), Pencil.Red, 8);
     }
 }

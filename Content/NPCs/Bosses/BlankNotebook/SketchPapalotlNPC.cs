@@ -99,10 +99,11 @@ public sealed class SketchPapalotlNPC : ChargingSketch
             return;
         Vector2 edge = NPC.Center - new Vector2(110, 100);
         Vector2 x = new(220, 0), y = new(0, 200);
-        Pencil.Stroke(edge, edge + x, 5, Pencil.Red);
-        Pencil.Stroke(edge, edge + y, 5, Pencil.Red);
-        Pencil.Stroke(edge + y, edge + x + y, 5, Pencil.Red);
-        Pencil.Stroke(edge + x, edge + x + y, 5, Pencil.Red);
-        Pencil.Line(edge, edge + x * (1 - Time / 66f), Pencil.Paper, 3);
+        float progress = Pencil.EaseOutCubic(Time / 12f);
+        Pencil.SketchLine(edge, edge + x, progress, 1, Pencil.Red, 5);
+        Pencil.SketchLine(edge, edge + y, progress, 1, Pencil.Red, 5);
+        Pencil.SketchLine(edge + y, edge + x + y, progress, 1, Pencil.Red, 5);
+        Pencil.SketchLine(edge + x, edge + x + y, progress, 1, Pencil.Red, 5);
+        Pencil.SketchLine(edge, edge + x * (1 - Time / 66f), progress, 1, Pencil.Paper);
     }
 }

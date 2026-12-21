@@ -19,6 +19,10 @@ public abstract class NotebookSketch : ModNPC
     protected BlankNotebookBoss Book => (uint)NPC.ai[0] < Main.maxNPCs &&
         Main.npc[(int)NPC.ai[0]] is { active: true, ModNPC: BlankNotebookBoss book } &&
         book.EncounterId == EncounterId && book.Fighting ? book : null;
+    private int spawnAge;
+    protected float DrawIn => Pencil.Unit(spawnAge / 22f);
+    protected float Pop => Pencil.EaseOutBack(DrawIn);
+    protected virtual Vector2 Pose => Vector2.One;
     protected virtual int Contact => 75;
     protected virtual bool Charging => false;
     protected virtual bool Left => false;
@@ -102,6 +106,8 @@ public abstract class NotebookSketch : ModNPC
             }
             return;
         }
+        if (Main.netMode != NetmodeID.Server && spawnAge < 22)
+            spawnAge = spawnAge == 0 && book.Tick >= 22 ? 22 : spawnAge + 1;
         NPC.dontTakeDamage = false;
         NPC.realLife = book.NPC.whoAmI;
         NPC.life = book.NPC.life;
@@ -125,12 +131,25 @@ public abstract class NotebookSketch : ModNPC
     {
         if (Main.netMode == NetmodeID.Server || Book is not { } book)
             return false;
-        Details(book);
+        if (Sequence == book.AttackSeq)
+            Details(book);
         Texture2D art = TextureAssets.Npc[Type].Value;
         Rectangle frame = art.Frame(1, 3, 0, (int)(Main.GameUpdateCount / 5 % 3));
         SpriteEffects flip = NPC.spriteDirection < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-        void Layer(Vector2 offset, Color tint) => batch.Draw(art, NPC.Center + offset - screenPos, frame,
-            tint, Rotation, frame.Size() / 2, 1, flip, 0);
+        Vector2 scale = Pose * new Vector2(.55f + .45f * Pop, .1f + .9f * Pop);
+        Vector2 center = NPC.Center + Vector2.UnitY * (frame.Height * .45f * (1 - Pop));
+        void Layer(Vector2 offset, Color tint) => batch.Draw(art, center + offset - screenPos, frame,
+            tint * Pencil.SmoothStep(DrawIn), Rotation, frame.Size() / 2, scale, flip, 0);
+        if (DrawIn < 1)
+        {
+            Vector2 edge = Vector2.UnitX * (frame.Width * .5f);
+            Vector2 foot = NPC.Center + Vector2.UnitY * (frame.Height * .42f);
+            Pencil.SketchLine(foot - edge, foot + edge, Pop, 1 - DrawIn, Pencil.Paper, 6);
+            Pencil.SketchScribbleFill(NPC.Center, frame.Height * .54f, Pop, 1 - DrawIn, Pencil.Lead);
+            Pencil.SketchScribbleFill(NPC.Center, frame.Height * .54f, DrawIn, 1 - DrawIn, Pencil.Paper, true);
+            Layer(new Vector2(-9, 4) * (1 - DrawIn), Pencil.Paper);
+            Layer(new Vector2(7, -3) * (1 - DrawIn), Pencil.Lead);
+        }
         if (Empowered)
             for (int i = 0; i < 8; i++)
                 Layer((MathHelper.PiOver4 * i).ToRotationVector2() * 5, Pencil.Lead);
@@ -178,15 +197,28 @@ public abstract class ChargingSketch : NotebookSketch
     {
         if (!Dashing || Clock >= Count * Interval)
             return;
+        Vector2 axis = (To - From).SafeNormalize(Vector2.UnitX);
+        Vector2 normal = new(-axis.Y, axis.X);
         if (Local < Warning)
         {
-            Vector2 rail = (To - From).SafeNormalize(Vector2.UnitX).RotatedBy(MathHelper.PiOver2) * 54;
-            Pencil.Dash(From - rail, To - rail);
-            Pencil.Dash(From + rail, To + rail);
-            Pencil.Dash(From, To);
-            Pencil.Ring(To, 35, Pencil.Draft, dotted: true);
+            float draw = Pencil.EaseInOutSine(Local / (Warning - 6f));
+            float heat = Pencil.SmoothStep(1 - (Warning - Local) / 10f);
+            for (int i = -1; i <= 1; i++)
+            {
+                Vector2 offset = normal * (54 * i);
+                Pencil.SketchDash(From + offset, To + offset, draw, 1, Pencil.Draft, 3, heat);
+            }
+            Pencil.Arrow(To, axis, Pencil.SmoothStep((Local - Warning + 12) / 8f), 1, Pencil.Red);
+            return;
         }
-        else if (Charging)
-            Pencil.Stroke(From, NPC.Center, 7);
+        float opacity = Pencil.SmoothStep((Interval - Local) / 10f);
+        for (int i = -2; i <= 2; i++)
+        {
+            Vector2 end = NPC.Center + normal * (i * 19 + Pencil.Jitter(i) * 5);
+            float length = Math.Min(Vector2.Distance(From, NPC.Center), 235 + 60 * Pencil.Jitter(i + 7));
+            for (int j = 0; j < 4; j++)
+                Pencil.SketchLine(end - axis * (length * j / 4), end - axis * (length * (j + 1) / 4),
+                    1, opacity * (4 - j) * .18f, Pencil.Lead, 6 - j);
+        }
     }
 }

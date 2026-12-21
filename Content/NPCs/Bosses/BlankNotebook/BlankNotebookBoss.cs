@@ -19,7 +19,7 @@ namespace FracturedRefrain.Content.NPCs.Bosses.BlankNotebook;
 internal enum Move
 {
     Bombs, Arcs, Ram, Lunge, Spears, Guard, Skulls, Ink, Outline,
-    Coil, Rocks, Claws, Breath, Pencil, Sweep, EchoCat, EchoMask, EchoShaman
+    PageTear, WingFan, Claws, Breath, Pencil, Sweep, EchoCat, EchoMask, EchoShaman
 }
 
 [AutoloadBossHead]
@@ -29,15 +29,15 @@ public sealed class BlankNotebookBoss : ModNPC
     private readonly record struct Beat(Move Move, int Duration);
     private static readonly Beat[][] Score =
     [
-        [new(Move.Bombs, 130), new(Move.Arcs, 122), new(Move.Pencil, 100), new(Move.Ram, 166)],
+        [new(Move.Bombs, 130), new(Move.Arcs, 146), new(Move.Pencil, 100), new(Move.Ram, 166)],
         [new(Move.Lunge, 174), new(Move.Guard, 128), new(Move.Spears, 158)],
         [new(Move.Guard, 128), new(Move.Skulls, 163), new(Move.Lunge, 174), new(Move.Outline, 150),
          new(Move.Spears, 158), new(Move.Ink, 144)],
-        [new(Move.Ram, 166), new(Move.Ink, 144), new(Move.Arcs, 122), new(Move.Outline, 150),
+        [new(Move.Ram, 166), new(Move.Ink, 144), new(Move.Arcs, 146), new(Move.Outline, 150),
          new(Move.Bombs, 130), new(Move.Skulls, 163)],
-        [new(Move.Coil, 205), new(Move.EchoCat, 114), new(Move.Rocks, 155), new(Move.Pencil, 184),
-         new(Move.Claws, 166), new(Move.EchoMask, 100), new(Move.Coil, 205), new(Move.EchoShaman, 163),
-         new(Move.Breath, 127), new(Move.Sweep, 162)]
+        [new(Move.PageTear, 214), new(Move.EchoCat, 114), new(Move.WingFan, 144), new(Move.Pencil, 184),
+         new(Move.Claws, 214), new(Move.EchoMask, 100), new(Move.PageTear, 214), new(Move.EchoShaman, 163),
+         new(Move.Breath, 157), new(Move.Sweep, 162)]
     ];
 
     private static int nextId;
@@ -243,6 +243,13 @@ public sealed class BlankNotebookBoss : ModNPC
         return Page is 0 or 3 ? Spawn<SketchGunKatNPC>(165) : Spawn<SketchPapalotlNPC>(165);
     }
 
+    private Vector2 EchoOffset => Current switch
+    {
+        Move.EchoShaman => new Vector2(-182, 0),
+        Move.EchoCat or Move.EchoMask => new Vector2(182, 0),
+        _ => Vector2.Zero
+    };
+
     private void BeginBeat()
     {
         State = Mode.Fighting;
@@ -255,7 +262,7 @@ public sealed class BlankNotebookBoss : ModNPC
             if (n.ModNPC is NotebookSketch sketch && sketch.EncounterId == EncounterId)
                 sketch.Begin(this, player);
 
-        Vector2 origin = NPC.Center, aim = player.Center - origin;
+        Vector2 origin = NPC.Center + EchoOffset, aim = player.Center - origin;
         switch (Current)
         {
             case Move.Pencil:
@@ -310,6 +317,8 @@ public sealed class BlankNotebookBoss : ModNPC
             lastEffect = AttackSeq;
             if (!Fighting)
                 SoundEngine.PlaySound(SoundID.Item1, NPC.Center);
+            else if (Current == Move.Breath)
+                SoundEngine.PlaySound(SoundID.Roar with { Volume = .6f }, NPC.Center);
             else if (Current is Move.Guard or Move.Outline or Move.Pencil or Move.Sweep)
                 SoundEngine.PlaySound(SoundID.Item4, NPC.Center);
         }
@@ -334,9 +343,10 @@ public sealed class BlankNotebookBoss : ModNPC
         batch.Draw(art, center - screenPos, src, Color.White, 0, src.Size() * .5f, scale, SpriteEffects.None, 0);
         if (Page == 4 && (Fighting || State == Mode.Turning && Tick > 20))
         {
-            for (int i = -5; i < 5; i++)
-                Pencil.Line(center + new Vector2(i % 2 * 9, i * 19),
-                    center + new Vector2((i + 1) % 2 * 9, (i + 1) * 19), Pencil.Lead, 12);
+            Span<Vector2> seam = stackalloc Vector2[13];
+            for (int i = 0; i < seam.Length; i++)
+                seam[i] = center + new Vector2((i % 2 == 0 ? -1 : 1) * (5 + i % 4), (i - 6) * 16);
+            Pencil.SketchPolyline(seam, Fighting ? 1 : Pencil.SmoothStep((Tick - 20) / 20f), 1, Pencil.Lead, 14);
             if (Fighting && Tick < 58)
             {
                 int echo = Current switch
@@ -351,8 +361,12 @@ public sealed class BlankNotebookBoss : ModNPC
                     Main.instance.LoadNPC(echo);
                     Texture2D image = TextureAssets.Npc[echo].Value;
                     Rectangle sheet = image.Frame(1, 3, 0, Tick / 5 % 3);
-                    batch.Draw(image, center - screenPos, sheet, Color.White * Math.Min(1, (58 - Tick) / 18f),
-                        0, sheet.Size() * .5f, 1, SpriteEffects.None, 0);
+                    float draw = Pencil.Unit(Tick / 22f);
+                    Vector2 page = center + EchoOffset;
+                    Pencil.SketchScribbleFill(page, 100, draw, 1 - draw, Pencil.Lead);
+                    batch.Draw(image, page - screenPos, sheet,
+                        Color.White * (Pencil.SmoothStep(draw) * Pencil.SmoothStep((58 - Tick) / 18f)),
+                        0, sheet.Size() * .5f, .5f + .5f * Pencil.EaseOutBack(draw), SpriteEffects.None, 0);
                 }
             }
         }

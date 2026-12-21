@@ -11,101 +11,154 @@ namespace FracturedRefrain.Content.NPCs.Bosses.BlankNotebook;
 
 public sealed class SketchGlaurungNPC : NotebookSketch
 {
-    private readonly Vector2[] spine = new Vector2[17];
+    private const int Reach = 12, TearInterval = 30, SlamInterval = 62;
+    private int recoil;
     protected override int Contact => 85;
-    protected override bool Charging => Book?.Current == Move.Coil && Time is >= 42 and <= 190;
-    protected override float Rotation => spine[1] == Vector2.Zero ? 0 :
-        ((NPC.Center - spine[1]) * NPC.spriteDirection).ToRotation();
+    private Vector2 Root => Book.NPC.Center - Vector2.UnitY * 68;
+    private float Inhale => Book.Current == Move.Breath ?
+        Pencil.SmoothStep(Time / (float)GlaurungEraserBreathProj.Inhale) * (1 - Pencil.SmoothStep((Time - 130) / 15f)) : 0;
+    protected override float Rotation => .035f * MathF.Sin(Time * .061f) + recoil * .009f +
+        (Book.Current == Move.Breath ? GlaurungEraserBreathProj.SweepOffset(Time, NPC.ai[1]) * .32f * Inhale : 0);
+    protected override Vector2 Pose => new(1 - Inhale * .06f + recoil * .009f, 1 + Inhale * .14f - recoil * .01f);
+
+    public override void HitEffect(NPC.HitInfo hit)
+    {
+        if (Main.netMode != NetmodeID.Server)
+            recoil = 7;
+    }
+
+    private static int Side(int index) => index % 2 == 0 ? -1 : 1;
+    private static Vector2 Prediction(Player player)
+    {
+        Vector2 center = BlankNotebookBoss.Gallery;
+        return center + Vector2.Clamp(player.Center + player.velocity * 14 - center, new(-1120, -605), new(1120, 605));
+    }
+
+    // On the tear beat To is the locked page focus. On the slam beat From/To
+    // are the most recent left/right targets, so a joining client needs no trail history.
+    private (Vector2 Start, Vector2 Span) Seam(int i)
+    {
+        int side = Side(i);
+        Vector2 center = Vector2.Lerp(BlankNotebookBoss.Gallery, To, .62f);
+        center.Y += (i - 1) * 241;
+        Vector2 half = new(side * 1000, -330);
+        return (center + half, -2 * half);
+    }
 
     protected override void Attack(BlankNotebookBoss book, Player player)
     {
-        Vector2 center = BlankNotebookBoss.Gallery;
-        Vector2 aim = (player.Center - NPC.Center).SafeNormalize(Vector2.UnitY);
         switch (book.Current)
         {
-            case Move.Coil:
-                To = center;
-                NPC.ai[1] = player.Center.X > center.X ? 1 : -1;
-                break;
-            case Move.Rocks:
-                for (int i = -6; i <= 6; i++)
+            case Move.PageTear:
+                To = Prediction(player);
+                for (int i = 0; i < 3; i++)
                 {
-                    float x = i == 0 ? player.Center.X : center.X + i * 192;
-                    book.Fire<GlaurungRockProj>(new Vector2(x, center.Y - 720), Vector2.UnitY, 45, Math.Abs(i) * 6);
+                    var seam = Seam(i);
+                    book.Fire<GlaurungPageTearProj>(seam.Start, seam.Span, 45, Reach + i * TearInterval);
+                }
+                break;
+            case Move.WingFan:
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Vector2 wing = Root + new Vector2(side * 155, -52);
+                    Vector2 axis = (player.Center - wing).SafeNormalize(Vector2.UnitY);
+                    for (int i = -1; i <= 1; i++)
+                        book.Fire<GlaurungOrigamiBladeProj>(wing, axis.RotatedBy(i * .31f), 37, parameter: side);
                 }
                 break;
             case Move.Claws:
-                To = player.Center;
-                for (int i = 0; i < 3; i++)
-                    book.Fire<GlaurungClawSlashProj>(To, aim.RotatedBy((i - 1) * .87), 38, 24 + i * 40);
+                Slam(book, player, 0);
                 break;
             case Move.Breath:
-                book.Fire<GlaurungEraserBreathProj>(NPC.Center, aim, 46);
+                Vector2 mouth = Root + Vector2.UnitY * 15;
+                Vector2 aim = (player.Center - mouth).SafeNormalize(Vector2.UnitY);
+                NPC.ai[1] = aim.X < 0 ? -1 : 1;
+                book.Fire<GlaurungEraserBreathProj>(mouth, aim, 46, parameter: NPC.ai[1]);
                 break;
         }
     }
 
-    // One closed path for both the dashed guide and the only contact hitbox.
-    private Vector2 Path(float t)
+    private void Slam(BlankNotebookBoss book, Player player, int index)
     {
-        float angle = t * MathHelper.TwoPi;
-        return To + new Vector2(MathF.Sin(angle) * 1210 * NPC.ai[1],
-            MathF.Sin(angle * 2) * 550 + MathF.Sin(angle * 4) * 74);
+        Vector2 target = Prediction(player);
+        if (Side(index) < 0)
+            From = target;
+        else
+            To = target;
+        NPC.ai[1] = index;
+        NPC.netUpdate = true;
+        Vector2 direction = (BlankNotebookBoss.Gallery - target).SafeNormalize(Vector2.UnitY);
+        book.Fire<GlaurungClawSlashProj>(target, direction, 38);
     }
 
     protected override void MoveSketch(BlankNotebookBoss book, Player player)
     {
-        Vector2 before = NPC.Center;
-        switch (book.Current)
+        NPC.spriteDirection = 1;
+        NPC.Center = Root + Vector2.UnitY * (book.Current == Move.Breath ? 0 : 6 * MathF.Sin(Time * .061f));
+        if (book.Current == Move.Claws && Main.netMode != NetmodeID.MultiplayerClient &&
+            Time / SlamInterval is 1 or 2 && Time / SlamInterval > NPC.ai[1])
+            Slam(book, player, Time / SlamInterval);
+        if (Main.netMode != NetmodeID.Server && recoil > 0)
+            recoil--;
+    }
+
+    private Vector2 Claw(int side, Vector2 rest)
+    {
+        if (Book.Current == Move.PageTear)
         {
-            case Move.Coil:
-                NPC.Center = Time < 42 ? Vector2.Lerp(From, To, Time / 42f) :
-                    Path(Math.Min(1, (Time - 42) / 148f));
-                break;
-            case Move.Claws:
-                NPC.Center = Vector2.Lerp(From, To + new Vector2(0, -135), Math.Min(1, Time / 24f));
-                break;
-            case Move.Breath:
-                NPC.Center = From;
-                break;
-            default:
-                NPC.Center = Vector2.Lerp(NPC.Center, book.NPC.Center +
-                    new Vector2(415 * MathF.Cos(Time * .028f), 275 * MathF.Sin(Time * .028f)), .05f);
-                break;
+            for (int i = 0; i < 3; i++)
+            {
+                int t = Time - Reach - i * TearInterval;
+                if (side != Side(i) || t < -Reach || t >= GlaurungPageTearProj.Trace + 8)
+                    continue;
+                var seam = Seam(i);
+                Vector2 tip = GlaurungPageTearProj.Point(seam.Start, seam.Span,
+                    Pencil.EaseInOutSine(t / (float)GlaurungPageTearProj.Trace));
+                float grab = t < 0 ? Pencil.SmoothStep(1 + t / (float)Reach) :
+                    1 - Pencil.SmoothStep((t - GlaurungPageTearProj.Trace) / 8f);
+                return Vector2.Lerp(rest, tip - Vector2.UnitY * 54, grab);
+            }
         }
-        if (Math.Abs(NPC.Center.X - before.X) > .1f)
-            NPC.spriteDirection = NPC.Center.X > before.X ? 1 : -1;
-        if (Main.netMode == NetmodeID.Server)
-            return;
-        spine[0] = NPC.Center;
-        for (int i = 1; i < spine.Length; i++)
+        if (Book.Current == Move.Claws)
         {
-            Vector2 unit = spine[i] == Vector2.Zero ? Vector2.UnitY :
-                (spine[i] - spine[i - 1]).SafeNormalize(Vector2.UnitY);
-            spine[i] = spine[i - 1] + unit * (i == 1 ? 55 : 39);
+            int i = (int)NPC.ai[1];
+            int t = Time - i * SlamInterval;
+            if (Side(i) == side && t >= 0)
+            {
+                Vector2 target = side < 0 ? From : To;
+                float drop = Pencil.EaseInOutSine((t - GlaurungClawSlashProj.Drop + 8) / 8f);
+                Vector2 raised = target - Vector2.UnitY * (36 + 255 * (1 - drop));
+                return Vector2.Lerp(rest, raised, Pencil.SmoothStep(t / 17f) * (1 - Pencil.SmoothStep((t - 41) / 19f)));
+            }
         }
+        return rest;
     }
 
     protected override void Details(BlankNotebookBoss book)
     {
-        if (book.Current == Move.Coil)
+        int frame = (int)(Main.GameUpdateCount / 5 % 3);
+        Texture2D wing = ModContent.Request<Texture2D>(Texture + "_Wing").Value;
+        Texture2D claw = ModContent.Request<Texture2D>(Texture + "_Claw").Value;
+        Rectangle w = wing.Frame(1, 3, 0, frame), c = claw.Frame(1, 3, 0, frame);
+        float fold = book.Current == Move.WingFan ? Pencil.SmoothStep(Time / (float)GlaurungOrigamiBladeProj.FoldTime) *
+            (1 - Pencil.EaseOutBack((Time - GlaurungOrigamiBladeProj.FoldTime) / 12f)) : 0;
+        float beat = MathF.Sin(Time * .065f);
+        for (int side = -1; side <= 1; side += 2)
         {
-            for (int i = 0; i < 148; i++)
-            {
-                Vector2 a = Path(i / 148f), b = Path((i + 1) / 148f);
-                if (Time < 42)
-                    Pencil.Dash(a, b);
-                else if (Charging && Math.Abs(i - (Time - 42)) < 8)
-                    Pencil.Stroke(a, b, 6);
-            }
-        }
-        Texture2D plates = ModContent.Request<Texture2D>(Texture + "_Plate").Value;
-        Rectangle frame = plates.Frame(1, 3, 0, (int)(Main.GameUpdateCount / 5 % 3));
-        for (int i = spine.Length - 1; i >= 1 && spine[i] != Vector2.Zero; i--)
-        {
-            Vector2 dir = spine[i - 1] - spine[i];
-            Main.EntitySpriteDraw(plates, spine[i] - Main.screenPosition, frame, Color.White, dir.ToRotation(),
-                frame.Size() / 2, Math.Min(1, (20 - i) * .14f), SpriteEffects.None);
+            SpriteEffects flip = side < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+            Vector2 root = NPC.Center + new Vector2(side * 36, 62);
+            Vector2 hinge = new(side < 0 ? w.Width - 12 : 12, w.Height - 10);
+            float tilt = side * (.12f * beat - .62f * fold + .11f * Inhale);
+            Vector2 spread = new(1.17f - .66f * fold, 1 + beat * .08f);
+            Main.spriteBatch.Draw(wing, root - Main.screenPosition, w, Color.White * DrawIn, tilt, hinge,
+                spread * Pop, flip, 0);
+            float aside = book.Current is Move.EchoCat or Move.EchoMask or Move.EchoShaman ?
+                Pencil.SmoothStep(Time / 14f) * (1 - Pencil.SmoothStep((Time - 45) / 18f)) : 0;
+            Vector2 rest = NPC.Center + new Vector2(side * (166 + 165 * aside), 97 + 11 * beat);
+            Vector2 palm = Claw(side, rest);
+            float scale = 1 + .22f * Pencil.Unit(Vector2.Distance(rest, palm) / 240);
+            Main.EntitySpriteDraw(claw, palm - Main.screenPosition, c, Color.White * DrawIn,
+                side * (.13f + beat * .08f), c.Size() / 2, Pop * scale, flip);
         }
     }
 }
