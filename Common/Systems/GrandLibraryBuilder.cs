@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using FracturedRefrain.Content.Items.Materials;
 using FracturedRefrain.Content.Tiles;
 using FracturedRefrain.Content.Walls;
@@ -6,21 +8,26 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Terraria.Utilities;
 using static FracturedRefrain.Common.Systems.GrandLibraryWorldSystem;
 
 namespace FracturedRefrain.Common.Systems;
 
 internal static class GrandLibraryBuilder
 {
-    internal static Rectangle Site(int x, int y) => new(x - 82, y - 36, 164, 176);
+    internal static Rectangle Site(int x, int y) => new(x - 82, y - 36, 164, 234);
 
     internal static bool CanClear(Rectangle site)
     {
         int freeChests = 0;
         foreach (Chest chest in Main.chest)
-            if (chest == null && ++freeChests == 3)
-                break;
-        if (freeChests < 3)
+        {
+            if (chest == null)
+                freeChests++;
+            else if (site.Contains(chest.x, chest.y))
+                return false;
+        }
+        if (freeChests < TreasureCount)
             return false;
         foreach (Point16 p in TileEntity.ByPosition.Keys)
             if (site.Contains(p.X, p.Y))
@@ -56,22 +63,26 @@ internal static class GrandLibraryBuilder
 
     private static void Light(int x, int y) => WorldGen.PlaceTile(x, y, TileID.Torches, mute: true);
 
-    internal static void Build(int x, int y)
+    internal static void Build(int x, int y, Maze maze)
     {
         Hall(x, y);
-        Vault(x);
+        Vault(x, maze);
         int shell = ModContent.TileType<NeutroniumTile>();
         // The shaft never narrows below the four moving columns.
-        for (int i = x - 4; i < x + 4; i++)
+        for (int i = x - 5; i < x + 5; i++)
             for (int j = y + 1; j <= VaultBounds.Top + 1; j++)
             {
                 Tile t = Main.tile[i, j];
                 t.ClearEverything();
                 t.WallType = (ushort)ModContent.WallType<LibraryVaultWall>();
-                if (i < x - 2 || i >= x + 2)
+                if (i < x - 3 || i >= x + 3)
                     Block(i, j, shell);
+                else if (i == x - 3 || i == x + 2)
+                    Block(i, j, Binding);
                 else if (i == x - 1)
-                    Block(i, j, TileID.Rope);
+                    Block(i, j, Chain);
+                else if (i == x + 1 && j == y + 7)
+                    Block(i, j, Lamp);
             }
 
         int shelf = ModContent.TileType<SlidingBookshelfTile>();
@@ -149,64 +160,256 @@ internal static class GrandLibraryBuilder
         }
     }
 
-    private static void Vault(int x)
+    private const int Columns = 8, Rows = 4, CellCount = Columns * Rows, Entrance = 3, TreasureCount = 5;
+    private const int CellWidth = 20, CellHeight = 22, RoomWidth = 17, RoomHeight = 19;
+    private static int Paper => ModContent.TileType<SketchPaperBlockTile>();
+    private static int Eraser => ModContent.TileType<EraserBlockTile>();
+    private static int Binding => ModContent.TileType<NotebookBindingTile>();
+    private static int Ruler => ModContent.TileType<RulerPlatformTile>();
+    private static int Chain => ModContent.TileType<PaperclipChainTile>();
+    private static int Lamp => ModContent.TileType<SketchLampTile>();
+
+    private static Rectangle Room(int cell) => new(VaultBounds.Left + 3 + cell % Columns * CellWidth,
+        VaultBounds.Top + 3 + cell / Columns * CellHeight, RoomWidth, RoomHeight);
+
+    private static IEnumerable<int> Neighbors(int cell)
     {
+        if (cell % Columns > 0) yield return cell - 1;
+        if (cell % Columns < Columns - 1) yield return cell + 1;
+        if (cell >= Columns) yield return cell - Columns;
+        if (cell < CellCount - Columns) yield return cell + Columns;
+    }
+
+    private static void Connect(List<int>[] links, int a, int b)
+    {
+        links[a].Add(b);
+        links[b].Add(a);
+    }
+
+    private static void Explore(List<int>[] links, int cell, UnifiedRandom random)
+    {
+        // A non-empty adjacency list marks a visited room, including both halves of the foyer.
+        int[] choices = Neighbors(cell).ToArray();
+        for (int n = choices.Length; n > 0; n--)
+        {
+            int index = random.Next(n);
+            int next = choices[index];
+            choices[index] = choices[n - 1];
+            if (links[next].Count != 0)
+                continue;
+            Connect(links, cell, next);
+            Explore(links, next, random);
+        }
+    }
+
+    internal sealed record Maze(List<int>[] Links, List<int> Route, int[] Treasure);
+
+    internal static Maze PlanMaze(int x, int y)
+    {
+        UnifiedRandom random = WorldGen.gen ? WorldGen.genRand :
+            new UnifiedRandom(unchecked(Main.ActiveWorldFileData.Seed ^ (x * 397) ^ (y * 7919)));
+        // Preserve dead ends when adding loops. Only accept shortest paths with matching
+        // arrows (left, right, down). Leave the site untouched if no layout qualifies.
+        for (int attempt = 0; attempt < 64; attempt++)
+        {
+            List<int>[] links = Enumerable.Range(0, CellCount).Select(_ => new List<int>()).ToArray();
+            Connect(links, Entrance, Entrance + 1);
+            Explore(links, Entrance + random.Next(2), random);
+            var shortcuts = (from a in Enumerable.Range(0, CellCount)
+                             from b in Neighbors(a)
+                             where b > a && !links[a].Contains(b) && links[a].Count > 1 && links[b].Count > 1
+                             select (a, b)).ToList();
+            int loops = random.Next(3, 5);
+            if (shortcuts.Count < loops)
+                continue;
+            for (int n = 0; n < loops; n++)
+            {
+                int index = random.Next(shortcuts.Count);
+                (int a, int b) = shortcuts[index];
+                Connect(links, a, b);
+                shortcuts.RemoveAt(index);
+            }
+
+            int[] distance = Enumerable.Repeat(-1, CellCount).ToArray();
+            int[] previous = new int[CellCount];
+            Queue<int> queue = new();
+            distance[Entrance] = 0;
+            queue.Enqueue(Entrance);
+            while (queue.TryDequeue(out int cell))
+                foreach (int next in links[cell])
+                {
+                    if (distance[next] != -1)
+                        continue;
+                    distance[next] = distance[cell] + 1;
+                    previous[next] = cell;
+                    queue.Enqueue(next);
+                }
+
+            int[] leaves = Enumerable.Range(0, CellCount)
+                .Where(c => distance[c] >= 4 && links[c].Count == 1)
+                .OrderByDescending(c => distance[c]).ToArray();
+            if (leaves.Length < TreasureCount)
+                continue;
+            foreach (int exit in new[] { 24, 25, 30, 31 }.OrderByDescending(c => distance[c]))
+            {
+                List<int> route = [exit];
+                while (route[^1] != Entrance && previous[route[^1]] != route[^1] + Columns)
+                    route.Add(previous[route[^1]]);
+                if (route[^1] != Entrance)
+                    continue;
+                int[] treasure = leaves.Where(c => c != exit).Take(TreasureCount).ToArray();
+                if (treasure.Length == TreasureCount)
+                {
+                    route.Reverse();
+                    return new Maze(links, route, treasure);
+                }
+            }
+        }
+        return null;
+    }
+
+    private static void Vault(int x, Maze maze)
+    {
+        var (links, route, treasure) = maze;
         Rectangle v = VaultBounds;
         int shell = ModContent.TileType<NeutroniumTile>();
-        int gallery = v.Top + 34;
-        int floor = v.Bottom - 2;
+        int gallery = v.Bottom - 92;
+        ushort grid = (ushort)ModContent.WallType<LibraryVaultWall>();
+        ushort lined = (ushort)ModContent.WallType<LinedNotebookWall>();
         for (int i = v.Left; i < v.Right; i++)
             for (int j = v.Top; j < v.Bottom; j++)
             {
-                Tile t = Main.tile[i, j];
-                t.ClearEverything();
-                t.WallType = (ushort)ModContent.WallType<LibraryVaultWall>();
-                if (i < v.Left + 2 || i >= v.Right - 2 || j < v.Top + 2 || j >= floor)
+                Tile tile = Main.tile[i, j];
+                tile.ClearEverything();
+                tile.WallType = j < gallery ? lined : grid;
+                if (i < v.Left + 2 || i >= v.Right - 2 || j < v.Top + 2 || j >= v.Bottom - 2)
                     Block(i, j, shell);
-                else if (j < gallery && (i < x - 45 || i >= x + 45))
-                    Block(i, j, TileID.GrayBrick);
-                else if (j >= gallery - 2 && j < gallery && (i < x - 4 || i >= x + 4))
-                    Block(i, j, TileID.WoodBlock);
+                else if (j < gallery)
+                    Block(i, j, Paper);
             }
 
-        for (int j = v.Top + 2; j < gallery + 10; j++)
-            Block(x - 1, j, TileID.Rope);
-        for (int dx = -42; dx <= 42; dx++)
+        for (int cell = 0; cell < CellCount; cell++)
         {
-            if (dx is >= -3 and <= 3)
-                continue;
-            if ((dx + 43) % 19 < 12)
-                Block(x + dx, gallery - 12, TileID.Platforms);
-            if ((dx + 48) % 16 < 10)
-                Block(x + dx, gallery - 22, TileID.Platforms);
+            Rectangle room = Room(cell);
+            Clear(room);
+            Block(room.Left + 2, room.Top + 5, Lamp);
+            Block(room.Right - 3, room.Top + 13, Lamp);
+            if (treasure.Contains(cell))
+                Alcove(room, grid);
         }
-        foreach (int dx in new[] { -37, 33, 15 })
+
+        for (int cell = 0; cell < CellCount; cell++)
         {
-            int id = WorldGen.PlaceChest(x + dx, gallery - 3);
-            if (id < 0)
-                continue;
-            Chest chest = Main.chest[id];
-            chest.item[0].SetDefaults(ItemID.Book);
-            chest.item[0].stack = 3;
-            chest.item[1].SetDefaults(ModContent.ItemType<ChewedPage>());
-            chest.item[1].stack = 2;
-        }
-        foreach (int side in new[] { -1, 1 })
-        {
-            for (int dx = 0; dx < 2; dx++)
-                Furniture(x + side * (23 + dx * 5) - 2, gallery - 6, 4, 4,
-                    ModContent.TileType<LibraryLoreShelfTile>(), 54);
-            for (int dx = 7; dx < 44; dx += 16)
+            Rectangle room = Room(cell);
+            if (cell % Columns < Columns - 1 && cell < CellCount - Columns)
+                Block(room.Right + 1, room.Bottom + 1, Eraser);
+            if (cell == Entrance)
+                Clear(new Rectangle(room.Right, v.Top + 2, 5, RoomHeight + 1));
+            else if (links[cell].Contains(cell + 1))
             {
-                Light(x + side * dx, gallery - 8);
-                Light(x + side * dx, gallery - 26);
+                Clear(new Rectangle(room.Right, room.Bottom - 8, 3, 8));
+                for (int i = room.Right; i < room.Right + 3; i++)
+                {
+                    Block(i, room.Bottom - 9, Eraser);
+                    Block(i, room.Bottom, Eraser);
+                }
             }
-            for (int dy = 7; dy < 90; dy += 19)
-                Light(x + side * 78, floor - dy);
+            if (links[cell].Contains(cell + Columns))
+                Passage(room, false);
         }
+
+        Gallery(x, gallery);
+        Passage(Room(route[^1]), true);
+        for (int n = 0; n < route.Count; n++)
+        {
+            int cell = route[n];
+            Rectangle room = Room(cell);
+            bool exit = n == route.Count - 1;
+            int style = exit ? 3 : (route[n + 1] - cell) switch { -1 => 0, 1 => 1, _ => 2 };
+            Furniture(room.Center.X, exit ? room.Bottom - 5 : room.Top + 4,
+                2, 2, ModContent.TileType<SketchSignpostTile>(), style * 36);
+        }
+        for (int j = v.Top + 2; j < Room(Entrance).Bottom; j++)
+            Block(x - 1, j, Chain);
+    }
+
+    private static void Clear(Rectangle area)
+    {
+        for (int i = area.Left; i < area.Right; i++)
+            for (int j = area.Top; j < area.Bottom; j++)
+                Main.tile[i, j].ClearTile();
+    }
+
+    private static void Passage(Rectangle room, bool exit)
+    {
+        int x = room.Center.X, y = room.Bottom;
+        int half = exit ? 5 : 3;
+        // The last two tiles of the maze floor form the top half of the divider.
+        int depth = exit ? 4 : 3;
+        Clear(new Rectangle(x - half, y, half * 2, depth));
+        for (int j = y - (exit ? 4 : 0); j < y + depth; j++)
+        {
+            int trim = exit && (j == y - 4 || j >= y) ? Eraser : Binding;
+            Block(x - half - 1, j, trim);
+            Block(x + half, j, trim);
+        }
+        if (exit)
+            for (int step = 1; step <= 2; step++)
+            {
+                Block(x - half - 1 + step, y - 4 - step, Eraser);
+                Block(x + half - step, y - 4 - step, Eraser);
+            }
+        int length = exit ? depth + 27 : CellHeight;
+        for (int dy = -2; dy < length; dy++)
+        {
+            Block(x - 2, y + dy, Chain);
+            if (dy % 5 == 0)
+                for (int dx = -1; dx < half; dx++)
+                    Block(x + dx, y + dy, Ruler);
+        }
+    }
+
+    private static void Alcove(Rectangle room, ushort grid)
+    {
+        for (int i = room.Left - 1; i <= room.Right; i++)
+            for (int j = room.Top - 1; j <= room.Bottom; j++)
+            {
+                if (room.Contains(i, j))
+                {
+                    Tile tile = Main.tile[i, j];
+                    tile.WallType = grid;
+                }
+                else
+                    Block(i, j, Eraser);
+            }
+        Furniture(room.Left + 1, room.Bottom - 4, 4, 4, ModContent.TileType<LibraryLoreShelfTile>(), 54);
+        int id = WorldGen.PlaceChest(room.Right - 4, room.Bottom - 1);
+        if (id < 0)
+            return;
+        Chest chest = Main.chest[id];
+        chest.item[0].SetDefaults(ItemID.Book);
+        chest.item[0].stack = 3;
+        chest.item[1].SetDefaults(ModContent.ItemType<ChewedPage>());
+        chest.item[1].stack = 2;
+        chest.item[2].SetDefaults(ModContent.ItemType<OrigamiCardstock>());
+        chest.item[2].stack = 2;
+    }
+
+    private static void Gallery(int x, int top)
+    {
+        int floor = VaultBounds.Bottom - 2;
+        for (int j = top; j < floor; j++)
+        {
+            int trim = (j - top) % 19 < 3 ? Eraser : Binding;
+            Block(x - 80, j, trim);
+            Block(x + 79, j, trim);
+        }
+        for (int i = x - 76; i < x + 80; i += 14)
+            for (int j = top + 7; j < floor; j += 15)
+                Block(i, j, Lamp);
         for (int level = 1; level <= 3; level++)
-            for (int dx = -68; dx < 68; dx++)
-                Block(x + dx, floor - 6 - level * 19, TileID.Platforms);
+            for (int dx = -75; dx < 75; dx++)
+                Block(x + dx, floor - 6 - level * 19, Ruler);
         Furniture(EaselOrigin.X, EaselOrigin.Y, 3, 4, ModContent.TileType<BlankEaselTile>());
     }
 }

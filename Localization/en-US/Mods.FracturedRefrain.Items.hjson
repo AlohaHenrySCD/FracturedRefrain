@@ -162,3 +162,33 @@ LibraryPaperBundle: {
     DisplayName: "Library Paper Bundle"
     Tooltip: "Right-click to unpack pages, origami cardstock and forbidden graphite cores"
 }
+
+SketchPaperBlock: {
+    DisplayName: "Sketch Paper Block"
+    Tooltip: "Cream paper, folded eight times"
+}
+
+EraserBlock: {
+    DisplayName: "Eraser Block"
+    Tooltip: "Neither end erases ink"
+}
+
+NotebookBindingBlock: {
+    DisplayName: "Notebook Binding Block"
+    Tooltip: "Keeps loose pages together"
+}
+
+RulerPlatform: {
+    DisplayName: "Ruler Platform"
+    Tooltip: "A wooden ruler you can stand on"
+}
+
+SketchLamp: {
+    DisplayName: "Sketch Lamp"
+    Tooltip: "Draw a light on a background wall"
+}
+
+PaperclipChain: {
+    DisplayName: "Paperclip Chain"
+    Tooltip: "Climb a chain of interlocking paperclips"
+}

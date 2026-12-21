@@ -9,7 +9,7 @@ public sealed class LibraryVaultWall : ModWall
     public override void SetStaticDefaults()
     {
         Main.wallHouse[Type] = false;
-        AddMapEntry(new Color(64, 45, 46), CreateMapEntryName());
+        AddMapEntry(new Color(203, 205, 194), CreateMapEntryName());
     }
 
     public override void KillWall(int i, int j, ref bool fail) => fail = true;

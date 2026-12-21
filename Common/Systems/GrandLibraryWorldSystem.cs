@@ -108,7 +108,10 @@ public sealed class GrandLibraryWorldSystem : ModSystem
     }
 
     public static bool InVault(Point p) => VaultBounds.Contains(p) ||
-        WorldGen.InWorld(p.X, p.Y) && Main.tile[p.X, p.Y].WallType == ModContent.WallType<LibraryVaultWall>();
+        WorldGen.InWorld(p.X, p.Y) && IsVaultWall(Main.tile[p.X, p.Y].WallType);
+
+    internal static bool IsVaultWall(ushort wall) =>
+        wall == ModContent.WallType<LibraryVaultWall>() || wall == ModContent.WallType<LinedNotebookWall>();
 
     public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight)
     {
@@ -172,12 +175,15 @@ public sealed class GrandLibraryWorldSystem : ModSystem
             return false;
 
         int x = originTileX, y = surfaceTileY;
+        GrandLibraryBuilder.Maze maze = GrandLibraryBuilder.PlanMaze(x, y);
+        if (maze == null)
+            return false;
         SurfaceBounds = new Rectangle(x - 32, y - 36, 65, 37);
-        VaultBounds = new Rectangle(x - 82, y + 14, 164, 126);
+        VaultBounds = new Rectangle(x - 82, y + 14, 164, 184);
         BookshelfOrigin = new Point16(x - 2, y - 4);
         EaselOrigin = new Point16(x - 1, VaultBounds.Bottom - 2 - 44 - 4);
         BookshelfOpen = false;
-        GrandLibraryBuilder.Build(x, y);
+        GrandLibraryBuilder.Build(x, y, maze);
         HasLibrary = true;
         WorldGen.RangeFrame(site.Left, site.Top, site.Right - 1, site.Bottom - 1);
         if (Main.netMode == NetmodeID.Server && !WorldGen.gen)
@@ -272,6 +278,8 @@ public sealed class GrandLibraryWorldSystem : ModSystem
             Tell(player, "Sealed");
         else if (!HasLibrary || !VaultBounds.Contains(player.Center.ToTileCoordinates()))
             Tell(player, "Outside");
+        else if (player.Center.ToTileCoordinates().Y < VaultBounds.Bottom - 94)
+            Tell(player, "FindGallery");
         else if (NPC.AnyNPCs(type))
             Tell(player, "Blank");
         else

@@ -1,5 +1,4 @@
 using FracturedRefrain.Content.Tiles;
-using FracturedRefrain.Content.Walls;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -26,17 +25,24 @@ public sealed class GrandLibraryProtectionSystem : ModSystem
 
     // Vanilla wall swapping bypasses ModWall.KillWall.
     private static bool ReplaceWall(On_WorldGen.orig_ReplaceWall orig, int x, int y, ushort type) =>
-        Main.tile[x, y].WallType != ModContent.WallType<LibraryVaultWall>() && orig(x, y, type);
+        !IsVaultWall(Main.tile[x, y].WallType) && orig(x, y, type);
+
+    private static bool ProtectedFromWiring(int x, int y)
+    {
+        Tile tile = Main.tile[x, y];
+        return tile.HasTile && (tile.TileType == ModContent.TileType<SlidingBookshelfTile>() ||
+            TileLoader.GetTile(tile.TileType) is NotebookTile && InVault(new Point(x, y)));
+    }
 
     private static void ProtectGate(On_Wiring.orig_DeActive orig, int x, int y)
     {
-        if (Main.tile[x, y].TileType != ModContent.TileType<SlidingBookshelfTile>())
+        if (!ProtectedFromWiring(x, y))
             orig(x, y);
     }
 
     private static void ProtectOpenGate(On_Wiring.orig_ReActive orig, int x, int y)
     {
-        if (Main.tile[x, y].TileType != ModContent.TileType<SlidingBookshelfTile>())
+        if (!ProtectedFromWiring(x, y))
             orig(x, y);
     }
 
@@ -80,4 +86,37 @@ public sealed class LibraryTileGuard : GlobalTile
 {
     public override bool CanPlace(int i, int j, int type) =>
         type != TileID.Tombstones || !InVault(new Point(i, j));
+}
+
+// The same materials are ordinary building supplies outside the archive.
+public abstract class NotebookTile : ModTile
+{
+    public override void SetStaticDefaults()
+    {
+        TileID.Sets.CanBeClearedDuringGeneration[Type] = false;
+        TileID.Sets.CanBeClearedDuringOreRunner[Type] = false;
+        TileID.Sets.AvoidedByMeteorLanding[Type] = true;
+    }
+
+    protected void SolidBlock(Color color)
+    {
+        Main.tileBrick[Type] = true;
+        Main.tileSolid[Type] = true;
+        Main.tileBlockLight[Type] = true;
+        AddMapEntry(color, CreateMapEntryName());
+    }
+
+    private bool Protected(int i, int j) => this is SketchSignpostTile || InVault(new Point(i, j));
+
+    public override bool CanKillTile(int i, int j, ref bool blockDamaged)
+    {
+        if (!Protected(i, j))
+            return true;
+        blockDamaged = false;
+        return false;
+    }
+
+    public override bool CanExplode(int i, int j) => !Protected(i, j);
+    public override bool CanReplace(int i, int j, int tileTypeBeingPlaced) => !Protected(i, j);
+    public override bool Slope(int i, int j) => !Protected(i, j);
 }

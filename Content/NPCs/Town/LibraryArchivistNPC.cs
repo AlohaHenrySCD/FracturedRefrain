@@ -1,5 +1,6 @@
 using FracturedRefrain.Common.Systems;
 using FracturedRefrain.Content.Items.Materials;
+using FracturedRefrain.Content.Items.Placeable;
 using FracturedRefrain.Content.Projectiles.Library;
 using Terraria;
 using Terraria.GameContent.Personalities;
@@ -69,6 +70,12 @@ public sealed class LibraryArchivistNPC : ModNPC
         .Add(ItemID.Candle)
         .Add(ItemID.ChainLantern)
         .Add<ChewedPage>(Condition.Hardmode)
+        .Add<SketchPaperBlock>(Condition.Hardmode)
+        .Add<EraserBlock>(Condition.Hardmode)
+        .Add<NotebookBindingBlock>(Condition.Hardmode)
+        .Add<RulerPlatform>(Condition.Hardmode)
+        .Add<SketchLamp>(Condition.Hardmode)
+        .Add<PaperclipChain>(Condition.Hardmode)
         .Add(ItemID.PaperAirplaneA)
         .Add(ItemID.Rope)
         .Add(ItemID.SpelunkerGlowstick)

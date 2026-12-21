@@ -162,3 +162,33 @@ LibraryPaperBundle: {
     DisplayName: "图书馆纸材礼包"
     Tooltip: "右键打开，取出书页、折纸硬卡和禁忌石墨芯"
 }
+
+SketchPaperBlock: {
+    DisplayName: "草稿纸块"
+    Tooltip: "对折了八次的绘图纸"
+}
+
+EraserBlock: {
+    DisplayName: "橡皮擦块"
+    Tooltip: "两头都擦不掉墨水"
+}
+
+NotebookBindingBlock: {
+    DisplayName: "活页装订脊块"
+    Tooltip: "让散页各归其位"
+}
+
+RulerPlatform: {
+    DisplayName: "直尺平台"
+    Tooltip: "可以踩在上面的木直尺"
+}
+
+SketchLamp: {
+    DisplayName: "涂鸦纸灯"
+    Tooltip: "在背景墙上画一盏灯"
+}
+
+PaperclipChain: {
+    DisplayName: "回形针链"
+    Tooltip: "扣成一串的回形针，可以攀爬"
+}
