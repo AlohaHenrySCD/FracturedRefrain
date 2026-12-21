@@ -16,12 +16,12 @@ public sealed class WeaveboneStaff : ModItem
     {
         Item.width = Item.height = 64;
         Item.DamageType = DamageClass.Magic;
-        Item.damage = 245;
+        Item.damage = 275;
         Item.crit = 10;
         Item.mana = 12;
         Item.knockBack = 2;
         Item.useStyle = ItemUseStyleID.Shoot;
-        Item.useTime = Item.useAnimation = 14;
+        Item.useTime = Item.useAnimation = 16;
         Item.autoReuse = Item.channel = Item.noUseGraphic = Item.noMelee = true;
         Item.rare = ItemRarityID.Red;
         Item.value = Item.sellPrice(gold: 20);

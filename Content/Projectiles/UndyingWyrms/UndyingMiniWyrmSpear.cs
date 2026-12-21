@@ -48,7 +48,7 @@ public sealed class UndyingMiniWyrmSpear : WyrmPlayerShot
             }
             return;
         }
-        Home(28, .42f, 1600, (int)Projectile.ai[1]);
+        Home(28, .09f, 680, (int)Projectile.ai[1]);
         Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver2;
         Glow(1);
     }
@@ -66,8 +66,11 @@ public sealed class UndyingMiniWyrmSpear : WyrmPlayerShot
             return false;
         if (Mode == 0)
         {
-            WyrmStripDrawer.DrawTrail(Projectile, WyrmArt.Soul(1), 20);
-            return true;
+            WyrmStripDrawer.DrawTrail(Projectile, WyrmArt.Soul(1), 28);
+            var tex = Terraria.GameContent.TextureAssets.Projectile[Type].Value;
+            Main.EntitySpriteDraw(tex, Projectile.Center - Main.screenPosition, null, Color.White,
+                Projectile.rotation, tex.Size() * .5f, 1.22f, Microsoft.Xna.Framework.Graphics.SpriteEffects.None);
+            return false;
         }
         float fade = Projectile.timeLeft / 14f;
         Color soul = WyrmArt.Soul(MarkSoul);

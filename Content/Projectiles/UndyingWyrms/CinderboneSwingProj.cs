@@ -94,8 +94,8 @@ public sealed class CinderboneSwingProj : WyrmPlayerShot
         float angle = blade.ToRotation();
         Color soul = WyrmArt.Soul(0);
         bool flip = (Aim.X < 0) != (Step == 1);
-        WyrmStripDrawer.DrawSlash(root, blade.Length(), angle, .82f, soul, flip);
-        WyrmStripDrawer.DrawSlash(root, blade.Length() * .91f, angle, .68f, Color.Orange * .62f, flip);
+        WyrmStripDrawer.DrawSlash(root, blade.Length(), angle, .92f, soul, flip);
+        WyrmStripDrawer.DrawSlash(root, blade.Length() * .92f, angle, .78f, Color.Orange * .85f, flip);
 
         Span<Vector2> path = stackalloc Vector2[15];
         for (int i = 0; i < path.Length; i++)
@@ -103,10 +103,10 @@ public sealed class CinderboneSwingProj : WyrmPlayerShot
             Vector2 past = Blade(Math.Max(0, progress - i * .022f));
             path[i] = Owner.MountedCenter + past + past.SafeNormalize(Aim) * 10;
         }
-        WyrmStripDrawer.DrawRibbon(path, soul, Step == 3 ? 46 : Step == 2 ? 36 : 26);
-        WyrmArt.Light("SoulStar", tip, Color.Gold, angle, Step >= 2 ? .72f : .5f);
+        WyrmStripDrawer.DrawRibbon(path, soul, Step == 3 ? 62 : Step == 2 ? 48 : 36);
+        WyrmArt.Light("SoulStar", tip, Color.Gold, angle, Step >= 2 ? .88f : .62f);
         DrawItem(root, angle + MathHelper.PiOver4, new Vector2(.1f, .9f),
-            Step == 3 ? 1.42f : Step == 2 ? 1.32f : 1.18f);
+            Step == 3 ? 1.78f : Step == 2 ? 1.62f : 1.45f);
         return false;
     }
 }

@@ -109,11 +109,15 @@ internal static class WyrmStripDrawer
         Vector2 origin = new(12, 64);
         Vector2 scale = new(radius / 108, radius * spanScale / 60);
         SpriteEffects effect = flip ? SpriteEffects.FlipVertically : SpriteEffects.None;
-        Color edge = Hot(color, .86f);
-        color.A = edge.A = 0;
-        Main.spriteBatch.Draw(slash, center - Main.screenPosition, null, color, rotation, origin, scale, effect, 0);
-        Main.spriteBatch.Draw(slash, center - Main.screenPosition, null, edge * .9f, rotation, origin,
-            scale * new Vector2(.984f, .91f), effect, 0);
+        Color aura = color * .72f;
+        Color body = Hot(color, .28f);
+        Color edge = Hot(color, .88f);
+        aura.A = body.A = edge.A = 0;
+        Main.spriteBatch.Draw(slash, center - Main.screenPosition, null, aura, rotation, origin,
+            scale * new Vector2(1.06f, 1.12f), effect, 0);
+        Main.spriteBatch.Draw(slash, center - Main.screenPosition, null, body, rotation, origin, scale, effect, 0);
+        Main.spriteBatch.Draw(slash, center - Main.screenPosition, null, edge, rotation, origin,
+            scale * new Vector2(.985f, .92f), effect, 0);
     }
 
     internal static void DrawRing(Vector2 center, float radius, float width, Color tint,

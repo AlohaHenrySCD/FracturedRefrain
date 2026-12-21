@@ -22,7 +22,7 @@ public sealed class WeaveChainSigil : WyrmPlayerShot
 
     public override void SetDefaults()
     {
-        Defaults(48, 90, DamageClass.Magic, 7);
+        Defaults(48, 90, DamageClass.Magic, 10);
         Projectile.netImportant = true;
     }
 
@@ -136,8 +136,8 @@ public sealed class WeaveChainSigil : WyrmPlayerShot
             return t < .3f;
         }
         if (staff != null)
-            WyrmStripDrawer.DrawBeam(Projectile.Center, staff.Center, soul, 12 * staff.Power, 1, false);
-        WyrmArt.Core(Projectile.Center, soul, Projectile.rotation, .5f);
+            WyrmStripDrawer.DrawBeam(Projectile.Center, staff.Center, soul, 18 * staff.Power, 1, false);
+        WyrmArt.Core(Projectile.Center, soul, Projectile.rotation, .7f);
         return true;
     }
 

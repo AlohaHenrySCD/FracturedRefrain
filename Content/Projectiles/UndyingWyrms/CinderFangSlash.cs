@@ -43,9 +43,9 @@ public sealed class CinderFangSlash : WyrmPlayerShot
             return;
         }
         if (Mode == Fang)
-            Home(36, .45f, 1200);
-        else if (++Projectile.localAI[0] > 3)
-            Home(30, .105f, 720);
+            Home(34, .14f, 680);
+        else if (Mode == Heavy && ++Projectile.localAI[0] > 4)
+            Home(30, .03f, 420);
         Projectile.rotation = Projectile.velocity.ToRotation();
         Glow(0);
     }
@@ -83,14 +83,15 @@ public sealed class CinderFangSlash : WyrmPlayerShot
         }
         if (Mode == Fang)
         {
-            WyrmStripDrawer.DrawTrail(Projectile, soul, 26);
-            WyrmArt.Light("SoftGlow", Projectile.Center, soul, 0, 1.1f);
-            WyrmArt.Light("SoulStar", Projectile.Center, Color.LightGoldenrodYellow, Projectile.rotation, .56f);
+            WyrmStripDrawer.DrawTrail(Projectile, soul, 34);
+            WyrmArt.Light("SoftGlow", Projectile.Center, soul, 0, 1.3f);
+            WyrmArt.Light("SoulStar", Projectile.Center, Color.LightGoldenrodYellow, Projectile.rotation, .68f);
             return true;
         }
-        float radius = Mode == Heavy ? 84 : 60;
+        float radius = Mode == Heavy ? 98 : 74;
         Vector2 back = Projectile.Center - Projectile.rotation.ToRotationVector2() * radius;
-        WyrmStripDrawer.DrawSlash(back, radius, Projectile.rotation, .86f, soul, Projectile.velocity.X < 0);
+        WyrmStripDrawer.DrawSlash(back, radius, Projectile.rotation, .96f, soul, Projectile.velocity.X < 0);
+        WyrmStripDrawer.DrawSlash(back, radius * .92f, Projectile.rotation, .82f, Color.Orange * .75f, Projectile.velocity.X < 0);
         return false;
     }
 }

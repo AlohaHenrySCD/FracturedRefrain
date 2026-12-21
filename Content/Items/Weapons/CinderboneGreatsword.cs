@@ -14,11 +14,11 @@ public sealed class CinderboneGreatsword : ModItem
     {
         Item.width = Item.height = 80;
         Item.DamageType = DamageClass.Melee;
-        Item.damage = 380;
+        Item.damage = 440;
         Item.crit = 14;
-        Item.knockBack = 7;
+        Item.knockBack = 7.5f;
         Item.useStyle = ItemUseStyleID.Swing;
-        Item.useTime = Item.useAnimation = 14;
+        Item.useTime = Item.useAnimation = 17;
         Item.autoReuse = Item.noUseGraphic = Item.noMelee = true;
         Item.rare = ItemRarityID.Red;
         Item.value = Item.sellPrice(gold: 20);
@@ -53,14 +53,13 @@ public sealed class CinderboneGreatsword : ModItem
         }
 
         int frames = System.Math.Max(1, player.itemAnimationMax);
-        int waves = lunge ? fangs * 2 : step == 2 ? 3 : 2;
+        int waves = lunge ? fangs : step == 2 ? 2 : 1;
         for (int i = 0; i < waves; i++)
         {
             float side = i - (waves - 1) * .5f;
-            Vector2 offset = step < 2 ? dir.RotatedBy(MathHelper.PiOver2) * (side * 56) : Vector2.Zero;
-            float angle = lunge ? side * MathHelper.TwoPi / waves : step == 2 ? side * .22f : -side * .24f;
-            Projectile.NewProjectile(source, player.MountedCenter + offset, dir.RotatedBy(angle) * (lunge ? 36 : 30),
-                ModContent.ProjectileType<CinderFangSlash>(), (int)(damage * (lunge ? 1 : step == 2 ? 1.35f : .9f)),
+            float angle = lunge ? side * .32f : step == 2 ? side * .22f : 0f;
+            Projectile.NewProjectile(source, player.MountedCenter, dir.RotatedBy(angle) * (lunge ? 34 : 30),
+                ModContent.ProjectileType<CinderFangSlash>(), (int)(damage * (lunge ? 1.3f : step == 2 ? 1.45f : 1.1f)),
                 knockback * .5f, player.whoAmI, lunge ? CinderFangSlash.Fang : step == 2 ? CinderFangSlash.Heavy : 0);
         }
 

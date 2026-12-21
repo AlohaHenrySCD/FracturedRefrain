@@ -117,11 +117,10 @@ public sealed class UndyingMiniWyrm : WyrmPlayerShot
                 if (Soul == 1 && Local && volleyDelay == 0)
                 {
                     Vector2 dir = (target.Center - Projectile.Center).SafeNormalize(Vector2.UnitX);
-                    volleyDelay = enraged ? 9 : 14;
-                    for (int side = -1; side <= 1; side += 2)
-                        Projectile.NewProjectile(Projectile.GetSource_FromThis(), Projectile.Center,
-                            dir.RotatedBy(side * .24f) * 28, ModContent.ProjectileType<UndyingMiniWyrmSpear>(),
-                            (int)(Projectile.damage * (enraged ? 1.65f : 1)), 2, Projectile.owner, 0, target.whoAmI);
+                    volleyDelay = enraged ? 17 : 26;
+                    Projectile.NewProjectile(Projectile.GetSource_FromThis(), Projectile.Center,
+                        dir * 28, ModContent.ProjectileType<UndyingMiniWyrmSpear>(),
+                        (int)(Projectile.damage * (enraged ? 2.65f : 1.65f)), 2, Projectile.owner, 0, target.whoAmI);
                 }
             }
         }
@@ -216,7 +215,7 @@ public sealed class UndyingMiniWyrm : WyrmPlayerShot
             WyrmStripDrawer.DrawBeam(violet, Projectile.Center, WyrmArt.Soul(2), 18 - Clock, 1, false);
         }
         if (Soul == 2 && target != null && Stasis <= 0)
-            WyrmStripDrawer.DrawBeam(Projectile.Center, target.Center, soul, enraged ? 14 : 9, 1, false);
+            WyrmStripDrawer.DrawBeam(Projectile.Center, target.Center, soul, enraged ? 18 : 12, 1, false);
         Texture2D tex = TextureAssets.Projectile[Type].Value;
         Texture2D glow = ModContent.Request<Texture2D>(Texture + "_Glow").Value;
         SpriteEffects flip = Projectile.spriteDirection < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;

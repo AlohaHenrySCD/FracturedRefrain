@@ -64,7 +64,7 @@ public sealed class TriadSoulCorePlayer : ModPlayer
         Player.wingTimeMax = (int)(Player.wingTimeMax * 1.20f);
         if (Empowered <= 0 || Main.netMode == NetmodeID.Server || Player.whoAmI != Main.myPlayer)
             return;
-        int interval = Soul switch { 0 => 15, 1 => 24, _ => 30 };
+        int interval = Soul switch { 0 => 28, 1 => 38, _ => 45 };
         if ((300 - Empowered) % interval != 0)
             return;
         NPC target = null;
@@ -180,7 +180,7 @@ public sealed class TriadSoulCorePlayer : ModPlayer
         Vector2 direction = (target.Center - Player.Center).SafeNormalize(Vector2.UnitY);
         Projectile.NewProjectile(Player.GetSource_OnHit(target), Player.Center, direction * (Soul == 2 ? 38 : 30),
             ModContent.ProjectileType<TriadResonanceBolt>(),
-            (int)Player.GetTotalDamage(DamageClass.Generic).ApplyTo(Soul == 0 ? 320 : 360),
+            (int)Player.GetTotalDamage(DamageClass.Generic).ApplyTo(Soul == 0 ? 480 : 520),
             4, Player.whoAmI, Soul, target.whoAmI);
     }
 }

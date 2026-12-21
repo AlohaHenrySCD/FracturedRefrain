@@ -36,8 +36,10 @@ public sealed class BlightScytheArrow : WyrmPlayerShot
             if (Mode == Slash)
                 Projectile.timeLeft = 9;
         }
-        if (Mode is Seeker or Reflection)
-            Home(Mode == Seeker ? 26 : 32, .38f, 1080, (int)Projectile.ai[1] - 1);
+        if (Mode == Seeker)
+            Home(26, .065f, 540, (int)Projectile.ai[1] - 1);
+        else if (Mode == Reflection)
+            Home(30, .11f, 640, (int)Projectile.ai[1] - 1);
         if (Main.netMode == NetmodeID.Server)
             return;
         Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver2;
@@ -59,7 +61,7 @@ public sealed class BlightScytheArrow : WyrmPlayerShot
     {
         Vector2 cursor = player.Center + WyrmArt.Limit(Main.MouseWorld - player.Center, 1500);
         Vector2 focus = cursor;
-        float distance = 440;
+        float distance = 240;
         foreach (NPC npc in Main.ActiveNPCs)
         {
             if (!npc.CanBeChasedBy() || !npc.WithinRange(cursor, distance))
@@ -83,11 +85,14 @@ public sealed class BlightScytheArrow : WyrmPlayerShot
         Vector2 dir = Projectile.velocity.SafeNormalize(Vector2.UnitX);
         if (Mode != Slash)
         {
-            WyrmStripDrawer.DrawTrail(Projectile, soul, Mode == 0 ? 24 : 15);
-            Vector2 tip = Projectile.Center + dir * 21;
-            WyrmArt.Light("SoftGlow", tip, soul * .8f, 0, .58f);
-            WyrmArt.Light("SoulStar", tip, Color.White, Projectile.rotation, .29f);
-            return true;
+            WyrmStripDrawer.DrawTrail(Projectile, soul, Mode == 0 ? 32 : 20);
+            Vector2 tip = Projectile.Center + dir * 24;
+            WyrmArt.Light("SoftGlow", tip, soul * .9f, 0, Mode == 0 ? .82f : .58f);
+            WyrmArt.Light("SoulStar", tip, Color.White, Projectile.rotation, Mode == 0 ? .42f : .28f);
+            var tex = Terraria.GameContent.TextureAssets.Projectile[Type].Value;
+            Main.EntitySpriteDraw(tex, Projectile.Center - Main.screenPosition, null, Color.White,
+                Projectile.rotation, tex.Size() * .5f, Mode == 0 ? 1.28f : 1.04f, Microsoft.Xna.Framework.Graphics.SpriteEffects.None);
+            return false;
         }
 
         float fade = MathHelper.Clamp(Projectile.timeLeft / 3f, 0, 1);
@@ -95,10 +100,10 @@ public sealed class BlightScytheArrow : WyrmPlayerShot
         Vector2 normal = new(-dir.Y, dir.X);
         if (dir.X < 0)
             normal = -normal;
-        WyrmStripDrawer.DrawSlash(Projectile.Center - normal * 34, 34, normal.ToRotation(), 2.45f,
+        WyrmStripDrawer.DrawSlash(Projectile.Center - normal * 42, 42, normal.ToRotation(), 2.35f,
             soul * fade, dir.X < 0);
         WyrmArt.Light("SoulStar", Projectile.Center, Color.White * fade, Projectile.rotation,
-            Projectile.timeLeft is 4 or 5 ? .95f : .36f);
+            Projectile.timeLeft is 4 or 5 ? 1.15f : .45f);
         return false;
     }
 }

@@ -41,10 +41,10 @@ public sealed class BlightboneBowHoldout : WyrmPlayerShot
         Vector2 limb = dir.RotatedBy(MathHelper.PiOver2) * 27;
         Vector2 nock = Projectile.Center - dir * (12 + draw * 20);
         for (int sign = -1; sign <= 1; sign += 2)
-            WyrmStripDrawer.DrawSegment(Main.spriteBatch, Projectile.Center - dir * 13 + limb * sign,
-                nock, Color.Lerp(WyrmArt.Soul(1), Color.White, draw), 5);
-        DrawItem(Projectile.Center, dir.ToRotation(), new Vector2(.5f), 1.12f);
-        WyrmArt.Light("SoulStar", nock, WyrmArt.Soul(1), draw * 3, .15f + draw * .5f);
+            WyrmStripDrawer.DrawSegment(Main.spriteBatch, Projectile.Center - dir * 14 + limb * sign,
+                nock, Color.Lerp(WyrmArt.Soul(1), Color.White, draw), 7);
+        DrawItem(Projectile.Center, dir.ToRotation(), new Vector2(.5f), 1.28f);
+        WyrmArt.Light("SoulStar", nock, WyrmArt.Soul(1), draw * 3, .22f + draw * .58f);
         return false;
     }
 }

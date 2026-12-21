@@ -421,7 +421,7 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
         }
         if (DirectorPhase == 3)
         {
-            if (++wardTimer >= 450)
+            if (++wardTimer >= 540)
             {
                 wardTimer = 0;
                 WeaveWardOrb.Launch(Dragon(2), Dragon(0), Dragon(1));
@@ -642,8 +642,8 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
                 }
                 if (!intercept && t == 94)
                     Fan(1, Dragon(1).NPC.Center, other.Center + other.velocity * 14);
-                if (t is 10 or 44 or 78)
-                    Runes(2, p, t == 44 ? side : 0);
+                if (t is 14 or 74)
+                    Runes(2, p);
                 break;
             case WyrmAttack.Triangle:
                 if (t == 36)
@@ -657,8 +657,8 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
                     Fan(1, Dragon(1).NPC.Center, other.Center + other.velocity * 20 + new Vector2(sign * 75, 0));
                 if (caster == 2)
                 {
-                    if (melee == 1 && t is 6 or 52 or 98 or 144)
-                        Runes(2, p, (t / 46 % 2 == 0 ? 1 : -1) * sign);
+                    if (melee == 1 && t is 12 or 110)
+                        Runes(2, p, t == 110 ? -sign : 0);
                     else if (melee != 1 && t % 104 == 5)
                         for (int i = -1; i <= 1; i += 2)
                         {

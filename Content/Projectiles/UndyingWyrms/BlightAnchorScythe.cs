@@ -12,7 +12,7 @@ namespace FracturedRefrain.Content.Projectiles.UndyingWyrms;
 public sealed class BlightAnchorScythe : WyrmPlayerShot
 {
     private const int Range = 280;
-    private const int Cooldown = 10;
+    private const int Cooldown = 22;
     private uint? lastTrigger;
 
     public override void SetDefaults()
@@ -93,12 +93,12 @@ public sealed class BlightAnchorScythe : WyrmPlayerShot
                 continue;
             anchor.lastTrigger = Main.GameUpdateCount;
             NPC other = anchor.Nearest(shot.Center, 600, target.whoAmI) ?? target;
-            for (int i = -1; i <= 1; i++)
+            for (int i = 0; i < 2; i++)
             {
                 NPC victim = i == 1 ? other : target;
-                Vector2 at = shot.Center + (i * MathHelper.TwoPi / 3).ToRotationVector2() * 88;
+                Vector2 at = shot.Center + ((i == 0 ? -.6f : .6f) * MathHelper.Pi).ToRotationVector2() * 88;
                 Vector2 dir = (victim.Center - at).SafeNormalize(Vector2.UnitY);
-                Projectile.NewProjectile(shot.GetSource_FromThis(), at, dir * 32,
+                Projectile.NewProjectile(shot.GetSource_FromThis(), at, dir * 30,
                     ModContent.ProjectileType<BlightScytheArrow>(), shot.damage, 3, Main.myPlayer,
                     BlightScytheArrow.Reflection, victim.whoAmI + 1, shot.owner + 1);
             }

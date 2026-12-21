@@ -25,7 +25,7 @@ public sealed class WeaveboneStaffHoldout : WyrmPlayerShot
     {
         Vector2 cursor = player.MountedCenter + WyrmArt.Limit(Main.MouseWorld - player.MountedCenter, 1400);
         Vector2 focus = cursor;
-        float range = 460;
+        float range = 160;
         foreach (NPC n in Main.ActiveNPCs)
         {
             if (!n.CanBeChasedBy() || !n.WithinRange(cursor, range) || !n.WithinRange(player.Center, 1600))
@@ -105,12 +105,12 @@ public sealed class WeaveboneStaffHoldout : WyrmPlayerShot
         if (Main.netMode == NetmodeID.Server)
             return false;
         Color soul = WyrmArt.Soul(2);
-        DrawItem(Owner.MountedCenter, Projectile.rotation + MathHelper.PiOver4, new Vector2(.06f, .94f), 1.14f);
-        WyrmArt.Core(Projectile.Center, soul, Projectile.ai[0] * .08f, .5f);
-        WyrmArt.Core(Center, soul, -Projectile.ai[0] * .08f, Power * .65f);
-        WyrmArt.Light("SoulStar", Center, Color.Lavender * .7f, Projectile.ai[0] * .035f, Power);
+        DrawItem(Owner.MountedCenter, Projectile.rotation + MathHelper.PiOver4, new Vector2(.06f, .94f), 1.38f);
+        WyrmArt.Core(Projectile.Center, soul, Projectile.ai[0] * .08f, .72f);
+        WyrmArt.Core(Center, soul, -Projectile.ai[0] * .08f, Power * .92f);
+        WyrmArt.Light("SoulStar", Center, Color.Lavender * .82f, Projectile.ai[0] * .035f, Power * 1.15f);
         for (int i = 0; i < 3; i++)
-            WyrmStripDrawer.DrawBeam(Vertex(i), Vertex((i + 1) % 3), soul, 10, 1, false);
+            WyrmStripDrawer.DrawBeam(Vertex(i), Vertex((i + 1) % 3), soul, 16, 1, false);
         return false;
     }
 }

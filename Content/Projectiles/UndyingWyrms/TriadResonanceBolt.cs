@@ -56,8 +56,8 @@ public sealed class TriadResonanceBolt : WyrmPlayerShot
                 ImpactEffect(target);
             return;
         }
-        if (Mode != 2 || Projectile.localAI[0] < 12)
-            Home(Mode == 2 ? 38 : 30, Mode == 0 ? .48f : .32f, 1400, index);
+        if (Mode != 2 || Projectile.localAI[0] < 10)
+            Home(Mode == 2 ? 36 : 30, .11f, 720, index);
         Projectile.rotation = Projectile.velocity.ToRotation();
         Glow(Mode);
     }

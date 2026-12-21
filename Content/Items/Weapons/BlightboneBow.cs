@@ -15,11 +15,11 @@ public sealed class BlightboneBow : ModItem
         Item.width = 36;
         Item.height = 72;
         Item.DamageType = DamageClass.Ranged;
-        Item.damage = 225;
+        Item.damage = 310;
         Item.crit = 12;
-        Item.knockBack = 4;
+        Item.knockBack = 4.5f;
         Item.useStyle = ItemUseStyleID.Shoot;
-        Item.useTime = Item.useAnimation = 11;
+        Item.useTime = Item.useAnimation = 16;
         Item.useAmmo = AmmoID.Arrow;
         Item.autoReuse = Item.noUseGraphic = Item.noMelee = true;
         Item.rare = ItemRarityID.Red;
@@ -56,10 +56,10 @@ public sealed class BlightboneBow : ModItem
 
         int bone = ModContent.ProjectileType<BlightScytheArrow>();
         // PickAmmo already applied the ammo stats and conservation roll for this volley.
-        Projectile.NewProjectile(source, position, velocity, bone, damage * 3 / 2, knockback, player.whoAmI);
-        for (int side = -1; side <= 1; side += 2)
-            Projectile.NewProjectile(source, position, dir.RotatedBy(side * .19f) * 26, bone,
-                (int)(damage * .85f), knockback, player.whoAmI, BlightScytheArrow.Seeker);
+        Projectile.NewProjectile(source, position, velocity, bone, (int)(damage * 1.75f), knockback, player.whoAmI);
+        int side = state.BowVolley % 2 == 0 ? 1 : -1;
+        Projectile.NewProjectile(source, position, dir.RotatedBy(side * .14f) * 26, bone,
+            (int)(damage * .85f), knockback, player.whoAmI, BlightScytheArrow.Seeker);
         if (++state.BowVolley == 3)
         {
             state.BowVolley = 0;
