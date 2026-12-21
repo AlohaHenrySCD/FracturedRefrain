@@ -276,3 +276,14 @@ FirmamentShardBlock: {
     DisplayName: "Firmament Glass"
     Tooltip: "A cold glimmer lingers in its facets"
 }
+
+StarryEncoreValise: {
+	DisplayName: Starry Encore Valise
+	Tooltip:
+		'''
+		Left click unleashes wall-piercing homing starlight shockwaves that erupt into multi-hit true-damage splash bursts and summon Kaltons
+		Right click activates Grand Encore: opens a Starry Domain, fills up to 8 Kaltons, and triggers a full-durability waltz detonation
+		During the domain, empowers shockwaves and Kaltons, rains homing meteors, and transfers 70% of damage taken to Kaltons with protective counter-blasts
+		"When the starwind brushes past the old suitcase clasp, the whole night sky stays for an encore."
+		'''
+}

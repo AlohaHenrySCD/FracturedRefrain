@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FracturedRefrain.Content.NPCs;
+using FracturedRefrain.Content.Projectiles;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -436,6 +437,21 @@ public sealed class FerStarrySkySceneEffect : ModSceneEffect
 
         int ferType = ModContent.NPCType<Fer>();
         const float maxRangeSq = 1400f * 1400f;
+
+        int playerDomainType = ModContent.ProjectileType<PlayerStarryDomain>();
+        foreach (Projectile proj in Main.ActiveProjectiles)
+        {
+            if (proj.type == playerDomainType && (proj.owner == player.whoAmI || Vector2.DistanceSquared(player.Center, proj.Center) <= maxRangeSq))
+            {
+                if (player.whoAmI == Main.myPlayer)
+                {
+                    FerStarrySky.TargetEncoreStrength = 1f;
+                }
+
+                return true;
+            }
+        }
+
         float bestDistSq = maxRangeSq;
         Fer nearestFer = null;
 
