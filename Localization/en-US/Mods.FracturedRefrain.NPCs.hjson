@@ -19,8 +19,13 @@ AzureLoongTownNPC: {
 }
 
 Fer: {
-	DisplayName: Whimsy Girl
+	DisplayName: Niar
 	GivenName: Fer
+
+	Portrait: {
+		NormalTitle: Niar Fer
+		ShimmerTitle: Niar Fer
+	}
 
 	TownNPCMood: {
 		Content: Passable enough, I suppose. The room's warm, and nobody's lecturing me on rules all day. I'll begrudgingly give you a passing grade.

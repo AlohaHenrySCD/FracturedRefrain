@@ -71,6 +71,11 @@ public sealed class FerSparkleTrick : ModProjectile
             Projectile.velocity.Y = -oldVelocity.Y * 0.65f;
         }
 
+        if (Main.myPlayer == Projectile.owner)
+        {
+            Projectile.netUpdate = true;
+        }
+
         if (Main.netMode != NetmodeID.Server)
         {
             SoundEngine.PlaySound(SoundID.Item10 with { Volume = 0.45f }, Projectile.Center);

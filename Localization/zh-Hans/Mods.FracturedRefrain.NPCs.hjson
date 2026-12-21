@@ -19,8 +19,13 @@ AzureLoongTownNPC: {
 }
 
 Fer: {
-	DisplayName: 奇戏少女
+	DisplayName: 妮雅
 	GivenName: 菲尔
+
+	Portrait: {
+		NormalTitle: 妮雅·菲尔
+		ShimmerTitle: 妮雅·菲尔
+	}
 
 	TownNPCMood: {
 		Content: 目前还算凑合吧。屋里够暖和，也没人成天在我耳边念叨规矩，我勉强给你打个及格分。

@@ -35,6 +35,10 @@ public sealed class Fer : ModNPC
     private int rapidChatCount;
     private uint lastChatTick;
 
+    // Client-side Barnaby smooth follow state (per-NPC instance, never static)
+    private float barnabyOffsetX;
+    private bool barnabyOffsetInitialized;
+
     public override LocalizedText DeathMessage => this.GetLocalization("DeathMessage");
 
     public override void Load()
@@ -219,9 +223,19 @@ public sealed class Fer : ModNPC
         bool facingRight = NPC.spriteDirection == 1;
         SpriteEffects effects = facingRight ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
 
+        float targetOffsetX = facingRight ? -20f : 20f;
+        if (!barnabyOffsetInitialized)
+        {
+            barnabyOffsetX = targetOffsetX;
+            barnabyOffsetInitialized = true;
+        }
+        else
+        {
+            barnabyOffsetX = MathHelper.Lerp(barnabyOffsetX, targetOffsetX, 0.14f);
+        }
+
         float bobY = MathF.Sin((float)Main.GameUpdateCount * 0.06f + NPC.whoAmI * 1.7f) * 3f;
-        float offsetX = facingRight ? -20f : 20f;
-        Vector2 drawPos = NPC.Center + new Vector2(offsetX, -14f + bobY) - screenPos;
+        Vector2 drawPos = NPC.Center + new Vector2(barnabyOffsetX, -14f + bobY + NPC.gfxOffY) - screenPos;
         Vector2 origin = texture.Size() * 0.5f;
 
         spriteBatch.Draw(texture, drawPos, null, NPC.GetAlpha(drawColor), 0f, origin, NPC.scale, effects, 0f);
@@ -362,9 +376,13 @@ public sealed class Fer : ModNPC
             chat.Add(Language.GetTextValue(prefix + "PreMoonLord_2"), 3.0);
         }
 
-        if (NPC.downedPlantBoss || NPC.downedGolemBoss)
+        if (NPC.downedPlantBoss && NPC.downedGolemBoss)
         {
             chat.Add(Language.GetTextValue(prefix + "PostPlantGolem_1"), 1.3);
+        }
+
+        if (NPC.downedPlantBoss || NPC.downedGolemBoss)
+        {
             chat.Add(Language.GetTextValue(prefix + "PostPlantGolem_2"), 1.3);
         }
 
@@ -460,6 +478,11 @@ public sealed class Fer : ModNPC
             return;
         }
 
+        TriggerSecondaryChatButton();
+    }
+
+    public void TriggerSecondaryChatButton()
+    {
         SoundEngine.PlaySound(SoundID.MenuTick);
         if (NPC.IsShimmerVariant)
         {
