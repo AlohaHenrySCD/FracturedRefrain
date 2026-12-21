@@ -1,0 +1,663 @@
+using System;
+using System.IO;
+using FracturedRefrain.Content.Projectiles;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Terraria;
+using Terraria.GameContent;
+using Terraria.ID;
+using Terraria.ModLoader;
+using static System.MathF;
+
+namespace FracturedRefrain.Content.NPCs.Bosses.AzureLoong;
+
+[AutoloadBossHead]
+public sealed class AzureLoong : ModNPC
+{
+    private enum Pose { Coil, GlideFlat, GlideVertical, CloudTransition }
+
+    private struct SpineNode
+    {
+        public Vector2 Position;
+        public float Depth;
+        public bool Gold;
+    }
+
+    private struct ClawState
+    {
+        public Vector2 Root, Elbow, Palm;
+        public float Depth;
+    }
+
+    private readonly SpineNode[] spine = new SpineNode[52];
+    private readonly ClawState[] claws = new ClawState[4];
+    private Vector2 slamTarget, glideCenter, glideEntry;
+    private bool initialized, leavingGlide, nextVerticalGlide, clawBroken, hoverRight;
+    private int HoverSide => hoverRight ? 1 : -1;
+    internal bool BodyAttack => State == Pose.Coil;
+    internal bool Coiling => State == Pose.Coil;
+    internal bool StormPhase => State == Pose.CloudTransition || Charged;
+    internal bool ClawBroken => clawBroken;
+    internal Vector2 Palm => claws[1].Palm;
+    private int Slam => Tick - (Tick < Pace(230) ? Pace(130) : Pace(330));
+    private bool Raising => !clawBroken && State == Pose.Coil && Slam is >= -42 and < 0;
+    internal bool Planted => !clawBroken && NPC.HasValidTarget && State == Pose.Coil && Slam is >= 0 and < 60;
+    // Only start waves that have time to reach the tail before the next pose.
+    private int WaveTick => Duration - Tick + Tick % 150 >= 20 + (spine.Length - 2) * 2 ? Tick % 150 : -1;
+    private int WaveFront => 2 + (WaveTick - 20) / 2;
+    private bool Live(int i) => BodyAttack && WaveTick >= 20 && i >= 2 && i <= WaveFront && i > WaveFront - 6;
+    private const int Windup = 24;
+    private bool Gliding => State is Pose.GlideFlat or Pose.GlideVertical;
+    private float GlideBlend => Gliding ? Smooth(Tick / 36f)
+        : State == Pose.CloudTransition ? 0.78f * Cloud
+        : leavingGlide ? 1 - Smooth(Tick / 48f) : 0;
+    private int BreathFirst => Pace(40);
+    private int BreathInterval => Pace(95);
+    private int NextBreathTick => Tick <= BreathFirst ? BreathFirst : BreathFirst + ((Tick - BreathFirst + BreathInterval - 1) / BreathInterval) * BreathInterval;
+    private float Breath => State == Pose.Coil && NextBreathTick < Duration
+        ? Smooth(1 - (NextBreathTick - Tick) / (Charged ? 17f : 24f)) : 0;
+    private Vector2 Forward => NPC.rotation.ToRotationVector2();
+    private Vector2 Mouth => NPC.Center + NPC.velocity + HeadOffset(46, 16);
+    private Vector2 HeadOffset(float x, float y) =>
+        new Vector2(x, Cos(NPC.rotation) < 0 ? -y : y).RotatedBy(NPC.rotation) * Scale;
+    private Pose State => (Pose)(int)NPC.ai[0];
+    private int Tick => (int)NPC.ai[1];
+    internal bool Charged => NPC.ai[2] != 0;
+    private float Clock => NPC.ai[3] * 0.045f;
+    private float Scale => Charged ? 1.18f : 1f;
+    private int Pace(int ticks) => Charged ? ticks * 7 / 10 : ticks;
+    private int Duration => State switch
+    {
+        Pose.Coil => Pace(450),
+        Pose.GlideFlat => Charged ? 198 : 270,
+        Pose.GlideVertical => Charged ? 204 : 276,
+        _ => 480
+    };
+    private float Progress => Math.Clamp(Tick / (float)Duration, 0, 1);
+    private float Cloud => State == Pose.CloudTransition ? Smooth(Min(Tick, Duration - Tick) / 50f) : 0;
+    private static float Smooth(float t) => MathHelper.SmoothStep(0, 1, Math.Clamp(t, 0, 1));
+
+    public override void SetStaticDefaults()
+    {
+        NPCID.Sets.MPAllowedEnemies[Type] = true;
+        NPCID.Sets.MustAlwaysDraw[Type] = true;
+    }
+
+    public override void SetDefaults()
+    {
+        NPC.width = 110;
+        NPC.height = 80;
+        NPC.lifeMax = 5000;
+        NPC.damage = 30;
+        NPC.defense = 10;
+        NPC.knockBackResist = 0;
+        NPC.boss = NPC.noGravity = NPC.noTileCollide = NPC.netAlways = true;
+        NPC.aiStyle = -1;
+        NPC.HitSound = SoundID.NPCHit5;
+        NPC.DeathSound = SoundID.NPCDeath14;
+    }
+
+    public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
+    {
+        // Anchored to Master / Legendary Skeletron tier (~10.8k Master solo, ~14.4k Legendary solo).
+        NPC.lifeMax = (int)(NPC.lifeMax * 0.72f * balance * bossAdjustment);
+    }
+
+    public override void SendExtraAI(BinaryWriter writer)
+    {
+        writer.WriteVector2(slamTarget);
+        writer.WriteVector2(glideCenter);
+        writer.WriteVector2(glideEntry);
+        writer.Write(leavingGlide);
+        writer.Write(nextVerticalGlide);
+        writer.Write(clawBroken);
+        writer.Write(hoverRight);
+    }
+
+    public override void ReceiveExtraAI(BinaryReader reader)
+    {
+        slamTarget = reader.ReadVector2();
+        glideCenter = reader.ReadVector2();
+        glideEntry = reader.ReadVector2();
+        leavingGlide = reader.ReadBoolean();
+        nextVerticalGlide = reader.ReadBoolean();
+        clawBroken = reader.ReadBoolean();
+        hoverRight = reader.ReadBoolean();
+    }
+
+    internal void BreakClaw()
+    {
+        clawBroken = true;
+        NPC.netUpdate = true;
+    }
+
+    private void Enter(Pose next)
+    {
+        leavingGlide = Gliding || State == Pose.CloudTransition;
+        if (next == Pose.Coil)
+        {
+            NPC.TargetClosest(false);
+            if (NPC.HasValidTarget)
+                hoverRight = NPC.Center.X >= Main.player[NPC.target].Center.X;
+        }
+        NPC.ai[0] = (int)next;
+        NPC.ai[1] = 0;
+        NPC.netUpdate = true;
+    }
+
+    public override void AI()
+    {
+        bool authority = Main.netMode != NetmodeID.MultiplayerClient;
+        if (authority && !NPC.HasValidTarget)
+        {
+            NPC.TargetClosest(false);
+            if (NPC.HasValidTarget)
+            {
+                hoverRight = NPC.Center.X >= Main.player[NPC.target].Center.X;
+                NPC.netUpdate = true;
+            }
+        }
+        if (!NPC.HasValidTarget)
+        {
+            NPC.velocity.Y -= 0.4f;
+            NPC.EncourageDespawn(60);
+            return;
+        }
+
+        Player player = Main.player[NPC.target];
+        NPC.ai[3]++;
+        NPC.ai[1]++;
+        if (authority)
+        {
+            if (!Charged && State != Pose.CloudTransition && NPC.life <= NPC.lifeMax * 0.65f)
+                Enter(Pose.CloudTransition);
+            else if (Tick >= Duration)
+            {
+                if (State == Pose.CloudTransition)
+                    NPC.ai[2] = 1;
+                if (State == Pose.Coil)
+                {
+                    Pose nextGlide = nextVerticalGlide ? Pose.GlideVertical : Pose.GlideFlat;
+                    nextVerticalGlide = !nextVerticalGlide;
+                    Enter(nextGlide);
+                }
+                else
+                    Enter(Pose.Coil);
+            }
+
+            if (Gliding && Tick == 0)
+            {
+                glideCenter = player.Center;
+                glideEntry = NPC.Center - glideCenter - FigureEight(0, State == Pose.GlideVertical);
+            }
+            if (!clawBroken && State == Pose.Coil && Slam == -42)
+            {
+                slamTarget = player.Bottom - new Vector2(0, 18 * Scale);
+                NPC.netUpdate = true;
+            }
+        }
+
+        if (Charged && NPC.width == 110)
+        {
+            Vector2 center = NPC.Center;
+            NPC.width = 130;
+            NPC.height = 94;
+            NPC.Center = center;
+        }
+        NPC.dontTakeDamage = State == Pose.CloudTransition;
+        float impact = Gliding ? 1.25f : 1;
+        NPC.damage = NPC.dontTakeDamage ? 0 : (int)Round(NPC.defDamage * impact * (Charged ? 0.87f : 1));
+
+        if (Gliding)
+        {
+            float t = Math.Clamp((Tick + 1f - Windup) / (Duration - Windup), 0, 1);
+            Vector2 goal = glideCenter + FigureEight(t, State == Pose.GlideVertical)
+                + glideEntry * (1 - Smooth((Tick + 1f) / Windup));
+            NPC.velocity = goal - NPC.Center;
+            if (Tick < Windup)
+                NPC.rotation = NPC.rotation.AngleLerp(State == Pose.GlideVertical ? 0.6f : -0.5f, 0.16f);
+            else if (NPC.velocity.LengthSquared() > 0.01f)
+                NPC.rotation = NPC.velocity.ToRotation();
+        }
+        else if (State == Pose.CloudTransition)
+        {
+            // Roam flexibly behind the storm clouds with broad sweeps and vertical weaving.
+            Vector2 roam = new(460 * Sin(Tick * 0.028f) + 120 * Cos(Tick * 0.062f),
+                -265 - 95 * Cloud + 88 * Sin(Tick * 0.047f));
+            Vector2 delta = player.Center + roam - NPC.Center;
+            NPC.velocity = Vector2.Lerp(NPC.velocity, delta * (20f / Max(170, delta.Length())), 0.12f);
+            if (NPC.velocity.LengthSquared() > 1f)
+                NPC.rotation = NPC.rotation.AngleLerp(NPC.velocity.ToRotation(), 0.14f);
+        }
+        else
+        {
+            bool slamming = !clawBroken && State == Pose.Coil && Slam is >= -16 and < 68;
+            Vector2 target = slamming ? slamTarget : player.Center;
+            Vector2 offset = slamming
+                ? new(155 * HoverSide, -132)
+                : new(205 * HoverSide, -142 + 12 * Sin(Clock));
+            Vector2 delta = target + offset - NPC.Center;
+            float speed = slamming ? (Slam >= 0 ? 6f : 18f) : (Charged ? 21 : 15);
+            NPC.velocity = Vector2.Lerp(NPC.velocity, delta * (speed / Max(180, delta.Length())), slamming && Slam >= 0 ? 0.22f : 0.16f);
+            float baseAngle = hoverRight ? PI : 0f;
+            float relAim = MathHelper.WrapAngle((target - NPC.Center).ToRotation() - baseAngle);
+            float aim = baseAngle + Math.Clamp(relAim, -0.78f, 0.78f);
+            NPC.rotation = NPC.rotation.AngleLerp(aim, 0.12f);
+        }
+        NPC.spriteDirection = Cos(NPC.rotation) < 0 ? -1 : 1;
+        BuildPose(NPC.Center + NPC.velocity);
+
+        if (Main.netMode != NetmodeID.Server)
+        {
+            if (Charged)
+            {
+                Vector2 spark = spine[Tick * 7 % spine.Length].Position;
+                Dust.NewDustPerfect(spark, DustID.Electric, (Clock * 7).ToRotationVector2() * 3).noGravity = true;
+            }
+            if (Breath > 0)
+            {
+                Lighting.AddLight(Mouth, new Vector3(0.45f, 0.85f, 1) * Breath);
+                Vector2 ray = (Tick * 2.4f).ToRotationVector2();
+                Dust.NewDustPerfect(Mouth + ray * 24, Tick % 2 == 0 ? DustID.Electric : DustID.GoldFlame,
+                    -ray * 3, Scale: Breath).noGravity = true;
+            }
+            if (Gliding && NPC.velocity.Length() > (Charged ? 13 : 9))
+                Dust.NewDustPerfect(NPC.Center - Forward * 32 + Forward.RotatedBy(PI / 2) * (Tick % 2 == 0 ? 23 : -23),
+                    Tick % 3 == 0 ? DustID.GoldFlame : DustID.Electric, -NPC.velocity * 0.32f).noGravity = true;
+        }
+
+        if (!authority)
+            return;
+
+        if (NPC.ai[3] == 1)
+        {
+            int id = NPC.NewNPC(NPC.GetSource_FromAI(), (int)Palm.X, (int)Palm.Y,
+                ModContent.NPCType<AzureLoongClawHitbox>(), ai0: NPC.whoAmI);
+            if (id < Main.maxNPCs)
+                Main.npc[id].netUpdate = true;
+        }
+        if (BodyAttack && Tick == 1)
+            Shoot<LoongTailSweep>(NPC.Center, Vector2.Zero, 17, NPC.whoAmI);
+
+        if (State == Pose.CloudTransition && Tick is 85 or 215 or 345)
+            Storm(player.Center);
+        if (State != Pose.Coil)
+            return;
+        if (!clawBroken && Slam == 0)
+            for (int side = -1; side <= 1; side += 2)
+                Shoot<LoongGroundWave>(Palm, Vector2.UnitX * side * (Charged ? 10 : 7), 14, Charged ? 1 : 0);
+
+        int nodeType = ModContent.NPCType<LoongThunderNode>();
+        if (Tick >= BreathFirst && (Tick - BreathFirst) % BreathInterval == 0)
+        {
+            // Keep at most 3 active nodes by retiring the oldest one instead of stalling further spawns.
+            int activeCount = 0;
+            int oldestIndex = -1;
+            float oldestAge = -1f;
+            for (int n = 0; n < Main.maxNPCs; n++)
+            {
+                NPC candidate = Main.npc[n];
+                if (candidate.active && candidate.type == nodeType && (int)candidate.ai[0] == NPC.whoAmI)
+                {
+                    activeCount++;
+                    if (candidate.ai[1] > oldestAge)
+                    {
+                        oldestAge = candidate.ai[1];
+                        oldestIndex = n;
+                    }
+                }
+            }
+            if (activeCount >= 3 && oldestIndex >= 0)
+            {
+                Main.npc[oldestIndex].active = false;
+                Main.npc[oldestIndex].netUpdate = true;
+            }
+
+            int shotIndex = (Tick - BreathFirst) / BreathInterval;
+            Vector2 offset = (shotIndex % 3) switch
+            {
+                1 => new(-112, -6),
+                2 => new(112, -6),
+                _ => new(0, -122)
+            };
+            Vector2 aim = player.Center + offset - Mouth;
+            // The 37 moving ticks integrate to 18.5 times launch velocity.
+            Vector2 velocity = aim * (1 / Max(18.5f, aim.Length() / 16));
+            int id = NPC.NewNPC(NPC.GetSource_FromAI(), (int)Mouth.X, (int)Mouth.Y, nodeType,
+                ai0: NPC.whoAmI, ai2: NPC.ai[2]);
+            if (id < Main.maxNPCs)
+            {
+                Main.npc[id].Center = Mouth;
+                Main.npc[id].velocity = velocity;
+                Main.npc[id].netUpdate = true;
+            }
+        }
+    }
+
+    private static Vector2 FigureEight(float t, bool vertical)
+    {
+        float u = t * MathHelper.TwoPi - PI / 4;
+        float angle = u + 0.22f * (1 + Sin(2 * u));
+        return vertical
+            ? new Vector2(220 * Sin(2 * angle), -380 * Sin(angle) - 45)
+            : new Vector2(520 * Sin(angle), 210 * Sin(2 * angle));
+    }
+
+    private void Shoot<T>(Vector2 from, Vector2 velocity, int damage, float ai = 0) where T : ModProjectile
+    {
+        Projectile.NewProjectile(NPC.GetSource_FromAI(), from, velocity, ModContent.ProjectileType<T>(),
+            (int)Round(damage * (Charged ? 0.87f : 1)), 0, Main.myPlayer, ai, NPC.ai[0]);
+    }
+
+    private void Storm(Vector2 target)
+    {
+        float anchor = spine[8].Position.X;
+        float[] xs = { target.X, anchor + 260, anchor + 860, 0, 0, 0 };
+        // Keep the two body lanes on opposite sides even if the target outruns the head.
+        xs[1] = Min(xs[1], target.X - 120);
+        xs[2] = Max(xs[2], target.X + 120);
+        for (int i = 3; i < xs.Length; i++)
+        {
+            int start = Main.rand.Next(25);
+            for (int j = 0; j < 25; j++)
+            {
+                float x = target.X + ((start + j) % 25 - 12) * 60;
+                int k = 0;
+                while (k < i && Abs(x - xs[k]) >= 120)
+                    k++;
+                if (k == i)
+                {
+                    xs[i] = x;
+                    break;
+                }
+            }
+        }
+        foreach (float x in xs)
+            Shoot<LoongLightningStrike>(new(x, target.Y), Vector2.Zero, 17);
+    }
+
+    private void BuildPose(Vector2 head)
+    {
+        float glide = GlideBlend;
+        int facing = Cos(NPC.rotation) >= 0 ? 1 : -1;
+        Vector2 p = head;
+        float lastIdx = spine.Length - 1f;
+        for (int i = 0; i < spine.Length; i++)
+        {
+            float t = i / lastIdx;
+            float wave = t * 3.5f * PI - Clock;
+            if (i > 0)
+            {
+                // Vertically stretched yet horizontally compact traditional loong bends,
+                // paired with a longer 52-node arc so the deeper waves stay graceful.
+                float dip = Sin(3.6f * PI * t + 0.16f * Sin(Clock));
+                Vector2 idealBack = new Vector2(-facing * 0.68f, dip * 1.55f).SafeNormalize(-Forward);
+                float neckBlend = Smooth((i - 3) / 6f);
+                Vector2 back = (-Forward).ToRotation().AngleLerp(idealBack.ToRotation(), neckBlend).ToRotationVector2();
+                if (initialized && glide > 0)
+                {
+                    Vector2 follow = (spine[i].Position - p).SafeNormalize(-Forward);
+                    follow = follow.RotatedBy(0.012f * Sin(wave));
+                    back = back.ToRotation().AngleLerp(follow.ToRotation(), glide).ToRotationVector2();
+                }
+                p += back * (19.5f - 8.5f * t * t * t);
+            }
+            Vector2 position = p;
+            if (initialized && State == Pose.CloudTransition && Tick < 30 && i > 5)
+                position = Vector2.Lerp(spine[i].Position, position, 0.12f + 0.88f * Smooth(Tick / 30f));
+            spine[i] = new SpineNode
+            {
+                Position = position,
+                Depth = Min(1, Cloud + 0.24f * t * (1 + Sin(wave))),
+                Gold = false
+            };
+        }
+        initialized = true;
+
+        for (int i = 0; i < claws.Length; i++)
+        {
+            bool front = i < 2;
+            // Anchor front pair at the chest bend right beneath the head, rear pair at the waist bend.
+            int joint = front ? 10 : 33;
+            int pairSide = i % 2 == 0 ? -1 : 1;
+            Vector2 back = (spine[joint + 1].Position - spine[joint - 1].Position).SafeNormalize(-Forward);
+            Vector2 fwd = new(facing, 0);
+            Vector2 down = Vector2.UnitY;
+            Vector2 root = spine[joint].Position;
+            float reach = Scale * (1 - 0.3f * spine[joint].Depth) * (1 - 0.32f * glide);
+            float sway = 5 * Sin(Clock + i);
+            Vector2 elbow, palm;
+            if (front)
+            {
+                // Both front claws sit beneath the head at the chest bend, reaching toward the head's facing.
+                float yOff = i == 0 ? -12 : 24;
+                elbow = root + (fwd * (24 + 6 * pairSide) + down * (14 + yOff * 0.5f) + back * (18 * glide)) * reach;
+                palm = elbow + (fwd * 38 + down * (yOff * 0.65f + sway) + back * (24 * glide)) * reach;
+            }
+            else
+            {
+                // Both rear claws extend downward/slightly forward from the belly of the waist bend.
+                elbow = root + (fwd * (8 * pairSide) + down * 30 + back * (22 * glide)) * reach;
+                palm = elbow + (fwd * (18 + 10 * pairSide) + down * (24 + sway) + back * (28 * glide)) * reach;
+            }
+            if (!clawBroken && i == 1 && State == Pose.Coil && Slam is >= -42 and < 80)
+            {
+                float weight = Smooth((Slam + 42) / 32f) * (1 - Smooth((Slam - 60) / 20f));
+                Vector2 raised = slamTarget - new Vector2(75 * facing, 206);
+                palm = Vector2.Lerp(palm, Vector2.Lerp(raised, slamTarget, Smooth((Slam + 10) / 10f)), weight);
+                float maxReach = 165f * Scale;
+                Vector2 toPalm = palm - root;
+                if (toPalm.LengthSquared() > maxReach * maxReach)
+                    palm = root + toPalm.SafeNormalize(Vector2.UnitY) * maxReach;
+                elbow = Vector2.Lerp(elbow, Vector2.Lerp(root, palm, 0.55f) - new Vector2(24 * facing, 64), weight);
+            }
+            claws[i] = new ClawState
+            {
+                Root = root, Elbow = elbow, Depth = spine[joint].Depth,
+                Palm = palm
+            };
+        }
+    }
+
+    private float Radius(int i) => (24 - 14 * Pow(i / (spine.Length - 1f), 3)) * Scale * (1 - 0.3f * spine[i].Depth);
+
+    internal bool HitsBody(Rectangle box)
+    {
+        if (!BodyAttack || !NPC.HasValidTarget)
+            return false;
+        float point = 0;
+        for (int i = 2; i < spine.Length; i++)
+            if (Live(i) && Collision.CheckAABBvLineCollision(box.TopLeft(), box.Size(), spine[i - 1].Position,
+                spine[i].Position, Radius(i) * 2, ref point))
+                return true;
+        return false;
+    }
+
+    public override bool PreDraw(SpriteBatch batch, Vector2 screenPos, Color drawColor)
+    {
+        if (Main.netMode == NetmodeID.Server || !NPC.HasValidTarget)
+            return false;
+
+        Texture2D pixel = TextureAssets.MagicPixel.Value;
+        int orbType = ModContent.NPCType<LoongThunderNode>();
+        Main.instance.LoadNPC(orbType);
+        Texture2D orb = TextureAssets.Npc[orbType].Value;
+        Texture2D body = ModContent.Request<Texture2D>(Texture + "Body").Value;
+        Texture2D goldBody = ModContent.Request<Texture2D>(Texture + "BodyGold").Value;
+        Texture2D tail = ModContent.Request<Texture2D>(Texture + "Tail").Value;
+        Texture2D limb = ModContent.Request<Texture2D>(Texture + "Limb").Value;
+        Texture2D claw = ModContent.Request<Texture2D>(Texture + "Claw").Value;
+        Color cream = new(255, 222, 140);
+
+        Rectangle pixelRect = new Rectangle(0, 0, 1, 1);
+
+        void Stroke(Vector2 a, Vector2 b, float width, Color color)
+        {
+            Vector2 d = b - a;
+            batch.Draw(pixel, a - screenPos, pixelRect, color, d.ToRotation(), new Vector2(0, 0.5f),
+                new Vector2(d.Length() + 1, width), SpriteEffects.None, 0);
+        }
+
+        void Arc(Vector2 a, Vector2 b, float seed)
+        {
+            Vector2 last = a;
+            for (int k = 1; k <= 5; k++)
+            {
+                Vector2 next = Vector2.Lerp(a, b, k / 5f);
+                if (k < 5)
+                    next += (seed + k * 2.3f + Tick / 3).ToRotationVector2() * 9;
+                Stroke(last, next, 5, Color.DeepSkyBlue * 0.6f);
+                Stroke(last, next, 2, Color.LightCyan);
+                last = next;
+            }
+        }
+
+        // Keep the overlapping scales opaque even in the far layer.
+        static Color Shade(float light) => new(light, light, light, 1f);
+
+        void Limb(int i)
+        {
+            ClawState c = claws[i];
+            bool far = i % 2 == 0;
+            float size = Scale * (i < 2 ? 1 : 0.85f) * (1 - 0.3f * c.Depth);
+            Color tint = Shade((1 - 0.55f * c.Depth) * (far ? 0.68f : 1));
+
+            void Link(Vector2 a, Vector2 b, float thickness)
+            {
+                Vector2 d = b - a;
+                batch.Draw(limb, (a + b) * 0.5f - screenPos, null, tint, d.ToRotation(),
+                    limb.Size() / 2, new Vector2((d.Length() + 12 * size) / limb.Width, thickness * size),
+                    far ? SpriteEffects.FlipVertically : SpriteEffects.None, 0);
+            }
+
+            Link(c.Root, c.Elbow, 1);
+            Link(c.Elbow, c.Palm, 0.82f);
+            float angle = (c.Palm - c.Elbow).ToRotation() - MathHelper.PiOver2;
+            if (i == 1 && (Raising || Planted))
+            {
+                Color glow = Raising ? new Color(130, 210, 255, 0) : new Color(190, 150, 60, 0);
+                for (int j = 0; j < 6; j++)
+                    batch.Draw(claw, c.Palm - screenPos + (j * PI / 3).ToRotationVector2() * 3, null,
+                        glow * 0.48f, angle, new Vector2(26, 18), size,
+                        c.Palm.X < c.Elbow.X ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
+            }
+            batch.Draw(claw, c.Palm - screenPos, null, tint, angle, new Vector2(26, 18), size,
+                (c.Palm.X < c.Elbow.X) ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
+            if (Charged && i < 2)
+                Arc(c.Root, c.Palm, i);
+        }
+
+        void Body(bool behind)
+        {
+            float distance = 0;
+            for (int i = spine.Length - 1; i > 0; i--)
+            {
+                SpineNode node = spine[i];
+                bool visible = (node.Depth >= 0.4f) == behind;
+
+                Vector2 a = spine[i - 1].Position, b = node.Position;
+                Vector2 after = spine[Math.Min(i + 1, spine.Length - 1)].Position;
+                float r = Radius(i);
+                float light = 1 - node.Depth * 0.55f;
+                bool gold = Live(i);
+                Color tint = Shade(Live(i) ? 1 : light);
+                Vector2 dir = (b - a).SafeNormalize(Vector2.UnitX);
+
+                SpriteEffects flip = dir.X < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None;
+                // Both sprites face tailward (+X). The tuft is decorative beyond the last hit segment.
+                if (visible && i == spine.Length - 1)
+                    batch.Draw(tail, b - screenPos, null, Shade(light), dir.ToRotation(),
+                        new Vector2(8, 22), r / 14f, flip, 0);
+
+                // Carry unused spacing across joints so short links don't stack extra scales.
+                float length = Vector2.Distance(a, b);
+                while (distance < length)
+                {
+                    float radius = MathHelper.Lerp(r, Radius(i - 1), distance / length);
+                    if (visible)
+                        batch.Draw(gold ? goldBody : body, b - dir * distance - screenPos, null, tint,
+                            dir.ToRotation(), new Vector2(24, dir.X < 0 ? 24 : 32), radius / 22f, flip, 0);
+                    distance += radius * 24 / 22;
+                }
+                distance -= length;
+                if (visible && Vector2.Dot(dir, (after - b).SafeNormalize(dir)) < 0.65f)
+                    batch.Draw(gold ? goldBody : body, b - screenPos, null, tint, dir.ToRotation(),
+                        new Vector2(24, dir.X < 0 ? 24 : 32), r / 22f, flip, 0);
+                Vector2 dorsal = new Vector2(-dir.Y, dir.X) * (dir.X < 0 ? 1f : -1f);
+                if (visible && Live(i))
+                {
+                    Stroke(a, b, r, Color.Gold * 0.52f);
+                    Arc(a + dorsal * (r * 0.55f), b + dorsal * (r * 0.55f), i);
+                }
+                if (visible && Charged && i % 2 == 0)
+                    Arc(spine[i - 2].Position + dorsal * r, b + dorsal * r, i);
+            }
+        }
+
+        void Layer(bool behind)
+        {
+            for (int i = 0; i < claws.Length; i += 2)
+                if ((claws[i].Depth >= 0.4f) == behind)
+                    Limb(i);
+            Body(behind);
+            for (int i = 1; i < claws.Length; i += 2)
+                if ((claws[i].Depth >= 0.4f) == behind)
+                    Limb(i);
+        }
+
+        Layer(true);
+        Texture2D mist = ModContent.Request<Texture2D>(Texture + "Cloud").Value;
+        for (int i = 4; i < spine.Length; i += 4)
+        {
+            Vector2 p = spine[i].Position + new Vector2(35 * Sin(Clock + i), 0);
+            batch.Draw(mist, p - screenPos, null, Color.LightSteelBlue * (0.12f + Cloud * 0.33f),
+                0, mist.Size() / 2, new Vector2(320, 104) / mist.Size(), SpriteEffects.None, 0);
+        }
+        Layer(false);
+
+
+        Vector2 Head(float x, float y) => NPC.Center + HeadOffset(x, y);
+        if (Gliding && Tick < Windup)
+        {
+            Vector2 last = NPC.Center;
+            for (int i = 1; i <= 16; i++)
+            {
+                Vector2 next = glideCenter + FigureEight(i / 96f, State == Pose.GlideVertical);
+                Stroke(last, next, 3, Color.LightCyan * 0.65f);
+                if (i % 4 == 0)
+                    Arc(last, next, i);
+                last = next;
+            }
+        }
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vector2 last = Head(42, 4 + side * 4);
+            for (int i = 1; i <= 18; i++)
+            {
+                Vector2 next = Head(42 - 7 * i, 4 + i * 1.6f + side * (5 + i * 1.1f) +
+                    i * Sin(i * 0.4f - Clock * 2 + side) * 0.72f);
+                Stroke(last, next, 2, cream);
+                last = next;
+            }
+        }
+        bool roaring = Breath > 0.15f || (!clawBroken && State == Pose.Coil && Slam is >= -36 and < 12)
+            || State == Pose.CloudTransition;
+        Texture2D head = Gliding ? ModContent.Request<Texture2D>(Texture + "Fierce").Value
+            : roaring ? ModContent.Request<Texture2D>(Texture + "Roar").Value
+            : TextureAssets.Npc[Type].Value;
+        batch.Draw(head, NPC.Center - screenPos, null, Color.White * (1 - Cloud * 0.52f), NPC.rotation,
+            head.Size() / 2, Scale, Cos(NPC.rotation) < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None, 0);
+        if (Breath > 0)
+            batch.Draw(orb, Head(46, 16) - screenPos, null, Color.White * Breath, Clock,
+                orb.Size() / 2, Scale * Breath, SpriteEffects.None, 0);
+        if ((BodyAttack && WaveTick is >= 0 and < 20) || (Gliding && Tick < Windup))
+        {
+            batch.Draw(orb, Head(16, -1) - screenPos, null, new Color(255, 210, 75, 0),
+                Clock, orb.Size() / 2, Scale * 0.58f, SpriteEffects.None, 0);
+            Arc(Head(-36, -16), Head(16, -1), 5);
+        }
+        if (Charged)
+            Arc(Head(-35, -20), Head(36, -14), 7);
+        return false;
+    }
+}

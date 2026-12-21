@@ -12,3 +12,8 @@ FrostFork: {
         环绕和飞行时命中均会造成冻伤
         '''
 }
+
+LoongSummonCharm: {
+    DisplayName: 引霄雷符
+    Tooltip: 召唤青霄雷龙，可重复使用
+}

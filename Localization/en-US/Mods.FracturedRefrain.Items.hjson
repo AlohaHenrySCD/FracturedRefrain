@@ -12,3 +12,8 @@ FrostFork: {
         Inflicts Frostbite both in orbit and in flight
         '''
 }
+
+LoongSummonCharm: {
+    DisplayName: Stormcall Talisman
+    Tooltip: Summons the Azure Storm Loong without consuming the talisman
+}
