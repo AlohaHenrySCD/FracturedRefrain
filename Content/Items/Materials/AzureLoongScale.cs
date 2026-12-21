@@ -8,7 +8,8 @@ public sealed class AzureLoongScale : ModItem
 {
     public override void SetDefaults()
     {
-        Item.width = Item.height = 32;
+        Item.width = 38;
+        Item.height = 42;
         Item.maxStack = Item.CommonMaxStack;
         Item.rare = ItemRarityID.Orange;
         Item.value = Item.sellPrice(silver: 3);

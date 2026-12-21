@@ -13,8 +13,8 @@ public sealed class BallLightningRifle : ModItem
         Item.rare = ItemRarityID.Orange;
         Item.value = Item.sellPrice(gold: 1);
         Item.DefaultToRangedWeapon(ModContent.ProjectileType<BallLightningShot>(), AmmoID.Bullet, 20, 11f, true);
-        Item.width = 56;
-        Item.height = 24;
+        Item.width = 84;
+        Item.height = 36;
         Item.damage = 26;
         Item.knockBack = 3f;
         Item.UseSound = SoundID.Item11;

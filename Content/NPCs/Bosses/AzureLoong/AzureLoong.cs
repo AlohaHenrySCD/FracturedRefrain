@@ -66,9 +66,11 @@ public sealed class AzureLoong : ModNPC
     private float Breath => State == Pose.Coil && NextBreathTick < Duration
         ? Smooth(1 - (NextBreathTick - Tick) / (Charged ? 17f : 24f)) : 0;
     private Vector2 Forward => NPC.rotation.ToRotationVector2();
-    private Vector2 Mouth => NPC.Center + NPC.velocity + HeadOffset(46, 16);
+    private float HeadScale => 0.75f * Scale;
+    private Vector2 MouthOffset => HeadOffset(60, 28);
+    private Vector2 Mouth => NPC.Center + NPC.velocity + MouthOffset;
     private Vector2 HeadOffset(float x, float y) =>
-        new Vector2(x, Cos(NPC.rotation) < 0 ? -y : y).RotatedBy(NPC.rotation) * Scale;
+        new Vector2(x, Cos(NPC.rotation) < 0 ? -y : y).RotatedBy(NPC.rotation) * HeadScale;
     private Pose State => (Pose)(int)NPC.ai[0];
     private int Tick => (int)NPC.ai[1];
     internal bool Charged => NPC.ai[2] != 0;
@@ -703,10 +705,10 @@ public sealed class AzureLoong : ModNPC
                 Color glow = Raising ? new Color(130, 210, 255, 0) : new Color(190, 150, 60, 0);
                 for (int j = 0; j < 6; j++)
                     batch.Draw(claw, c.Palm - screenPos + (j * PI / 3).ToRotationVector2() * 3, null,
-                        glow * 0.48f, angle, new Vector2(26, 18), size,
+                        glow * 0.48f, angle, new Vector2(32, 22), size * 0.8f,
                         c.Palm.X < c.Elbow.X ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
             }
-            batch.Draw(claw, c.Palm - screenPos, null, tint, angle, new Vector2(26, 18), size,
+            batch.Draw(claw, c.Palm - screenPos, null, tint, angle, new Vector2(32, 22), size * 0.8f,
                 (c.Palm.X < c.Elbow.X) ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
             if (Charged && i < 2)
                 Arc(c.Root, c.Palm, i);
@@ -729,10 +731,11 @@ public sealed class AzureLoong : ModNPC
                 Vector2 dir = (b - a).SafeNormalize(Vector2.UnitX);
 
                 SpriteEffects flip = dir.X < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None;
+                Vector2 bodyOrigin = new(28, dir.X < 0 ? 26 : 34);
                 // Both sprites face tailward (+X). The tuft is decorative beyond the last hit segment.
                 if (visible && i == spine.Length - 1)
                     batch.Draw(tail, b - screenPos, null, Shade(light), dir.ToRotation(),
-                        new Vector2(8, 22), r / 14f, flip, 0);
+                        new Vector2(12, 30), r / 19f, flip, 0);
 
                 // Carry unused spacing across joints so short links don't stack extra scales.
                 float length = Vector2.Distance(a, b);
@@ -741,13 +744,13 @@ public sealed class AzureLoong : ModNPC
                     float radius = MathHelper.Lerp(r, Radius(i - 1), distance / length);
                     if (visible)
                         batch.Draw(gold ? goldBody : body, b - dir * distance - screenPos, null, tint,
-                            dir.ToRotation(), new Vector2(24, dir.X < 0 ? 24 : 32), radius / 22f, flip, 0);
-                    distance += radius * 24 / 22;
+                            dir.ToRotation(), bodyOrigin, radius / 24f, flip, 0);
+                    distance += radius * 28 / 24;
                 }
                 distance -= length;
                 if (visible && Vector2.Dot(dir, (after - b).SafeNormalize(dir)) < 0.65f)
                     batch.Draw(gold ? goldBody : body, b - screenPos, null, tint, dir.ToRotation(),
-                        new Vector2(24, dir.X < 0 ? 24 : 32), r / 22f, flip, 0);
+                        bodyOrigin, r / 24f, flip, 0);
                 Vector2 dorsal = new Vector2(-dir.Y, dir.X) * (dir.X < 0 ? 1f : -1f);
                 if (visible && Live(i))
                 {
@@ -796,10 +799,10 @@ public sealed class AzureLoong : ModNPC
         }
         for (int side = -1; side <= 1; side += 2)
         {
-            Vector2 last = Head(42, 4 + side * 4);
+            Vector2 last = Head(58, 10 + side * 4);
             for (int i = 1; i <= 18; i++)
             {
-                Vector2 next = Head(42 - 7 * i, 4 + i * 1.6f + side * (5 + i * 1.1f) +
+                Vector2 next = Head(58 - 9 * i, 10 + i * 2f + side * (5 + i * 1.1f) +
                     i * Sin(i * 0.4f - Clock * 2 + side) * 0.72f);
                 Stroke(last, next, 2, cream);
                 last = next;
@@ -810,19 +813,24 @@ public sealed class AzureLoong : ModNPC
         Texture2D head = Gliding ? ModContent.Request<Texture2D>(Texture + "Fierce").Value
             : roaring ? ModContent.Request<Texture2D>(Texture + "Roar").Value
             : TextureAssets.Npc[Type].Value;
-        batch.Draw(head, NPC.Center - screenPos, null, Color.White * (1 - Cloud * 0.52f), NPC.rotation,
-            head.Size() / 2, Scale, Cos(NPC.rotation) < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None, 0);
+        SpriteEffects headFlip = Cos(NPC.rotation) < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None;
+        void DrawHead(Texture2D texture, Color tint) =>
+            batch.Draw(texture, NPC.Center - screenPos, null, tint, NPC.rotation, head.Size() / 2, HeadScale, headFlip, 0);
+
+        DrawHead(head, Color.White * (1 - Cloud * 0.52f));
+        if (!Gliding && !roaring)
+            DrawHead(ModContent.Request<Texture2D>(Texture + "_Glow").Value, Color.White);
         if (Breath > 0)
-            batch.Draw(orb, Head(46, 16) - screenPos, null, Color.White * Breath, Clock,
+            batch.Draw(orb, NPC.Center + MouthOffset - screenPos, null, Color.White * Breath, Clock,
                 orb.Size() / 2, Scale * Breath, SpriteEffects.None, 0);
         if ((BodyAttack && WaveTick is >= 0 and < 20) || (Gliding && Tick < Windup))
         {
-            batch.Draw(orb, Head(16, -1) - screenPos, null, new Color(255, 210, 75, 0),
+            batch.Draw(orb, Head(16, -2) - screenPos, null, new Color(255, 210, 75, 0),
                 Clock, orb.Size() / 2, Scale * 0.58f, SpriteEffects.None, 0);
-            Arc(Head(-36, -16), Head(16, -1), 5);
+            Arc(Head(-44, -32), Head(16, -2), 5);
         }
         if (Charged)
-            Arc(Head(-35, -20), Head(36, -14), 7);
+            Arc(Head(-42, -34), Head(16, -2), 7);
         return false;
     }
 }

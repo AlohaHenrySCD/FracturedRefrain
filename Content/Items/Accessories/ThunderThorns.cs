@@ -9,7 +9,7 @@ public sealed class ThunderThorns : ModItem
 {
     public override void SetDefaults()
     {
-        Item.width = Item.height = 32;
+        Item.width = Item.height = 44;
         Item.accessory = true;
         Item.rare = ItemRarityID.Orange;
         Item.value = Item.sellPrice(gold: 2);

@@ -15,7 +15,7 @@ public sealed class ThunderboltBlade : ModItem
     {
         Item.rare = ItemRarityID.Orange;
         Item.value = Item.sellPrice(gold: 1);
-        Item.width = Item.height = 48;
+        Item.width = Item.height = 68;
         Item.DamageType = DamageClass.Melee;
         Item.damage = 38;
         Item.knockBack = 5f;

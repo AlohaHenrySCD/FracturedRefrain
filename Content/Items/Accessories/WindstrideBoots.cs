@@ -9,8 +9,8 @@ public sealed class WindstrideBoots : ModItem
 {
     public override void SetDefaults()
     {
-        Item.width = 32;
-        Item.height = 28;
+        Item.width = 48;
+        Item.height = 44;
         Item.rare = ItemRarityID.Orange;
         Item.value = Item.buyPrice(gold: 4);
         Item.accessory = true;

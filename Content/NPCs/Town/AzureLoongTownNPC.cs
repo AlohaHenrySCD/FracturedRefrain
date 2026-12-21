@@ -5,6 +5,7 @@ using FracturedRefrain.Content.Items.Consumables;
 using FracturedRefrain.Content.NPCs.Bosses.AzureLoong;
 using FracturedRefrain.Content.Projectiles;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent.Personalities;
 using Terraria.ID;
@@ -22,6 +23,7 @@ public sealed class AzureLoongTownNPC : ModNPC
     public override void SetStaticDefaults()
     {
         Main.npcFrameCount[Type] = 25;
+        NPCID.Sets.HatOffsetY[Type] = -38;
         NPCID.Sets.ExtraFramesCount[Type] = 9;
         NPCID.Sets.AttackFrameCount[Type] = 4;
         NPCID.Sets.DangerDetectRange[Type] = 700;
@@ -47,7 +49,16 @@ public sealed class AzureLoongTownNPC : ModNPC
         NPC.HitSound = SoundID.NPCHit1;
         NPC.DeathSound = SoundID.NPCDeath1;
         NPC.knockBackResist = 0.5f;
+        // The soles reach the last row. Cancel Terraria's four-pixel drawing offset.
+        DrawOffsetY = -4;
         AnimationType = NPCID.Guide;
+    }
+
+    public override void PartyHatPosition(ref Vector2 position, ref SpriteEffects spriteEffects)
+    {
+        // Terraria lifts both the seated sprite and its hat. The painted crown drops another 8 px.
+        if (NPC.ai[0] == 5f)
+            position.Y += 8;
     }
 
     public override bool CanGoToStatue(bool toKingStatue) => toKingStatue;

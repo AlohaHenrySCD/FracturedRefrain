@@ -12,7 +12,8 @@ public sealed class BallLightningTome : ModItem
         Item.rare = ItemRarityID.Orange;
         Item.value = Item.sellPrice(gold: 1);
         Item.DefaultToMagicWeapon(ModContent.ProjectileType<BallLightningOrb>(), 36, 3f, true);
-        Item.width = Item.height = 32;
+        Item.width = 48;
+        Item.height = 52;
         Item.damage = 30;
         Item.knockBack = 2f;
         Item.mana = 14;

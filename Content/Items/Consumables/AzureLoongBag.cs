@@ -21,7 +21,8 @@ public sealed class AzureLoongBag : ModItem
 
     public override void SetDefaults()
     {
-        Item.width = Item.height = 32;
+        Item.width = 46;
+        Item.height = 48;
         Item.maxStack = Item.CommonMaxStack;
         Item.consumable = Item.expert = true;
         Item.rare = ItemRarityID.Expert;
