@@ -15,3 +15,7 @@ Loong: {
 }
 
 ThunderElement: "雷属性武器"
+
+UndyingWyrms: {
+    Victory: "三魂尽碎，不死之龙已化作尘骸！"
+}

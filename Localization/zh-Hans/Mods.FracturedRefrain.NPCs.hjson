@@ -1,6 +1,10 @@
 AzureLoong.DisplayName: 青霄雷龙
 AzureLoongClawHitbox.DisplayName: 青霄龙爪
 LoongThunderNode.DisplayName: 驻雷珠
+CinderWyrm.DisplayName: 不死之龙 · 焚骸
+BlightWyrm.DisplayName: 不死之龙 · 蚀骸
+WeaveWyrm.DisplayName: 不死之龙 · 织骸
+WeaveWardOrb.DisplayName: 织魂骨盾球
 
 AzureLoongTownNPC: {
     DisplayName: "青霄雷龙"
