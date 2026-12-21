@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -20,6 +21,21 @@ public sealed class LoongTownBolt : ModProjectile
         Projectile.width = Projectile.height = 12;
         Projectile.friendly = Projectile.npcProj = Projectile.ignoreWater = true;
         Projectile.timeLeft = 90;
+    }
+
+    public override bool OnTileCollide(Vector2 oldVelocity)
+    {
+        if (Main.netMode != NetmodeID.Server)
+        {
+            Collision.HitTiles(Projectile.position, oldVelocity, Projectile.width, Projectile.height);
+            SoundEngine.PlaySound(SoundID.Item10 with { Volume = 0.55f, Pitch = 0.2f }, Projectile.Center);
+            for (int i = 0; i < 6; i++)
+            {
+                Vector2 vel = (-oldVelocity.SafeNormalize(Vector2.UnitY)).RotatedByRandom(1.1f) * Main.rand.NextFloat(1.5f, 4f);
+                Dust.NewDustPerfect(Projectile.Center, DustID.Electric, vel, Scale: 0.7f).noGravity = true;
+            }
+        }
+        return true;
     }
 
     public override bool PreDraw(ref Color lightColor)

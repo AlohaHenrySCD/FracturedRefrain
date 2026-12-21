@@ -2,6 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -37,6 +38,30 @@ public sealed class BallLightningOrb : ModProjectile
         }
         if (Projectile.timeLeft % 45 == 0)
             LoongArc.Discharge(Projectile, 220f, Projectile.damage);
+    }
+
+    public override bool OnTileCollide(Vector2 oldVelocity)
+    {
+        if (Main.netMode != NetmodeID.Server)
+        {
+            Collision.HitTiles(Projectile.position, oldVelocity, Projectile.width, Projectile.height);
+            SoundEngine.PlaySound(SoundID.Item94 with { Volume = 0.55f, Pitch = 0.2f }, Projectile.Center);
+        }
+        return true;
+    }
+
+    public override void OnKill(int timeLeft)
+    {
+        if (Main.netMode == NetmodeID.Server)
+            return;
+
+        for (int i = 0; i < 16; i++)
+        {
+            Vector2 dir = (i * MathHelper.TwoPi / 16f).ToRotationVector2();
+            Vector2 vel = dir * Main.rand.NextFloat(2.2f, 5.4f);
+            Dust.NewDustPerfect(Projectile.Center + dir * 4f, DustID.Electric, vel, Scale: Main.rand.NextFloat(0.75f, 1.15f)).noGravity = true;
+        }
+        Lighting.AddLight(Projectile.Center, 0.85f, 0.98f, 1f);
     }
 
     public override bool PreDraw(ref Color lightColor)
