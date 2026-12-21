@@ -5,21 +5,27 @@ using FracturedRefrain.Content.NPCs.Bosses.UndyingWyrms;
 using FracturedRefrain.Content.Projectiles.UndyingWyrms;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Graphics.Effects;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
 namespace FracturedRefrain.Common.Systems;
 
+internal enum WyrmBattleState : byte { IntroRitual, Combat, CasketTransition, FinalCollapse }
+
 internal enum WyrmAttack : byte
 {
     Hunt, Intercept, Breath, Triangle, Frenzy, Scissors, Ambush, BloodSeal,
-    Inferno, Phantoms, Spiral, Rift, Elegy, Reunion
+    Inferno, CinderCorridor, Phantoms, Spiral, Rift, Elegy, Reunion
 }
 
 public sealed class UndyingWyrmsWorldSystem : ModSystem
 {
     internal const int CasketDuration = 1200;
+    private const int CollapseDuration = 90;
+    private const int BreathFireTick = 42;
+    private const int ReunionSpacing = 52;
     private const string Key = nameof(DownedUndyingWyrms);
     public static bool DownedUndyingWyrms { get; private set; }
     internal static UndyingWyrmsWorldSystem Current => ModContent.GetInstance<UndyingWyrmsWorldSystem>();
@@ -35,13 +41,53 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
     private int DirectorPhase => downMask switch { 0 => 3, 1 or 2 or 4 => 2, _ => 1 };
     internal bool VictoryCommitted { get; private set; }
     internal bool IsFinisher(UndyingWyrmBase d) =>
-        VictoryCommitted && battleId != 0 && Dragon(0) == d && !d.SuppressLoot;
-    private bool skyActive;
+        VictoryCommitted && stateTimer >= CollapseDuration && battleId != 0 && Dragon(0) == d && !d.SuppressLoot;
+    private readonly WyrmAttack[] previous = new WyrmAttack[7];
+    private int seenComboMask, recoveryTimer, stateTimer, minimumEpoch;
+    private bool overloadActive, reunionPending, sealValid, portalSucceeded;
+    private int sealExit;
+    private WyrmBattleState battleState;
+    internal int AttackEpoch => attackEpoch;
+    internal int BattleId => battleId;
+    internal int MinimumEpoch => minimumEpoch;
+
+    internal void ObserveEpoch(int id, int minimum)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || id < battleId)
+            return;
+        minimumEpoch = id == battleId ? Math.Max(minimum, minimumEpoch) : minimum;
+        battleId = id;
+    }
+
+    internal bool ValidHazard(int id, int epoch)
+    {
+        // New shots can precede the NPC packet. A canceled epoch must never become valid again.
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return id > battleId || id == battleId && epoch >= minimumEpoch;
+        return id == battleId && battleId != 0 && !VictoryCommitted && pendingDownMask == 0 &&
+            epoch >= minimumEpoch && battleState == WyrmBattleState.Combat;
+    }
+
+    public override void Load()
+    {
+        if (!Main.dedServ)
+            SkyManager.Instance[UndyingWyrmsSky.Key] = new UndyingWyrmsSky();
+    }
+
+    public override void Unload()
+    {
+        if (!Main.dedServ && SkyManager.Instance[UndyingWyrmsSky.Key] is UndyingWyrmsSky sky)
+        {
+            sky.Deactivate();
+            sky.Reset();
+        }
+        WyrmArt.ClearCache();
+    }
 
     public override void ClearWorld()
     {
-        DownedUndyingWyrms = skyActive = VictoryCommitted = false;
-        battleId = nextId = 0;
+        DownedUndyingWyrms = VictoryCommitted = false;
+        battleId = nextId = minimumEpoch = 0;
         Array.Fill(indices, -1);
     }
 
@@ -64,23 +110,6 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
             NetMessage.SendData(MessageID.WorldData);
     }
 
-    public override void ModifySunLightColor(ref Color tileColor, ref Color backgroundColor)
-    {
-        if (Main.netMode != NetmodeID.Server && skyActive)
-            backgroundColor = Color.Lerp(backgroundColor, new Color(34, 23, 52), Main.dayTime ? .58f : .2f);
-    }
-
-    private void Atmosphere()
-    {
-        skyActive = NPC.AnyNPCs(ModContent.NPCType<CinderWyrm>());
-        if (!skyActive || Main.gamePaused || !Main.rand.NextBool(3))
-            return;
-        Vector2 at = Main.screenPosition + new Vector2(Main.rand.Next(Main.screenWidth), Main.rand.Next(Main.screenHeight));
-        Color tint = Main.rand.NextBool() ? Color.LightGray : WyrmArt.Soul(Main.rand.Next(3));
-        var dust = Dust.NewDustPerfect(at, DustID.TintableDustLighted, new Vector2(.6f, 1.15f), 145, tint, .8f);
-        dust.noGravity = true;
-    }
-
     private UndyingWyrmBase Dragon(int slot)
     {
         int index = indices[slot];
@@ -101,6 +130,8 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
     {
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
+        if (!first.NPC.HasValidTarget)
+            first.NPC.TargetClosest(false);
         if (battleId != 0 || first.Slot != 0 ||
             first.NPC.HasValidTarget && Main.player[first.NPC.target].Center.ToTileCoordinates().Y > Main.worldSurface)
         {
@@ -110,13 +141,15 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
         battleId = ++nextId;
         VictoryCommitted = interrupted = false;
         downMask = pendingDownMask = wardTimer = interceptCooldown = despawnGraceTimer = 0;
-        attackEpoch = round = cycleTimer = 0;
+        attackEpoch = minimumEpoch = round = cycleTimer = recoveryTimer = seenComboMask = 0;
+        overloadActive = reunionPending = false;
+        battleState = WyrmBattleState.IntroRitual;
+        stateTimer = -1;
+        activeAttack = WyrmAttack.Hunt;
         Array.Clear(casketTimer);
         Array.Fill(indices, -1);
         first.BattleId = battleId;
         indices[0] = first.NPC.whoAmI;
-        if (!first.NPC.HasValidTarget)
-            first.NPC.TargetClosest(false);
         lockedTargetPlayer = first.NPC.target;
         Vector2 center = first.NPC.HasValidTarget ? Main.player[lockedTargetPlayer].Center : first.NPC.Center;
         for (int i = 1; i < 3; i++)
@@ -133,12 +166,23 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
             ((UndyingWyrmBase)Main.npc[id].ModNPC).BattleId = battleId;
             Main.npc[id].netUpdate = true;
         }
+        lockedAnchorPos = center;
+        for (int i = 0; i < 3; i++)
+        {
+            var d = Dragon(i);
+            d.Teleport(RitualPoint(center, i));
+            d.NPC.damage = 0;
+        }
         sync = true;
     }
 
+    private static Vector2 RitualPoint(Vector2 center, int i) =>
+        center + (i == 0 ? new Vector2(0, -420) : new Vector2(i == 1 ? -370 : 370, -170));
+
     internal void RegisterPendingDown(UndyingWyrmBase dragon)
     {
-        if (Main.netMode != NetmodeID.MultiplayerClient && !VictoryCommitted && Dragon(dragon.Slot) == dragon)
+        if (Main.netMode != NetmodeID.MultiplayerClient && !VictoryCommitted && !Down(dragon.Slot) &&
+            battleState != WyrmBattleState.IntroRitual && Dragon(dragon.Slot) == dragon)
             pendingDownMask |= 1 << dragon.Slot;
     }
 
@@ -178,58 +222,74 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
         battleId = 0;
     }
 
-    // Commit every lethal hit before ticking ANY resurrection. A last-frame kill wins ties.
-    private bool CommitDeaths(out bool reunion)
+    private bool Down(int i) => (downMask & (1 << i)) != 0;
+
+    private void Interrupt(WyrmBattleState state)
     {
-        reunion = false;
+        minimumEpoch = ++attackEpoch;
+        battleState = state;
+        stateTimer = recoveryTimer = cycleTimer = wardTimer = interceptCooldown = 0;
+        interrupted = overloadActive = reunionPending = false;
+        sync = true;
+        ClearHazards();
+        for (int i = 0; i < 3; i++)
+        {
+            var d = Dragon(i);
+            d.ClearWard();
+            d.ResetPose();
+            d.NPC.damage = 0;
+            d.NPC.velocity *= .25f;
+        }
+    }
+
+    // Commit the whole frame first. A new casket never loses a tick on the frame it was created.
+    private void CommitDeaths()
+    {
         int added = pendingDownMask & ~downMask;
         pendingDownMask = 0;
         downMask |= added;
         if (downMask == 7)
         {
-            EndBattle(true);
-            return false;
+            VictoryCommitted = true;
+            lockedAnchorPos = (Dragon(0).NPC.Center + Dragon(1).NPC.Center + Dragon(2).NPC.Center) / 3;
+            Interrupt(WyrmBattleState.FinalCollapse);
+            Array.Clear(casketTimer);
+            return;
         }
         if (added != 0)
         {
-            ClearHazards();
+            Interrupt(WyrmBattleState.CasketTransition);
             for (int i = 0; i < 3; i++)
-            {
-                Dragon(i).ClearWard();
-                if (Down(i) && (DirectorPhase == 1 || (added & (1 << i)) != 0))
+                if (Down(i))
                     casketTimer[i] = CasketDuration;
-            }
-            ResetCycle();
-            return true; // all outstanding timers just received a full 1200 ticks
+            return;
         }
 
         int revived = 0;
         for (int i = 0; i < 3; i++)
         {
-            if (!Down(i) || --casketTimer[i] > 0)
+            if (!Down(i))
                 continue;
-            if (revived++ == 0)
-                ClearHazards();
+            int remaining = --casketTimer[i];
+            sync |= remaining is 300 or 40;
+            if (remaining > 0)
+                continue;
+            if (revived == 0)
+                Interrupt(WyrmBattleState.Combat);
             downMask &= ~(1 << i);
             NPC n = Dragon(i).NPC;
             n.life = n.lifeMax;
             n.dontTakeDamage = false;
             n.netUpdate = true;
-            Shot<UndyingShockwave>(i, n.Center, Vector2.Zero, 30);
+            int delay = 18 + revived++ * (UndyingShockwave.ActiveDuration + 4);
+            Shot<UndyingShockwave>(i, n.Center, Vector2.Zero, 30, delay, i);
+            recoveryTimer = delay + UndyingShockwave.ActiveDuration + 1;
         }
         if (revived > 0)
-            ResetCycle();
-        reunion = revived == 2;
-        return true;
-    }
-
-    private bool Down(int i) => (downMask & (1 << i)) != 0;
-
-    private void ResetCycle()
-    {
-        round = cycleTimer = wardTimer = interceptCooldown = 0;
-        interrupted = false;
-        sync = true;
+            reunionPending = revived == 2;
+        overloadActive = false;
+        for (int i = 0; i < 3; i++)
+            overloadActive |= casketTimer[i] is > 0 and <= 300;
     }
 
     private bool InBattle(Player player)
@@ -255,8 +315,6 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
 
     public override void PostUpdateProjectiles()
     {
-        if (Main.netMode != NetmodeID.Server)
-            Atmosphere();
         if (Main.netMode == NetmodeID.MultiplayerClient || battleId == 0)
             return;
         for (int i = 0; i < 3; i++)
@@ -265,8 +323,27 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
                 EndBattle(false);
                 return;
             }
-        if (!CommitDeaths(out bool reunion))
+
+        stateTimer++;
+        if (!VictoryCommitted)
+            CommitDeaths();
+        if (VictoryCommitted)
+        {
+            // Victory is irrevocable. No targeting, retreat, or resurrection while the souls converge.
+            if (stateTimer >= CollapseDuration)
+            {
+                EndBattle(true);
+                return;
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                NPC n = Dragon(i).NPC;
+                n.velocity = (lockedAnchorPos - n.Center) / Math.Max(1, 66 - stateTimer);
+            }
+            sync |= stateTimer is 18 or 36 or 54 or 66 or 82 or 89;
+            Publish();
             return;
+        }
 
         Player target = Main.player[lockedTargetPlayer];
         if (!InBattle(target))
@@ -276,8 +353,11 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
             {
                 if (++despawnGraceTimer == 1)
                 {
+                    minimumEpoch = ++attackEpoch;
                     ClearHazards();
-                    ResetCycle();
+                    recoveryTimer = cycleTimer = 0;
+                    reunionPending = false;
+                    sync = true;
                 }
                 if (despawnGraceTimer >= 180)
                 {
@@ -286,6 +366,7 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
                 }
                 for (int i = 0; i < 3; i++)
                 {
+                    Dragon(i).ResetPose();
                     Dragon(i).NPC.velocity *= .88f;
                     Dragon(i).NPC.damage = 0;
                 }
@@ -293,13 +374,49 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
                 return;
             }
             lockedTargetPlayer = target.whoAmI;
+            sync = true;
         }
         despawnGraceTimer = 0;
+        if (battleState == WyrmBattleState.IntroRitual && stateTimer < 120)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                var d = Dragon(i);
+                d.NPC.damage = 0;
+                d.NPC.target = target.whoAmI;
+                if (stateTimer >= 40 + 20 * i)
+                    d.Glide(target.Center + RestOffset(i), 22);
+            }
+            sync |= stateTimer is 40 or 60 or 80 or 95;
+            Publish();
+            return;
+        }
+        if ((battleState == WyrmBattleState.CasketTransition && stateTimer < 45) || recoveryTimer > 0)
+        {
+            if (recoveryTimer > 0)
+                recoveryTimer--;
+            for (int i = 0; i < 3; i++)
+            {
+                var d = Dragon(i);
+                d.ResetPose();
+                d.NPC.damage = 0;
+                d.Glide(target.Center + RestOffset(i), 18);
+            }
+            Publish();
+            return;
+        }
+        if (battleState != WyrmBattleState.Combat)
+        {
+            battleState = WyrmBattleState.Combat;
+            stateTimer = 0;
+            sync = true;
+        }
         if (cycleTimer == 0)
         {
             if (round > 0)
                 target = NextPlayer(lockedTargetPlayer);
-            Start(reunion ? WyrmAttack.Reunion : ChooseAttack(), target);
+            Start(reunionPending ? WyrmAttack.Reunion : ChooseAttack(), target);
+            reunionPending = false;
             round++;
         }
         if (DirectorPhase == 3)
@@ -311,13 +428,14 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
             }
             if (interceptCooldown > 0)
                 interceptCooldown--;
-            if (interceptCooldown == 0 && (activeAttack == WyrmAttack.Breath ||
+            if (interceptCooldown == 0 && (round > 1 || cycleTimer >= 86) && (activeAttack == WyrmAttack.Breath ||
                 activeAttack == WyrmAttack.Hunt && (cycleTimer < 24 || cycleTimer >= 86)))
             {
                 foreach (Player p in Main.ActivePlayers)
                     if (InBattle(p) && p.WithinRange(Dragon(2).NPC.Center, 420))
                     {
-                        interrupted = activeAttack == WyrmAttack.Breath;
+                        // Interception precedes Direct, so the firing tick still needs a replacement volley.
+                        interrupted = activeAttack == WyrmAttack.Breath && cycleTimer <= BreathFireTick;
                         target = p;
                         Start(WyrmAttack.Intercept, target);
                         interceptCooldown = 190;
@@ -326,18 +444,39 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
             }
         }
         Direct(target);
+        if (stateTimer == 0)
+            for (int i = 0; i < 3; i++)
+                Dragon(i).NPC.damage = 0;
         Publish();
         if (++cycleTimer >= Duration())
+        {
             cycleTimer = 0;
+            recoveryTimer = overloadActive ? Main.rand.Next(10, 13) : Main.rand.Next(16, 23);
+            sync = true;
+        }
     }
+
+    private static Vector2 RestOffset(int slot) => slot switch
+    {
+        0 => new Vector2(-395, -180),
+        1 => new Vector2(410, 170),
+        _ => new Vector2(495, -235)
+    };
 
     private void Publish()
     {
         for (int i = 0; i < 3; i++)
         {
             var d = Dragon(i);
-            d.Snapshot(downMask, casketTimer[i], activeAttack, cycleTimer, attackEpoch, lockedTargetPlayer, lockedAnchorPos);
-            d.NPC.netUpdate |= sync || cycleTimer % 6 == 0;
+            d.Snapshot(battleState, stateTimer, downMask, casketTimer[i], overloadActive, activeAttack,
+                cycleTimer, attackEpoch, lockedAnchorPos);
+            d.NPC.netUpdate |= sync || stateTimer % 6 == 0;
+            // The normal NPC queue runs before this hook. Deliver interruptions and locks this tick.
+            if (sync && Main.netMode == NetmodeID.Server)
+            {
+                NetMessage.SendData(MessageID.SyncNPC, number: d.NPC.whoAmI);
+                d.NPC.netUpdate = false;
+            }
         }
         sync = false;
     }
@@ -354,29 +493,50 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
         sync = true;
     }
 
-    private WyrmAttack ChooseAttack() => DirectorPhase switch
+    private WyrmAttack ChooseAttack()
     {
-        3 when round % 3 == 2 => WyrmAttack.Triangle,
-        3 => round % 3 == 0 ? WyrmAttack.Hunt : WyrmAttack.Breath,
-        2 when round % 2 == 0 => WyrmAttack.Frenzy,
-        2 => downMask switch { 4 => WyrmAttack.Scissors, 1 => WyrmAttack.Ambush, _ => WyrmAttack.BloodSeal },
-        _ when !Down(0) => WyrmAttack.Inferno,
-        _ when !Down(1) => round % 2 == 0 ? WyrmAttack.Phantoms : WyrmAttack.Spiral,
-        _ => round % 2 == 0 ? WyrmAttack.Rift : WyrmAttack.Elegy
-    };
+        (WyrmAttack first, WyrmAttack second) = downMask switch
+        {
+            0 => (WyrmAttack.Hunt, WyrmAttack.Breath),
+            4 => (WyrmAttack.Frenzy, WyrmAttack.Scissors),
+            1 => (WyrmAttack.Frenzy, WyrmAttack.Ambush),
+            2 => (WyrmAttack.Frenzy, WyrmAttack.BloodSeal),
+            6 => (WyrmAttack.Inferno, WyrmAttack.CinderCorridor),
+            5 => (WyrmAttack.Phantoms, WyrmAttack.Spiral),
+            _ => (WyrmAttack.Rift, WyrmAttack.Elegy)
+        };
+        WyrmAttack last = previous[downMask];
+        WyrmAttack next = first;
+        if ((seenComboMask & (1 << downMask)) != 0)
+        {
+            next = last == first ? second : first;
+            if (downMask == 0)
+            {
+                // Hunt : Breath : Triangle = 3 : 3 : 2, with the previous entry removed.
+                if (last == WyrmAttack.Triangle)
+                    next = Main.rand.NextBool() ? first : second;
+                else if (Main.rand.Next(5) < 2)
+                    next = WyrmAttack.Triangle;
+            }
+        }
+        seenComboMask |= 1 << downMask;
+        return previous[downMask] = next;
+    }
 
     private int Duration() => activeAttack switch
     {
         WyrmAttack.Triangle => 140,
         WyrmAttack.Intercept => 112,
         WyrmAttack.Frenzy => 208,
-        WyrmAttack.Scissors or WyrmAttack.BloodSeal => 150,
+        WyrmAttack.Scissors => 150,
+        WyrmAttack.BloodSeal => 100 + UndyingShockwave.ActiveDuration + 1,
         WyrmAttack.Ambush => 126,
         WyrmAttack.Inferno => 4 * 88,
+        WyrmAttack.CinderCorridor => 198,
         WyrmAttack.Phantoms => 3 * 94,
         WyrmAttack.Spiral or WyrmAttack.Elegy => 216,
         WyrmAttack.Rift => 3 * 96,
-        WyrmAttack.Reunion => 162,
+        WyrmAttack.Reunion => 28 + 52 + 2 * ReunionSpacing + 48 + 6,
         _ => 148
     };
 
@@ -425,18 +585,25 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
             bool split = activeAttack == WyrmAttack.Intercept ? i == 0 : i == 1 && !Down(0);
             Player focus = split ? other : p;
             d.NPC.target = focus.whoAmI;
-            d.NPC.damage = Down(i) ? 0 : d.NPC.defDamage;
+            d.NPC.damage = Down(i) || activeAttack == WyrmAttack.Rift ? 0 : d.NPC.defDamage;
             if (Down(i))
             {
                 d.ResetPose();
                 int sign = i == 0 || i == 1 && !Down(0) ? -1 : 1;
-                if (parked)
+                if (activeAttack == WyrmAttack.CinderCorridor)
+                {
+                    if (t < 50)
+                        d.Glide(lockedAnchorPos + new Vector2((i == 1 ? -430 : 430), 0), 38);
+                    else
+                        d.NPC.velocity = Vector2.Zero;
+                }
+                else if (parked)
                     d.NPC.velocity = Vector2.Zero;
                 else
                     d.Glide(p.Center + new Vector2(460 * sign, 220 * (i == 1 ? 1 : -1)));
                 continue;
             }
-            if (d.NPC.Distance(focus.Center) > 1600)
+            if (d.NPC.Distance(focus.Center) > 1600 && activeAttack is not (WyrmAttack.Inferno or WyrmAttack.Ambush or WyrmAttack.Rift))
             {
                 d.ResetPose();
                 d.Glide(focus.Center + new Vector2(i == 0 ? -340 : 420, -210), 52);
@@ -464,7 +631,7 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
                 bool intercept = activeAttack == WyrmAttack.Intercept;
                 if (activeAttack == WyrmAttack.Hunt || intercept)
                     Dash(intercept ? 1 : 0, p, t, 24, 32, 33, side);
-                if ((!intercept && activeAttack == WyrmAttack.Breath || intercept && interrupted) && t == 42)
+                if ((!intercept && activeAttack == WyrmAttack.Breath || intercept && interrupted) && t == BreathFireTick)
                 {
                     Vector2 from = Dragon(0).NPC.Center;
                     Vector2 aim = (intercept ? other : p).Center - from;
@@ -510,12 +677,35 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
                 break;
             case WyrmAttack.Inferno:
                 Dash(0, p, t % 88, 8, 40, 42, t / 88 % 2 == 0 ? side : -side, portal: true);
-                if (t % 88 == 72)
+                if (t % 88 == 72 && portalSucceeded)
                 {
                     Vector2 from = Dragon(0).NPC.Center;
                     for (int i = 0; i < 8; i++)
                         Shot<CinderFlameSpike>(0, from, Vector2.UnitX.RotatedBy(MathHelper.PiOver4 * i) * 9, 26);
                     Fan(0, from, p.Center, 3, .38f);
+                }
+                break;
+            case WyrmAttack.CinderCorridor:
+                if (t == 50)
+                {
+                    // Each casket anchors an X. Keep the central 300px lane free even after a long chase.
+                    for (int i = 1; i <= 2; i++)
+                    {
+                        Vector2 at = Dragon(i).NPC.Center;
+                        float clearance = Math.Abs(at.X - lockedAnchorPos.X) - 170;
+                        if (clearance < 80)
+                            continue;
+                        for (int direction = -1; direction <= 1; direction += 2)
+                        {
+                            Vector2 half = new(direction * Math.Min(clearance, 240), 620);
+                            Shot<CinderCorridorPillar>(0, at - half, Vector2.Zero, 29, half.X * 2, half.Y * 2);
+                        }
+                    }
+                }
+                if (t is 32 or 132)
+                {
+                    Vector2 from = Dragon(0).NPC.Center;
+                    Shot<CinderBoneRing>(0, from, (p.Center - from).SafeNormalize(Vector2.UnitY) * 9, 27);
                 }
                 break;
             case WyrmAttack.Phantoms:
@@ -533,10 +723,17 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
                         Shot<BlightBoneSpear>(1, Dragon(1).NPC.Center, radial.RotatedBy(i * .78f) * 12, 26, side * .012f);
                 break;
             case WyrmAttack.Rift:
-                Dash(2, p, t % 96, 8, 48, 39, t / 96 % 2 == 0 ? side : -side, portal: true);
-                if (t % 96 == 56)
+                var weave = Dragon(2);
+                weave.NPC.velocity = Vector2.Zero;
+                if (t % 96 == 8 && TryFlank(p, t / 96 == 1 ? -side : side, 320, out Vector2 exit))
+                {
+                    weave.Teleport(exit);
+                    Gate(2, exit, 78);
+                    Vector2 axis = (p.Center - exit).SafeNormalize(Vector2.UnitY);
                     for (int i = 0; i < 4; i++)
-                        Beam(2, Dragon(2).NPC.Center, Dragon(2).NPC.Center + Vector2.UnitX.RotatedBy(i * MathHelper.PiOver2) * 240, 28, 16);
+                        Beam(2, exit, exit + axis.RotatedBy(i * MathHelper.PiOver2) * 1140, 52, 26);
+                    sync = true;
+                }
                 break;
             case WyrmAttack.Elegy:
                 for (int i = 0; i < 2; i++)
@@ -563,7 +760,7 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
                     {
                         Vector2 from = Dragon(i).NPC.Center;
                         Vector2 aim = (lockedAnchorPos - from).SafeNormalize(Vector2.UnitY).RotatedBy(-.45f * side);
-                        Beam(i, from, from + aim * 1300, 52 + i * 14, 48, side * .019f);
+                        Beam(i, from, from + aim * 1300, 52 + i * ReunionSpacing, 48, side * .019f);
                     }
                 break;
         }
@@ -581,12 +778,42 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
         _ => false
     };
 
+    private bool SafePoint(Vector2 point, float distance)
+    {
+        if (!WorldGen.InWorld((int)(point.X / 16), (int)(point.Y / 16), 12))
+            return false;
+        foreach (Player player in Main.ActivePlayers)
+            if (InBattle(player) && player.WithinRange(point, distance))
+                return false;
+        foreach (Projectile proj in Main.ActiveProjectiles)
+            if (proj.ModProjectile is UndyingLinkBeam beam && beam.Near(point, 64) ||
+                proj.ModProjectile is CinderCorridorPillar pillar && pillar.Near(point, 64))
+                return false;
+        return true;
+    }
+
+    private bool TryFlank(Player p, int side, float distance, out Vector2 at)
+    {
+        for (int i = 0; i < 12; i++)
+        {
+            float x = side * (i < 6 ? 1 : -1) * (415 + i % 3 * 105);
+            float y = (i % 6 < 3 ? -1 : 1) * (160 + i % 3 * 65);
+            at = p.Center + new Vector2(x, y);
+            if (SafePoint(at, distance))
+                return true;
+        }
+        at = default;
+        return false;
+    }
+
     private void Dash(int slot, Player p, int tick, int prep, int warn, float speed, int side, bool portal = false)
     {
         var d = Dragon(slot);
         NPC n = d.NPC;
         int age = tick - prep - warn;
-        if (portal && age < 0)
+        if (portal && tick == 0)
+            portalSucceeded = false;
+        if (portal && (age < 0 || !portalSucceeded))
             n.damage = 0;
         if (n.Distance(p.Center) > 1600 && !portal)
             return;
@@ -608,9 +835,11 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
             n.velocity = Vector2.Zero;
             if (tick == prep)
             {
-                d.AuxiliaryPos = portal ? p.Center + new Vector2(side * 365, -185) : n.Center;
+                d.AuxiliaryPos = n.Center;
                 if (portal)
                 {
+                    if (!TryFlank(p, side, 340, out d.AuxiliaryPos))
+                        return;
                     Gate(slot, n.Center, warn);
                     Gate(slot, d.AuxiliaryPos, warn);
                 }
@@ -621,15 +850,27 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
                 d.LockedPos = d.AuxiliaryPos + (p.Center + lead - d.AuxiliaryPos).SafeNormalize(Vector2.UnitY) * (speed * 24);
             }
             d.Aiming = true;
+            d.Locked = age >= -24;
             sync |= tick == prep || age == -24;
             return;
         }
         if (age == 0 && d.Aiming)
         {
             if (portal)
-                n.Center = d.AuxiliaryPos;
+            {
+                // Never silently redirect a locked charge when another player approaches the gate.
+                if (!SafePoint(d.AuxiliaryPos, 340))
+                {
+                    d.ResetPose();
+                    sync = true;
+                    return;
+                }
+                portalSucceeded = true;
+                d.Teleport(d.AuxiliaryPos);
+                n.damage = n.defDamage;
+            }
             n.velocity = (d.LockedPos - d.AuxiliaryPos) / 24;
-            d.Aiming = false;
+            d.Aiming = d.Locked = false;
             d.Charging = true;
             sync = true;
         }
@@ -681,29 +922,58 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
         float angle = Math.Clamp(t - 86, 0, 60) * side * .037f;
         cinder.NPC.velocity = lockedAnchorPos + cinder.AuxiliaryPos.RotatedBy(angle) - cinder.NPC.Center;
         cinder.Charging = t is >= 86 and < 146;
+        sync |= t is 86 or 146;
     }
 
     private void BloodSeal(int t, int side)
     {
         var d = Dragon(0);
         if (t == 0)
-            Shot<WeaveRuneSigil>(2, lockedAnchorPos, Vector2.Zero, 28, (float)RuneMode.Seal, 100, side);
+        {
+            sealValid = false;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector2 center = lockedAnchorPos + new Vector2((i % 2 == 0 ? side : -side) * (360 + i / 2 * 65), i / 2 * 60);
+                if (!SafePoint(center, 340))
+                    continue;
+                for (int sign = -1; sign <= 1; sign += 2)
+                {
+                    Vector2 gap = center + Vector2.UnitX * (sign * WeaveRuneSigil.SealRadius);
+                    if (!SafePoint(gap, 340))
+                        continue;
+                    lockedAnchorPos = center;
+                    sealExit = sign;
+                    sealValid = true;
+                    Shot<WeaveRuneSigil>(2, center, Vector2.Zero, 28, (float)RuneMode.Seal, 100, sign);
+                    break;
+                }
+                if (sealValid)
+                    break;
+            }
+        }
+        if (!sealValid)
+        {
+            d.NPC.damage = 0;
+            d.NPC.velocity *= .8f;
+            return;
+        }
         if (t < 46)
             d.Glide(lockedAnchorPos - new Vector2(0, 500), 35);
         else if (t < 86)
         {
             d.NPC.velocity = Vector2.Zero;
-            d.Aiming = true;
+            d.Aiming = d.Locked = true;
             d.AuxiliaryPos = d.NPC.Center;
             d.LockedPos = lockedAnchorPos;
+            sync |= t == 46;
             if (t == 70)
                 foreach (Projectile proj in Main.ActiveProjectiles)
-                    if (proj.ModProjectile is CinderFlameSpike && (proj.Center.X - lockedAnchorPos.X) * side > 0)
+                    if (proj.ModProjectile is CinderFlameSpike && (proj.Center.X - lockedAnchorPos.X) * sealExit > 0)
                         proj.Kill();
         }
         else if (t < 100)
         {
-            d.Aiming = false;
+            d.Aiming = d.Locked = false;
             d.Charging = true;
             d.NPC.velocity = (lockedAnchorPos - d.AuxiliaryPos) / 14;
             sync |= t == 86;
@@ -713,7 +983,10 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
             d.ResetPose();
             d.NPC.velocity = Vector2.Zero;
             if (t == 100)
-                Shot<UndyingShockwave>(0, lockedAnchorPos, Vector2.Zero, 32);
+            {
+                sync = true;
+                Shot<UndyingShockwave>(0, lockedAnchorPos, Vector2.Zero, 32, 0, 0, sealExit);
+            }
         }
     }
 }

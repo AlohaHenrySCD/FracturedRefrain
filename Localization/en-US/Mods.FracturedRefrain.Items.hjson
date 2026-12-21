@@ -101,8 +101,10 @@ CinderboneGreatsword: {
     DisplayName: "Maw of Cinderbone"
     Tooltip:
         '''
-        Sweeps flaming crimson fang waves that inflict Daybreak
-        Every third swing unleashes twin homing Cinderbone lunge fangs
+        Chain a downswing, a rising fang wave and a heavy bite that applies the Cinder Mark
+        Earn one fang per swing that connects with the blade
+        Right click to spend all three fangs, lunge and mark foes
+        Briefly avoids contact damage during the lunge, with a 2.5 second cooldown
         '''
 }
 
@@ -110,8 +112,10 @@ BlightboneBow: {
     DisplayName: "Blightbone Longbow"
     Tooltip:
         '''
-        Converts arrows into a three-arrow spread of seeking viridian bone shafts that inflict Cursed Inferno
-        Every fourth volley launches a massive returning scythe-arrow
+        Tap to fire an arrow flanked by two bone shafts. Wooden arrows become scythe arrows
+        Hold to fire double-speed piercing shots every 0.55 seconds, applying the Blight Mark and crossing slashes
+        Right click to step back and throw an anchor for 3 seconds
+        When you or an ally hits nearby foes, the anchor fires two spears. 4 second cooldown
         '''
 }
 
@@ -119,8 +123,22 @@ WeaveboneStaff: {
     DisplayName: "Staff of Weavebone"
     Tooltip:
         '''
-        Conjures a violet soul-sigil at the cursor that tethers up to 3 nearby foes and erupts in periodic void novas
-        Up to 2 sigils may exist at once
+        Tap to place up to three sigils. Their chains cut foes and apply the Weave Mark
+        Hold for 0.3 seconds to channel beams from your sigils to the cursor, consuming mana
+        Moving increases the cutting rate
+        Holding with no sigils places one and ends the cast
+        Right click to collapse your sigils into a nova, a line or a filled triangle at no mana cost
+        '''
+}
+
+UndyingReliquaryStaff: {
+    DisplayName: "Triad Reliquary Staff"
+    Tooltip:
+        '''
+        Summons the least common wyrm, breaking ties in the order Cinder, Blight, Weave
+        Each uses one minion slot. All three together periodically form a triangle of soul chains
+        Right click at no mana cost to focus a target and seal one wyrm for 3 seconds, empowering your other wyrms
+        The casket keeps its slot and releases a shockwave on rebirth. 8 second cooldown
         '''
 }
 
@@ -128,7 +146,9 @@ TriadSoulCore: {
     DisplayName: "Triad Soul Core"
     Tooltip:
         '''
-        Increases all damage by 12% and wing flight time by 12%
-        Every 3.5 seconds, hitting an enemy unleashes a cycling Crimson burst, Viridian split, or Violet soul-chain
+        Increases all damage by 8% and wing flight time by 10%
+        Your direct hits build one charge every 0.4 seconds. Three charges grant 4 seconds of resonance
+        Cycles through an explosive next hit, a speed boost with a spear, and an 80-point shield with chain lightning
+        Two different marks on one foe trigger Triad Break, with a shared 1.5 second cooldown
         '''
 }

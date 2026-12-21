@@ -1,11 +1,9 @@
-using System;
 using FracturedRefrain.Common.NPCs;
-using FracturedRefrain.Common.Players;
+using FracturedRefrain.Common.Projectiles;
+using FracturedRefrain.Common.VFX;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
-using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -13,134 +11,158 @@ namespace FracturedRefrain.Content.Projectiles.UndyingWyrms;
 
 public sealed class TriadResonanceBolt : WyrmPlayerShot
 {
-    private bool IsArc => Projectile.ai[0] >= 2.5f;
-    private int Soul => Math.Clamp((int)Projectile.ai[0], 0, 2);
+    // Modes 0..2 are the three core attacks. Impact sparks carry the attacking
+    // player's native projectile owner to the server, even on simultaneous hits.
+    private const int Spark = 3;
+    internal const int Shatter = 7;
+    private int Mode => (int)Projectile.ai[0];
+    private int SparkSoul => Mode == Spark + 3 ? 1 : Mode - Spark;
+    private readonly Vector2[] chain = new Vector2[3];
+    private int links;
 
-    public override bool ShouldUpdatePosition() => !IsArc;
-    public override bool? CanDamage() => IsArc ? false : null;
+    internal override bool Derived => true;
+    internal override int MarkSoul => Mode < Spark ? Mode : -1;
 
-    public override void SetDefaults()
+    internal static void Impact(Player owner, NPC target, DamageClass damageClass, int mark, bool anchor)
     {
-        Defaults(24, 90, DamageClass.Generic, 12);
-        Projectile.penetrate = 1;
+        int kind = damageClass == DamageClass.Melee ? 1 : damageClass == DamageClass.Ranged ? 2 :
+            damageClass == DamageClass.Magic ? 3 : damageClass == DamageClass.Summon ? 4 : 0;
+        Projectile.NewProjectile(owner.GetSource_OnHit(target), target.Center, Vector2.Zero,
+            ModContent.ProjectileType<TriadResonanceBolt>(), 0, 0, owner.whoAmI,
+            Spark + (mark < 0 ? 3 : mark), target.whoAmI, kind + (anchor ? 8 : 0));
     }
+
+    public override void SetDefaults() => Defaults(24, 75, DamageClass.Generic, -1);
+    public override bool? CanDamage() => Mode >= Spark ? false : null;
 
     public override void AI()
     {
-        if (IsArc)
+        int index = (int)Projectile.ai[1];
+        NPC target = (uint)index < Main.maxNPCs ? Main.npc[index] : null;
+        if (Projectile.localAI[0]++ == 0)
         {
-            if (Projectile.localAI[0] == 0)
+            if (Mode != 1)
+                Projectile.timeLeft = Mode >= Spark ? 10 : 14;
+            if (Mode == 2)
+                BuildChain(target);
+            else if (Mode == 0 && Main.netMode != NetmodeID.Server)
+                SoundEngine.PlaySound(SoundID.Item74, Projectile.Center);
+        }
+        if (Mode >= Spark && Projectile.localAI[1] == 0)
+            ImpactEffect(target);
+        if (Mode == 1)
+        {
+            if (target == null || !target.CanBeChasedBy(Projectile))
+                target = Nearest(Projectile.Center, 720);
+            if (target != null)
+                Projectile.velocity = Vector2.Lerp(Projectile.velocity,
+                    (target.Center - Projectile.Center).SafeNormalize(Vector2.UnitY) * 26, .25f);
+            if (Main.netMode != NetmodeID.Server)
+                Projectile.rotation = Projectile.velocity.ToRotation();
+            Glow(1);
+        }
+    }
+
+    private void ImpactEffect(NPC target)
+    {
+        // Finish once, retaining the projectile for its local ten-frame visual.
+        Projectile.localAI[1] = 1;
+        if (Mode == Shatter)
+        {
+            if (Main.netMode != NetmodeID.Server)
             {
-                Projectile.localAI[0] = 1;
-                Projectile.timeLeft = 14;
-                if (Main.netMode != NetmodeID.Server)
+                for (int i = 0; i < 3; i++)
+                    WyrmArt.Burst(Projectile.Center, WyrmArt.Soul(i), 16);
+                SoundEngine.PlaySound(SoundID.Shatter, Projectile.Center);
+            }
+            return;
+        }
+        if (Mode < Spark || Mode > Spark + 3 || Projectile.owner >= Main.maxPlayers ||
+            !Owner.active || Owner.dead || target == null || !target.active || target.life <= 0 ||
+            target.friendly || target.dontTakeDamage || !target.WithinRange(Projectile.Center, 960))
+            return;
+
+        if (Main.netMode != NetmodeID.MultiplayerClient)
+        {
+            // A melee impact can arrive ahead of the first strike on this NPC.
+            if (!UndyingTriadMarkNPC.Body(target).playerInteraction[Projectile.owner])
+            {
+                if (Projectile.localAI[0] < 3)
+                    Projectile.localAI[1] = 0;
+                return;
+            }
+            int flags = (int)Projectile.ai[2];
+            if ((flags & 8) != 0)
+                BlightAnchorScythe.Refract(Owner, target);
+            if (Mode < Spark + 3)
+            {
+                DamageClass damageClass = (flags & 7) switch
                 {
-                    Color color = WyrmArt.Soul(2);
-                    Vector2 end = Projectile.Center + Projectile.velocity;
-                    for (int i = 1; i < 24; i++)
-                    {
-                        Vector2 pos = Vector2.Lerp(Projectile.Center, end, i / 24f) + Main.rand.NextVector2Circular(4, 4);
-                        Dust.NewDustPerfect(pos, DustID.TintableDustLighted, Vector2.Zero, 30, color, 1.35f).noGravity = true;
-                    }
-                }
+                    1 => DamageClass.Melee,
+                    2 => DamageClass.Ranged,
+                    3 => DamageClass.Magic,
+                    4 => DamageClass.Summon,
+                    _ => DamageClass.Generic
+                };
+                UndyingTriadMarkNPC.Apply(target, Owner, damageClass, Mode - Spark);
             }
-            return;
         }
-
-        int targetIdx = (int)Projectile.ai[1] - 1;
-        NPC target = (uint)targetIdx < Main.maxNPCs && Main.npc[targetIdx].active && Main.npc[targetIdx].CanBeChasedBy(Projectile)
-            ? Main.npc[targetIdx]
-            : Nearest(Projectile.Center, 720f);
-
-        if (target != null)
-        {
-            Vector2 desired = (target.Center - Projectile.Center).SafeNormalize(Vector2.UnitX) * (Soul == 1 ? 26f : 22f);
-            Projectile.velocity = Vector2.Lerp(Projectile.velocity, desired, 0.16f);
-        }
-
         if (Main.netMode != NetmodeID.Server)
-            Projectile.rotation += 0.25f;
-        Glow(WyrmArt.Soul(Soul));
+            WyrmArt.Burst(Projectile.Center, WyrmArt.Soul(SparkSoul), 5);
     }
 
-    public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
+    private void BuildChain(NPC first)
     {
-        if (Main.netMode == NetmodeID.MultiplayerClient)
+        if (first == null)
             return;
-
-        if (Soul == 0)
-        {
-            // Crimson: explosive cinder burst around target
-            foreach (NPC n in Main.ActiveNPCs)
-            {
-                if (n.whoAmI == target.whoAmI || !n.CanBeChasedBy(Projectile) || !n.WithinRange(target.Center, 160f))
-                    continue;
-                Strike(n, (int)(Projectile.damage * 0.8f), 4f);
-                n.AddBuff(BuffID.Daybreak, 180);
-            }
-            target.AddBuff(BuffID.Daybreak, 240);
-        }
-        else if (Soul == 1)
-        {
-            // Viridian: split 2 corrosive homing fangs
-            for (int i = -1; i <= 1; i += 2)
-            {
-                Vector2 vel = Projectile.velocity.SafeNormalize(Vector2.UnitX).RotatedBy(i * 0.6f) * 18f;
-                int id = Projectile.NewProjectile(Projectile.GetSource_FromThis(), target.Center, vel,
-                    ModContent.ProjectileType<BlightScytheArrow>(), (int)(Projectile.damage * 0.55f),
-                    2f, Main.myPlayer, 1f, 0f, User + 1);
-                ApplyUserStats(id, DamageClass.Generic);
-            }
-            target.AddBuff(BuffID.CursedInferno, 240);
-        }
-        else
-        {
-            // Violet: soul-chain shock jump to up to 2 nearby enemies with synced visual arcs
-            int jumps = 0;
-            foreach (NPC n in Main.ActiveNPCs)
-            {
-                if (n.whoAmI == target.whoAmI || !n.CanBeChasedBy(Projectile) || !n.WithinRange(target.Center, 300f))
-                    continue;
-                Vector2 span = n.Center - target.Center;
-                Strike(n, (int)(Projectile.damage * 0.9f), 2f);
-                n.AddBuff(BuffID.ShadowFlame, 240);
-                Projectile.NewProjectile(Projectile.GetSource_FromThis(), target.Center, span,
-                    Type, 0, 0f, Main.myPlayer, 3f);
-                if (++jumps >= 2)
-                    break;
-            }
-            target.AddBuff(BuffID.ShadowFlame, 240);
-        }
+        chain[links++] = first.Center;
+        NPC second = Nearest(first.Center, 360, first.whoAmI);
+        if (second == null)
+            return;
+        chain[links++] = second.Center;
+        NPC third = Nearest(second.Center, 360, second.whoAmI, first.whoAmI);
+        if (third != null)
+            chain[links++] = third.Center;
     }
 
-    // Secondary shots are server owned, so remote clients receive the kill, not OnHitNPC.
-    public override void OnKill(int timeLeft)
+    public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
-        if (IsArc || Main.netMode == NetmodeID.Server || timeLeft <= 0)
-            return;
-        Color color = WyrmArt.Soul(Soul);
-        WyrmArt.Burst(Projectile.Center, color, Soul == 0 ? 32 : 16);
-        SoundEngine.PlaySound(SoundID.Item74 with { Volume = 0.65f, Pitch = Soul * 0.2f }, Projectile.Center);
+        if (Mode == 0)
+            return WyrmArt.Band(targetHitbox, Projectile.Center, 0, 320);
+        if (Mode != 2)
+            return null;
+        for (int i = 0; i < links; i++)
+            if (WyrmArt.IntersectsLine(targetHitbox, i == 0 ? Projectile.Center : chain[i - 1], chain[i], 18))
+                return true;
+        return false;
     }
 
     public override bool PreDraw(ref Color lightColor)
     {
         if (Main.netMode == NetmodeID.Server)
             return false;
-        if (IsArc)
+        if (Mode == 1)
         {
-            float fade = Math.Clamp(Projectile.timeLeft / 14f, 0f, 1f);
-            Vector2 end = Projectile.Center + Projectile.velocity;
-            WyrmArt.Line(Main.spriteBatch, Projectile.Center, end, WyrmArt.Soul(2) * (0.75f * fade), 7f);
-            WyrmArt.Line(Main.spriteBatch, Projectile.Center, end, Color.White * (0.9f * fade), 2.5f);
-            return false;
+            lightColor = WyrmArt.Soul(1);
+            return true;
         }
-        Texture2D tex = TextureAssets.Projectile[Type].Value;
-        Color color = WyrmArt.Soul(Soul);
-        Main.EntitySpriteDraw(tex, Projectile.Center - Main.screenPosition, null, color,
-            Projectile.rotation, tex.Size() * 0.5f, 1.25f, SpriteEffects.None, 0);
-        Main.EntitySpriteDraw(tex, Projectile.Center - Main.screenPosition, null, Color.White * 0.75f,
-            -Projectile.rotation, tex.Size() * 0.5f, 0.7f, SpriteEffects.None, 0);
+        if (Mode == 2)
+        {
+            for (int i = 0; i < links; i++)
+                WyrmStripDrawer.DrawBeam(i == 0 ? Projectile.Center : chain[i - 1], chain[i],
+                    WyrmArt.Soul(2), 9, 1, false);
+        }
+        else if (Mode == 0 || Mode is >= Spark and <= Shatter)
+        {
+            float t = 1 - Projectile.timeLeft / (Mode == 0 ? 14f : 10f);
+            int rings = Mode == Shatter ? 3 : 1;
+            for (int i = 0; i < rings; i++)
+            {
+                int soul = Mode == 0 ? 0 : Mode == Shatter ? i : SparkSoul;
+                WyrmStripDrawer.DrawRing(Projectile.Center, 8 + t * (Mode == 0 ? 152 : 54 + i * 18),
+                    9 - 6 * t, WyrmArt.Soul(soul) * (1 - t));
+            }
+        }
         return false;
     }
 }

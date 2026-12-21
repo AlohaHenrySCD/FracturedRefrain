@@ -12,3 +12,23 @@ ThunderThornsCooldownBuff: {
     DisplayName: "雷电荆棘充能中"
     Description: "雷电荆棘反冲护盾正在重新蓄电"
 }
+
+CinderMarkBuff: {
+    DisplayName: "焚骸灼印"
+    Description: "再叠加一种不同的骸印可引发三魂破环"
+}
+
+BlightMarkBuff: {
+    DisplayName: "蚀骸裂印"
+    Description: "再叠加一种不同的骸印可引发三魂破环"
+}
+
+WeaveMarkBuff: {
+    DisplayName: "织骸缚印"
+    Description: "再叠加一种不同的骸印可引发三魂破环"
+}
+
+UndyingReliquaryBuff: {
+    DisplayName: "三魂骨匣"
+    Description: "迷你骨龙为你而战"
+}

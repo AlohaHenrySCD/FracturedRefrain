@@ -1,12 +1,11 @@
 using System;
-using System.Collections.Generic;
 using FracturedRefrain.Common.NPCs;
 using FracturedRefrain.Common.Players;
+using FracturedRefrain.Common.Projectiles;
+using FracturedRefrain.Common.VFX;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
-using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -14,136 +13,136 @@ namespace FracturedRefrain.Content.Projectiles.UndyingWyrms;
 
 public sealed class WeaveChainSigil : WyrmPlayerShot
 {
-    private const float ChainRange = 360f;
-    private const int MaxLinks = 3;
-    private readonly List<int> linkedTargets = new(MaxLinks);
+    private bool Collapsing => Projectile.ai[0] == 1;
+    private readonly Vector2[] nodes = new Vector2[3];
+    private int count;
+    private bool leader, started;
 
-    public override void SetDefaults() => Defaults(48, 360, DamageClass.Magic, 18);
+    internal override int MarkSoul => 2;
 
-    public override bool? CanDamage() => false;
+    public override void SetStaticDefaults() => ProjectileID.Sets.DrawScreenCheckFluff[Type] = 3000;
+
+    public override void SetDefaults()
+    {
+        Defaults(48, 600, DamageClass.Magic, 18);
+        Projectile.netImportant = true;
+    }
+
+    // The oldest sigil owns every edge so touching a vertex cannot double hit.
+    internal static int Collect(int owner, Span<int> sorted, bool collapsing = false)
+    {
+        int n = 0;
+        foreach (Projectile p in Main.ActiveProjectiles)
+        {
+            if (p.owner != owner || p.ModProjectile is not WeaveChainSigil sigil ||
+                sigil.Collapsing != collapsing || n == sorted.Length)
+                continue;
+            int j = n++;
+            while (j > 0 && Main.projectile[sorted[j - 1]].ai[1] > p.ai[1])
+            {
+                sorted[j] = sorted[j - 1];
+                j--;
+            }
+            sorted[j] = p.whoAmI;
+        }
+        return n;
+    }
+
+    internal static bool Any(Player player) => Collect(player.whoAmI, stackalloc int[1]) > 0;
+
+    internal static void Place(Projectile staff, Vector2 cursor)
+    {
+        Span<int> ids = stackalloc int[3];
+        if (Collect(staff.owner, ids) == 3)
+            Main.projectile[ids[0]].Kill();
+        var state = Main.player[staff.owner].GetModPlayer<TriadSoulCorePlayer>();
+        Projectile.NewProjectile(staff.GetSource_FromThis(), cursor, Vector2.Zero,
+            ModContent.ProjectileType<WeaveChainSigil>(), staff.damage, staff.knockBack,
+            staff.owner, 0, ++state.SigilSequence);
+    }
+
+    internal static void Collapse(Player player)
+    {
+        Span<int> ids = stackalloc int[3];
+        int n = Collect(player.whoAmI, ids);
+        for (int i = 0; i < n; i++)
+        {
+            Projectile p = Main.projectile[ids[i]];
+            p.ai[0] = 1;
+            p.ai[2] = i == 0 ? n : 0;
+            p.netUpdate = true;
+        }
+    }
 
     public override void AI()
     {
-        if (Projectile.localAI[0] == 0)
+        if (!Owner.active || Owner.dead)
         {
-            Projectile.localAI[0] = 1;
-            if (Main.netMode != NetmodeID.MultiplayerClient)
-                EnforceMaxTwoSigils();
+            Projectile.Kill();
+            return;
         }
+        Span<int> ids = stackalloc int[3];
+        count = Collect(Projectile.owner, ids, Collapsing);
+        leader = Collapsing ? Projectile.ai[2] > 0 : count > 0 && ids[0] == Projectile.whoAmI;
+        if (leader)
+            for (int i = 0; i < count; i++)
+                nodes[i] = Main.projectile[ids[i]].Center;
 
-        Projectile.velocity = Vector2.Zero;
-        if (Main.netMode != NetmodeID.Server)
-            Projectile.rotation += 0.045f;
-
-        FindLinkedTargets();
-
-        int timer = 361 - Projectile.timeLeft;
-        if (Main.netMode != NetmodeID.MultiplayerClient && linkedTargets.Count > 0)
+        if (Collapsing && !started)
         {
-            bool nova = timer % 90 == 0;
-            bool tick = timer % 16 == 0;
-            if (tick || nova)
+            started = true;
+            // Projectile.Update clears flags set by Item.Shoot before running AI.
+            Projectile.netUpdate = Local;
+            Projectile.timeLeft = 16;
+            Projectile.localNPCHitCooldown = -1;
+            Array.Clear(Projectile.localNPCImmunity);
+            if (Main.netMode != NetmodeID.Server)
             {
-                foreach (int idx in linkedTargets)
-                {
-                    NPC n = Main.npc[idx];
-                    if (!n.active || !n.CanBeChasedBy(Projectile))
-                        continue;
-                    int dmg = nova ? (int)(Projectile.damage * 1.65f) : (int)(Projectile.damage * 0.58f);
-                    Strike(n, dmg, nova ? 4f : 0f, nova && Main.rand.NextBool(4));
-                    n.AddBuff(BuffID.ShadowFlame, 180);
-                }
+                if (leader)
+                    SoundEngine.PlaySound(SoundID.Item105, Projectile.Center);
+                WyrmArt.Burst(Projectile.Center, WyrmArt.Soul(2), 20);
             }
         }
-
         if (Main.netMode != NetmodeID.Server)
-        {
-            Lighting.AddLight(Projectile.Center, WyrmArt.Soul(2).ToVector3() * 0.65f);
-            if (timer % 90 == 0 && linkedTargets.Count > 0)
-            {
-                SoundEngine.PlaySound(SoundID.Item105 with { Volume = 0.55f, Pitch = 0.25f }, Projectile.Center);
-                WyrmArt.Burst(Projectile.Center, WyrmArt.Soul(2), 14);
-            }
-        }
+            Projectile.rotation += Collapsing ? .24f : .045f;
     }
 
-    private void EnforceMaxTwoSigils()
+    public override bool? CanDamage() => leader && count > 0 && (!Collapsing || Projectile.timeLeft >= 12)
+        ? null : false;
+
+    public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
     {
-        int count = 0;
-        int oldest = -1;
-        int minTimeLeft = int.MaxValue;
-        foreach (Projectile p in Main.ActiveProjectiles)
-        {
-            if (p.type != Type || p.owner != Projectile.owner)
-                continue;
-            count++;
-            if (p.whoAmI != Projectile.whoAmI && p.timeLeft < minTimeLeft)
-            {
-                minTimeLeft = p.timeLeft;
-                oldest = p.whoAmI;
-            }
-        }
-        if (count > 2 && oldest >= 0)
-        {
-            Projectile previous = Main.projectile[oldest];
-            previous.Kill();
-            // Vanilla only broadcasts Kill on the owning client. The server enforces this limit.
-            if (Main.netMode == NetmodeID.Server)
-                NetMessage.SendData(MessageID.KillProjectile, number: previous.identity, number2: previous.owner);
-        }
+        if (Collapsing)
+            modifiers.SourceDamage *= count switch { 1 => 3, 2 => 5, _ => 8 };
     }
 
-    private void FindLinkedTargets()
+    private static float Side(Vector2 a, Vector2 b, Vector2 p) =>
+        (b.X - a.X) * (p.Y - a.Y) - (b.Y - a.Y) * (p.X - a.X);
+
+    public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
-        linkedTargets.Clear();
-        for (int pick = 0; pick < MaxLinks; pick++)
-        {
-            int bestIdx = -1;
-            float bestDist = ChainRange;
-            foreach (NPC n in Main.ActiveNPCs)
-            {
-                if (!n.CanBeChasedBy(Projectile) || linkedTargets.Contains(n.whoAmI))
-                    continue;
-                float d = Vector2.Distance(Projectile.Center, n.Center);
-                if (d < bestDist)
-                {
-                    bestDist = d;
-                    bestIdx = n.whoAmI;
-                }
-            }
-            if (bestIdx < 0)
-                break;
-            linkedTargets.Add(bestIdx);
-        }
+        if (count == 1)
+            return Collapsing ? WyrmArt.Band(targetHitbox, nodes[0], 0, 340) : projHitbox.Intersects(targetHitbox);
+        for (int i = 0; i < (count == 2 ? 1 : count); i++)
+            if (WyrmArt.IntersectsLine(targetHitbox, nodes[i], nodes[(i + 1) % count], Collapsing ? 68 : 15))
+                return true;
+        if (!Collapsing || count != 3 || Math.Abs(Side(nodes[0], nodes[1], nodes[2])) < 1)
+            return false;
+        Vector2 p = targetHitbox.Center.ToVector2();
+        float a = Side(nodes[0], nodes[1], p), b = Side(nodes[1], nodes[2], p), c = Side(nodes[2], nodes[0], p);
+        return a >= 0 && b >= 0 && c >= 0 || a <= 0 && b <= 0 && c <= 0;
     }
 
     public override bool PreDraw(ref Color lightColor)
     {
         if (Main.netMode == NetmodeID.Server)
             return false;
-        int timer = 360 - Projectile.timeLeft;
         Color soul = WyrmArt.Soul(2);
-        float fade = Math.Clamp(Projectile.timeLeft / 20f, 0f, 1f);
-        float pulse = 0.85f + 0.15f * MathF.Sin(timer * 0.14f);
-
-        foreach (int idx in linkedTargets)
-        {
-            NPC n = Main.npc[idx];
-            if (!n.active)
-                continue;
-            WyrmArt.Line(Main.spriteBatch, Projectile.Center, n.Center, soul * (0.45f * fade), 8f);
-            WyrmArt.Line(Main.spriteBatch, Projectile.Center, n.Center, Color.White * (0.8f * fade), 2.5f);
-        }
-
-        if (timer >= 90 && timer % 90 < 16 && linkedTargets.Count > 0)
-        {
-            float ringT = (timer % 90) / 16f;
-            WyrmArt.Arc(Main.spriteBatch, Projectile.Center, 28f + ringT * 140f, soul * ((1f - ringT) * fade), 4f);
-        }
-
-        Texture2D tex = TextureAssets.Projectile[Type].Value;
-        Main.EntitySpriteDraw(tex, Projectile.Center - Main.screenPosition, null, Color.White * fade,
-            Projectile.rotation, tex.Size() * 0.5f, pulse, SpriteEffects.None, 0);
-        return false;
+        if (leader && count == 1 && Collapsing)
+            WyrmStripDrawer.DrawRing(Projectile.Center, 170 * (1 - Projectile.timeLeft / 16f), 15, soul);
+        if (leader && count >= 2)
+            for (int i = 0; i < (count == 2 ? 1 : count); i++)
+                WyrmStripDrawer.DrawBeam(nodes[i], nodes[(i + 1) % count], soul, Collapsing ? 38 : 8, 1, false);
+        return true;
     }
 }

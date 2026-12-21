@@ -12,3 +12,23 @@ ThunderThornsCooldownBuff: {
     DisplayName: "Thunder Thorns Recharging"
     Description: "Thunder Thorns recoil ward is recharging"
 }
+
+CinderMarkBuff: {
+    DisplayName: "Cinder Mark"
+    Description: "A second kind of mark can trigger Triad Break"
+}
+
+BlightMarkBuff: {
+    DisplayName: "Blight Mark"
+    Description: "A second kind of mark can trigger Triad Break"
+}
+
+WeaveMarkBuff: {
+    DisplayName: "Weave Mark"
+    Description: "A second kind of mark can trigger Triad Break"
+}
+
+UndyingReliquaryBuff: {
+    DisplayName: "Triad Reliquary"
+    Description: "Undying wyrmlings fight for you"
+}

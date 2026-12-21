@@ -1,7 +1,9 @@
 using System;
 using FracturedRefrain.Common.NPCs;
+using FracturedRefrain.Common.VFX;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 
@@ -18,12 +20,13 @@ public sealed class WeaveRuneSigil : WyrmHazard
     protected override bool Dangerous => Mode != RuneMode.Gate && Age >= Delay;
     private float Radius => Mode switch
     {
-        RuneMode.Seal => 235 + Math.Max(0, Delay - 30 - Age) * 3,
+        RuneMode.Seal => SealRadius + Math.Max(0, Delay - 30 - Age) * 3,
         RuneMode.Gate => 54,
         _ => 68
     };
     private float Exit => Projectile.ai[2] < 0 ? MathHelper.Pi : 0;
-    private const float Gap = .52f;
+    internal const float SealRadius = 235;
+    internal const float Gap = 1.04f;
     private const float Width = 20;
 
     public override void SetStaticDefaults() => ProjectileID.Sets.DrawScreenCheckFluff[Type] = 600;
@@ -34,15 +37,26 @@ public sealed class WeaveRuneSigil : WyrmHazard
             return false;
         if (Mode == RuneMode.Burst)
             return WyrmArt.Band(targetHitbox, Projectile.Center, 0, Radius * 2);
-        float angle = (targetHitbox.Center.ToVector2() - Projectile.Center).ToRotation();
-        return Math.Abs(MathHelper.WrapAngle(angle - Exit)) >= Gap &&
-            WyrmArt.Band(targetHitbox, Projectile.Center, Radius, Width);
+        return WyrmArt.Band(targetHitbox, Projectile.Center, Radius, Width, Exit, Gap);
     }
+
+    private bool opened;
 
     public override void AI()
     {
-        if (Main.netMode != NetmodeID.Server && Age == Delay)
+        if (Main.netMode == NetmodeID.Server)
+            return;
+        if (Age == 0 && Mode == RuneMode.Gate && !opened)
+        {
+            opened = true;
+            SoundEngine.PlaySound(SoundID.Item8 with { Pitch = -.42f, Volume = .7f }, Projectile.Center);
+        }
+        if (Age == Delay)
+        {
             WyrmArt.Burst(Projectile.Center, WyrmArt.Soul(2), 24);
+            if (Mode == RuneMode.Burst)
+                SoundEngine.PlaySound(SoundID.Item33 with { Pitch = .3f, Volume = .45f }, Projectile.Center);
+        }
     }
 
     public override bool PreDraw(ref Color lightColor)
@@ -55,11 +69,11 @@ public sealed class WeaveRuneSigil : WyrmHazard
             Main.spriteBatch.Draw(tex, Projectile.Center - Main.screenPosition, null,
                 Dangerous ? Color.White : tint * .85f, Age * .055f, tex.Size() / 2, Radius * 2 / tex.Width, 0, 0);
         float gap = Mode == RuneMode.Seal ? Gap : 0;
-        WyrmArt.Arc(Main.spriteBatch, Projectile.Center, Radius, tint, Dangerous ? Width : 3, Exit + gap, MathHelper.TwoPi - gap * 2);
-        if (Dangerous || Mode == RuneMode.Gate)
-            WyrmArt.Arc(Main.spriteBatch, Projectile.Center, Radius, Color.White, 4, Exit + gap, MathHelper.TwoPi - gap * 2);
-        else if (Mode == RuneMode.Burst)
+        WyrmStripDrawer.DrawRing(Projectile.Center, Radius, Dangerous ? Width : 3, tint, Exit, gap);
+        if (!Dangerous && Mode == RuneMode.Burst)
             WyrmArt.Arc(Main.spriteBatch, Projectile.Center, Radius * Age / Delay, Color.Lavender, 2);
+        if (Dangerous && Mode == RuneMode.Burst)
+            WyrmArt.Light("SoftGlow", Projectile.Center, tint, 0, 2.4f);
         return false;
     }
 }

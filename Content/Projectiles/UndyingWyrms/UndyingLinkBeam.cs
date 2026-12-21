@@ -1,11 +1,11 @@
 using System;
 using System.IO;
 using FracturedRefrain.Common.NPCs;
+using FracturedRefrain.Common.VFX;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
-using Terraria.ModLoader;
 
 namespace FracturedRefrain.Content.Projectiles.UndyingWyrms;
 
@@ -44,30 +44,23 @@ public sealed class UndyingLinkBeam : WyrmHazard
         slot = reader.ReadByte();
     }
 
-    public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
-    {
-        float distance = 0;
-        return Dangerous && Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(),
-            Projectile.Center, End, Width, ref distance);
-    }
+    internal bool Near(Vector2 point, float margin) =>
+        WyrmArt.IntersectsLine(Utils.CenteredRectangle(point, Vector2.One * margin * 2), Projectile.Center, End, Width);
+
+    public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) =>
+        Dangerous && WyrmArt.IntersectsLine(targetHitbox, Projectile.Center, End, Width);
+
+    public override void AI() => BeamSound(Wait, slot);
 
     public override bool PreDraw(ref Color lightColor)
     {
         if (Main.netMode == NetmodeID.Server)
             return false;
-        Color color = WyrmArt.Soul(slot);
-        Vector2 a = Projectile.Center, b = End;
-        if (!Dangerous)
-        {
-            WyrmArt.Dashes(Main.spriteBatch, a, b, Color.Lerp(color, Color.White, .25f), 2 + 2 * Age / (float)Wait);
-            if (Projectile.ai[2] != 0)
-                WyrmArt.Dashes(Main.spriteBatch, a, a + span.RotatedBy(Projectile.ai[2] * 24), color * .35f, 2);
-        }
-        else
-        {
-            WyrmArt.Line(Main.spriteBatch, a, b, color, Width);
-            WyrmArt.Line(Main.spriteBatch, a, b, Color.White, Width * .35f);
-        }
+        Color tint = WyrmArt.Soul(slot);
+        Vector2 a = Projectile.Center;
+        WyrmStripDrawer.DrawBeam(a, End, tint, Width, Age / (float)Wait, !Dangerous);
+        if (!Dangerous && Projectile.ai[2] != 0)
+            WyrmArt.Dashes(Main.spriteBatch, a, a + span.RotatedBy(Projectile.ai[2] * 24), tint * .35f, 2);
         return false;
     }
 }

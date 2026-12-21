@@ -15,6 +15,11 @@ public sealed class TriadSoulCore : ModItem
         Item.value = Item.sellPrice(gold: 15);
     }
 
-    public override void UpdateAccessory(Player player, bool hideVisual) =>
-        player.GetModPlayer<TriadSoulCorePlayer>().Equipped = true;
+    public override void UpdateAccessory(Player player, bool hideVisual)
+    {
+        var state = player.GetModPlayer<TriadSoulCorePlayer>();
+        if (!state.Equipped)
+            player.GetDamage(DamageClass.Generic) += .08f;
+        state.Equipped = true;
+    }
 }

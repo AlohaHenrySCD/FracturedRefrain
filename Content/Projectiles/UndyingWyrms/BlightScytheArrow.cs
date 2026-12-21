@@ -1,11 +1,6 @@
-using System;
-using FracturedRefrain.Common.NPCs;
-using FracturedRefrain.Common.Players;
+using FracturedRefrain.Common.Projectiles;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using Terraria;
-using Terraria.Audio;
-using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -13,106 +8,52 @@ namespace FracturedRefrain.Content.Projectiles.UndyingWyrms;
 
 public sealed class BlightScytheArrow : WyrmPlayerShot
 {
-    private bool IsSecondary => Projectile.ai[0] > 0.5f && Projectile.ai[0] < 1.5f;
-    private bool IsBoomerang => Projectile.ai[0] >= 1.5f;
+    internal const int Reflection = 4;
+    private int Mode => (int)Projectile.ai[0];
+    internal override bool Derived => Mode is 1 or 3 or Reflection;
+    internal override int MarkSoul => Mode == 2 ? 1 : -1;
 
-    public override void SetDefaults() => Defaults(26, 78, DamageClass.Ranged, 10);
+    public override void SetDefaults()
+    {
+        Defaults(26, 76, DamageClass.Ranged, -1);
+        Projectile.arrow = true;
+    }
 
     public override void AI()
     {
-        if (Projectile.localAI[0] == 0)
+        if (Projectile.localAI[0]++ == 0)
         {
-            Projectile.localAI[0] = 1;
-            if (!IsSecondary && !IsBoomerang && Main.netMode != NetmodeID.MultiplayerClient && (uint)User < Main.maxPlayers)
-            {
-                Vector2 dir = Projectile.velocity.SafeNormalize(Vector2.UnitX);
-                float speed = Projectile.velocity.Length();
-                for (int i = -1; i <= 1; i += 2)
-                {
-                    int id = Projectile.NewProjectile(Projectile.GetSource_FromThis(), Projectile.Center,
-                        dir.RotatedBy(i * 0.11f) * speed, Type, (int)(Projectile.damage * 0.85f),
-                        Projectile.knockBack, Main.myPlayer, 1f, 0f, User + 1);
-                    ApplyUserStats(id, DamageClass.Ranged);
-                }
-
-                if (Main.player[User].GetModPlayer<TriadSoulCorePlayer>().FourthVolley())
-                {
-                    int id = Projectile.NewProjectile(Projectile.GetSource_FromThis(), Projectile.Center,
-                        dir * (speed * 1.25f), Type, (int)(Projectile.damage * 1.45f),
-                        Projectile.knockBack * 1.3f, Main.myPlayer, 2f, 0f, User + 1);
-                    ApplyUserStats(id, DamageClass.Ranged);
-                    if (Main.netMode != NetmodeID.Server)
-                        SoundEngine.PlaySound(SoundID.Item71 with { Pitch = 0.25f }, Projectile.Center);
-                }
-            }
-
-            if (!IsBoomerang)
-                Projectile.penetrate = 3;
-            else
-                Projectile.timeLeft = 110;
+            Projectile.penetrate = Mode == 2 ? 8 : Mode == 3 ? -1 : 2;
+            if (Mode == 3)
+                Projectile.timeLeft = 9;
         }
+        if (Main.netMode == NetmodeID.Server)
+            return;
+        Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver2;
+        Glow(1);
+    }
 
-        if (IsBoomerang)
-        {
-            if (Main.netMode != NetmodeID.Server)
-            {
-                Projectile.scale = 1.9f;
-                Projectile.rotation += 0.42f;
-            }
-            if (Projectile.timeLeft < 72 && (uint)User < Main.maxPlayers && Main.player[User].active)
-            {
-                Vector2 home = Main.player[User].Center - Projectile.Center;
-                if (home.Length() < 40f && Main.netMode != NetmodeID.MultiplayerClient)
-                {
-                    Projectile.Kill();
-                    return;
-                }
-                Projectile.velocity = Vector2.Lerp(Projectile.velocity, home.SafeNormalize(Vector2.UnitX) * 26f, 0.12f);
-            }
-            else
-            {
-                NPC target = Nearest(Projectile.Center, 540f);
-                if (target != null)
-                {
-                    Vector2 seek = (target.Center - Projectile.Center).SafeNormalize(Vector2.UnitX) * 23f;
-                    Projectile.velocity = Vector2.Lerp(Projectile.velocity, seek, 0.08f);
-                }
-            }
-        }
-        else
-        {
-            if (Main.netMode != NetmodeID.Server)
-                Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver2;
-            NPC target = Nearest(Projectile.Center, 360f);
-            if (target != null && Projectile.timeLeft < 66)
-            {
-                Vector2 seek = (target.Center - Projectile.Center).SafeNormalize(Vector2.UnitX) * Projectile.velocity.Length();
-                Projectile.velocity = Vector2.Lerp(Projectile.velocity, seek, 0.07f);
-            }
-        }
-
-        Glow(WyrmArt.Soul(1));
+    public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
+    {
+        int shooter = (int)Projectile.ai[2] - 1;
+        if (Mode == Reflection && Main.netMode == NetmodeID.Server && (uint)shooter < Main.maxPlayers)
+            target.PlayerInteraction(shooter);
     }
 
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
-        target.AddBuff(BuffID.CursedInferno, 240);
-        if (Main.netMode != NetmodeID.Server)
-            WyrmArt.Burst(target.Center, WyrmArt.Soul(1), IsBoomerang ? 10 : 5);
+        if (Local && Mode == 2)
+            Cross(Projectile, target);
     }
 
-    public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) =>
-        IsBoomerang ? WyrmArt.Band(targetHitbox, Projectile.Center, 0, 76) : null;
-
-    public override bool PreDraw(ref Color lightColor)
+    internal static void Cross(Projectile arrow, NPC target)
     {
-        if (Main.netMode == NetmodeID.Server)
-            return false;
-        Texture2D tex = TextureAssets.Projectile[Type].Value;
-        float fade = Math.Clamp(Projectile.timeLeft / 10f, 0f, 1f);
-        Color tint = Color.Lerp(WyrmArt.Soul(1), Color.White, IsBoomerang ? 0.35f : 0.15f) * fade;
-        Main.EntitySpriteDraw(tex, Projectile.Center - Main.screenPosition, null, tint,
-            Projectile.rotation, tex.Size() * 0.5f, Projectile.scale, SpriteEffects.None, 0);
-        return false;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vector2 offset = new(76 * side, -56);
+            Projectile.NewProjectile(arrow.GetSource_FromThis(), target.Center + offset,
+                -offset / 4, ModContent.ProjectileType<BlightScytheArrow>(),
+                arrow.damage / 3, 2, arrow.owner, 3);
+        }
     }
 }

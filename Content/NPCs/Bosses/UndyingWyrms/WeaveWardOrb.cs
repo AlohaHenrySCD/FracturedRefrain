@@ -1,6 +1,7 @@
 using FracturedRefrain.Common.NPCs;
 using FracturedRefrain.Common.Systems;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -56,6 +57,29 @@ public sealed class WeaveWardOrb : ModNPC
         }
         NPC.velocity = Vector2.Lerp(from.Center, to.Center, NPC.ai[3] / 100) - NPC.Center;
         NPC.netUpdate |= NPC.ai[3] % 6 == 0;
+    }
+
+    public override void PostDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
+    {
+        if (Main.netMode != NetmodeID.Server)
+            WyrmArt.Frame(spriteBatch, "WeaveWardOrb_Glow", NPC.Center, Color.White, NPC.rotation,
+                false, 1, 0, new Vector2(20));
+    }
+
+    public override void OnKill()
+    {
+        // Natural arrival, invalid targets and director cleanup use Remove and never enter OnKill.
+        if (Main.netMode == NetmodeID.MultiplayerClient || NPC.ai[3] >= 100 ||
+            Main.npc[(int)NPC.ai[0]] is not { active: true, dontTakeDamage: false, ModNPC: WeaveWyrm source } ||
+            Main.npc[(int)NPC.ai[1]] is not { active: true, ModNPC: UndyingWyrmBase target } ||
+            source.BattleId != NPC.ai[2] || target.BattleId != source.BattleId)
+            return;
+        for (int i = 0; i < Main.maxPlayers; i++)
+            if (NPC.playerInteraction[i])
+            {
+                target.BreakWard();
+                return;
+            }
     }
 
     public override void HitEffect(NPC.HitInfo hit)

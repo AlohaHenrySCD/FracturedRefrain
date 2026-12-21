@@ -32,10 +32,13 @@ public sealed class BlightPhantom : WyrmHazard
             float angle = Aim.ToRotation() + (flip ? MathHelper.Pi : 0);
             Color shade = Color.LightGreen * .58f;
             Vector2 body = Projectile.Center - Aim.SafeNormalize(Vector2.UnitY) * 46;
-            WyrmArt.Part(Main.spriteBatch, "BlightWyrmWing", body + new Vector2(flip ? 34 : -34, -52),
-                shade * .8f, angle, 133, flip);
-            WyrmArt.Part(Main.spriteBatch, "BlightWyrmRibcage", body, shade, angle, 82, flip);
-            WyrmArt.Part(Main.spriteBatch, "BlightWyrm", Projectile.Center, shade, angle, 70, flip);
+            WyrmArt.Frame(Main.spriteBatch, "BlightWyrmWing", body, shade * .8f, angle, !flip,
+                6, Age / 6 % 5, new Vector2(36, 118));
+            WyrmArt.Frame(Main.spriteBatch, "BlightWyrmRibcageBack", body, shade, angle, flip, 2, 1, new Vector2(68, 54));
+            WyrmArt.Light("SoulStar", body, shade, angle, .8f);
+            WyrmArt.Frame(Main.spriteBatch, "BlightWyrmRibcageFront", body, shade, angle, flip, 2, 1, new Vector2(68, 54));
+            WyrmArt.Frame(Main.spriteBatch, "BlightWyrm", Projectile.Center, shade, angle, flip,
+                4, Age < 36 ? 1 : 2, new Vector2(28, 56));
         }
         return false;
     }

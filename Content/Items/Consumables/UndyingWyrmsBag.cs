@@ -32,7 +32,8 @@ public sealed class UndyingWyrmsBag : ModItem
     {
         yield return ItemDropRule.Common(ModContent.ItemType<UndyingSoulShard>(), 1, 18, 26);
         yield return ItemDropRule.FewFromOptions(2, 1, ModContent.ItemType<CinderboneGreatsword>(),
-            ModContent.ItemType<BlightboneBow>(), ModContent.ItemType<WeaveboneStaff>());
+            ModContent.ItemType<BlightboneBow>(), ModContent.ItemType<WeaveboneStaff>(),
+            ModContent.ItemType<UndyingReliquaryStaff>());
         yield return ItemDropRule.Common(ModContent.ItemType<TriadSoulCore>(), 4);
     }
 

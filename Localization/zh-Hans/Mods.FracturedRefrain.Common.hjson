@@ -17,5 +17,8 @@ Loong: {
 ThunderElement: "雷属性武器"
 
 UndyingWyrms: {
+    Resonance0: "焚骸共鸣"
+    Resonance1: "蚀骸共鸣"
+    Resonance2: "织骸共鸣"
     Victory: "三魂尽碎，不死之龙已化作尘骸！"
 }

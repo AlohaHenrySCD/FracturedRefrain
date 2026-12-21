@@ -17,5 +17,8 @@ Loong: {
 ThunderElement: "Thunder weapon"
 
 UndyingWyrms: {
+    Resonance0: "Cinder Resonance"
+    Resonance1: "Blight Resonance"
+    Resonance2: "Weave Resonance"
     Victory: "All three soul cores shatter — the Undying Wyrms are no more!"
 }
