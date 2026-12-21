@@ -16,14 +16,16 @@ namespace FracturedRefrain.Content.NPCs.Bosses.Orbit;
 [AutoloadBossHead]
 public sealed class SkySatellite : ModNPC
 {
-    internal const int OrbitY = 240 * 16;
-
-    // 160 tiles below the cloud platform at Y = 360.
-    internal const int EngagementY = 520 * 16;
+    internal const int OrbitY = 48 * 16;
+    internal const int HullHeight = 120;
+    internal const int EngagementY = 170 * 16;
+    private const int Edge = 41 * 16 + 160;
     private enum Phase { Approach, Volley, Sweep, Align, Cannon, Cooldown }
     private Phase State => (Phase)NPC.ai[1];
     private int Tick => (int)NPC.ai[0];
-    private Vector2 Lens => NPC.Center + new Vector2(0, 4).RotatedBy(NPC.rotation);
+    private Vector2 Mount(float x, float y) => NPC.Center + new Vector2(x, y).RotatedBy(NPC.rotation);
+    private Vector2 Lens => Mount(0, 10);
+    private Vector2 Turret(int side) => Mount(side * 146, 32);
     private bool broken, cannonDue, showedBreak;
     private int snipeTimer;
     private int nextSnipeSlot;
@@ -37,8 +39,8 @@ public sealed class SkySatellite : ModNPC
 
     public override void SetDefaults()
     {
-        NPC.width = 92;
-        NPC.height = 56;
+        NPC.width = 320;
+        NPC.height = HullHeight;
         NPC.aiStyle = -1;
         NPC.boss = NPC.netAlways = NPC.noGravity = NPC.noTileCollide = true;
         NPC.lifeMax = 12000;
@@ -90,16 +92,16 @@ public sealed class SkySatellite : ModNPC
         if (NPC.ai[2] == 0)
         {
             float phase = Tick % 1200 * MathHelper.TwoPi / 1200;
-            FlyTo(new Vector2(FirmamentTerrain.LandingX * 16 + 720 * MathF.Sin(phase),
-                OrbitY + 48 * MathF.Sin(phase * 4)));
+            FlyTo(FirmamentTerrain.LandingX * 16 + 720 * MathF.Sin(phase));
         }
         else
             Fight(Main.player[(int)NPC.ai[2] - 1]);
 
-        // Keep wings and thrusters inside the world, even during a sweep.
-        NPC.velocity.X = MathHelper.Clamp(NPC.velocity.X, 80 - NPC.Center.X, Main.maxTilesX * 16 - 80 - NPC.Center.X);
-        NPC.velocity.Y = Math.Max(NPC.velocity.Y, 64 - NPC.Center.Y);
-        NPC.rotation = MathHelper.Clamp(NPC.velocity.X * 0.008f, -0.16f, 0.16f);
+        NPC.velocity.X = MathHelper.Clamp(NPC.velocity.X, Edge - NPC.Center.X, Main.maxTilesX * 16 - Edge - NPC.Center.X);
+        // Only horizontal motion tracks players. Hold the lens still throughout the beam.
+        float bob = State is Phase.Align or Phase.Cannon ? 0 : 12 * MathF.Sin((float)(Main.GameUpdateCount % 240) * MathHelper.TwoPi / 240);
+        NPC.velocity.Y = MathHelper.Clamp(OrbitY + bob - NPC.Center.Y, -0.6f, 0.6f);
+        NPC.rotation = NPC.velocity.X * 0.0018f;
         if (Main.netMode != NetmodeID.Server)
             Effects();
     }
@@ -116,28 +118,28 @@ public sealed class SkySatellite : ModNPC
     private void Fight(Player target)
     {
         float side = NPC.ai[3];
-        Vector2 hover = target.Center + new Vector2(side * 380, -260 + 22 * MathF.Sin(Tick * 0.05f));
-        hover.X = MathHelper.Clamp(hover.X, 96, Main.maxTilesX * 16 - 96);
-        hover.Y = Math.Max(hover.Y, 96);
+        float hover = BoundX(target.Center.X + side * 380);
         switch (State)
         {
             case Phase.Approach:
                 FlyTo(hover);
-                if (Tick >= 24 && NPC.WithinRange(hover, 140))
+                if (Tick >= 24 && Math.Abs(hover - NPC.Center.X) < 140)
                     Enter(Phase.Volley);
                 break;
             case Phase.Volley:
                 FlyTo(hover);
                 if (Tick is >= 25 and <= 85 && (Tick - 25) % 10 == 0)
-                    FireLaser((target.Center + target.velocity * 9 - Lens).SafeNormalize(Vector2.UnitY) * 10, 30);
+                {
+                    Vector2 muzzle = Turret((Tick - 25) % 20 == 0 ? -1 : 1);
+                    FireLaser(muzzle, (target.Center + target.velocity * 9 - muzzle).SafeNormalize(Vector2.UnitY) * 10, 30);
+                }
                 if (Tick >= 105)
                     Enter(Phase.Sweep);
                 break;
             case Phase.Sweep:
-                NPC.velocity = Vector2.Lerp(NPC.velocity, new Vector2(-side * 22,
-                    MathHelper.Clamp((hover.Y - NPC.Center.Y) * 0.08f, -9, 9)), 0.22f);
+                NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, -side * 22, 0.22f);
                 if (Tick <= 41 && (Tick - 1) % 8 == 0)
-                    FireLaser(new Vector2(side * 2.5f, 8), 32);
+                    FireLaser(Mount(0, 58), new Vector2(side * 2.5f, 8), 32);
                 if (Tick >= 42 && Main.netMode != NetmodeID.MultiplayerClient)
                 {
                     NPC.ai[3] = -side;
@@ -147,10 +149,9 @@ public sealed class SkySatellite : ModNPC
                 }
                 break;
             case Phase.Align:
-                Vector2 above = target.Center - new Vector2(0, 330);
-                above.Y = Math.Max(above.Y, 96);
+                float above = BoundX(target.Center.X);
                 FlyTo(above);
-                if (Tick >= 24 && NPC.WithinRange(above, 120) && Main.netMode != NetmodeID.MultiplayerClient)
+                if (Tick >= 24 && Math.Abs(above - NPC.Center.X) < 120 && Main.netMode != NetmodeID.MultiplayerClient)
                 {
                     NPC.velocity = Vector2.Zero;
                     NPC.rotation = 0;
@@ -165,19 +166,19 @@ public sealed class SkySatellite : ModNPC
                     Enter(Phase.Cooldown);
                 break;
             case Phase.Cooldown:
-                NPC.velocity = new Vector2(0, MathF.Sin(Tick * MathHelper.TwoPi / 60) * 0.7f);
+                NPC.velocity.X = 0;
                 if (Tick >= 60)
                     Enter(Phase.Approach);
                 break;
         }
     }
 
-    private void FlyTo(Vector2 destination)
+    private static float BoundX(float x) => MathHelper.Clamp(x, Edge, Main.maxTilesX * 16 - Edge);
+
+    private void FlyTo(float x)
     {
-        Vector2 desired = (destination - NPC.Center) * 0.08f;
-        if (desired.LengthSquared() > 24 * 24)
-            desired = Vector2.Normalize(desired) * 24;
-        NPC.velocity = Vector2.Lerp(NPC.velocity, desired, 0.16f);
+        float desired = MathHelper.Clamp((x - NPC.Center.X) * 0.08f, -24, 24);
+        NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, desired, 0.16f);
     }
 
     private static bool Available(Player player) =>
@@ -216,34 +217,35 @@ public sealed class SkySatellite : ModNPC
     }
 
     // SaucerLaser has one extra update, so velocity 10 travels 20 pixels per tick.
-    private void FireLaser(Vector2 velocity, int damage)
+    private void FireLaser(Vector2 muzzle, Vector2 velocity, int damage)
     {
         if (Main.netMode != NetmodeID.Server)
-            SoundEngine.PlaySound(SoundID.Item12, Lens);
+            SoundEngine.PlaySound(SoundID.Item12, muzzle);
         if (Main.netMode != NetmodeID.MultiplayerClient)
-            Projectile.NewProjectile(NPC.GetSource_FromAI(), Lens, velocity, ProjectileID.SaucerLaser, damage, 0, Main.myPlayer);
+            Projectile.NewProjectile(NPC.GetSource_FromAI(), muzzle, velocity, ProjectileID.SaucerLaser, damage, 0, Main.myPlayer);
     }
 
     private void Effects()
     {
         for (int side = -1; side <= 1; side += 2)
         {
-            Vector2 jet = NPC.Center + new Vector2(side * 32, 24).RotatedBy(NPC.rotation);
-            Dust.NewDustPerfect(jet, DustID.Electric, new Vector2(-NPC.velocity.X * 0.15f, 3), Scale: 0.65f).noGravity = true;
+            Vector2 jet = Mount(side * 202, 2);
+            Dust.NewDustPerfect(jet, DustID.Electric, new Vector2(-NPC.velocity.X * 0.15f, 3), Scale: 1.3f).noGravity = true;
         }
         if (broken && !showedBreak)
         {
             showedBreak = true;
             SoundEngine.PlaySound(SoundID.NPCDeath14, NPC.Center);
-            for (int i = 0; i < 40; i++)
-                Dust.NewDustPerfect(Lens, i % 2 == 0 ? DustID.Iron : DustID.Electric,
+            for (int i = 0; i < 80; i++)
+                Dust.NewDustPerfect(Mount(Main.rand.NextFloat(-145, 145), Main.rand.NextFloat(-40, 40)), i % 2 == 0 ? DustID.Iron : DustID.Electric,
                     Main.rand.NextVector2Circular(9, 9), Scale: 1.5f);
         }
-        if (broken && Main.rand.NextBool(3))
-            Dust.NewDust(NPC.position, NPC.width, NPC.height, DustID.Electric);
+        if (broken && Main.rand.NextBool(2))
+            Dust.NewDust(NPC.position, NPC.width, NPC.height, Main.rand.NextBool() ? DustID.Electric : DustID.Torch);
         if (State == Phase.Cooldown)
-            Dust.NewDustPerfect(Lens, Tick % 4 == 0 ? DustID.Torch : DustID.Smoke,
-                new Vector2(Main.rand.NextFloat(-1, 1), -2));
+            for (int side = -1; side <= 1; side += 2)
+                Dust.NewDustPerfect(Mount(side * 84, 34), Tick % 3 == 0 ? DustID.Torch : DustID.Smoke,
+                    new Vector2(side * Main.rand.NextFloat(1, 4), Main.rand.NextFloat(1, 4)), Scale: 1.5f);
     }
 
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
@@ -251,19 +253,25 @@ public sealed class SkySatellite : ModNPC
         if (Main.netMode == NetmodeID.Server)
             return false;
         Texture2D body = TextureAssets.Npc[Type].Value;
-        spriteBatch.Draw(body, NPC.Center - screenPos, null, drawColor, NPC.rotation, body.Size() / 2,
+        spriteBatch.Draw(body, NPC.Center - screenPos, null, Color.Lerp(drawColor, Color.White, 0.55f), NPC.rotation, new Vector2(240, 196),
             NPC.scale, SpriteEffects.None, 0);
         float charge = State switch
         {
-            Phase.Volley => Math.Min(Tick / 24f, 1),
             Phase.Cannon => Math.Min(Tick / (float)SatelliteMainBeam.Charge, 1),
             Phase.Cooldown => Math.Max(0, 1 - Tick / 60f),
             _ => 0
         };
         Texture2D glow = TextureAssets.Extra[ExtrasID.ThePerfectGlow].Value;
         Color tint = State == Phase.Cooldown ? new Color(255, 100, 10, 0) : new Color(255, 12, 20, 0);
-        spriteBatch.Draw(glow, Lens - screenPos, null, tint * (0.35f + charge), 0,
-            glow.Size() / 2, (24 + charge * 60) / glow.Width, SpriteEffects.None, 0);
+        spriteBatch.Draw(glow, Lens - screenPos, null, tint * ((broken ? 0.7f : 0.35f) + charge), 0,
+            glow.Size() / 2, (96 + charge * 96) / glow.Width, SpriteEffects.None, 0);
+        if (State == Phase.Volley)
+        {
+            float intensity = Math.Min(Tick / 24f, 1);
+            for (int side = -1; side <= 1; side += 2)
+                spriteBatch.Draw(glow, Turret(side) - screenPos, null, tint * intensity, 0,
+                    glow.Size() / 2, (24 + 56 * intensity) / glow.Width, SpriteEffects.None, 0);
+        }
         return false;
     }
 

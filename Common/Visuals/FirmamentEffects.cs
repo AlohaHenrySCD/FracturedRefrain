@@ -1,4 +1,6 @@
 using System;
+using FracturedRefrain.Common.Systems;
+using FracturedRefrain.Content.NPCs.Bosses.Orbit;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -40,7 +42,21 @@ public sealed class FirmamentEffects : ModSystem
 
     public override void ModifyScreenPosition()
     {
-        if (Main.netMode != NetmodeID.Server && remaining > Duration - 32)
+        if (Main.netMode == NetmodeID.Server)
+            return;
+
+        // Bias the view upward on approach, keeping the player visible even when zoomed in.
+        Player player = Main.LocalPlayer;
+        if (ShatteredFirmamentSystem.InFirmament && !player.dead && player.Center.Y < SkySatellite.EngagementY
+            && NPC.AnyNPCs(ModContent.NPCType<SkySatellite>()))
+        {
+            float height = Main.screenHeight / Main.GameViewMatrix.Zoom.Y;
+            float lift = MathHelper.SmoothStep(0, height * 0.36f,
+                (SkySatellite.EngagementY - player.Center.Y) / (72 * 16f));
+            Main.screenPosition.Y -= lift;
+        }
+
+        if (remaining > Duration - 32)
             Main.screenPosition += Main.rand.NextVector2Circular(8, 8) * ((remaining - Duration + 32) / 32f);
     }
 

@@ -57,7 +57,7 @@ Library: {
 }
 
 Firmament: {
-    SatelliteLock: "The Steel Satellite high above has locked on!"
+    SatelliteLock: "Steel thunders overhead. The Orbital Dreadnought has locked on!"
     SatelliteDown: "The orbital signal fades. The sky falls silent."
     Shatter: "The firmament has shattered! Fly past the highest clouds to cross the rift."
     Replay: "The prism echoes the shattering of the sky."

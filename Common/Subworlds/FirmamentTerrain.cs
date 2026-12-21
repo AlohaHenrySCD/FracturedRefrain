@@ -11,7 +11,7 @@ namespace FracturedRefrain.Common.Subworlds;
 
 internal static class FirmamentTerrain
 {
-    internal const int CurrentTerrainVersion = 2;
+    internal const int CurrentTerrainVersion = 3;
     internal static int LandingX => Main.maxTilesX / 2;
     internal const int LandingY = 1170;
     private static ushort Glass => (ushort)ModContent.TileType<FirmamentShardTile>();
@@ -108,7 +108,7 @@ internal static class FirmamentTerrain
         Frame(new Rectangle(LandingX - 5, LandingY, 11, 2));
 
         // Skyware platforms interrupt the cloud at regular intervals for two-way flight.
-        const int floor = 360;
+        const int floor = 98;
         const int skywareStyle = 22;
         for (int dx = -216; dx <= 216; dx++)
         {

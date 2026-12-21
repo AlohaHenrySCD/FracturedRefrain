@@ -4,13 +4,14 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
+using Terraria.Graphics.CameraModifiers;
 
 namespace FracturedRefrain.Content.Projectiles;
 
 public sealed class SatelliteMainBeam : SatelliteBeam
 {
     internal const int Charge = 45, Duration = Charge + 24;
-    protected override int Width => 52;
+    protected override int Width => 68;
     protected override Vector2 Start => Projectile.Center;
     protected override bool Eligible(Player player) => true;
 
@@ -26,6 +27,14 @@ public sealed class SatelliteMainBeam : SatelliteBeam
             Projectile.netUpdate = true;
         if (Main.netMode != NetmodeID.Server && (Age == 0 || Age == Charge))
             SoundEngine.PlaySound(Age == 0 ? SoundID.MaxMana : SoundID.Item122, Start);
+        if (Main.netMode != NetmodeID.Server && Age >= Charge && Age < Duration)
+        {
+            if (Age == Charge)
+                Main.instance.CameraModifiers.Add(new PunchCameraModifier(Start, Vector2.UnitX, 9, 8, 18, 2800));
+            for (int i = 0; i < 3; i++)
+                Dust.NewDustPerfect(Start, DustID.Torch, Projectile.velocity.RotatedByRandom(0.9) *
+                    Main.rand.NextFloat(4, 15), Scale: 1.8f).noGravity = true;
+        }
         CheckHits(Age >= Charge && Age < Duration);
         Projectile.ai[2]++;
     }

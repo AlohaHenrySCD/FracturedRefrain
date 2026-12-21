@@ -170,7 +170,7 @@ public sealed class ShatteredFirmamentSystem : ModSystem
             {
                 needSatellite = false;
                 int slot = NPC.NewNPC(player.GetSource_Misc("FirmamentOrbit"), FirmamentTerrain.LandingX * 16,
-                    SkySatellite.OrbitY, ModContent.NPCType<SkySatellite>(), Target: id);
+                    SkySatellite.OrbitY + SkySatellite.HullHeight / 2, ModContent.NPCType<SkySatellite>(), Target: id);
                 if (slot < Main.maxNPCs)
                 {
                     Main.npc[slot].netUpdate = true;
