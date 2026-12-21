@@ -50,7 +50,7 @@ public sealed class SkySatellite : ModNPC
         NPC.height = HullHeight;
         NPC.aiStyle = -1;
         NPC.boss = NPC.netAlways = NPC.noGravity = NPC.noTileCollide = true;
-        NPC.lifeMax = 12000;
+        NPC.lifeMax = 6000;
         NPC.defense = 2000;
         NPC.damage = 0;
         NPC.knockBackResist = 0;
