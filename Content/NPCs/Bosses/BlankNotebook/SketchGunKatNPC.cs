@@ -36,8 +36,9 @@ public sealed class SketchGunKatNPC : ChargingSketch
                     book.Fire<GunKatBombProj>(muzzle, delta + new Vector2(172 * i, 115 * (i % 2)), 45, (i + count) * 4);
                 break;
             case Move.Arcs:
+                int gap = book.Bold ? 5 : 8;
                 for (int i = -count; i <= count; i++)
-                    book.Fire<GunKatArcProj>(muzzle, delta.SafeNormalize(Vector2.UnitX).RotatedBy(i * .12), 36, (i + count) * 8);
+                    book.Fire<GunKatArcProj>(muzzle, delta.SafeNormalize(Vector2.UnitX).RotatedBy(i * .12), 36, (i + count) * gap);
                 break;
             case Move.Ram:
                 Lock(player, 0);

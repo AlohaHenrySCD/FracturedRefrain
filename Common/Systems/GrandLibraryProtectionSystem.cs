@@ -25,10 +25,12 @@ public sealed class GrandLibraryProtectionSystem : ModSystem
 
     // Vanilla wall swapping bypasses ModWall.KillWall.
     private static bool ReplaceWall(On_WorldGen.orig_ReplaceWall orig, int x, int y, ushort type) =>
-        !IsVaultWall(Main.tile[x, y].WallType) && orig(x, y, type);
+        (!WorldGen.InWorld(x, y) || !IsVaultWall(Main.tile[x, y].WallType)) && orig(x, y, type);
 
     private static bool ProtectedFromWiring(int x, int y)
     {
+        if (!WorldGen.InWorld(x, y))
+            return false;
         Tile tile = Main.tile[x, y];
         return tile.HasTile && (tile.TileType == ModContent.TileType<SlidingBookshelfTile>() ||
             TileLoader.GetTile(tile.TileType) is NotebookTile && InVault(new Point(x, y)));
@@ -114,6 +116,14 @@ public abstract class NotebookTile : ModTile
             return true;
         blockDamaged = false;
         return false;
+    }
+
+    public override void KillTile(int i, int j, ref bool fail, ref bool effectOnly, ref bool noItem)
+    {
+        if (!Protected(i, j))
+            return;
+        fail = true;
+        noItem = true;
     }
 
     public override bool CanExplode(int i, int j) => !Protected(i, j);

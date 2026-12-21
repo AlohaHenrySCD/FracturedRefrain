@@ -13,7 +13,7 @@ public sealed class RulerPlatformTile : NotebookTile
         base.SetStaticDefaults();
         Main.tileSolid[Type] = Main.tileSolidTop[Type] = true;
         Main.tileFrameImportant[Type] = Main.tileNoAttach[Type] = true;
-        Main.tileTable[Type] = Main.tileLighted[Type] = true;
+        Main.tileTable[Type] = true;
         TileID.Sets.Platforms[Type] = TileID.Sets.DisableSmartCursor[Type] = true;
         AddToArray(ref TileID.Sets.RoomNeeds.CountsAsDoor);
         AdjTiles = [TileID.Platforms];

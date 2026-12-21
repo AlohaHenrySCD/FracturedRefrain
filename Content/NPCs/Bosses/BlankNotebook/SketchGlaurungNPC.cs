@@ -3,6 +3,7 @@ using FracturedRefrain.Common.BlankNotebook;
 using FracturedRefrain.Content.Projectiles.BlankNotebook;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -12,9 +13,22 @@ namespace FracturedRefrain.Content.NPCs.Bosses.BlankNotebook;
 public sealed class SketchGlaurungNPC : NotebookSketch
 {
     private const int Reach = 12, TearInterval = 30, SlamInterval = 62;
+    private static Asset<Texture2D> wingAsset;
+    private static Asset<Texture2D> clawAsset;
     private int recoil;
-    protected override int Contact => 85;
     private Vector2 Root => Book.NPC.Center - Vector2.UnitY * 68;
+
+    public override void SetStaticDefaults()
+    {
+        base.SetStaticDefaults();
+        if (!Main.dedServ)
+        {
+            wingAsset = ModContent.Request<Texture2D>(Texture + "_Wing");
+            clawAsset = ModContent.Request<Texture2D>(Texture + "_Claw");
+        }
+    }
+
+    public override void Unload() => wingAsset = clawAsset = null;
     private float Inhale => Book.Current == Move.Breath ?
         Pencil.SmoothStep(Time / (float)GlaurungEraserBreathProj.Inhale) * (1 - Pencil.SmoothStep((Time - 130) / 15f)) : 0;
     protected override float Rotation => .035f * MathF.Sin(Time * .061f) + recoil * .009f +
@@ -136,9 +150,11 @@ public sealed class SketchGlaurungNPC : NotebookSketch
 
     protected override void Details(BlankNotebookBoss book)
     {
+        if (wingAsset is not { IsLoaded: true } || clawAsset is not { IsLoaded: true })
+            return;
         int frame = (int)(Main.GameUpdateCount / 5 % 3);
-        Texture2D wing = ModContent.Request<Texture2D>(Texture + "_Wing").Value;
-        Texture2D claw = ModContent.Request<Texture2D>(Texture + "_Claw").Value;
+        Texture2D wing = wingAsset.Value;
+        Texture2D claw = clawAsset.Value;
         Rectangle w = wing.Frame(1, 3, 0, frame), c = claw.Frame(1, 3, 0, frame);
         float fold = book.Current == Move.WingFan ? Pencil.SmoothStep(Time / (float)GlaurungOrigamiBladeProj.FoldTime) *
             (1 - Pencil.EaseOutBack((Time - GlaurungOrigamiBladeProj.FoldTime) / 12f)) : 0;

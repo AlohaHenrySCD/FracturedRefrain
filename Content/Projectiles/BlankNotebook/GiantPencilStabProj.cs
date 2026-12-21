@@ -18,16 +18,22 @@ public sealed class GiantPencilStabProj : NotebookShot
 
     protected override void Step()
     {
-        if (Age <= 28 && Main.netMode != NetmodeID.MultiplayerClient)
+        if (Age <= 28)
         {
-            if (!BlankNotebookBoss.Present(Main.player[(int)Parameter]))
+            if (Main.netMode != NetmodeID.MultiplayerClient)
             {
-                Parameter = Book.NPC.target;
-                Projectile.netUpdate = true;
+                if ((uint)Parameter >= Main.maxPlayers || !BlankNotebookBoss.Present(Main.player[(int)Parameter]))
+                {
+                    Parameter = Book.NPC.target;
+                    Projectile.netUpdate = true;
+                }
+                if ((uint)Parameter < Main.maxPlayers)
+                    Start = Main.player[(int)Parameter].Center;
+                if (Age == 28)
+                    Projectile.netUpdate = true;
             }
-            Start = Main.player[(int)Parameter].Center;
-            if (Age == 28)
-                Projectile.netUpdate = true;
+            else if (Age < 28 && (uint)Parameter < Main.maxPlayers)
+                Start = Main.player[(int)Parameter].Center;
         }
         Projectile.Center = Live ? Tip - Vector2.UnitY * 192 : Start;
         if (Age == Impact)
@@ -51,7 +57,7 @@ public sealed class GiantPencilStabProj : NotebookShot
             }
             return;
         }
-        Vector2 mark = Age < 28 && Parameter < Main.maxPlayers ? Main.player[(int)Parameter].Center : Start;
+        Vector2 mark = Age < 28 && (uint)Parameter < Main.maxPlayers ? Main.player[(int)Parameter].Center : Start;
         Pencil.SketchDash(mark - Vector2.UnitY * 816, mark, Guide, 1, Pencil.Draft, 3, Heat);
         Pencil.SketchRing(mark, Reach, Guide, .8f, Pencil.Draft, 3, Heat);
         Vector2 tip = mark;

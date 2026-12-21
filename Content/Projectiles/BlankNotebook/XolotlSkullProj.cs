@@ -18,7 +18,7 @@ public sealed class XolotlSkullProj : NotebookShot
     {
         if (Age < Stop)
         {
-            if (Live && Parameter < Main.maxPlayers)
+            if (Live && (uint)Parameter < Main.maxPlayers)
             {
                 if (!BlankNotebookBoss.Present(Main.player[(int)Parameter]) && Main.netMode != NetmodeID.MultiplayerClient)
                 {
