@@ -562,13 +562,13 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
     private void Runes(int slot, Player p, int flank = 0)
     {
         Vector2 dir = p.velocity.SafeNormalize(new Vector2(p.direction, 0));
-        Vector2 predict = p.Center + WyrmArt.Limit(p.velocity * 20, 280);
-        Shield(dir, 0);
+        Vector2 predict = p.Center + WyrmArt.Limit(p.velocity * 22, 300);
+        Shield(dir, 560, 0);
         if (flank != 0)
-            Shield(dir.RotatedBy(flank * MathHelper.ToRadians(55)), 12);
+            Shield(dir.RotatedBy(flank * MathHelper.ToRadians(38)), 600, 14);
 
-        void Shield(Vector2 heading, int stagger) =>
-            Shot<WeaveRuneSigil>(slot, predict + heading * 320, Vector2.Zero, 28,
+        void Shield(Vector2 heading, float distance, int stagger) =>
+            Shot<WeaveRuneSigil>(slot, predict + heading * distance, Vector2.Zero, 28,
                 (float)RuneMode.Shield, stagger, (-heading).ToRotation());
     }
 
@@ -642,8 +642,8 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
                 }
                 if (!intercept && t == 94)
                     Fan(1, Dragon(1).NPC.Center, other.Center + other.velocity * 14);
-                if (t == 12)
-                    Runes(2, p);
+                if (t is 10 or 44 or 78)
+                    Runes(2, p, t == 44 ? side : 0);
                 break;
             case WyrmAttack.Triangle:
                 if (t == 36)
@@ -655,11 +655,11 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
                 Dash(melee, p, t % 104, 22, 34, 36, sign);
                 if (caster == 1 && t % 52 == 16)
                     Fan(1, Dragon(1).NPC.Center, other.Center + other.velocity * 20 + new Vector2(sign * 75, 0));
-                if (caster == 2 && t % 104 == 5)
+                if (caster == 2)
                 {
-                    if (melee == 1)
-                        Runes(2, p, sign);
-                    else
+                    if (melee == 1 && t is 6 or 52 or 98 or 144)
+                        Runes(2, p, (t / 46 % 2 == 0 ? 1 : -1) * sign);
+                    else if (melee != 1 && t % 104 == 5)
                         for (int i = -1; i <= 1; i += 2)
                         {
                             Vector2 a = p.Center + new Vector2(210 * i, 0);
