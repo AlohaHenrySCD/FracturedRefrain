@@ -67,3 +67,13 @@ ThunderThorns: {
     DisplayName: "Thunder Thorns"
     Tooltip: "Blocks one contact hit, repels you and releases a lightning ring. Grants half a second of immunity and recharges in 30 seconds"
 }
+
+NeutroniumBlock: {
+    DisplayName: Neutronium
+    Tooltip: Can only be removed with a Neutronium Dismantler
+}
+
+NeutroniumDismantler: {
+    DisplayName: Neutronium Dismantler
+    Tooltip: Recovers Neutronium blocks within extended reach
+}

@@ -6,4 +6,5 @@ internal enum PacketType : byte
     Reserved = 0,
     AzureLoongFateChoice = 1,
     AzureLoongSparRequest = 2,
+    NeutroniumDismantle = 3,
 }

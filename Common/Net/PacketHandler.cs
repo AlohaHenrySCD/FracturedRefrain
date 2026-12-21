@@ -1,5 +1,6 @@
 using System.IO;
 using FracturedRefrain.Common.Systems;
+using FracturedRefrain.Content.Items.Tools;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -40,10 +41,16 @@ internal static class PacketHandler
         stream.Position -= header;
         int size = reader.ReadUInt16() - header;
         stream.Position = start;
-        if (size is not (1 or 2) || start + size > stream.Length)
+        if (size is not (1 or 2 or 5) || start + size > stream.Length)
             return;
 
         PacketType type = (PacketType)reader.ReadByte();
+        if (type == PacketType.NeutroniumDismantle)
+        {
+            if (size == 5)
+                NeutroniumDismantler.TryDismantle(Main.player[whoAmI], reader.ReadInt16(), reader.ReadInt16());
+            return;
+        }
         if (size != (type == PacketType.AzureLoongFateChoice ? 2 : 1))
             return;
         Dispatch(Main.player[whoAmI], type, size == 2 ? (AzureLoongFate)reader.ReadByte() : AzureLoongFate.None);

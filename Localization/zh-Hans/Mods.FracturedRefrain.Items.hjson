@@ -67,3 +67,13 @@ ThunderThorns: {
     DisplayName: "雷电荆棘"
     Tooltip: "充能时抵挡一次敌怪接触伤害，弹开自身并释放雷环，获得半秒无敌。充能需 30 秒"
 }
+
+NeutroniumBlock: {
+    DisplayName: 中子质
+    Tooltip: 只能用中子质解离器拆除
+}
+
+NeutroniumDismantler: {
+    DisplayName: 中子质解离器
+    Tooltip: 可在更远处拆除并回收中子质
+}
