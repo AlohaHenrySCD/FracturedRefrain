@@ -317,8 +317,10 @@ public sealed class AzureLoong : ModNPC
 
             if (Gliding && Tick == 0)
             {
+                hoverRight = NPC.Center.X >= player.Center.X;
                 glideCenter = player.Center;
-                glideEntry = NPC.Center - glideCenter - FigureEight(0, State == Pose.GlideVertical);
+                glideEntry = NPC.Center - glideCenter - FigureEight(0, State == Pose.GlideVertical, HoverSide);
+                NPC.netUpdate = true;
             }
             if (!clawBroken && State == Pose.Coil && Slam == -42)
             {
@@ -341,18 +343,23 @@ public sealed class AzureLoong : ModNPC
         if (Gliding)
         {
             float t = Math.Clamp((Tick + 1f - Windup) / (Duration - Windup), 0, 1);
-            Vector2 goal = glideCenter + FigureEight(t, State == Pose.GlideVertical)
+            Vector2 goal = glideCenter + FigureEight(t, State == Pose.GlideVertical, HoverSide)
                 + glideEntry * (1 - Smooth((Tick + 1f) / Windup));
             NPC.velocity = goal - NPC.Center;
             if (Tick < Windup)
-                NPC.rotation = NPC.rotation.AngleLerp(State == Pose.GlideVertical ? 0.6f : -0.5f, 0.16f);
+            {
+                float windupRot = State == Pose.GlideVertical
+                    ? (hoverRight ? PI - 0.6f : 0.6f)
+                    : (hoverRight ? PI + 0.5f : -0.5f);
+                NPC.rotation = NPC.rotation.AngleLerp(windupRot, 0.16f);
+            }
             else if (NPC.velocity.LengthSquared() > 0.01f)
                 NPC.rotation = NPC.velocity.ToRotation();
         }
         else if (State == Pose.CloudTransition)
         {
             // Roam flexibly behind the storm clouds with broad sweeps and vertical weaving.
-            Vector2 roam = new(460 * Sin(Tick * 0.028f) + 120 * Cos(Tick * 0.062f),
+            Vector2 roam = new(HoverSide * (460 * Sin(Tick * 0.028f) + 120 * Cos(Tick * 0.062f)),
                 -265 - 95 * Cloud + 88 * Sin(Tick * 0.047f));
             Vector2 delta = player.Center + roam - NPC.Center;
             NPC.velocity = Vector2.Lerp(NPC.velocity, delta * (20f / Max(170, delta.Length())), 0.12f);
@@ -464,13 +471,15 @@ public sealed class AzureLoong : ModNPC
         }
     }
 
-    private static Vector2 FigureEight(float t, bool vertical)
+    private static Vector2 FigureEight(float t, bool vertical, int side)
     {
         float u = t * MathHelper.TwoPi - PI / 4;
         float angle = u + 0.22f * (1 + Sin(2 * u));
+        // Mirror horizontally so a dragon on the right starts its figure-8 from the right side.
+        int mirror = -side;
         return vertical
-            ? new Vector2(220 * Sin(2 * angle), -380 * Sin(angle) - 45)
-            : new Vector2(520 * Sin(angle), 210 * Sin(2 * angle));
+            ? new Vector2(mirror * 220 * Sin(2 * angle), -380 * Sin(angle) - 45)
+            : new Vector2(mirror * 520 * Sin(angle), 210 * Sin(2 * angle));
     }
 
     private void Shoot<T>(Vector2 from, Vector2 velocity, int damage, float ai = 0) where T : ModProjectile
@@ -482,7 +491,7 @@ public sealed class AzureLoong : ModNPC
     private void Storm(Vector2 target)
     {
         float anchor = spine[8].Position.X;
-        float[] xs = { target.X, anchor + 260, anchor + 860, 0, 0, 0 };
+        float[] xs = { target.X, anchor - 280, anchor + 280, 0, 0, 0 };
         // Keep the two body lanes on opposite sides even if the target outruns the head.
         xs[1] = Min(xs[1], target.X - 120);
         xs[2] = Max(xs[2], target.X + 120);
@@ -764,7 +773,7 @@ public sealed class AzureLoong : ModNPC
             Vector2 last = NPC.Center;
             for (int i = 1; i <= 16; i++)
             {
-                Vector2 next = glideCenter + FigureEight(i / 96f, State == Pose.GlideVertical);
+                Vector2 next = glideCenter + FigureEight(i / 96f, State == Pose.GlideVertical, HoverSide);
                 Stroke(last, next, 3, Color.LightCyan * 0.65f);
                 if (i % 4 == 0)
                     Arc(last, next, i);
