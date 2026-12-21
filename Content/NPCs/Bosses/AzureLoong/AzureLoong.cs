@@ -70,7 +70,8 @@ public sealed class AzureLoong : ModNPC
     private float Breath => State == Pose.Coil && NextBreathTick < Duration
         ? Smooth(1 - (NextBreathTick - Tick) / (Charged ? 17f : 24f)) : 0;
     private Vector2 Forward => NPC.rotation.ToRotationVector2();
-    private float HeadScale => 0.75f * Scale * MathHelper.Lerp(0.62f, 1, HeadReveal);
+    private float CloudScale => 1f + 0.58f * Cloud;
+    private float HeadScale => 0.75f * Scale * CloudScale * MathHelper.Lerp(0.62f, 1, HeadReveal);
     private Vector2 MouthOffset => HeadOffset(60, 28);
     private Vector2 Mouth => NPC.Center + NPC.velocity + MouthOffset;
     private Vector2 HeadOffset(float x, float y) =>
@@ -604,7 +605,7 @@ public sealed class AzureLoong : ModNPC
                     follow = follow.RotatedBy(0.012f * Sin(wave));
                     back = back.ToRotation().AngleLerp(follow.ToRotation(), glide).ToRotationVector2();
                 }
-                p += back * (19.5f - 8.5f * t * t * t);
+                p += back * ((19.5f - 8.5f * t * t * t) * CloudScale);
             }
             Vector2 position = p;
             if (Defeated)
@@ -677,7 +678,8 @@ public sealed class AzureLoong : ModNPC
         }
     }
 
-    private float Radius(int i) => (24 - 14 * Pow(i / (spine.Length - 1f), 3)) * Scale * (1 - 0.3f * spine[i].Depth);
+    private float Radius(int i) => (24 - 14 * Pow(i / (spine.Length - 1f), 3)) * Scale
+        * MathHelper.Lerp(1 - 0.3f * spine[i].Depth, CloudScale, Cloud);
 
     internal bool HitsBody(Rectangle box)
     {
@@ -730,8 +732,9 @@ public sealed class AzureLoong : ModNPC
             }
         }
 
-        // Keep the overlapping scales opaque even in the far layer.
-        static Color Shade(float light) => new(light, light, light, 1f);
+        // Keep the overlapping scales opaque; darken into a near-black colossal silhouette behind storm clouds.
+        Color silhouette = new(10, 14, 22, 255);
+        Color Shade(float light) => Color.Lerp(new Color(light, light, light, 1f), silhouette, Cloud);
 
         void Limb(int i)
         {
@@ -739,7 +742,7 @@ public sealed class AzureLoong : ModNPC
             if (c.Reveal == 0)
                 return;
             bool far = i % 2 == 0;
-            float size = Scale * (i < 2 ? 1 : 0.85f) * (1 - 0.3f * c.Depth);
+            float size = Scale * (i < 2 ? 1 : 0.85f) * MathHelper.Lerp(1 - 0.3f * c.Depth, CloudScale, Cloud);
             Color tint = Shade((1 - 0.55f * c.Depth) * (far ? 0.68f : 1)) * c.Reveal;
 
             void Link(Vector2 a, Vector2 b, float thickness)
@@ -847,9 +850,41 @@ public sealed class AzureLoong : ModNPC
             }
         }
 
+        Vector2 Head(float x, float y) => NPC.Center + HeadOffset(x, y);
+        void DrawHeadGroup()
+        {
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector2 last = Head(58, 10 + side * 4);
+                for (int i = 1; i <= 18; i++)
+                {
+                    Vector2 next = Head(58 - 9 * i, 10 + i * 2f + side * (5 + i * 1.1f) +
+                        i * Sin(i * 0.4f - Clock * 2 + side) * 0.72f);
+                    Stroke(last, next, 2 * CloudScale, Color.Lerp(cream, silhouette, Cloud) * HeadReveal);
+                    last = next;
+                }
+            }
+            bool roaring = Breath > 0.15f || (!clawBroken && State == Pose.Coil && Slam is >= -36 and < 12)
+                || State == Pose.CloudTransition || (State == Pose.Intro && Tick < RevealEnd);
+            Texture2D head = Gliding ? ModContent.Request<Texture2D>(Texture + "Fierce").Value
+                : roaring ? ModContent.Request<Texture2D>(Texture + "Roar").Value
+                : TextureAssets.Npc[Type].Value;
+            SpriteEffects headFlip = Cos(NPC.rotation) < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None;
+            void DrawHead(Texture2D texture, Color tint) =>
+                batch.Draw(texture, NPC.Center - screenPos, null, tint, NPC.rotation, head.Size() / 2, HeadScale, headFlip, 0);
+
+            DrawHead(head, Shade(0.4f + 0.6f * HeadReveal) * HeadReveal);
+            if (State == Pose.Intro || (!Gliding && !roaring))
+                DrawHead(ModContent.Request<Texture2D>(Texture + "_Glow").Value, Color.White * HeadReveal);
+            else if (Cloud > 0.1f)
+                DrawHead(ModContent.Request<Texture2D>(Texture + "_Glow").Value, new Color(210, 190, 120, 0) * (0.35f * Cloud));
+        }
+
         if (State == Pose.Intro)
             StormClouds(false);
         Layer(true);
+        if (Cloud > 0.05f)
+            DrawHeadGroup();
         if (State == Pose.Intro)
         {
             StormClouds(true);
@@ -865,7 +900,7 @@ public sealed class AzureLoong : ModNPC
             if (Tick <= CloudBreak)
                 return false;
         }
-        // During CloudTransition, blanket the entire upper sky with storm clouds instead of attaching clouds to body segments.
+        // During CloudTransition, blanket the entire upper sky with storm clouds in front of the colossal silhouette.
         if (Cloud > 0.01f)
         {
             float span = Main.screenWidth + 520f;
@@ -906,8 +941,6 @@ public sealed class AzureLoong : ModNPC
         }
         Layer(false);
 
-
-        Vector2 Head(float x, float y) => NPC.Center + HeadOffset(x, y);
         if (Gliding && Tick < Windup)
         {
             Vector2 last = NPC.Center;
@@ -920,29 +953,8 @@ public sealed class AzureLoong : ModNPC
                 last = next;
             }
         }
-        for (int side = -1; side <= 1; side += 2)
-        {
-            Vector2 last = Head(58, 10 + side * 4);
-            for (int i = 1; i <= 18; i++)
-            {
-                Vector2 next = Head(58 - 9 * i, 10 + i * 2f + side * (5 + i * 1.1f) +
-                    i * Sin(i * 0.4f - Clock * 2 + side) * 0.72f);
-                Stroke(last, next, 2, cream * HeadReveal);
-                last = next;
-            }
-        }
-        bool roaring = Breath > 0.15f || (!clawBroken && State == Pose.Coil && Slam is >= -36 and < 12)
-            || State == Pose.CloudTransition || (State == Pose.Intro && Tick < RevealEnd);
-        Texture2D head = Gliding ? ModContent.Request<Texture2D>(Texture + "Fierce").Value
-            : roaring ? ModContent.Request<Texture2D>(Texture + "Roar").Value
-            : TextureAssets.Npc[Type].Value;
-        SpriteEffects headFlip = Cos(NPC.rotation) < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None;
-        void DrawHead(Texture2D texture, Color tint) =>
-            batch.Draw(texture, NPC.Center - screenPos, null, tint, NPC.rotation, head.Size() / 2, HeadScale, headFlip, 0);
-
-        DrawHead(head, Shade(0.4f + 0.6f * HeadReveal) * (HeadReveal * (1 - Cloud * 0.52f)));
-        if (State == Pose.Intro || (!Gliding && !roaring))
-            DrawHead(ModContent.Request<Texture2D>(Texture + "_Glow").Value, Color.White * HeadReveal);
+        if (Cloud <= 0.05f)
+            DrawHeadGroup();
         if (Breath > 0)
             batch.Draw(orb, NPC.Center + MouthOffset - screenPos, null, Color.White * Breath, Clock,
                 orb.Size() / 2, Scale * Breath, SpriteEffects.None, 0);
