@@ -32,3 +32,38 @@ WindstrideBoots: {
     DisplayName: "Windstride Boots"
     Tooltip: "Increases movement speed by 5% and prevents wind push and slowdown in sandstorms and blizzards"
 }
+
+AzureLoongBag: {
+    DisplayName: "Treasure Bag (Azure Storm Loong)"
+    Tooltip: "Right click to open for two different thunder weapons, storm scales and a chance at Thunder Thorns"
+}
+
+AzureLoongScale: {
+    DisplayName: "Storm Loong Scale"
+    Tooltip: "A future recipe will combine these scales with Adamantite or Titanium Bars to forge Stormscale Armor"
+}
+
+LoongScaleWhip: {
+    DisplayName: "Loongscale Whip"
+    Tooltip: "7 summon tag damage. Minions focus on the marked enemy for 4 seconds"
+}
+
+ThunderboltBlade: {
+    DisplayName: "Thunderbolt Blade"
+    Tooltip: "Calls down forked lightning at the cursor up to once every 28 frames"
+}
+
+BallLightningRifle: {
+    DisplayName: "Ball Lightning Rifle"
+    Tooltip: "Converts bullets into ball lightning that arcs to up to two other nearby enemies on impact"
+}
+
+BallLightningTome: {
+    DisplayName: "Ball Lightning Tome"
+    Tooltip: "Releases a drifting orb that shocks up to two nearby enemies every 0.75 seconds for up to 4.5 seconds"
+}
+
+ThunderThorns: {
+    DisplayName: "Thunder Thorns"
+    Tooltip: "Blocks one contact hit, repels you and releases a lightning ring. Grants half a second of immunity and recharges in 30 seconds"
+}

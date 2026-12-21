@@ -1,3 +1,5 @@
+using FracturedRefrain.Content.Items.Consumables;
+using Terraria.GameContent.ItemDropRules;
 using FracturedRefrain.Common.Systems;
 using FracturedRefrain.Content.NPCs.Town;
 using Terraria.Chat;
@@ -95,6 +97,7 @@ public sealed class AzureLoong : ModNPC
         NPC.width = 110;
         NPC.height = 80;
         NPC.lifeMax = 5000;
+        NPC.value = Item.buyPrice(gold: 5);
         NPC.damage = 30;
         NPC.defense = 10;
         NPC.knockBackResist = 0;
@@ -194,7 +197,23 @@ public sealed class AzureLoong : ModNPC
 
     public override void ModifyNPCLoot(NPCLoot npcLoot)
     {
-        // Register slain-route loot here. Sparring bypasses death and NPCLoot entirely.
+        var slain = new LeadingConditionRule(new SlainCondition());
+        slain.OnSuccess(ItemDropRule.BossBag(ModContent.ItemType<AzureLoongBag>()));
+        var classic = new LeadingConditionRule(new Conditions.NotExpert());
+        foreach (var rule in AzureLoongBag.Rewards())
+            classic.OnSuccess(rule);
+        slain.OnSuccess(classic);
+        npcLoot.Add(slain);
+    }
+
+    private readonly struct SlainCondition : IItemDropRuleCondition
+    {
+        public bool CanDrop(DropAttemptInfo info) =>
+            Main.netMode != NetmodeID.MultiplayerClient && AzureLoongWorldSystem.Fate == AzureLoongFate.Slain
+            && info.npc.ModNPC is AzureLoong { isSparring: false };
+
+        public bool CanShowItemDropInUI() => AzureLoongWorldSystem.Fate != AzureLoongFate.Spared;
+        public string GetConditionDescription() => null;
     }
 
     internal void Dissolve()

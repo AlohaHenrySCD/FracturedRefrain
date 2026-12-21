@@ -49,6 +49,8 @@ public sealed class AzureLoongTownNPC : ModNPC
         AnimationType = NPCID.Guide;
     }
 
+    public override bool CanGoToStatue(bool toKingStatue) => toKingStatue;
+
     public override bool CanTownNPCSpawn(int numTownNPCs) =>
         AzureLoongWorldSystem.Fate == AzureLoongFate.Spared && !Away;
 

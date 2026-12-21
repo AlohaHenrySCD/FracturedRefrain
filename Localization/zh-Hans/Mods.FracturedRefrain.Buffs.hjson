@@ -2,3 +2,8 @@ ThunderInfusionBuff: {
     DisplayName: "雷元灌注"
     Description: "全伤害提高 5%，带有雷属性标记"
 }
+
+LoongWhipTagBuff: {
+    DisplayName: "龙鳞印记"
+    Description: "受到的召唤标记伤害增加 7 点"
+}

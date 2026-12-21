@@ -32,3 +32,38 @@ WindstrideBoots: {
     DisplayName: "御风踏云靴"
     Tooltip: "移动速度提高 5%，免受沙暴和暴风雪的强风推力与减速"
 }
+
+AzureLoongBag: {
+    DisplayName: "宝藏袋（青霄雷龙）"
+    Tooltip: "右键打开，获得两件不同的雷属性武器和雷龙鳞，有几率获得雷电荆棘"
+}
+
+AzureLoongScale: {
+    DisplayName: "雷龙鳞"
+    Tooltip: "后续可与精金锭或钛金锭合成雷鳞甲，配方尚未开放"
+}
+
+LoongScaleWhip: {
+    DisplayName: "龙鳞鞭"
+    Tooltip: "标记敌人 4 秒，使召唤物优先攻击它并增加 7 点召唤标记伤害"
+}
+
+ThunderboltBlade: {
+    DisplayName: "雷电剑"
+    Tooltip: "在光标处召下分叉天雷，每 28 帧最多触发一次"
+}
+
+BallLightningRifle: {
+    DisplayName: "球状闪电枪"
+    Tooltip: "将子弹转化为球状闪电，命中后向附近最多两个其他敌人放电"
+}
+
+BallLightningTome: {
+    DisplayName: "球状闪电法书"
+    Tooltip: "释放缓慢飘动的雷球，最多持续 4.5 秒，每 0.75 秒电击附近至多两个敌人"
+}
+
+ThunderThorns: {
+    DisplayName: "雷电荆棘"
+    Tooltip: "充能时抵挡一次敌怪接触伤害，弹开自身并释放雷环，获得半秒无敌。充能需 30 秒"
+}

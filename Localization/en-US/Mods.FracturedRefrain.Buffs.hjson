@@ -2,3 +2,8 @@ ThunderInfusionBuff: {
     DisplayName: "Thunder Infusion"
     Description: "Thunder-infused, increasing all damage by 5%"
 }
+
+LoongWhipTagBuff: {
+    DisplayName: "Loongscale Mark"
+    Description: "Takes 7 extra summon tag damage"
+}

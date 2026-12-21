@@ -4,3 +4,10 @@ LoongLightningStrike.DisplayName: Skybolt
 LoongTailSweep.DisplayName: Golden Tail Sweep
 LoongGroundWave.DisplayName: Ground Surge
 LoongTownBolt.DisplayName: "Skybolt"
+
+LoongScaleWhipProj.DisplayName: "Loongscale Whip"
+PlayerThunderboltStrike.DisplayName: "Forked Thunderbolt"
+BallLightningShot.DisplayName: "Ball Lightning Shot"
+BallLightningOrb.DisplayName: "Ball Lightning Orb"
+LoongArc.DisplayName: "Azure Arc"
+ThunderThornsPulse.DisplayName: "Thunder Thorns Pulse"
