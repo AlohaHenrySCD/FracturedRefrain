@@ -39,6 +39,32 @@ public abstract class WyrmPlayerShot : ModProjectile
         return best;
     }
 
+    // Prefer the assigned target and skip victims already pierced by this shot.
+    protected void Home(float speed, float turn, float range, int preferred = -1)
+    {
+        bool Available(NPC n) => n.active && Projectile.localNPCImmunity[n.whoAmI] == 0 &&
+            n.CanBeChasedBy(Projectile) && n.WithinRange(Projectile.Center, range);
+        NPC target = (uint)preferred < Main.maxNPCs ? Main.npc[preferred] : null;
+        if (target == null || !Available(target))
+        {
+            target = null;
+            foreach (NPC n in Main.ActiveNPCs)
+            {
+                if (!Available(n))
+                    continue;
+                range = n.Distance(Projectile.Center);
+                target = n;
+            }
+        }
+        if (target == null)
+            return;
+
+        Vector2 delta = target.Center - Projectile.Center;
+        Vector2 aim = delta + target.velocity * MathHelper.Clamp(delta.Length() / speed - 1, 0, 5);
+        Vector2 desired = aim.SafeNormalize(Vector2.UnitX) * speed;
+        Projectile.velocity = Vector2.Lerp(Projectile.velocity, desired, turn);
+    }
+
     protected void Glow(int soul)
     {
         if (Main.netMode == NetmodeID.Server)

@@ -57,9 +57,9 @@ public sealed class UndyingWyrmsBossBar : ModBossBar
     private static void DrawSlot(SpriteBatch batch, UndyingWyrmBase d, int x, int y, int width)
     {
         NPC n = d.NPC;
-        float pulse = .5f + .5f * MathF.Sin(Main.GlobalTimeWrappedHourly * (d.OverloadActive ? 18 : 7));
+        float pulse = .5f + .5f * MathF.Sin(Main.GlobalTimeWrappedHourly * (d.CasketUrgent ? 18 : 7));
         Color soul = WyrmArt.Soul(d.Slot);
-        Color tint = d.Down ? Color.Lerp(soul, Color.White, pulse * (d.OverloadActive ? .92f : .38f)) : soul;
+        Color tint = d.Down ? Color.Lerp(soul, Color.White, pulse * (d.CasketUrgent ? .92f : .38f)) : soul;
         Color rim = Color.Lerp(new Color(124, 114, 126), tint, .35f);
         void Rect(int dx, int dy, int w, int h, Color color)
         {
@@ -154,7 +154,7 @@ public sealed class UndyingWyrmsRadarSystem : ModSystem
             Vector2 center = p - angle.ToRotationVector2() * 32;
             if (d.Down)
                 Utils.DrawBorderString(Main.spriteBatch, UndyingWyrmsBossBar.Seconds(d.CasketTimer), center,
-                    d.OverloadActive ? Color.White : tint, .85f, .5f, .5f);
+                    d.CasketUrgent ? Color.White : tint, .85f, .5f, .5f);
             else if (d.Aiming || d.Charging)
                 Main.spriteBatch.Draw(WyrmArt.Texture("SoulStar"), center, null, tint, angle, new Vector2(32), .45f, 0, 0);
         }

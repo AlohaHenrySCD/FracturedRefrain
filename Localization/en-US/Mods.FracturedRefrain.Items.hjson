@@ -101,10 +101,11 @@ CinderboneGreatsword: {
     DisplayName: "Maw of Cinderbone"
     Tooltip:
         '''
-        Chain a downswing, a rising fang wave and a heavy bite that applies the Cinder Mark
-        Earn one fang per swing that connects with the blade
-        Right click to spend all three fangs, lunge and mark foes
-        Briefly avoids contact damage during the lunge, with a 2.5 second cooldown
+        Each swing fires two crossing waves for 90% damage each, splashing bonefire on impact
+        The third swing fires three waves for 135% each, bursting into rings and applying the Cinder Mark
+        Blade and wave hits store up to three fangs. Right click to lunge even with no fangs
+        Consumes all fangs, adding 35% slash damage and two homing fangs per fang spent
+        Avoids enemy contact damage for 14 frames during the lunge. 1.5 second cooldown
         '''
 }
 
@@ -112,10 +113,11 @@ BlightboneBow: {
     DisplayName: "Blightbone Longbow"
     Tooltip:
         '''
-        Tap to fire an arrow flanked by two bone shafts. Wooden arrows become scythe arrows
-        Hold to fire double-speed piercing shots every 0.55 seconds, applying the Blight Mark and crossing slashes
-        Right click to step back and throw an anchor for 3 seconds
-        When you or an ally hits nearby foes, the anchor fires two spears. 4 second cooldown
+        Hold to fire a 150% damage arrow flanked by two homing bone arrows for 85% each
+        Only wooden arrows become blight arrows. Special arrows keep their effects
+        Every third volley calls in two crossing scythes for 150% each. Main arrows and scythes apply the Blight Mark
+        Right click to throw a hunting anchor that follows foes for 6 seconds. Replaces your last anchor. 2.5 second cooldown
+        Direct hits by you or allies near the anchor launch three homing spears, once every 10 frames per anchor
         '''
 }
 
@@ -123,11 +125,11 @@ WeaveboneStaff: {
     DisplayName: "Staff of Weavebone"
     Tooltip:
         '''
-        Tap to place up to three sigils. Their chains cut foes and apply the Weave Mark
-        Hold for 0.3 seconds to channel beams from your sigils to the cursor, consuming mana
-        Moving increases the cutting rate
-        Holding with no sigils places one and ends the cast
-        Right click to collapse your sigils into a nova, a line or a filled triangle at no mana cost
+        Hold to orbit three sigils around a foe near the cursor, cutting the area between them with soul chains
+        Three piercing rays hit every 7 frames and ramp up to 145% of their starting power over 1 second
+        Channeling costs 12 mana every 14 frames. Sigils linger for 1.5 seconds after release
+        Right click with sigils active to collapse them for 450% area damage at no mana cost. 1.5 second cooldown
+        Soul chains, rays and collapse all apply the Weave Mark
         '''
 }
 
@@ -135,10 +137,11 @@ UndyingReliquaryStaff: {
     DisplayName: "Triad Reliquary Staff"
     Tooltip:
         '''
-        Summons the least common wyrm, breaking ties in the order Cinder, Blight, Weave
-        Each uses one minion slot. All three together periodically form a triangle of soul chains
-        Right click at no mana cost to focus a target and seal one wyrm for 3 seconds, empowering your other wyrms
-        The casket keeps its slot and releases a shockwave on rebirth. 8 second cooldown
+        Summons the least common wyrm for one slot, breaking ties in Cinder, Blight, Weave order
+        Bites splash bonefire, paired spears home in and rays lock on. Each wyrm applies its own mark
+        All three colors together strike in a triangle every 1.25 seconds for 250% damage
+        Right click to focus a target and seal one wyrm for 35 frames. It keeps its slot and returns in a 600% damage nova
+        All your wyrms then attack faster and deal 65% more damage for 4 seconds. No mana cost. 5 second cooldown
         '''
 }
 
@@ -146,9 +149,10 @@ TriadSoulCore: {
     DisplayName: "Triad Soul Core"
     Tooltip:
         '''
-        Increases all damage by 8% and wing flight time by 10%
-        Your direct hits build one charge every 0.4 seconds. Three charges grant 4 seconds of resonance
-        Cycles through an explosive next hit, a speed boost with a spear, and an 80-point shield with chain lightning
-        Two different marks on one foe trigger Triad Break, with a shared 1.5 second cooldown
+        Increases all damage by 15%, critical strike chance by 8%, wing flight time and acceleration by 20%
+        Direct hits charge once every 0.25 seconds. Three charges grant 5 seconds of resonance, cycling through three souls
+        Cinder fires homing bonefire for 320 base damage. Blight fires homing spikes and adds 18% speed and acceleration
+        Weave grants a 120-point shield and fires piercing bolts. Each attack applies its soul's mark
+        Two different marks trigger Triad Break for 3200 base damage, scaling with class bonuses up to 4200. Shared 0.75 second cooldown
         '''
 }

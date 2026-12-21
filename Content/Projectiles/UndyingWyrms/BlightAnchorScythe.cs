@@ -11,12 +11,12 @@ namespace FracturedRefrain.Content.Projectiles.UndyingWyrms;
 public sealed class BlightAnchorScythe : WyrmPlayerShot
 {
     private const int Range = 280;
-    private const int Cooldown = 21;
+    private const int Cooldown = 10;
     private uint? lastTrigger;
 
     public override void SetDefaults()
     {
-        Defaults(56, 192, DamageClass.Ranged, -1);
+        Defaults(56, 360, DamageClass.Ranged, -1);
         Projectile.netImportant = true;
     }
 
@@ -29,11 +29,28 @@ public sealed class BlightAnchorScythe : WyrmPlayerShot
             Projectile.Kill();
             return;
         }
-        if (Projectile.timeLeft <= 180)
-            Projectile.velocity = Vector2.Zero;
+        int index = (int)Projectile.ai[0] - 1;
+        NPC target = (uint)index < Main.maxNPCs ? Main.npc[index] : null;
+        if (target == null || !target.CanBeChasedBy(Projectile) || !target.WithinRange(Owner.Center, 2200))
+        {
+            // Catch the first foe in the flight path, then hunt even if the throw missed.
+            target = Nearest(Projectile.Center, Projectile.timeLeft > 348 ? 68 : 1600);
+            if (target == null && Projectile.timeLeft <= 348)
+                target = Nearest(Owner.Center, 1600);
+            int next = target?.whoAmI + 1 ?? 0;
+            if (Projectile.ai[0] != next)
+            {
+                Projectile.ai[0] = next;
+                Projectile.netUpdate = Local;
+            }
+        }
+        if (target != null)
+            Projectile.velocity = WyrmArt.Limit(target.Center - Projectile.Center, 55);
+        else if (Projectile.timeLeft <= 348)
+            Projectile.velocity = WyrmArt.Limit((Owner.Center - Vector2.UnitY * 80 - Projectile.Center) * .2f, 36);
         if (Main.netMode != NetmodeID.Server)
         {
-            if (Projectile.timeLeft == 180)
+            if (Projectile.timeLeft == 348)
                 SoundEngine.PlaySound(SoundID.Item71, Projectile.Center);
             Projectile.rotation += .19f;
             Glow(1);
@@ -41,7 +58,7 @@ public sealed class BlightAnchorScythe : WyrmPlayerShot
     }
 
     private bool Covers(Player attacker, NPC target) =>
-        (!lastTrigger.HasValue || Main.GameUpdateCount - lastTrigger.Value >= Cooldown) && Projectile.timeLeft <= 180 &&
+        (!lastTrigger.HasValue || Main.GameUpdateCount - lastTrigger.Value >= Cooldown) &&
         (Owner == attacker || Owner.team == attacker.team && (Owner.team != 0 || !Owner.hostile && !attacker.hostile)) &&
         target.WithinRange(Projectile.Center, Range);
 
@@ -75,14 +92,14 @@ public sealed class BlightAnchorScythe : WyrmPlayerShot
                 continue;
             anchor.lastTrigger = Main.GameUpdateCount;
             NPC other = anchor.Nearest(shot.Center, 600, target.whoAmI) ?? target;
-            for (int i = 0; i < 2; i++)
+            for (int i = -1; i <= 1; i++)
             {
-                Vector2 offset = new(0, i == 0 ? -16 : 16);
-                Vector2 at = shot.Center + offset;
-                Vector2 dir = ((i == 0 ? target : other).Center - at).SafeNormalize(Vector2.UnitY);
-                Projectile.NewProjectile(shot.GetSource_FromThis(), at, dir * 23,
+                NPC victim = i == 1 ? other : target;
+                Vector2 at = shot.Center + (i * MathHelper.TwoPi / 3).ToRotationVector2() * 88;
+                Vector2 dir = (victim.Center - at).SafeNormalize(Vector2.UnitY);
+                Projectile.NewProjectile(shot.GetSource_FromThis(), at, dir * 32,
                     ModContent.ProjectileType<BlightScytheArrow>(), shot.damage, 3, Main.myPlayer,
-                    BlightScytheArrow.Reflection, 0, shot.owner + 1);
+                    BlightScytheArrow.Reflection, victim.whoAmI + 1, shot.owner + 1);
             }
         }
     }
@@ -91,8 +108,7 @@ public sealed class BlightAnchorScythe : WyrmPlayerShot
     {
         if (Main.netMode == NetmodeID.Server)
             return false;
-        if (Projectile.timeLeft <= 180)
-            WyrmArt.Arc(Main.spriteBatch, Projectile.Center, Range, WyrmArt.Soul(1) * .28f, 2);
+        WyrmArt.Arc(Main.spriteBatch, Projectile.Center, Range, WyrmArt.Soul(1) * .28f, 2);
         return true;
     }
 }

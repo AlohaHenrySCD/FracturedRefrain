@@ -256,20 +256,16 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
             Array.Clear(casketTimer);
             return;
         }
-        if (added != 0)
-        {
-            Interrupt(WyrmBattleState.CasketTransition);
-            for (int i = 0; i < 3; i++)
-                if (Down(i))
-                    casketTimer[i] = CasketDuration;
-            return;
-        }
-
         int revived = 0;
         for (int i = 0; i < 3; i++)
         {
             if (!Down(i))
                 continue;
+            if ((added & (1 << i)) != 0)
+            {
+                casketTimer[i] = CasketDuration;
+                continue;
+            }
             int remaining = --casketTimer[i];
             sync |= remaining is 300 or 40;
             if (remaining > 0)
@@ -285,11 +281,15 @@ public sealed class UndyingWyrmsWorldSystem : ModSystem
             Shot<UndyingShockwave>(i, n.Center, Vector2.Zero, 30, delay, i);
             recoveryTimer = delay + UndyingShockwave.ActiveDuration + 1;
         }
+        // A simultaneous revival already interrupted the attack and owns the shockwave recovery.
         if (revived > 0)
             reunionPending = revived == 2;
+        else if (added != 0)
+            Interrupt(WyrmBattleState.CasketTransition);
+
         overloadActive = false;
         for (int i = 0; i < 3; i++)
-            overloadActive |= casketTimer[i] is > 0 and <= 300;
+            overloadActive |= Down(i) && casketTimer[i] is > 0 and <= 300;
     }
 
     private bool InBattle(Player player)

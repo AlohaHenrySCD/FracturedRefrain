@@ -17,8 +17,6 @@ public sealed class TriadResonanceBolt : WyrmPlayerShot
     internal const int Shatter = 7;
     private int Mode => (int)Projectile.ai[0];
     private int SparkSoul => Mode == Spark + 3 ? 1 : Mode - Spark;
-    private readonly Vector2[] chain = new Vector2[3];
-    private int links;
 
     internal override bool Derived => true;
     internal override int MarkSoul => Mode < Spark ? Mode : -1;
@@ -41,26 +39,21 @@ public sealed class TriadResonanceBolt : WyrmPlayerShot
         NPC target = (uint)index < Main.maxNPCs ? Main.npc[index] : null;
         if (Projectile.localAI[0]++ == 0)
         {
-            if (Mode != 1)
-                Projectile.timeLeft = Mode >= Spark ? 10 : 14;
-            if (Mode == 2)
-                BuildChain(target);
-            else if (Mode == 0 && Main.netMode != NetmodeID.Server)
-                SoundEngine.PlaySound(SoundID.Item74, Projectile.Center);
+            if (Mode >= Spark)
+                Projectile.timeLeft = 10;
+            else if (Mode != 2)
+                Projectile.penetrate = Mode == 0 ? 1 : 3;
         }
-        if (Mode >= Spark && Projectile.localAI[1] == 0)
-            ImpactEffect(target);
-        if (Mode == 1)
+        if (Mode >= Spark)
         {
-            if (target == null || !target.CanBeChasedBy(Projectile))
-                target = Nearest(Projectile.Center, 720);
-            if (target != null)
-                Projectile.velocity = Vector2.Lerp(Projectile.velocity,
-                    (target.Center - Projectile.Center).SafeNormalize(Vector2.UnitY) * 26, .25f);
-            if (Main.netMode != NetmodeID.Server)
-                Projectile.rotation = Projectile.velocity.ToRotation();
-            Glow(1);
+            if (Projectile.localAI[1] == 0)
+                ImpactEffect(target);
+            return;
         }
+        if (Mode != 2 || Projectile.localAI[0] < 12)
+            Home(Mode == 2 ? 38 : 30, Mode == 0 ? .48f : .32f, 1400, index);
+        Projectile.rotation = Projectile.velocity.ToRotation();
+        Glow(Mode);
     }
 
     private void ImpactEffect(NPC target)
@@ -111,57 +104,31 @@ public sealed class TriadResonanceBolt : WyrmPlayerShot
             WyrmArt.Burst(Projectile.Center, WyrmArt.Soul(SparkSoul), 5);
     }
 
-    private void BuildChain(NPC first)
-    {
-        if (first == null)
-            return;
-        chain[links++] = first.Center;
-        NPC second = Nearest(first.Center, 360, first.whoAmI);
-        if (second == null)
-            return;
-        chain[links++] = second.Center;
-        NPC third = Nearest(second.Center, 360, second.whoAmI, first.whoAmI);
-        if (third != null)
-            chain[links++] = third.Center;
-    }
-
-    public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
-    {
-        if (Mode == 0)
-            return WyrmArt.Band(targetHitbox, Projectile.Center, 0, 320);
-        if (Mode != 2)
-            return null;
-        for (int i = 0; i < links; i++)
-            if (WyrmArt.IntersectsLine(targetHitbox, i == 0 ? Projectile.Center : chain[i - 1], chain[i], 18))
-                return true;
-        return false;
-    }
+    public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) =>
+        Mode == 2 ? WyrmArt.IntersectsLine(targetHitbox, Projectile.Center - Projectile.velocity,
+            Projectile.Center + Projectile.velocity, 22) : null;
 
     public override bool PreDraw(ref Color lightColor)
     {
         if (Main.netMode == NetmodeID.Server)
             return false;
-        if (Mode == 1)
+        if (Mode < Spark)
         {
-            lightColor = WyrmArt.Soul(1);
+            Color soul = WyrmArt.Soul(Mode);
+            if (Mode == 2)
+                WyrmStripDrawer.DrawBeam(Projectile.Center - Projectile.velocity, Projectile.Center, soul, 10, 1, false);
+            else
+                WyrmArt.Core(Projectile.Center, soul, Projectile.rotation, Mode == 0 ? .45f : .28f);
+            lightColor = soul;
             return true;
         }
-        if (Mode == 2)
+        float t = 1 - Projectile.timeLeft / 10f;
+        int rings = Mode == Shatter ? 3 : 1;
+        for (int i = 0; i < rings; i++)
         {
-            for (int i = 0; i < links; i++)
-                WyrmStripDrawer.DrawBeam(i == 0 ? Projectile.Center : chain[i - 1], chain[i],
-                    WyrmArt.Soul(2), 9, 1, false);
-        }
-        else if (Mode == 0 || Mode is >= Spark and <= Shatter)
-        {
-            float t = 1 - Projectile.timeLeft / (Mode == 0 ? 14f : 10f);
-            int rings = Mode == Shatter ? 3 : 1;
-            for (int i = 0; i < rings; i++)
-            {
-                int soul = Mode == 0 ? 0 : Mode == Shatter ? i : SparkSoul;
-                WyrmStripDrawer.DrawRing(Projectile.Center, 8 + t * (Mode == 0 ? 152 : 54 + i * 18),
-                    9 - 6 * t, WyrmArt.Soul(soul) * (1 - t));
-            }
+            int soul = Mode == Shatter ? i : SparkSoul;
+            WyrmStripDrawer.DrawRing(Projectile.Center, 8 + t * (54 + i * 18),
+                9 - 6 * t, WyrmArt.Soul(soul) * (1 - t));
         }
         return false;
     }

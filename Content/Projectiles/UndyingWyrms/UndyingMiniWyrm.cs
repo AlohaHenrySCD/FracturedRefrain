@@ -6,7 +6,6 @@ using FracturedRefrain.Content.Buffs;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
-using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -15,14 +14,17 @@ namespace FracturedRefrain.Content.Projectiles.UndyingWyrms;
 
 public sealed class UndyingMiniWyrm : WyrmPlayerShot
 {
+    internal const int SealTime = 35;
+    private const int OverloadTime = 240;
     private int Soul => (int)Projectile.ai[0];
     private ref float Stasis => ref Projectile.ai[1];
     private ref float Clock => ref Projectile.ai[2];
     private bool enraged, triangle, biting;
+    private int volleyDelay;
+    private bool Striking => triangle && Clock == 0;
     private NPC target;
     private Vector2 green, violet;
     internal override int MarkSoul => Soul;
-    internal override bool Derived => Stasis < 0;
 
     public override void SetStaticDefaults()
     {
@@ -35,14 +37,14 @@ public sealed class UndyingMiniWyrm : WyrmPlayerShot
 
     public override void SetDefaults()
     {
-        Defaults(44, 3, DamageClass.Summon, 24);
+        Defaults(44, 3, DamageClass.Summon, 10);
         Projectile.minion = Projectile.netImportant = true;
         Projectile.minionSlots = 1;
     }
 
     public override bool MinionContactDamage() => true;
-    public override bool? CanDamage() => Stasis < 0 || Stasis == 0 &&
-        (triangle || target != null && (Soul == 2 || biting)) ? null : false;
+    public override bool? CanDamage() => Stasis <= 0 &&
+        (Striking || target != null && (Soul == 2 || biting)) ? null : false;
 
     public override void AI()
     {
@@ -57,37 +59,40 @@ public sealed class UndyingMiniWyrm : WyrmPlayerShot
             triangle = biting = enraged = false;
             target = null;
             Projectile.velocity = Vector2.Zero;
-            if (Stasis == 180 && Local)
+            if (Stasis == SealTime && Local)
                 Projectile.netUpdate = true;
-            if (--Stasis == 0)
-            {
-                Stasis = -13;
-                Projectile.localNPCHitCooldown = -1;
-                Array.Clear(Projectile.localNPCImmunity);
-                Projectile.netUpdate = Local;
-            }
-            else
+            if (--Stasis > 0)
                 return;
-        }
-        if (Stasis < 0)
-        {
-            if (Stasis == -13 && Main.netMode != NetmodeID.Server)
+            if (Local)
             {
-                SoundEngine.PlaySound(SoundID.Item74, Projectile.Center);
-                WyrmArt.Burst(Projectile.Center, WyrmArt.Soul(Soul), 24);
+                Projectile.NewProjectile(Projectile.GetSource_FromThis(), Projectile.Center, Vector2.Zero,
+                    ModContent.ProjectileType<UndyingMiniWyrmSpear>(), Projectile.damage * 6, 6,
+                    Projectile.owner, UndyingMiniWyrmSpear.Nova, Soul);
+                foreach (Projectile ally in Main.ActiveProjectiles)
+                    if (ally.type == Type && ally.owner == Projectile.owner)
+                        ally.ai[1] = -OverloadTime;
             }
-            if (++Stasis < 0)
-                return;
-            Array.Clear(Projectile.localNPCImmunity);
-            Projectile.netUpdate = Local;
         }
 
-        Clock = (Clock + 1) % 180;
+        enraged = Stasis < 0;
+        if (enraged)
+        {
+            if (Stasis == -OverloadTime)
+            {
+                Projectile.netUpdate = Local;
+                volleyDelay = 0;
+                Array.Clear(Projectile.localNPCImmunity);
+            }
+            Stasis++;
+        }
+        Clock = (Clock + 1) % 75;
         FindAllies();
-        Projectile.localNPCHitCooldown = enraged ? 14 : 24;
+        Projectile.localNPCHitCooldown = Soul == 2 ? (enraged ? 5 : 9) : (enraged ? 6 : 10);
+        if (volleyDelay > 0)
+            volleyDelay--;
         target = Owner.HasMinionAttackTargetNPC ? Main.npc[Owner.MinionAttackTargetNPC] : null;
         if (target == null || !target.CanBeChasedBy(Projectile) || !target.WithinRange(Owner.Center, 1400))
-            target = Nearest(Owner.Center, 950);
+            target = Nearest(Owner.Center, 1400);
         Vector2 idle = Owner.Center + new Vector2((Projectile.minionPos + 1) * -46 * Owner.direction,
             -66 + MathF.Sin(Clock * MathHelper.TwoPi / 90) * 12);
         if (Local && !Projectile.WithinRange(Owner.Center, 1900))
@@ -103,25 +108,27 @@ public sealed class UndyingMiniWyrm : WyrmPlayerShot
             Vector2 back = (Owner.Center - target.Center).SafeNormalize(Vector2.UnitX);
             if (Soul == 0)
             {
-                biting = Clock % (enraged ? 30 : 45) < (enraged ? 19 : 26);
-                goal = biting ? target.Center + WyrmArt.Limit(target.velocity * 2, 20) : target.Center + back * 145 - Vector2.UnitY * 58;
+                biting = enraged || Clock % 25 < 21;
+                goal = biting ? target.Center + WyrmArt.Limit(target.velocity * 1.5f, 42) : target.Center + back * 92 - Vector2.UnitY * 38;
             }
             else
             {
                 goal = target.Center + back * (Soul == 1 ? 235 : 365) - Vector2.UnitY * (Soul == 1 ? 90 : 170);
-                if (Soul == 1 && Local && Clock % (enraged ? 20 : 36) == 0)
+                if (Soul == 1 && Local && volleyDelay == 0)
                 {
                     Vector2 dir = (target.Center - Projectile.Center).SafeNormalize(Vector2.UnitX);
-                    Projectile.NewProjectile(Projectile.GetSource_FromThis(), Projectile.Center, dir * 20,
-                        ModContent.ProjectileType<UndyingMiniWyrmSpear>(), enraged ? Projectile.damage * 3 / 2 : Projectile.damage,
-                        2, Projectile.owner);
+                    volleyDelay = enraged ? 9 : 14;
+                    for (int side = -1; side <= 1; side += 2)
+                        Projectile.NewProjectile(Projectile.GetSource_FromThis(), Projectile.Center,
+                            dir.RotatedBy(side * .24f) * 28, ModContent.ProjectileType<UndyingMiniWyrmSpear>(),
+                            (int)(Projectile.damage * (enraged ? 1.65f : 1)), 2, Projectile.owner, 0, target.whoAmI);
                 }
             }
         }
-        float speed = (biting ? 26 : 17) * (enraged ? 1.4f : 1);
+        float speed = (biting ? 36 : 28) * (enraged ? 1.4f : 1);
         Projectile.velocity = Vector2.Lerp(Projectile.velocity,
-            WyrmArt.Limit((goal - Projectile.Center) * (biting ? .5f : .16f), speed), biting ? .45f : .22f);
-        if (Local && Clock % 45 == 0)
+            WyrmArt.Limit((goal - Projectile.Center) * (biting ? .8f : .22f), speed), biting ? .72f : .3f);
+        if (Local && Clock == 0)
             Projectile.netUpdate = true;
         if (Main.netMode != NetmodeID.Server)
         {
@@ -134,42 +141,48 @@ public sealed class UndyingMiniWyrm : WyrmPlayerShot
 
     private void FindAllies()
     {
-        triangle = enraged = false;
-        bool leader = Soul == 0 && Clock >= 165;
+        triangle = false;
+        if (Soul != 0 || Clock >= 9)
+            return;
         Projectile g = null, v = null;
         foreach (Projectile ally in Main.ActiveProjectiles)
         {
             if (ally.type != Type || ally.owner != Projectile.owner || ally == Projectile)
                 continue;
             if (ally.ai[1] > 0)
-                enraged = true;
-            if (!leader || ally.ai[1] != 0)
                 continue;
             if (ally.ai[0] == 0 && ally.identity < Projectile.identity)
-                leader = false;
+                return;
             if (ally.ai[0] == 1 && (g == null || ally.identity < g.identity))
                 g = ally;
             if (ally.ai[0] == 2 && (v == null || ally.identity < v.identity))
                 v = ally;
         }
-        if (leader && g != null && v != null)
+        if (g != null && v != null)
         {
             triangle = true;
             green = g.Center;
             violet = v.Center;
-            if (Clock == 165)
+            if (Striking)
                 Array.Clear(Projectile.localNPCImmunity);
         }
     }
 
     public override void ModifyHitNPC(NPC npc, ref NPC.HitModifiers modifiers) =>
-        modifiers.SourceDamage *= Stasis < 0 ? 4 : (enraged ? 1.5f : 1) * (triangle ? 2 : 1);
+        modifiers.SourceDamage *= (enraged ? 1.65f : 1) * (Striking ? 2.5f : 1);
+
+    public override void OnHitNPC(NPC npc, NPC.HitInfo hit, int damageDone)
+    {
+        if (Local && Soul == 0 && biting && !Striking && damageDone > 0)
+            Projectile.NewProjectile(Projectile.GetSource_FromThis(), npc.Center, Vector2.Zero,
+                ModContent.ProjectileType<UndyingMiniWyrmSpear>(),
+                (int)(Projectile.damage * (enraged ? 1.65f : 1) * .5f), 1, Projectile.owner,
+                UndyingMiniWyrmSpear.Sparks, UndyingTriadMarkNPC.Body(npc).whoAmI);
+    }
 
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
-        if (Stasis < 0)
-            return WyrmArt.Band(targetHitbox, Projectile.Center, 0, 410);
-        if (triangle && (WyrmArt.IntersectsLine(targetHitbox, Projectile.Center, green, 22) ||
+        if (Striking && (WyrmArt.IntersectsLine(targetHitbox, Projectile.Center, green, 22) ||
             WyrmArt.IntersectsLine(targetHitbox, green, violet, 22) ||
             WyrmArt.IntersectsLine(targetHitbox, violet, Projectile.Center, 22)))
             return true;
@@ -189,20 +202,21 @@ public sealed class UndyingMiniWyrm : WyrmPlayerShot
             Texture2D box = WyrmArt.Texture("WyrmCasket");
             Rectangle frame = box.Frame(1, 3, 0, Soul);
             Vector2 origin = frame.Size() / 2;
+            WyrmArt.Core(Projectile.Center, soul, Main.GlobalTimeWrappedHourly * 3, .38f);
             Main.EntitySpriteDraw(box, at, frame, Color.White, 0, origin, .52f, SpriteEffects.None);
             Main.EntitySpriteDraw(WyrmArt.Texture("WyrmCasket_Glow"), at, frame, soul, 0, origin, .52f, SpriteEffects.None);
             return false;
         }
-        if (Stasis < 0)
-            WyrmStripDrawer.DrawRing(Projectile.Center, (12 + Stasis) * 17, 12, soul);
+        if (enraged)
+            WyrmArt.Core(Projectile.Center, soul, Clock * .18f, .62f);
         if (triangle)
         {
-            WyrmStripDrawer.DrawBeam(Projectile.Center, green, WyrmArt.Soul(0), 10, 1, false);
-            WyrmStripDrawer.DrawBeam(green, violet, WyrmArt.Soul(1), 10, 1, false);
-            WyrmStripDrawer.DrawBeam(violet, Projectile.Center, WyrmArt.Soul(2), 10, 1, false);
+            WyrmStripDrawer.DrawBeam(Projectile.Center, green, WyrmArt.Soul(0), 18 - Clock, 1, false);
+            WyrmStripDrawer.DrawBeam(green, violet, WyrmArt.Soul(1), 18 - Clock, 1, false);
+            WyrmStripDrawer.DrawBeam(violet, Projectile.Center, WyrmArt.Soul(2), 18 - Clock, 1, false);
         }
-        if (Soul == 2 && target != null && Stasis == 0)
-            WyrmStripDrawer.DrawBeam(Projectile.Center, target.Center, soul, 6, 1, false);
+        if (Soul == 2 && target != null && Stasis <= 0)
+            WyrmStripDrawer.DrawBeam(Projectile.Center, target.Center, soul, enraged ? 14 : 9, 1, false);
         Texture2D tex = TextureAssets.Projectile[Type].Value;
         Texture2D glow = ModContent.Request<Texture2D>(Texture + "_Glow").Value;
         SpriteEffects flip = Projectile.spriteDirection < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;

@@ -31,14 +31,15 @@ public sealed class BlightPhantom : WyrmHazard
             bool flip = Aim.X < 0;
             float angle = Aim.ToRotation() + (flip ? MathHelper.Pi : 0);
             Color shade = Color.LightGreen * .58f;
-            Vector2 body = Projectile.Center - Aim.SafeNormalize(Vector2.UnitY) * 46;
-            WyrmArt.Frame(Main.spriteBatch, "BlightWyrmWing", body, shade * .8f, angle, !flip,
-                6, Age / 6 % 5, new Vector2(36, 118));
-            WyrmArt.Frame(Main.spriteBatch, "BlightWyrmRibcageBack", body, shade, angle, flip, 2, 1, new Vector2(68, 54));
-            WyrmArt.Light("SoulStar", body, shade, angle, .8f);
-            WyrmArt.Frame(Main.spriteBatch, "BlightWyrmRibcageFront", body, shade, angle, flip, 2, 1, new Vector2(68, 54));
+            Vector2 body = Projectile.Center - Aim.SafeNormalize(Vector2.UnitY) * 50;
+            Vector2 shoulder = body + new Vector2(flip ? -6 : 6, -16).RotatedBy(angle);
+            WyrmArt.Frame(Main.spriteBatch, "BlightWyrmWing", shoulder, shade * .8f, angle, !flip,
+                6, Age / 6 % 5, WyrmArt.WingPivot);
+            WyrmArt.Frame(Main.spriteBatch, "BlightWyrmRibcageBack", body, shade, angle, flip, 2, 1, WyrmArt.RibPivot);
+            WyrmArt.Core(body, shade, angle, .55f);
+            WyrmArt.Frame(Main.spriteBatch, "BlightWyrmRibcageFront", body, shade, angle, flip, 2, 1, WyrmArt.RibPivot);
             WyrmArt.Frame(Main.spriteBatch, "BlightWyrm", Projectile.Center, shade, angle, flip,
-                4, Age < 36 ? 1 : 2, new Vector2(28, 56));
+                4, Age < 36 ? 1 : 2, WyrmArt.HeadPivot);
         }
         return false;
     }

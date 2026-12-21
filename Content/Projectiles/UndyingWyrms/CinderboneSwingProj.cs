@@ -16,9 +16,8 @@ public sealed class CinderboneSwingProj : WyrmPlayerShot
 {
     private int Step => (int)Projectile.ai[0];
     private Vector2 Aim => Projectile.ai[1].ToRotationVector2();
-    private bool earned, fired;
-    private float progress, frozenAt;
-    private ulong thaw;
+    private bool earned;
+    private float progress;
     private Vector2 root, tip;
 
     internal override int MarkSoul => Step >= 2 ? 0 : -1;
@@ -31,16 +30,14 @@ public sealed class CinderboneSwingProj : WyrmPlayerShot
     }
 
     public override bool ShouldUpdatePosition() => false;
-    public override bool? CanDamage() => Step == 2 && progress < .34f ? false : null;
 
     private Vector2 Blade(float t)
     {
-        float phase = Step == 2 ? (t - .34f) / .66f : t;
-        float sweep = phase < 0 ? -.12f * phase : .5f - .5f * MathF.Cos(phase * MathHelper.Pi);
+        float sweep = .5f - .5f * MathF.Cos(t * MathHelper.Pi);
         float a = (2 * sweep - 1) * (Step >= 2 ? 2.15f : 1.67f);
         float side = (Aim.X < 0 ? -1 : 1) * (Step == 1 ? -1 : 1);
         Vector2 ellipse = new(MathF.Cos(a), MathF.Sin(a) * side * .82f);
-        return ellipse.RotatedBy(Projectile.ai[1]) * (Step >= 2 ? 151 : 114);
+        return ellipse.RotatedBy(Projectile.ai[1]) * (Step == 3 ? 285 : Step == 2 ? 205 : 165);
     }
 
     public override void AI()
@@ -53,6 +50,8 @@ public sealed class CinderboneSwingProj : WyrmPlayerShot
             return;
         }
 
+        if (Projectile.localAI[0] == 1)
+            Projectile.timeLeft = (int)Projectile.ai[2];
         progress = Projectile.localAI[0] / Projectile.ai[2];
         Vector2 blade = Blade(progress);
         root = Owner.MountedCenter + blade.SafeNormalize(Aim) * 10;
@@ -60,23 +59,14 @@ public sealed class CinderboneSwingProj : WyrmPlayerShot
         Projectile.Center = (root + tip) * .5f;
         if (Main.netMode != NetmodeID.Server)
         {
-            Vector2 visual = Blade(Main.GameUpdateCount < thaw ? frozenAt : progress);
             Owner.ChangeDir(Aim.X < 0 ? -1 : 1);
             Owner.heldProj = Projectile.whoAmI;
-            Owner.SetDummyItemTime(2);
-            Owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, visual.ToRotation() - MathHelper.PiOver2);
-        }
-
-        if (Local && Step == 1 && !fired && progress >= .43f)
-        {
-            fired = true;
-            Projectile.NewProjectile(Projectile.GetSource_FromThis(), root, Aim * 19,
-                ModContent.ProjectileType<CinderFangSlash>(), Projectile.damage, 4, Projectile.owner);
+            Owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, blade.ToRotation() - MathHelper.PiOver2);
         }
     }
 
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) =>
-        WyrmArt.IntersectsLine(targetHitbox, root, tip, Step >= 2 ? 39 : 26);
+        WyrmArt.IntersectsLine(targetHitbox, root, tip, Step == 3 ? 90 : Step == 2 ? 52 : 36);
 
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
@@ -90,8 +80,6 @@ public sealed class CinderboneSwingProj : WyrmPlayerShot
         }
         if (Step >= 2)
         {
-            frozenAt = progress;
-            thaw = Main.GameUpdateCount + 3;
             WyrmArt.Burst(tip, WyrmArt.Soul(0), 16);
             WyrmArt.Punch(tip, "Maw", 3);
             SoundEngine.PlaySound(SoundID.Item74, tip);
@@ -102,11 +90,11 @@ public sealed class CinderboneSwingProj : WyrmPlayerShot
     {
         if (Main.netMode == NetmodeID.Server)
             return false;
-        float t = Main.GameUpdateCount < thaw ? frozenAt : progress;
+        float t = progress;
         Span<Vector2> path = stackalloc Vector2[15];
         for (int i = 0; i < path.Length; i++)
             path[i] = Owner.MountedCenter + Blade(Math.Max(0, t - i * .022f));
-        WyrmStripDrawer.DrawRibbon(path, WyrmArt.Soul(0), Step >= 2 ? 54 : 32);
+        WyrmStripDrawer.DrawRibbon(path, WyrmArt.Soul(0), Step == 3 ? 108 : Step == 2 ? 78 : 48);
         Vector2 blade = Blade(t);
         DrawItem(Owner.MountedCenter + blade.SafeNormalize(Aim) * 10,
             blade.ToRotation() + MathHelper.PiOver4, new Vector2(.1f, .9f), blade.Length() / 74);

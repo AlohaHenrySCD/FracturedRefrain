@@ -17,10 +17,9 @@ public sealed class TriadSoulCorePlayer : ModPlayer
 {
     internal bool Equipped;
     internal int Fangs, Combo, LungeCooldown, ContactGrace, AnchorCooldown, ReliquaryCooldown;
-    internal int SigilSequence;
+    internal int BowVolley, CollapseCooldown;
     internal int Soul, Charge, Empowered, Shield;
     private int chargeDelay;
-    private bool redReady;
 
     public override void ResetEffects() => Equipped = false;
 
@@ -29,16 +28,16 @@ public sealed class TriadSoulCorePlayer : ModPlayer
         if (LungeCooldown > 0) LungeCooldown--;
         if (AnchorCooldown > 0) AnchorCooldown--;
         if (ReliquaryCooldown > 0) ReliquaryCooldown--;
+        if (CollapseCooldown > 0) CollapseCooldown--;
         if (chargeDelay > 0) chargeDelay--;
         if (Empowered > 0 && --Empowered == 0)
         {
             Soul = (Soul + 1) % 3;
             Shield = 0;
-            redReady = false;
         }
     }
 
-    // NPC contact runs before movement and item use. Count seven actual collision passes.
+    // NPC contact runs before movement and item use. Count fourteen actual collision passes.
     public override void PreUpdateMovement()
     {
         if (ContactGrace > 0) ContactGrace--;
@@ -46,14 +45,13 @@ public sealed class TriadSoulCorePlayer : ModPlayer
 
     public override void UpdateDead()
     {
-        Fangs = Combo = ContactGrace = 0;
+        Fangs = Combo = BowVolley = ContactGrace = 0;
         ClearCore();
     }
 
     private void ClearCore()
     {
-        Charge = Empowered = Shield = 0;
-        redReady = false;
+        Charge = Empowered = Shield = chargeDelay = 0;
     }
 
     public override void PostUpdateEquips()
@@ -63,16 +61,35 @@ public sealed class TriadSoulCorePlayer : ModPlayer
             ClearCore();
             return;
         }
-        Player.wingTimeMax = (int)(Player.wingTimeMax * 1.10f);
+        Player.wingTimeMax = (int)(Player.wingTimeMax * 1.20f);
+        if (Empowered <= 0 || Main.netMode == NetmodeID.Server || Player.whoAmI != Main.myPlayer)
+            return;
+        int interval = Soul switch { 0 => 15, 1 => 24, _ => 30 };
+        if ((300 - Empowered) % interval != 0)
+            return;
+        NPC target = null;
+        float distance = 1300;
+        foreach (NPC n in Main.ActiveNPCs)
+        {
+            if (!n.CanBeChasedBy() || !n.WithinRange(Player.Center, distance))
+                continue;
+            target = n;
+            distance = n.Distance(Player.Center);
+        }
+        if (target != null)
+            Resonate(target);
     }
 
     public override void PostUpdateRunSpeeds()
     {
-        if (Equipped && Soul == 1 && Empowered > 0)
+        if (!Equipped)
+            return;
+        Player.runAcceleration *= 1.20f;
+        if (Soul == 1 && Empowered > 0)
         {
-            Player.maxRunSpeed *= 1.35f;
-            Player.accRunSpeed *= 1.35f;
-            Player.runAcceleration *= 1.6f;
+            Player.maxRunSpeed *= 1.18f;
+            Player.accRunSpeed *= 1.18f;
+            Player.runAcceleration *= 1.18f;
         }
     }
 
@@ -134,11 +151,8 @@ public sealed class TriadSoulCorePlayer : ModPlayer
         if (proj != null && proj.TryGetGlobalProjectile(out TriadAttackSource source))
         {
             primary &= !source.Derived;
-            if (shot == null && source.Charged)
-            {
+            if (source.BlightArrow)
                 mark = 1;
-                BlightScytheArrow.Cross(proj, target);
-            }
         }
         if (target.active && target.life > 0)
         {
@@ -149,39 +163,29 @@ public sealed class TriadSoulCorePlayer : ModPlayer
 
         if (!primary || !Equipped)
             return;
-        if (redReady)
-        {
-            redReady = false;
-            Resonate(target);
-        }
         if (Empowered > 0 || chargeDelay > 0)
             return;
-        chargeDelay = 24;
+        chargeDelay = 15;
         if (++Charge < 3)
             return;
 
         Charge = 0;
-        Empowered = 240;
+        Empowered = 300;
         SoundEngine.PlaySound(SoundID.Item29, Player.Center);
         CombatText.NewText(Player.Hitbox, WyrmArt.Soul(Soul),
             Language.GetTextValue($"Mods.FracturedRefrain.Common.UndyingWyrms.Resonance{Soul}"));
-        if (Soul == 0)
-            redReady = true;
-        else
-        {
-            if (Soul == 2)
-                Shield = 80;
-            Resonate(target);
-        }
+        if (Soul == 2)
+            Shield = 120;
+        Resonate(target);
     }
 
     private void Resonate(NPC target)
     {
-        Vector2 start = Soul == 0 ? target.Center : Player.Center;
-        Vector2 velocity = Soul == 1 ? (target.Center - Player.Center).SafeNormalize(Vector2.UnitY) * 26 : Vector2.Zero;
-        Projectile.NewProjectile(Player.GetSource_OnHit(target), start, velocity,
+        Vector2 direction = (target.Center - Player.Center).SafeNormalize(Vector2.UnitY);
+        Projectile.NewProjectile(Player.GetSource_OnHit(target), Player.Center, direction * (Soul == 2 ? 38 : 30),
             ModContent.ProjectileType<TriadResonanceBolt>(),
-            (int)Player.GetTotalDamage(DamageClass.Generic).ApplyTo(360), 4, Player.whoAmI, Soul, target.whoAmI);
+            (int)Player.GetTotalDamage(DamageClass.Generic).ApplyTo(Soul == 0 ? 320 : 360),
+            4, Player.whoAmI, Soul, target.whoAmI);
     }
 }
 

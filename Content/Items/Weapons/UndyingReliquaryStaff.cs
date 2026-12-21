@@ -22,10 +22,10 @@ public sealed class UndyingReliquaryStaff : ModItem
     {
         Item.width = Item.height = 62;
         Item.DamageType = DamageClass.Summon;
-        Item.damage = 118;
+        Item.damage = 215;
         Item.knockBack = 3;
         Item.mana = 10;
-        Item.useTime = Item.useAnimation = 24;
+        Item.useTime = Item.useAnimation = 16;
         Item.useStyle = ItemUseStyleID.Swing;
         Item.noMelee = true;
         Item.rare = ItemRarityID.Red;
@@ -75,10 +75,10 @@ public sealed class UndyingReliquaryStaff : ModItem
         {
             if (p.type != Item.shoot || p.owner != player.whoAmI || p.ai[1] != 0)
                 continue;
-            p.ai[1] = 180;
+            p.ai[1] = UndyingMiniWyrm.SealTime;
             p.velocity = Vector2.Zero;
             p.netUpdate = true;
-            state.ReliquaryCooldown = 480;
+            state.ReliquaryCooldown = 300;
             return;
         }
     }

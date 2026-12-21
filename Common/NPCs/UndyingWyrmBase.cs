@@ -32,6 +32,7 @@ public abstract class UndyingWyrmBase : ModNPC
     internal bool OverloadActive { get; private set; }
     internal WyrmBattleState BattleState { get; private set; }
     internal bool Down => (DownMask & (1 << Slot)) != 0;
+    internal bool CasketUrgent => Down && CasketTimer is > 0 and <= 300;
     internal bool Armored => Slot != 2 && DownMask == 0 && WardBrokenTimer == 0;
     internal const int MaxWard = 8500;
     private int shieldTime, stateTimer, attackEpoch, attackTimer, warpId;
@@ -39,7 +40,7 @@ public abstract class UndyingWyrmBase : ModNPC
     private Vector2 lockedAnchorPos;
     private float wingPhase, headAngle;
     private int shake, wingTick, nextBeat, oldFrameCount;
-    private readonly Vector2[] tail = new Vector2[8];
+    private readonly Vector2[] tail = new Vector2[7];
     private readonly int[] oldFrame = new int[6];
     private bool receivedState;
     private int cueEpoch = -1, lastStateCue;
@@ -57,8 +58,8 @@ public abstract class UndyingWyrmBase : ModNPC
 
     public override void SetDefaults()
     {
-        NPC.width = 88;
-        NPC.height = 72;
+        NPC.width = 76;
+        NPC.height = 58;
         (NPC.lifeMax, NPC.damage, NPC.defense) = Slot switch
         {
             0 => (58000, 56, 38),
@@ -349,7 +350,8 @@ public abstract class UndyingWyrmBase : ModNPC
             wasLocked = wasCharging = false;
             if (BattleState == WyrmBattleState.CasketTransition)
             {
-                shake = 6;
+                if (!Down || CasketTimer == UndyingWyrmsWorldSystem.CasketDuration)
+                    shake = 6;
                 if (Slot == 0)
                     SoundEngine.PlaySound(SoundID.Item4 with { Pitch = -.75f }, NPC.Center);
             }
@@ -401,6 +403,18 @@ public abstract class UndyingWyrmBase : ModNPC
 
     private bool Solo => DownMask is 3 or 5 or 6;
 
+    private float Facing => MathF.Cos(headAngle) < 0 ? -1 : 1;
+    private float Tilt => MathHelper.Clamp(NPC.velocity.Y * .014f, -.36f, .36f) * Facing;
+    private Vector2 TailRoot => NPC.Center + new Vector2(-26 * Facing, -10).RotatedBy(Tilt);
+    private static Vector2 JawOffset(float angle, float wave)
+    {
+        // Keep the neck beside the core even when the skull points straight up or down.
+        Vector2 forward = angle.ToRotationVector2();
+        float side = MathF.CopySign(Math.Max(.65f, Math.Abs(forward.X)), forward.X);
+        return new Vector2(side, forward.Y).SafeNormalize(Vector2.UnitX) * 48
+            + new Vector2(0, (-15 + 3 * wave) * Math.Abs(forward.X));
+    }
+
     private void Animate()
     {
         if (shake > 0)
@@ -421,15 +435,17 @@ public abstract class UndyingWyrmBase : ModNPC
         Vector2 face = Charging ? NPC.velocity : Aiming ? LockedPos - AuxiliaryPos :
             NPC.HasValidTarget ? Main.player[NPC.target].Center - NPC.Center : Vector2.UnitX;
         headAngle = headAngle.AngleTowards(face.ToRotation(), Charging ? .38f : .13f);
-        Vector2 joint = NPC.Center - new Vector2(MathF.Cos(headAngle) < 0 ? -42 : 42, 0);
+        Vector2 joint = TailRoot;
+        float sign = Facing;
+        Vector2 backward = new Vector2(-sign, -.4f * MathF.Sin(headAngle)).SafeNormalize(-Vector2.UnitX);
         for (int i = 0; i < tail.Length; i++)
         {
-            Vector2 drift = -headAngle.ToRotationVector2().RotatedBy(.3f * MathF.Sin(wingPhase - i * .6f));
+            Vector2 drift = backward.RotatedBy(sign * .58f * MathF.Sin(wingPhase - i * .6f));
             Vector2 link = tail[i] - joint;
             if (link.LengthSquared() > 180 * 180 || oldFrameCount <= 1)
                 link = drift;
             Vector2 direction = Vector2.Lerp(link.SafeNormalize(drift), drift, .24f).SafeNormalize(drift);
-            tail[i] = joint += direction * (i < 3 ? 27 : i < 6 ? 21 : 15);
+            tail[i] = joint += direction * (i < 2 ? 15 : i < 5 ? 11 : 8);
         }
         Lighting.AddLight(NPC.Center, WyrmArt.Soul(Slot).ToVector3() * (Down ? .5f : .85f));
         if (Slot == 0 && OverloadActive && --nextBeat <= 0)
@@ -444,10 +460,11 @@ public abstract class UndyingWyrmBase : ModNPC
 
     internal int Remaining()
     {
+        int remaining = int.MaxValue;
         foreach (NPC n in Main.ActiveNPCs)
-            if (n.ModNPC is UndyingWyrmBase d && d.BattleId == BattleId && d.Down)
-                return d.CasketTimer;
-        return 0;
+            if (n.ModNPC is UndyingWyrmBase d && d.BattleId == BattleId && d.Down && d.CasketTimer > 0)
+                remaining = Math.Min(remaining, d.CasketTimer);
+        return remaining == int.MaxValue ? 0 : remaining;
     }
 
     private void DrawLinks(SpriteBatch batch)
@@ -480,9 +497,10 @@ public abstract class UndyingWyrmBase : ModNPC
             }
             if (from.Down && to.Down && BattleState != WyrmBattleState.FinalCollapse)
                 return;
-            float speed = OverloadActive ? 2.4f : .8f;
+            bool urgent = from.CasketUrgent || to.CasketUrgent;
+            float speed = urgent ? 2.4f : .8f;
             float phase = Main.GlobalTimeWrappedHourly * speed;
-            if (OverloadActive)
+            if (urgent)
                 color = Color.Lerp(color, Color.White, .5f + .5f * MathF.Sin(phase * 7));
             WyrmArt.Line(batch, a, z, color * (to.Down ? .42f : .22f), 2);
             Span<Vector2> chain = stackalloc Vector2[2] { a, z };
@@ -509,23 +527,24 @@ public abstract class UndyingWyrmBase : ModNPC
             return;
         }
         float charge = 1 - CasketTimer / (float)UndyingWyrmsWorldSystem.CasketDuration;
-        float pulse = MathF.Sin(Main.GlobalTimeWrappedHourly * (OverloadActive ? 18 : 6));
-        int frame = OverloadActive ? 2 : charge > .5f ? 1 : 0;
-        Color hot = Color.Lerp(soul, Color.White, OverloadActive ? .5f + pulse * .5f : .2f);
-        float jitter = CasketTimer <= 40 ? 7 : OverloadActive ? 1.6f : 0;
+        float pulse = MathF.Sin(Main.GlobalTimeWrappedHourly * (CasketUrgent ? 18 : 6));
+        int frame = CasketUrgent ? 2 : charge > .5f ? 1 : 0;
+        Color hot = Color.Lerp(soul, Color.White, CasketUrgent ? .5f + pulse * .5f : .2f);
+        bool imminent = CasketUrgent && CasketTimer <= 40;
+        float jitter = imminent ? 7 : CasketUrgent ? 1.6f : 0;
         Vector2 center = NPC.Center + (wingPhase * 24).ToRotationVector2() * (jitter + shake);
-        WyrmArt.Frame(batch, "WyrmCasket", center, bone, 0, false, 3, frame, new Vector2(56));
-        WyrmArt.Frame(batch, "WyrmCasket_Glow", center, hot, 0, false, 3, frame, new Vector2(56));
-        WyrmArt.Light("SoulStar", center, hot, -wingPhase, .45f + charge * .45f + pulse * .1f);
-        WyrmArt.Arc(batch, center, 59, Color.Black * .6f, 7);
-        WyrmArt.Arc(batch, center, 59, hot, 4, -MathHelper.PiOver2, charge * MathHelper.TwoPi);
-        if (CasketTimer <= 40)
-            WyrmArt.Light("FlareRing", center, hot, wingPhase, .66f + CasketTimer * .02f);
+        WyrmArt.Core(center, hot, wingPhase, .65f + charge * .3f + pulse * .1f);
+        WyrmArt.Frame(batch, "WyrmCasket", center, bone, 0, false, 3, frame, new Vector2(38));
+        WyrmArt.Frame(batch, "WyrmCasket_Glow", center, hot, 0, false, 3, frame, new Vector2(38));
+        WyrmArt.Arc(batch, center, 42, Color.Black * .6f, 7);
+        WyrmArt.Arc(batch, center, 42, hot, 4, -MathHelper.PiOver2, charge * MathHelper.TwoPi);
+        if (imminent)
+            WyrmArt.Light("FlareRing", center, hot, wingPhase, .54f + CasketTimer * .012f);
     }
 
     private static void Neck(SpriteBatch batch, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color color)
     {
-        // Build a local arc-length table so the five joints keep even spacing on tight bends.
+        // Build a local arc-length table so the four joints keep even spacing on tight bends.
         Span<Vector2> curve = stackalloc Vector2[25];
         Span<float> length = stackalloc float[25];
         curve[0] = a;
@@ -537,15 +556,15 @@ public abstract class UndyingWyrmBase : ModNPC
             length[i] = length[i - 1] + Vector2.Distance(curve[i - 1], curve[i]);
         }
         int j = 1;
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 4; i++)
         {
-            float target = (i + .5f) * length[24] / 5;
+            float target = (i + .5f) * length[24] / 4;
             while (j < 24 && length[j] < target)
                 j++;
             float f = (target - length[j - 1]) / Math.Max(.001f, length[j] - length[j - 1]);
             Vector2 at = Vector2.Lerp(curve[j - 1], curve[j], f);
             WyrmArt.Frame(batch, "WyrmNeckVertebra", at, color, (curve[j] - curve[j - 1]).ToRotation(),
-                false, 3, i % 3, new Vector2(18, 16));
+                false, 3, i % 3, new Vector2(12, 10));
         }
     }
 
@@ -574,7 +593,7 @@ public abstract class UndyingWyrmBase : ModNPC
             DrawLinks(batch);
         Vector2 center = NPC.Center;
         Color soul = WyrmArt.Soul(Slot);
-        Color bone = Color.Lerp(drawColor, Color.White, .3f);
+        Color bone = Color.Lerp(drawColor, Color.White, .62f);
         if (Down)
         {
             DrawCasket(batch, soul, bone);
@@ -594,17 +613,17 @@ public abstract class UndyingWyrmBase : ModNPC
             for (int i = -1; i <= 1; i += 2)
                 WyrmArt.Line(batch, AuxiliaryPos + edge * i, LockedPos + edge * i, aim * .65f, 2);
         }
-        bool flip = MathF.Cos(headAngle) < 0;
-        float sign = flip ? -1 : 1;
-        float tilt = MathHelper.Clamp(NPC.velocity.Y * .014f, -.36f, .36f) * sign;
+        float sign = Facing;
+        bool flip = sign < 0;
+        float tilt = Tilt;
         float wave = MathF.Sin(wingPhase);
         int flap = wingTick / (DownMask == 0 ? 6 : 4) % 5;
         int chest = DownMask != 0 || WardBrokenTimer > 0 ? 1 : 0;
-        Vector2 headPivot = new(28, 56);
-        Vector2 shoulder = center + new Vector2(9 * sign, -23);
-        Vector2 root = center + new Vector2(36 * sign, -12);
+        Vector2 headPivot = WyrmArt.HeadPivot;
+        Vector2 shoulder = center + new Vector2(6 * sign, -16).RotatedBy(tilt);
+        Vector2 root = center + new Vector2(18 * sign, -12).RotatedBy(tilt);
         Vector2 forward = headAngle.ToRotationVector2();
-        Vector2 jaw = root + forward * 79 + new Vector2(sign * 14, -8 + 5 * wave);
+        Vector2 jaw = center + JawOffset(headAngle, wave);
 
         // 1. Afterimages and charge trail.
         if ((Charging || Solo) && oldFrameCount > 0)
@@ -616,7 +635,7 @@ public abstract class UndyingWyrmBase : ModNPC
                 float angle = NPC.oldRot[i];
                 bool left = MathF.Cos(angle) < 0;
                 Vector2 pos = trail[i + 1] = NPC.oldPos[i] + NPC.Size * .5f;
-                Vector2 pastJaw = pos + new Vector2(left ? -50 : 50, -20) + angle.ToRotationVector2() * 79;
+                Vector2 pastJaw = pos + JawOffset(angle, wave);
                 WyrmArt.Frame(batch, Name, pastJaw, soul * ((6 - i) * .045f), angle + (left ? MathHelper.Pi : 0),
                     left, 4, oldFrame[i], headPivot);
             }
@@ -625,50 +644,51 @@ public abstract class UndyingWyrmBase : ModNPC
         }
 
         // 2. Far wing. The authored wing extends right, away from a left-facing head.
-        void Wing(Vector2 at, int frame, Color color, float intensity)
+        void Wing(Vector2 at, int frame, Color color, float intensity, float rotation)
         {
-            Vector2 pivot = new(36, 118);
-            WyrmArt.Frame(batch, wing, at, color, tilt, !flip, 6, frame, pivot);
-            WyrmArt.Frame(batch, wingGlow, at, Color.White * intensity, tilt, !flip, 6, frame, pivot);
+            Vector2 pivot = WyrmArt.WingPivot;
+            WyrmArt.Frame(batch, wing, at, color, rotation, !flip, 6, frame, pivot);
+            WyrmArt.Frame(batch, wingGlow, at, Color.White * intensity, rotation, !flip, 6, frame, pivot);
         }
-        Wing(shoulder, Charging ? 5 : (flap + 1) % 5, new Color(bone.ToVector3() * new Color(155, 150, 175).ToVector3()), .55f);
+        Color farBone = new(bone.ToVector3() * new Color(155, 150, 175).ToVector3());
+        Wing(shoulder, Charging ? 5 : (flap + 1) % 5, farBone, .55f, tilt + sign * .16f);
 
         // 3. Graduated tail and terminal blade.
-        Vector2 prev = center - new Vector2(42 * sign, 0);
+        Vector2 prev = TailRoot;
         for (int i = 0; i < tail.Length; i++)
         {
-            string vertebra = i < 3 ? "WyrmTailVertebraLarge" : i < 6 ? "WyrmTailVertebraMid" : "WyrmTailVertebraSmall";
+            string vertebra = i < 2 ? "WyrmTailVertebraLarge" : i < 5 ? "WyrmTailVertebraMid" : "WyrmTailVertebraSmall";
             WyrmArt.Frame(batch, vertebra, (prev + tail[i]) * .5f, bone, (prev - tail[i]).ToRotation(),
-                false, 1, 0, i < 3 ? new Vector2(18, 16) : i < 6 ? new Vector2(14, 12) : new Vector2(10, 9));
+                false, 1, 0, i < 2 ? new Vector2(12, 10) : i < 5 ? new Vector2(9, 8) : new Vector2(7, 6));
             prev = tail[i];
         }
         float tip = (tail[^2] - tail[^1]).ToRotation();
-        WyrmArt.Frame(batch, blade, prev, bone, tip, false, 1, 0, new Vector2(74, 22));
-        WyrmArt.Frame(batch, bladeGlow, prev, Color.White, tip, false, 1, 0, new Vector2(74, 22));
+        WyrmArt.Frame(batch, blade, prev, bone, tip, false, 1, 0, new Vector2(52, 18));
+        WyrmArt.Frame(batch, bladeGlow, prev, Color.White, tip, false, 1, 0, new Vector2(52, 18));
 
         // 4–7. The opaque front ribs mask the core and the base of the neck.
-        Vector2 ribPivot = new(68, 54);
+        Vector2 ribPivot = WyrmArt.RibPivot;
         WyrmArt.Frame(batch, back, center, bone, tilt, flip, 2, chest, ribPivot);
-        float core = (OverloadActive ? 1.28f : chest == 1 ? 1 : .72f) + .08f * wave;
-        WyrmArt.Light("SoftGlow", center, soul, 0, core * 1.8f);
-        WyrmArt.Light("SoulStar", center, soul, wingPhase, core);
-        WyrmArt.Light("SoulStar", center, Color.White, -wingPhase, core * .55f);
-        Neck(batch, root, root + new Vector2(sign * 48, -47), jaw - forward * 45, jaw, bone);
+        float core = (OverloadActive ? .93f : chest == 1 ? .8f : .68f)
+            + (OverloadActive ? .12f * MathF.Sin(Main.GlobalTimeWrappedHourly * 18) : .07f * wave);
+        WyrmArt.Core(center, soul, wingPhase, core);
+        Neck(batch, root, root + new Vector2(sign * 14, -21), jaw - forward * 16, jaw, bone);
         WyrmArt.Frame(batch, front, center, bone, tilt, flip, 2, chest, ribPivot);
         WyrmArt.Frame(batch, frontGlow, center, Color.White, tilt, flip, 2, chest, ribPivot);
-        WyrmArt.Frame(batch, claw, center + new Vector2(sign * 28, 23), bone, tilt, flip, 2, Charging ? 1 : 0, new Vector2(16, 12));
+        Vector2 wrist = center + new Vector2(sign * 26, 10).RotatedBy(tilt);
+        WyrmArt.Frame(batch, claw, wrist, bone, tilt, flip, 2, Charging ? 1 : 0, new Vector2(8, 6));
 
         // 8–10. Jaw shake is local to the art. No collision coordinates are changed.
         jaw += (wingPhase * 32).ToRotationVector2() * shake;
         float rotation = headAngle + (flip ? MathHelper.Pi : 0);
         WyrmArt.Frame(batch, Name, jaw, bone, rotation, flip, 4, HeadFrame, headPivot);
         WyrmArt.Frame(batch, headGlow, jaw, Color.White, rotation, flip, 4, HeadFrame, headPivot);
-        Wing(shoulder - new Vector2(sign * 27, -5), Charging ? 5 : flap, bone, 1);
+        Wing(shoulder - new Vector2(sign * 17, -3).RotatedBy(tilt), Charging ? 5 : flap, bone, 1, tilt - sign * .06f);
         if (ShieldHp > 0)
-            WyrmArt.Arc(batch, center, 75 + wave * 3, Color.Lavender * .9f, 4, wingPhase, MathHelper.TwoPi * ShieldHp / MaxWard);
+            WyrmArt.Arc(batch, center, 48 + wave * 2, Color.Lavender * .9f, 4, wingPhase, MathHelper.TwoPi * ShieldHp / MaxWard);
         if (WardBrokenTimer > 0)
             for (int i = 0; i < 6; i++)
-                WyrmArt.Light("SoulStar", center + (wingPhase + i * MathHelper.TwoPi / 6).ToRotationVector2() * 72,
+                WyrmArt.Light("SoulStar", center + (wingPhase + i * MathHelper.TwoPi / 6).ToRotationVector2() * 48,
                     Color.Lavender, -wingPhase, .25f * Math.Min(1, WardBrokenTimer / 30f));
         return false;
     }
@@ -677,6 +697,17 @@ public abstract class UndyingWyrmBase : ModNPC
 internal static class WyrmArt
 {
     private const string Path = "FracturedRefrain/Content/NPCs/Bosses/UndyingWyrms/";
+    internal static readonly Vector2 HeadPivot = new(38, 36);
+    internal static readonly Vector2 WingPivot = new(12, 76);
+    internal static readonly Vector2 RibPivot = new(48, 30);
+
+    internal static void Core(Vector2 center, Color soul, float phase, float scale)
+    {
+        Light("SoftGlow", center, soul, 0, scale * 1.25f);
+        Light("SoulStar", center, soul, phase, scale);
+        Light("SoulStar", center, Color.White, -phase, scale * .38f);
+    }
+
     internal static Color Soul(int i) => i switch
     {
         0 => new Color(255, 68, 55),

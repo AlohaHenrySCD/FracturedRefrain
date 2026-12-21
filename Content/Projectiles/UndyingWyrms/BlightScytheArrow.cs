@@ -1,6 +1,8 @@
+using FracturedRefrain.Common.NPCs;
 using FracturedRefrain.Common.Projectiles;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -8,10 +10,10 @@ namespace FracturedRefrain.Content.Projectiles.UndyingWyrms;
 
 public sealed class BlightScytheArrow : WyrmPlayerShot
 {
-    internal const int Reflection = 4;
+    internal const int Seeker = 1, Slash = 2, Reflection = 3;
     private int Mode => (int)Projectile.ai[0];
-    internal override bool Derived => Mode is 1 or 3 or Reflection;
-    internal override int MarkSoul => Mode == 2 ? 1 : -1;
+    internal override bool Derived => Mode != 0;
+    internal override int MarkSoul => Mode is 0 or Slash ? 1 : -1;
 
     public override void SetDefaults()
     {
@@ -23,15 +25,21 @@ public sealed class BlightScytheArrow : WyrmPlayerShot
     {
         if (Projectile.localAI[0]++ == 0)
         {
-            Projectile.penetrate = Mode == 2 ? 8 : Mode == 3 ? -1 : 2;
-            if (Mode == 3)
+            Projectile.penetrate = Mode == 0 ? 8 : Mode == Slash ? -1 : 2;
+            if (Mode == Slash)
                 Projectile.timeLeft = 9;
         }
+        if (Mode is Seeker or Reflection)
+            Home(Mode == Seeker ? 26 : 32, .38f, 1080, (int)Projectile.ai[1] - 1);
         if (Main.netMode == NetmodeID.Server)
             return;
         Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver2;
         Glow(1);
     }
+
+    public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) =>
+        Mode == Slash ? WyrmArt.IntersectsLine(targetHitbox, Projectile.Center - Projectile.velocity,
+            Projectile.Center + Projectile.velocity, 52) : null;
 
     public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
     {
@@ -40,20 +48,34 @@ public sealed class BlightScytheArrow : WyrmPlayerShot
             target.PlayerInteraction(shooter);
     }
 
-    public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
+    internal static void Cross(IEntitySource source, Player player, int damage)
     {
-        if (Local && Mode == 2)
-            Cross(Projectile, target);
-    }
-
-    internal static void Cross(Projectile arrow, NPC target)
-    {
+        Vector2 cursor = player.Center + WyrmArt.Limit(Main.MouseWorld - player.Center, 1500);
+        Vector2 focus = cursor;
+        float distance = 440;
+        foreach (NPC npc in Main.ActiveNPCs)
+        {
+            if (!npc.CanBeChasedBy() || !npc.WithinRange(cursor, distance))
+                continue;
+            distance = npc.Distance(cursor);
+            focus = npc.Center + WyrmArt.Limit(npc.velocity * 4, 128);
+        }
         for (int side = -1; side <= 1; side += 2)
         {
-            Vector2 offset = new(76 * side, -56);
-            Projectile.NewProjectile(arrow.GetSource_FromThis(), target.Center + offset,
-                -offset / 4, ModContent.ProjectileType<BlightScytheArrow>(),
-                arrow.damage / 3, 2, arrow.owner, 3);
+            Vector2 offset = new(122 * side, -88);
+            Projectile.NewProjectile(source, focus + offset, -offset / 4, ModContent.ProjectileType<BlightScytheArrow>(),
+                damage * 3 / 2, 2, player.whoAmI, Slash);
         }
+    }
+
+    public override bool PreDraw(ref Color lightColor)
+    {
+        if (Mode != Slash || Main.netMode == NetmodeID.Server)
+            return true;
+        Vector2 back = Projectile.Center - Projectile.velocity * 2;
+        WyrmArt.Line(Main.spriteBatch, back, Projectile.Center, WyrmArt.Soul(1), 13);
+        WyrmArt.Arc(Main.spriteBatch, back, 76, WyrmArt.Soul(1), 12, Projectile.velocity.ToRotation() - 1, 2);
+        WyrmArt.Line(Main.spriteBatch, back, Projectile.Center, Color.White, 4);
+        return false;
     }
 }

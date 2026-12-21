@@ -1,6 +1,9 @@
+using FracturedRefrain.Common.NPCs;
 using FracturedRefrain.Common.Projectiles;
+using FracturedRefrain.Common.VFX;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -8,12 +11,16 @@ namespace FracturedRefrain.Content.Projectiles.UndyingWyrms;
 
 public sealed class UndyingMiniWyrmSpear : WyrmPlayerShot
 {
-    internal override int MarkSoul => 1;
+    internal const int Sparks = 1, Nova = 2;
+    private int Mode => (int)Projectile.ai[0];
+    internal override bool Derived => Mode != 0;
+    internal override int MarkSoul => Mode == Nova ? (int)Projectile.ai[1] : Mode == Sparks ? 0 : 1;
 
     public override void SetStaticDefaults()
     {
         ProjectileID.Sets.MinionShot[Type] = true;
         ProjectileID.Sets.CultistIsResistantTo[Type] = true;
+        ProjectileID.Sets.DrawScreenCheckFluff[Type] = 480;
     }
 
     public override void SetDefaults()
@@ -24,9 +31,43 @@ public sealed class UndyingMiniWyrmSpear : WyrmPlayerShot
 
     public override void AI()
     {
-        if (Main.netMode == NetmodeID.Server)
+        if (Mode != 0)
+        {
+            if (Projectile.localAI[0]++ == 0)
+            {
+                Projectile.timeLeft = 14;
+                Projectile.penetrate = -1;
+                if (Main.netMode != NetmodeID.Server)
+                {
+                    WyrmArt.Burst(Projectile.Center, WyrmArt.Soul(MarkSoul), Mode == Nova ? 34 : 8);
+                    if (Mode == Nova)
+                        SoundEngine.PlaySound(SoundID.Item74, Projectile.Center);
+                }
+            }
             return;
+        }
+        Home(28, .42f, 1600, (int)Projectile.ai[1]);
         Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver2;
         Glow(1);
+    }
+
+    public override bool? CanHitNPC(NPC target) =>
+        Mode == Sparks && UndyingTriadMarkNPC.Body(target).whoAmI == Projectile.ai[1] ? false : null;
+
+    public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) =>
+        Mode == 0 ? null : Projectile.timeLeft >= 12 &&
+            WyrmArt.Band(targetHitbox, Projectile.Center, 0, Mode == Nova ? 820 : 144);
+
+    public override bool PreDraw(ref Color lightColor)
+    {
+        if (Mode == 0 || Main.netMode == NetmodeID.Server)
+            return true;
+        float fade = Projectile.timeLeft / 14f;
+        Color soul = WyrmArt.Soul(MarkSoul);
+        WyrmStripDrawer.DrawRing(Projectile.Center, (1 - fade * fade) * (Mode == Nova ? 410 : 72),
+            (Mode == Nova ? 24 : 8) * fade, soul * fade);
+        if (Mode == Nova)
+            WyrmArt.Core(Projectile.Center, soul, fade * 6, fade * 2);
+        return false;
     }
 }

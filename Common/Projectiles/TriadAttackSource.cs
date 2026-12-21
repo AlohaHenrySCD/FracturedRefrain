@@ -1,4 +1,3 @@
-using System;
 using FracturedRefrain.Content.Items.Weapons;
 using Terraria;
 using Terraria.DataStructures;
@@ -11,8 +10,7 @@ namespace FracturedRefrain.Common.Projectiles;
 public sealed class TriadAttackSource : GlobalProjectile
 {
     public override bool InstancePerEntity => true;
-    internal const string FullDraw = "FracturedRefrain:BlightFullDraw";
-    internal bool Charged, Derived;
+    internal bool BlightArrow, Derived;
 
     public override void OnSpawn(Projectile projectile, IEntitySource source)
     {
@@ -20,21 +18,11 @@ public sealed class TriadAttackSource : GlobalProjectile
         Derived = source is IEntitySource_OnHit ||
             projectile.ModProjectile is not WyrmPlayerShot && source is EntitySource_Parent { Entity: Projectile parent } &&
             !IsPrimaryShot(projectile, parent);
-        if (source is not EntitySource_ItemUse_WithAmmo { Context: FullDraw, Item.ModItem: BlightboneBow })
-            return;
-
-        // NewProjectile clamps arrow-style velocities before OnSpawn. Double the
-        // actual normal launch speed here, before vanilla sends SyncProjectile.
-        Charged = true;
-        Projectile arrow = projectile;
-        arrow.velocity *= 2;
-        if (arrow.penetrate > 0)
-            arrow.maxPenetrate = arrow.penetrate = Math.Max(5, arrow.penetrate);
-        if (!arrow.usesIDStaticNPCImmunity)
-        {
-            arrow.usesLocalNPCImmunity = true;
-            arrow.localNPCHitCooldown = -1;
-        }
+        BlightArrow = projectile.ModProjectile is not WyrmPlayerShot &&
+            source is EntitySource_ItemUse_WithAmmo { Item.ModItem: BlightboneBow };
+        // Restore launch speed after vanilla's arrow clamp without changing special ammo AI or penetration.
+        if (BlightArrow && projectile.velocity.LengthSquared() > 0)
+            projectile.velocity = Microsoft.Xna.Framework.Vector2.Normalize(projectile.velocity) * 24;
     }
 
     private static bool IsPrimaryShot(Projectile shot, Projectile parent)

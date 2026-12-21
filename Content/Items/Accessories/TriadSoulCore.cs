@@ -19,7 +19,10 @@ public sealed class TriadSoulCore : ModItem
     {
         var state = player.GetModPlayer<TriadSoulCorePlayer>();
         if (!state.Equipped)
-            player.GetDamage(DamageClass.Generic) += .08f;
+        {
+            player.GetDamage(DamageClass.Generic) += .15f;
+            player.GetCritChance(DamageClass.Generic) += 8;
+        }
         state.Equipped = true;
     }
 }

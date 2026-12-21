@@ -60,7 +60,7 @@ public sealed class UndyingTriadMarkNPC : GlobalNPC
             return;
 
         state.inBreak = true;
-        state.breakCooldown = 90;
+        state.breakCooldown = 45;
         try
         {
             for (int i = 0; i < 3; i++)
@@ -71,9 +71,9 @@ public sealed class UndyingTriadMarkNPC : GlobalNPC
             }
             Projectile.NewProjectile(target.GetSource_FromThis(), target.Center, Vector2.Zero,
                 ModContent.ProjectileType<TriadResonanceBolt>(), 0, 0, Main.myPlayer, TriadResonanceBolt.Shatter);
-            float scale = Math.Clamp(owner.GetTotalDamage(damageClass).ApplyTo(1f), 1f, 1.25f);
+            int damage = Math.Clamp((int)owner.GetTotalDamage(damageClass).ApplyTo(3200), 3200, 4200);
             target.PlayerInteraction(owner.whoAmI);
-            target.SimpleStrikeNPC((int)(1450 * scale), 0, damageType: damageClass, noPlayerInteraction: true);
+            target.SimpleStrikeNPC(damage, 0, damageType: damageClass, noPlayerInteraction: true);
             target.netUpdate = true;
         }
         finally
