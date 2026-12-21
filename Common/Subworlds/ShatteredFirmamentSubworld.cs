@@ -41,10 +41,15 @@ public sealed class ShatteredFirmamentSubworld : Subworld, IFirmamentTravel
     private static void Generate(GenerationProgress progress, GameConfiguration configuration)
     {
         progress.Message = Language.GetTextValue(ShatteredFirmamentSystem.TextKey + "Loading");
-        Main.worldSurface = Main.maxTilesY + 250;
-        Main.rockLayer = Main.maxTilesY + 350;
-        FirmamentTerrain.BuildSky();
+        ShatteredFirmamentSystem.BuildTerrain(existingWorld: false);
         progress.Set(1);
+    }
+
+    public override void PostReadFile()
+    {
+        // WorldIO has restored tiles and mod data. Let the library settle liquids on the new terrain.
+        ShatteredFirmamentSystem.BuildTerrain(existingWorld: true);
+        base.PostReadFile();
     }
 
     public override void CopyMainWorldData()

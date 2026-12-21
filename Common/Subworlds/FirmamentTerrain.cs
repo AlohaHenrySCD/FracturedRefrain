@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using FracturedRefrain.Content.Items.Placeable;
 using FracturedRefrain.Content.Tiles;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -12,6 +11,8 @@ namespace FracturedRefrain.Common.Subworlds;
 
 internal static class FirmamentTerrain
 {
+    internal const int CurrentTerrainVersion = 2;
+    internal static int LandingX => Main.maxTilesX / 2;
     internal const int LandingY = 1170;
     private static ushort Glass => (ushort)ModContent.TileType<FirmamentShardTile>();
 
@@ -94,62 +95,31 @@ internal static class FirmamentTerrain
     {
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
-        int center = Main.maxTilesX / 2;
-        Main.spawnTileX = center;
+        Main.worldSurface = Main.maxTilesY + 250;
+        Main.rockLayer = Main.maxTilesY + 350;
+        Main.spawnTileX = LandingX;
         Main.spawnTileY = LandingY;
-        Island(center, LandingY, 56, 25, true);
-        Arch(center, LandingY, 18, 26);
-
-        for (int side = -1; side <= 1; side += 2)
+        for (int dx = -5; dx <= 5; dx++)
         {
-            for (int i = 0; i < 10; i++)
-            {
-                int x = center + side * (110 + i * 140);
-                int y = 1080 + (i * 83 + side * 31 + 50) % 145;
-                Island(x, y, 19 + i % 4 * 6, 13, false);
-                Spire(x + side * 7, y, 6 + i % 8);
-            }
-
-            for (int i = 0; i < 9; i++)
-            {
-                int x = center + side * (102 + 162 * i);
-                int y = 648 + (i * 107 + 79 + side * 69) % 254;
-                int radius = 36 + (i * 13 + 7 * side + 12) % 31;
-                Island(x, y, radius, 32, true);
-                Arch(x, y, radius / 2, 28 + i % 4 * 5);
-                if (i % 2 == 1)
-                    HangingRuins(x, y, radius);
-                Spire(x - radius + 8, y, 10);
-                Spire(x + radius - 8, y, 16);
-                if (i % 2 == 0)
-                    Treasure(x - 1, y - 1, i / 2);
-            }
-
-            // Stagger short shelves beside the central flight path between tiers.
-            for (int i = 0; i < 9; i++)
-                Island(center + side * (34 + i % 3 * 9), 1080 - i * 79 + side * 18, 12, 8, false);
+            Put(LandingX + dx, LandingY, TileID.Cloud);
+            if (Math.Abs(dx) <= 3)
+                Put(LandingX + dx, LandingY + 1, TileID.Cloud);
         }
+        Frame(new Rectangle(LandingX - 5, LandingY, 11, 2));
 
+        // Skyware platforms interrupt the cloud at regular intervals for two-way flight.
         const int floor = 360;
-        Island(center, floor, 216, 54, true);
-        for (int side = -1; side <= 1; side += 2)
+        const int skywareStyle = 22;
+        for (int dx = -216; dx <= 216; dx++)
         {
-            int tower = center + side * 174;
-            Arch(tower, floor, 26, 80);
-            Spire(tower + 26 * side, floor - 80, 38);
-            Spire(tower - 26 * side, floor - 80, 22);
-            for (int level = 0; level < 3; level++)
-                Island(tower + side * (80 + level * 44), floor + 30 - level * 45, 20, 13, true);
+            int x = LandingX + dx;
+            if (Math.Abs((dx + 216) % 48 - 24) <= 8)
+                WorldGen.PlaceTile(x, floor, TileID.Platforms, mute: true, forced: true, style: skywareStyle);
+            else
+                Put(x, floor, TileID.Cloud);
         }
-        // A detached, hollow crown over the open combat floor.
-        for (int dx = -58; dx <= 58; dx++)
-        {
-            int y = 222 + Math.Abs(dx) / 2;
-            for (int k = 0; k < 4; k++)
-                Put(center + dx, y + k, k == 1 ? TileID.Sunplate : Glass);
-        }
-        Spire(center, 222, 17);
-        Frame(new Rectangle(60, 190, Main.maxTilesX - 120, 1080));
+        for (int x = LandingX - 216; x <= LandingX + 216; x++)
+            WorldGen.TileFrame(x, floor, true);
     }
 
     private static void Put(int x, int y, ushort type) => Main.tile[x, y].ResetToType(type);
@@ -203,42 +173,6 @@ internal static class FirmamentTerrain
                 for (int k = 0; k < 3; k++)
                     Put(x + side * (radius - i), y - height - i / 3 + k, k == 1 ? TileID.Sunplate : Glass);
         }
-    }
-
-    private static void HangingRuins(int x, int y, int radius)
-    {
-        // Suspended colonnade below the cloud, with a broken gallery on one side.
-        int span = radius / 2;
-        for (int side = -1; side <= 1; side += 2)
-        {
-            int column = x + span * side;
-            int height = side == 1 ? 48 : 60;
-            for (int h = 12; h <= height; h++)
-                for (int dx = -2; dx <= 2; dx++)
-                    Put(column + dx, y + h, Math.Abs(dx) == 1 ? TileID.Sunplate : Glass);
-            for (int dx = -5; dx <= 5; dx++)
-                for (int h = 0; h <= 7 - Math.Abs(dx); h++)
-                    Put(column + dx, y + height + h, h == 0 ? TileID.Sunplate : Glass);
-            for (int i = 0; i < span - 4; i++)
-            {
-                int ledge = column - side * i;
-                Put(ledge, y + height - 3, TileID.Sunplate);
-                Put(ledge, y + height - 2, Glass);
-            }
-        }
-    }
-
-    private static void Treasure(int x, int y, int index)
-    {
-        int id = WorldGen.PlaceChest(x, y, style: 13);
-        if (id < 0)
-            return;
-        Item[] items = Main.chest[id].item;
-        items[0].SetDefaults(index % 2 == 0 ? ItemID.Starfury : ItemID.ShinyRedBalloon);
-        items[1].SetDefaults(ModContent.ItemType<FirmamentShardBlock>());
-        items[1].stack = 40;
-        items[2].SetDefaults(ItemID.GravitationPotion);
-        items[2].stack = 3;
     }
 
     private static void Frame(Rectangle area)

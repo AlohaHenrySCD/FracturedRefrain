@@ -18,6 +18,8 @@
 - 菲尔的 `FerDrowsyGlobalNPC`（`Common/NPCs/FerDrowsyGlobalNPC.cs`，`InstancePerEntity = true`）仅挂载非友好/非小动物/非 Boss 敌怪，通过 `BitWriter`/`BitReader` 压缩同步 1 bit 打盹标记；`PreAI` 减速定身、`HitEffect` 在权威端触发 115px 范围 240 惊醒爆裂伤害（严格跳过 Boss 与 `realLife` Boss 体节）、`OnKill` 在菲尔常态星空领域内触发召唤/叠层卡尔顿。双人联机验证敌怪头顶困倦星尘、惊醒爆裂同步与领域内击杀长卡尔顿，见[菲尔](../features/fer-npc.md)。
 - 碎穹由 `ShatteredFirmamentSystem.PostUpdateEverything` 在单人或服务端检测月总进度、触顶、触底和返回落点。仅主世界能生成残岛，`FirmamentTraveler` 按玩家维护冷却。可选子世界独立保存，主世界进度只向子世界复制。`FirmamentScene` 管理独立天空，`FirmamentEffects` 在客户端叠加震屏和碎裂界面。双人验证一次生成、同屏演出、独立往返和重连，见[碎穹](../features/shattered-firmament.md)。
 
+- 钢铁卫星由碎穹系统在子世界权威端生成，NPC ai[0..1] 为轨道和射击计时。狙击弹 ai[0..2] 为卫星槽、玩家槽和帧数，位置与速度同步锁定点和方向。服务端通过 ExtraAI 同步 32 字节命中位图，每人每束只确认一次。卫星死亡清弹并同步世界数据。FirmamentTraveler.PostUpdateEquips 在子世界设置 slowFall，与原有羽落共用同一标记。双人验证轮选、穿线、清场和重进，见[碎穹](../features/shattered-firmament.md)。
+
 ## 不死之龙 V2
 
 - `UndyingWyrmsWorldSystem.PostUpdateProjectiles` 在服务端合并同帧致死，负责各龙独立的 1,200 帧复生、最终汇聚、世界标记 `DownedUndyingWyrms` 与撤退清理。召唤沿用原生 SpawnBossUseLicenseStartEvent。战局用 NPC 与敌弹 ExtraAI 同步，客户端和服务端一起升级。胜利由焚骸合并三龙参战名单后结算一次。经典直掉与宝藏袋共用四选二奖励表。

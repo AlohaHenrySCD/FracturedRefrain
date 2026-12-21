@@ -41,5 +41,5 @@
 - `8 FirmamentShatterRequest` 和 `9 FirmamentTravelRequest` 由客户端发往当前服务器，分别表示棱镜左键和右键。服务端从 `whoAmI` 取玩家，要求已入场、在线存活、可用物品、手持棱镜、处于主世界或本子世界。两种请求共用 20 帧间隔。主世界左键只在尚未生成时尝试生成，子世界只重播。右键在穹顶之外可直接退出；在主世界须已碎穹，由服务端按高度和库可用性决定传送或切图。
 - `10 FirmamentBurst` 由服务端广播给当前世界客户端，只重播音画。宣告走原生本地化聊天，重连只同步状态。
 - `11 FirmamentExit` 由子服单发给触底或使用棱镜的玩家。客户端仅在穹顶之外调用库的 Exit。主服通过库发起上行，返回落点、羽落和地形走原生同步。
-- WorldData 中本系统依次写两个 bool，分别为碎穹与主世界残岛已生成。存盘键为 `ShatteredFirmament`、`MainWorldRemnantsGenerated`，缺省 false。另存服务端定位用的 int `FirmamentRiftX`，缺省 0。
+- WorldData 中本系统依次写三个 bool，分别为碎穹、主世界残岛已生成与子世界钢铁卫星已击杀。存盘键为 `ShatteredFirmament`、`MainWorldRemnantsGenerated`、`DownedSkySatellite`，缺省 false。卫星标记不参与主世界复制，客户端和服务端须一起更新。另存服务端定位用的 int `FirmamentRiftX`，缺省 0。
 - 双人同时触发只生成一组地形。验证错向、空包、尾随字节、未持棱镜、未碎穹右键、死亡和重复请求均不越权。核对留守者、返回者与断线重连者的地图和状态，见[碎穹](../features/shattered-firmament.md)。

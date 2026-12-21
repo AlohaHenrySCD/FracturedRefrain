@@ -4,6 +4,7 @@ using FracturedRefrain.Common.Net;
 using FracturedRefrain.Common.Subworlds;
 using FracturedRefrain.Common.Visuals;
 using FracturedRefrain.Content.Items.Tools;
+using FracturedRefrain.Content.NPCs.Bosses.Orbit;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Chat;
@@ -33,11 +34,13 @@ public sealed class ShatteredFirmamentSystem : ModSystem
     private static readonly Color Glow = new(148, 240, 255);
     private static readonly ISocket[] Departures = new ISocket[Main.maxPlayers];
     private static readonly bool[] LeftMainServer = new bool[Main.maxPlayers];
+    private static int TerrainVersion;
     private static int riftX;
     private static bool prompted;
 
     public static bool FirmamentShattered { get; internal set; }
     public static bool MainWorldRemnantsGenerated { get; private set; }
+    public static bool DownedSkySatellite { get; private set; }
     internal static IFirmamentTravel Travel { get; set; }
     internal static bool InMainWorld => Travel?.InMainWorld != false;
     internal static bool InFirmament => Travel?.InFirmament == true;
@@ -45,7 +48,8 @@ public sealed class ShatteredFirmamentSystem : ModSystem
 
     public override void ClearWorld()
     {
-        FirmamentShattered = MainWorldRemnantsGenerated = prompted = Returning = false;
+        FirmamentShattered = MainWorldRemnantsGenerated = DownedSkySatellite = prompted = Returning = false;
+        TerrainVersion = 0;
         riftX = 0;
         Array.Clear(Departures);
         Array.Clear(LeftMainServer);
@@ -53,28 +57,56 @@ public sealed class ShatteredFirmamentSystem : ModSystem
 
     public override void SaveWorldData(TagCompound tag)
     {
+        // During single-player travel Current already points to the destination when the source is saved.
+        if (TerrainVersion > 0)
+            tag[nameof(TerrainVersion)] = TerrainVersion;
         tag[ShatteredKey] = FirmamentShattered;
         tag[GeneratedKey] = MainWorldRemnantsGenerated;
+        if (DownedSkySatellite)
+            tag[nameof(DownedSkySatellite)] = true;
         tag["FirmamentRiftX"] = riftX;
     }
 
     public override void LoadWorldData(TagCompound tag)
     {
+        TerrainVersion = InFirmament ? tag.GetInt(nameof(TerrainVersion)) : 0;
         FirmamentShattered = tag.GetBool(ShatteredKey);
         MainWorldRemnantsGenerated = tag.GetBool(GeneratedKey);
+        DownedSkySatellite = tag.GetBool(nameof(DownedSkySatellite));
         riftX = tag.GetInt("FirmamentRiftX");
+    }
+
+    internal static void BuildTerrain(bool existingWorld)
+    {
+        if (!InFirmament || Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+
+        if (existingWorld)
+        {
+            if (TerrainVersion >= FirmamentTerrain.CurrentTerrainVersion)
+                return;
+            Main.tile.ClearEverything();
+            Array.Clear(Main.chest);
+            Array.Clear(Main.sign);
+            Terraria.DataStructures.TileEntity.Clear();
+        }
+
+        FirmamentTerrain.BuildSky();
+        TerrainVersion = FirmamentTerrain.CurrentTerrainVersion;
     }
 
     public override void NetSend(BinaryWriter writer)
     {
         writer.Write(FirmamentShattered);
         writer.Write(MainWorldRemnantsGenerated);
+        writer.Write(DownedSkySatellite);
     }
 
     public override void NetReceive(BinaryReader reader)
     {
         FirmamentShattered = reader.ReadBoolean();
         MainWorldRemnantsGenerated = reader.ReadBoolean();
+        DownedSkySatellite = reader.ReadBoolean();
     }
 
     public override void PostUpdateEverything()
@@ -125,6 +157,7 @@ public sealed class ShatteredFirmamentSystem : ModSystem
             }
         }
 
+        bool needSatellite = InFirmament && !DownedSkySatellite && !NPC.AnyNPCs(ModContent.NPCType<SkySatellite>());
         foreach (Player player in Main.ActivePlayers)
         {
             if (player.dead)
@@ -132,6 +165,18 @@ public sealed class ShatteredFirmamentSystem : ModSystem
             int id = player.whoAmI;
             if (Main.netMode == NetmodeID.Server && Netplay.Clients[id].State != 10)
                 continue;
+
+            if (needSatellite && !player.ghost)
+            {
+                needSatellite = false;
+                int slot = NPC.NewNPC(player.GetSource_Misc("FirmamentOrbit"), FirmamentTerrain.LandingX * 16,
+                    SkySatellite.OrbitY, ModContent.NPCType<SkySatellite>(), Target: id);
+                if (slot < Main.maxNPCs)
+                {
+                    Main.npc[slot].netUpdate = true;
+                    Broadcast("SatelliteLock");
+                }
+            }
 
             FirmamentTraveler traveler = player.GetModPlayer<FirmamentTraveler>();
             if (InMainWorld && (Returning || (Departures[id] != null && LeftMainServer[id])))
@@ -157,6 +202,16 @@ public sealed class ShatteredFirmamentSystem : ModSystem
                 (InFirmament && player.position.Y >= (Main.maxTilesY - 60) * 16f))
                 Cross(player);
         }
+    }
+
+    internal static void DefeatSatellite()
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient || !InFirmament || DownedSkySatellite)
+            return;
+        DownedSkySatellite = true;
+        if (Main.netMode == NetmodeID.Server)
+            NetMessage.SendData(MessageID.WorldData);
+        Broadcast("SatelliteDown");
     }
 
     internal static void UsePrism(Player player, bool travel)
@@ -288,6 +343,12 @@ public sealed class FirmamentTraveler : ModPlayer
 {
     internal int Cooldown;
     internal int PrismDelay;
+
+    public override void PostUpdateEquips()
+    {
+        if (ShatteredFirmamentSystem.InFirmament)
+            Player.slowFall = true;
+    }
 
     public override void PostUpdate()
     {

@@ -57,7 +57,7 @@ internal sealed class ShatteredFirmamentSky : CustomSky
         DrawVault(batch, time, ShatteredFirmamentSystem.InFirmament ? 0.95f : 0.72f, false);
         if (ShatteredFirmamentSystem.InFirmament)
         {
-            Vector2 origin = new Vector2(Main.spawnTileX * 16, FirmamentTerrain.LandingY * 16) - Main.screenPosition;
+            Vector2 origin = new Vector2(FirmamentTerrain.LandingX * 16, FirmamentTerrain.LandingY * 16) - Main.screenPosition;
             for (int i = -3; i <= 3; i++)
             {
                 Vector2 start = origin + Vector2.UnitX * (i * 7 + MathF.Sin(time + i) * 3);
