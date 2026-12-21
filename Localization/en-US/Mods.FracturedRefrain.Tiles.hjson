@@ -1,5 +1,4 @@
 NeutroniumTile.MapEntry: Neutronium
-
 LibraryLoreShelfTile.MapEntry: "Reading Shelf"
 SlidingBookshelfTile.MapEntry: "Missing Volume No. 404"
 LibraryComputerTile.MapEntry: "Card Catalog Terminal"
@@ -23,3 +22,4 @@ SketchChestTile.ContainerName: "Paper Box Chest"
 SketchChandelierTile.MapEntry: "Origami Chandelier"
 SketchPaperDecorTile.MapEntry: "Papercraft Clutter"
 SketchPinboardTile.MapEntry: "Sketch Pinboard"
+FirmamentShardTile.MapEntry: "Firmament Glass"

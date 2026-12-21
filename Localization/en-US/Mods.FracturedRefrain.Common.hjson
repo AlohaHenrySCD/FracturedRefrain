@@ -26,8 +26,10 @@ UndyingWyrms: {
 Library: {
     Generation: "Cataloguing the Grand Library…"
     Built: "Grand Library built. Pick up your card on the ground floor."
+    Cleared: "Cleared the registered Grand Library."
+    None: "No Grand Library is registered in this world."
     Exists: "This world already has a Grand Library."
-    Blocked: "Too close to the edge, or a chest, protected tile or other obstacle is in the way."
+    Blocked: "Too close to the world edge to build the Grand Library."
     Locked: "A heavy presence seeps through the gap. Perhaps you must defeat the Wall of Flesh…"
     Sealed: "The red seal holds. Defeat Golem, the stone guardian of the Jungle Temple."
     Ready: "The seal is broken. Use a Blank Sketchbook here to wake the sleeping notebook."
@@ -52,4 +54,14 @@ Library: {
     Chat4: "Golem crumbled and the seal fell off the easel. Take a Blank Sketchbook down there."
     Chat5: "Need graphite for a sketchbook? Check between the dictionary’s teeth."
     Chat6: "The handwriting on our old library cards looks just like the Guide’s."
+}
+
+Firmament: {
+    Shatter: "The firmament has shattered! Fly past the highest clouds to cross the rift."
+    Replay: "The prism echoes the shattering of the sky."
+    Sealed: "The firmament is still sealed. Use the prism with left click first."
+    Missing: "Install and enable SubworldLibrary to fly beyond the firmament."
+    Blocked: "The air above the rift is obstructed. You remain where you are."
+    Crowded: "There is no clear space for the ruins. Clear the upper sky and use the prism to try again."
+    Loading: "Ascending the cloud steps…"
 }

@@ -75,7 +75,8 @@ internal static class GrandLibraryBuilder
             {
                 Tile t = Main.tile[i, j];
                 t.ClearEverything();
-                t.WallType = (ushort)ModContent.WallType<LibraryVaultWall>();
+                if (i > x - 5 && i < x + 4)
+                    t.WallType = (ushort)ModContent.WallType<LibraryVaultWall>();
                 if (i < x - 3 || i >= x + 3)
                     Block(i, j, shell);
                 else if (i == x - 3 || i == x + 2)
@@ -107,13 +108,15 @@ internal static class GrandLibraryBuilder
                     Block(i, j, TileID.GrayBrick);
                 if (System.Math.Abs(dx) > 32)
                     continue;
-                t.WallType = dx % 8 == 0 ? WallID.Planked : WallID.Wood;
+                if (System.Math.Abs(dx) < 32 && j > roof && (j < y || dx is >= -2 and <= 1))
+                    t.WallType = dx % 8 == 0 ? WallID.Planked : WallID.Wood;
                 if (j == y || j == y - 28 || j == y - 20 || j == y - 10 ||
                     System.Math.Abs(dx) == 32 || j < y - 20 && j > y - 28 && dx % 16 == 0)
                     Block(i, j, j == y ? TileID.GrayBrick : TileID.WoodBlock);
             }
-            for (int j = y + 1; j < y + 14 && !WorldGen.SolidTile(i, j); j++)
-                Block(i, j, TileID.GrayBrick);
+            if (System.Math.Abs(dx) <= 32)
+                for (int j = y + 1; j < y + 14 && !WorldGen.SolidTile(i, j); j++)
+                    Block(i, j, TileID.GrayBrick);
         }
 
         foreach (int side in new[] { -1, 1 })
@@ -205,9 +208,10 @@ internal static class GrandLibraryBuilder
 
     internal sealed record Maze(List<int>[] Links, List<int> Route, int[] Treasure);
 
-    internal static Maze PlanMaze(int x, int y)
+    internal static Maze PlanMaze(int x, int y, bool fresh = false)
     {
         UnifiedRandom random = WorldGen.gen ? WorldGen.genRand :
+            fresh ? new UnifiedRandom(Main.rand.Next()) :
             new UnifiedRandom(unchecked(Main.ActiveWorldFileData.Seed ^ (x * 397) ^ (y * 7919)));
         // Preserve dead ends when adding loops. Only accept shortest paths with matching
         // arrows (left, right, down). Leave the site untouched if no layout qualifies.
@@ -282,7 +286,8 @@ internal static class GrandLibraryBuilder
             {
                 Tile tile = Main.tile[i, j];
                 tile.ClearEverything();
-                tile.WallType = j < gallery ? lined : grid;
+                if (i > v.Left && i < v.Right - 1 && j > v.Top && j < v.Bottom - 1)
+                    tile.WallType = j < gallery ? lined : grid;
                 if (i < v.Left + 2 || i >= v.Right - 2 || j < v.Top + 2 || j >= v.Bottom - 2)
                     Block(i, j, shell);
                 else if (j < gallery)

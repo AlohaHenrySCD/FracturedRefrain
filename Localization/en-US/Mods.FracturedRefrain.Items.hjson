@@ -159,7 +159,7 @@ TriadSoulCore: {
 
 GrandLibraryBuilderTool: {
     DisplayName: "Grand Library Builder (Test)"
-    Tooltip: "Replaces terrain around and below the cursor to build the library. One per world"
+    Tooltip: "Uncraftable test tool: Left-click to force-build a fresh library at the cursor; Right-click to clear the registered library"
 }
 
 ChewedPage: {
@@ -260,4 +260,19 @@ SketchPaperDecor: {
 SketchPinboard: {
     DisplayName: "Sketch Pinboard"
     Tooltip: "Hang on a wall for a random display of notes, a dragon blueprint or a sketchbook page"
+}
+
+FirmamentDebugPrism: {
+    DisplayName: "Firmament Debug Prism"
+    Tooltip:
+        '''
+        Left click to shatter the sky or replay the event
+        Right click to reach the rift, then again to cross it
+        Right click beyond the firmament to return
+        '''
+}
+
+FirmamentShardBlock: {
+    DisplayName: "Firmament Glass"
+    Tooltip: "A cold glimmer lingers in its facets"
 }

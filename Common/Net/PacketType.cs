@@ -11,4 +11,9 @@ internal enum PacketType : byte
     GrandLibraryBuildStructure = 5,
     BlankNotebookSummon = 6,
     BlankNotebookCounterHit = 7,
+    FirmamentShatterRequest = 8,
+    FirmamentTravelRequest = 9,
+    FirmamentBurst = 10,
+    FirmamentExit = 11,
+    GrandLibraryClearStructure = 12,
 }

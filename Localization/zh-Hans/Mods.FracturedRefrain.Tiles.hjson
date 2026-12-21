@@ -1,5 +1,4 @@
 NeutroniumTile.MapEntry: 中子质
-
 LibraryLoreShelfTile.MapEntry: "藏书架"
 SlidingBookshelfTile.MapEntry: "第 404 号不存在藏书"
 LibraryComputerTile.MapEntry: "老式检索终端"
@@ -23,3 +22,4 @@ SketchChestTile.ContainerName: "纸盒宝箱"
 SketchChandelierTile.MapEntry: "折纸吊灯"
 SketchPaperDecorTile.MapEntry: "纸艺杂物堆"
 SketchPinboardTile.MapEntry: "素描挂画板"
+FirmamentShardTile.MapEntry: "碎穹晶块"

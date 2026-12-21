@@ -1,0 +1,74 @@
+using System;
+using System.Collections.Generic;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.Audio;
+using Terraria.GameContent;
+using Terraria.ID;
+using Terraria.ModLoader;
+using Terraria.UI;
+
+namespace FracturedRefrain.Common.Visuals;
+
+public sealed class FirmamentEffects : ModSystem
+{
+    private const int Duration = 132;
+    private static int remaining;
+
+    public override void ClearWorld() => remaining = 0;
+
+    internal static void Play()
+    {
+        if (Main.netMode == NetmodeID.Server)
+            return;
+        remaining = Duration;
+        SoundEngine.PlaySound(SoundID.Shatter);
+        SoundEngine.PlaySound(SoundID.Item29 with { Pitch = -0.5f, Volume = 0.85f });
+        for (int i = 0; i < 95; i++)
+        {
+            Vector2 velocity = Main.rand.NextVector2CircularEdge(12, 16) * Main.rand.NextFloat(0.25f, 1f);
+            Dust dust = Dust.NewDustPerfect(Main.LocalPlayer.Center + velocity * 7, DustID.BlueCrystalShard, velocity);
+            dust.noGravity = true;
+        }
+    }
+
+    public override void PostUpdateEverything()
+    {
+        if (Main.netMode != NetmodeID.Server && remaining > 0 && --remaining == Duration - 18)
+            SoundEngine.PlaySound(SoundID.Shatter with { Pitch = -0.7f, Volume = 0.5f });
+    }
+
+    public override void ModifyScreenPosition()
+    {
+        if (Main.netMode != NetmodeID.Server && remaining > Duration - 32)
+            Main.screenPosition += Main.rand.NextVector2Circular(8, 8) * ((remaining - Duration + 32) / 32f);
+    }
+
+    public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
+    {
+        if (Main.netMode != NetmodeID.Server && remaining > 0)
+            layers.Insert(0, new LegacyGameInterfaceLayer("FracturedRefrain: Firmament", Draw, InterfaceScaleType.UI));
+    }
+
+    private static bool Draw()
+    {
+        int age = Duration - remaining;
+        float opacity = Math.Min(1f, remaining / 65f);
+        Vector2 focus = new(Main.screenWidth / 2f, Main.screenHeight * 0.34f);
+        Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(0, 0, Main.screenWidth, Main.screenHeight),
+            new Color(19, 12, 53) * (0.48f * opacity));
+        ShatteredFirmamentSky.Cracks(Main.spriteBatch, focus, Math.Min(1, age / 13f), opacity);
+        for (int i = 0; i < 110; i++)
+        {
+            Vector2 direction = (i * 2.4f).ToRotationVector2();
+            Vector2 p = focus + direction * ((age + 1) * (3 + i % 16)) + Vector2.UnitY * age * age * 0.03f;
+            Vector2 edge = direction.RotatedBy(age * 0.06f) * (8 + i % 21);
+            ShatteredFirmamentSky.Line(Main.spriteBatch, p, p + edge, 3 + i % 4, Color.Cyan * (0.64f * opacity));
+            ShatteredFirmamentSky.Line(Main.spriteBatch, p, p + edge * 0.73f, 2, Color.White * opacity);
+        }
+        if (age < 16)
+            Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(0, 0, Main.screenWidth, Main.screenHeight),
+                Color.White * (0.85f - age * 0.05f));
+        return true;
+    }
+}

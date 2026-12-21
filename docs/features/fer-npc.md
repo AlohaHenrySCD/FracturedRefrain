@@ -49,7 +49,13 @@
 - **严格无法攻击 Boss 红线**：统一封装 `FerKalton.IsValidNonBossTarget(NPC)`（判定 `active && !friendly && !townNPC && !CountsAsACritter && !immortal && !dontTakeDamage && !boss && !NPCID.Sets.ShouldBeCountedAsBoss[type]`，并校验 `realLife` 本体非 Boss），卡尔顿接触伤、碰碰撞圆舞曲、打盹与惊醒爆裂、以及星光戏法全链路严格跳过 Boss，对 Boss 绝不锁定且 0 伤害。
 - **穿墙卡尔顿召唤体（`Content/Projectiles/FerKalton.cs`）与星空领域**：
   - 面板：`lifeMax = 600`、`defense = 35`、`DangerDetectRange = 700`；常驻星光自卫升级为 `damage = 150`、`knockback = 6`、冷却 `24 + rand(12)`；
-  - 常态非藏身期间，当领域内有非 Boss 敌怪、存在卡尔顿或处于三技能期时，启用**后景原生 `CustomSky` 2K 高清《星月夜》油画天穹 + `LinearClamp` 平滑采样 + 差速无缝星风流光融入 + 前景零灰膜丝光星尘界环**：客户端由 `Common/Visuals/FerStarrySky.cs`（`FerStarrySky` + `FerStarrySkySceneEffect`，温和优先级 `SceneEffectPriority.Environment` 不抢占 Boss 天空）通过 `ModVfxAssets` 加载 `2560×1120` 2K 真迹油画天幕（`vfx_sky_vangogh_base`）与 `2560×1120` 2K 水平无缝金青星风流光层（`vfx_sky_vangogh_wind`），以 `SamplerState.LinearClamp` 硬件抗锯齿平滑采样绘制（含微飘移主画幅、水平无缝星风与 26 颗 `StarFlare4Pt` 细腻闪烁微光星尘），并按 `_encoreStrength` 由常态清透平滑过渡至三技能浓韵同时柔和压淡原版云层；前景 `Fer.DrawStarlightDomain` 彻底摒弃圆盘贴纸与灰膜，以 `EnergyBeam` 绘制平时 `550px` / 三技能 `850px` 纤细青蓝×暖金微浪星尘界环（入地自动羽化）、24/42 颗四芒星尘、2/4 道流星与三技能扩张冲击波；
+  - 常态非藏身期间，当领域内有非 Boss 敌怪、存在卡尔顿或处于三技能期时，启用**原版天塔柱级五件套《星月夜》沉浸氛围 + 前景零灰膜丝光星尘界环**：客户端由 `Common/Visuals/FerStarrySky.cs`（`FerStarrySky` + `FerStarrySkySystem` + `FerStarrySkySceneEffect`，温和优先级 `SceneEffectPriority.Environment` 不抢占 Boss 天空，且严守 `[TML-06]` 不调用 `ManageSpecialBiomeVisuals`）提供完整 5 件套：
+    1. **深邃午夜底幕**：最深层切换 `EffectMatrix`（仅保留重力翻转、隔离 Zoom 偏移裁切）并以 `TextureAssets.MagicPixel` 绘制带 `40px` 外扩的 8 段群青夜空垂直渐变，大白天进入领域亦能立刻沉入梦幻星夜；
+    2. **无限无缝涡云海 + 三边柔边 2K 穹顶**：`SkyVanGoghWind`（2560×1120 满幅 360° wrap-X 涡流云海）前后多铺一格实现全宽屏无缝循环，上方居中叠以三边柔滑羽化的 `SkyVanGoghBase` 2K《星月夜》穹顶（`SamplerState.LinearClamp` 平滑采样 + 轻柔视差漂移），彻底根治任何缩放/超宽屏下的右边界竖切硬线；
+    3. **72 颗穿插远山前后的多层 3D 视差星尘**：预分配 `ParallaxStar[72]`（`Depth ∈ 1.4..9.2`，零每帧 GC），顺着原生背景批次按深度区间绘制，近景大星附带 `BloomCircle` 柔晕；
+    4. **全图星辉染色与退云**：重写 `OnTileColor` 将昼夜砖块、远山与人物柔润染成星夜蓝辉而不糊暗弹幕，并由 `GetCloudAlpha` 渐隐原版云层；
+    5. **`FilterMiniTower` 屏幕氛围滤镜**：客户端加载原版四柱内置 `ScreenShaderData("FilterMiniTower")`，随 `_encoreStrength` 动态调节不透明度与星夜蓝金色，并在 `OnWorldUnload` / `Unload` 安全停用与重置；
+    前景 `Fer.DrawStarlightDomain` 彻底摒弃圆盘贴纸与灰膜，以 `EnergyBeam` 绘制平时 `550px` / 三技能 `850px` 纤细青蓝×暖金微浪星尘界环（入地自动羽化）、24/42 颗四芒星尘、2/4 道流星与三技能扩张冲击波；
   - 卡尔顿（`FerKalton.png`，4 帧纵条）无视地形穿墙（`tileCollide = false`），高耐久 `1200`、最高叠层 `3`（上限平时 5 / 三技能期 8，满上限自动给未满层卡尔顿叠层并回满耐久，高叠层在客户端显示 `BloomCircle` 柔光底辉与环绕旋转 `StarFlare4Pt` 星芒）；
   - 平时每 140 帧（三技能期 75 帧）及领域内击杀非 Boss 敌怪（`FerDrowsyGlobalNPC.OnKill`，内置 45 帧冷却）生成或叠层卡尔顿；领域内穿墙高速扑咬非 Boss（接触伤 `145 × (1 + 0.25 × (StackLevel - 1))`），无目标时在 `55..210px` 俏皮画弧蹦跳巡游；
   - **碰碰撞圆舞曲**：耐久归零、临近到期或被菲尔的 `FerSparkleTrick` 碰触主动点爆时进入 40 帧旋转爆裂（背后叠加双层高速旋转 `MagicVortex` 柔白×孔雀青旋涡），在倒计时 `36 / 24 / 12` 帧对 `150px` 内非 Boss 敌怪造成 3 段范围伤害（`210 × (1 + 0.35 × (StackLevel - 1))`）并同步绽放 `ShockwaveRing` 柔边爆裂环，尾帧判定邻近重生（菲尔主动点爆 100% 必定，否则 40% 概率，遵守当前上限）。

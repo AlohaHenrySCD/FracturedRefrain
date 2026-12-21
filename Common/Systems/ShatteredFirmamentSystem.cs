@@ -1,0 +1,297 @@
+using System;
+using System.IO;
+using FracturedRefrain.Common.Net;
+using FracturedRefrain.Common.Subworlds;
+using FracturedRefrain.Common.Visuals;
+using FracturedRefrain.Content.Items.Tools;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.Chat;
+using Terraria.ID;
+using Terraria.Localization;
+using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
+using Terraria.Net.Sockets;
+
+namespace FracturedRefrain.Common.Systems;
+
+// Only the optional implementation mentions types provided by SubworldLibrary.
+internal interface IFirmamentTravel
+{
+    bool InMainWorld { get; }
+    bool InFirmament { get; }
+    void Enter(int player);
+    void Exit();
+}
+
+public sealed class ShatteredFirmamentSystem : ModSystem
+{
+    internal const string TextKey = "Mods.FracturedRefrain.Common.Firmament.";
+    private const string ShatteredKey = "ShatteredFirmament";
+    private const string GeneratedKey = "MainWorldRemnantsGenerated";
+    private const float Ceiling = 760f;
+    private static readonly Color Glow = new(148, 240, 255);
+    private static readonly ISocket[] Departures = new ISocket[Main.maxPlayers];
+    private static readonly bool[] LeftMainServer = new bool[Main.maxPlayers];
+    private static int riftX;
+    private static bool prompted;
+
+    public static bool FirmamentShattered { get; internal set; }
+    public static bool MainWorldRemnantsGenerated { get; private set; }
+    internal static IFirmamentTravel Travel { get; set; }
+    internal static bool InMainWorld => Travel?.InMainWorld != false;
+    internal static bool InFirmament => Travel?.InFirmament == true;
+    internal static bool Returning { get; set; }
+
+    public override void ClearWorld()
+    {
+        FirmamentShattered = MainWorldRemnantsGenerated = prompted = Returning = false;
+        riftX = 0;
+        Array.Clear(Departures);
+        Array.Clear(LeftMainServer);
+    }
+
+    public override void SaveWorldData(TagCompound tag)
+    {
+        tag[ShatteredKey] = FirmamentShattered;
+        tag[GeneratedKey] = MainWorldRemnantsGenerated;
+        tag["FirmamentRiftX"] = riftX;
+    }
+
+    public override void LoadWorldData(TagCompound tag)
+    {
+        FirmamentShattered = tag.GetBool(ShatteredKey);
+        MainWorldRemnantsGenerated = tag.GetBool(GeneratedKey);
+        riftX = tag.GetInt("FirmamentRiftX");
+    }
+
+    public override void NetSend(BinaryWriter writer)
+    {
+        writer.Write(FirmamentShattered);
+        writer.Write(MainWorldRemnantsGenerated);
+    }
+
+    public override void NetReceive(BinaryReader reader)
+    {
+        FirmamentShattered = reader.ReadBoolean();
+        MainWorldRemnantsGenerated = reader.ReadBoolean();
+    }
+
+    public override void PostUpdateEverything()
+    {
+        if (Main.gameMenu && Main.netMode != NetmodeID.Server)
+            return;
+
+        if (Main.netMode != NetmodeID.MultiplayerClient && InMainWorld && NPC.downedMoonlord && !FirmamentShattered)
+            Shatter();
+
+        if (!FirmamentShattered && !InFirmament)
+            return;
+
+        if (Travel == null)
+        {
+            if (Main.netMode != NetmodeID.Server)
+            {
+                if (Main.LocalPlayer.position.Y > Ceiling + 160)
+                    prompted = false;
+                if (!prompted && Main.LocalPlayer.position.Y <= Ceiling)
+                {
+                    prompted = true;
+                    Tell(Main.LocalPlayer, "Missing");
+                }
+            }
+            return;
+        }
+
+        if (Main.netMode == NetmodeID.MultiplayerClient || (!InMainWorld && !InFirmament))
+            return;
+
+        if (Main.netMode == NetmodeID.Server && InMainWorld)
+        {
+            for (int i = 0; i < Main.maxPlayers; i++)
+            {
+                if (Departures[i] == null)
+                    continue;
+                RemoteClient client = Netplay.Clients[i];
+                if (client.Socket != Departures[i])
+                {
+                    Departures[i] = null;
+                    LeftMainServer[i] = false;
+                }
+                else if (client.State < 10)
+                {
+                    LeftMainServer[i] = true;
+                }
+            }
+        }
+
+        foreach (Player player in Main.ActivePlayers)
+        {
+            if (player.dead)
+                continue;
+            int id = player.whoAmI;
+            if (Main.netMode == NetmodeID.Server && Netplay.Clients[id].State != 10)
+                continue;
+
+            FirmamentTraveler traveler = player.GetModPlayer<FirmamentTraveler>();
+            if (InMainWorld && (Returning || (Departures[id] != null && LeftMainServer[id])))
+            {
+                // SubworldLibrary keeps the same socket while the main server's player is inactive.
+                bool sameConnection = Returning || Departures[id] == Netplay.Clients[id].Socket;
+                Returning = false;
+                Departures[id] = null;
+                LeftMainServer[id] = false;
+                if (sameConnection)
+                {
+                    Land(player);
+                    traveler.Cooldown = 300;
+                }
+            }
+
+            if (traveler.Cooldown > 0)
+            {
+                traveler.Cooldown--;
+                continue;
+            }
+            if ((InMainWorld && player.position.Y <= Ceiling) ||
+                (InFirmament && player.position.Y >= (Main.maxTilesY - 60) * 16f))
+                Cross(player);
+        }
+    }
+
+    internal static void UsePrism(Player player, bool travel)
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient || !player.active || player.dead || player.CCed || player.noItems ||
+            (Main.netMode == NetmodeID.Server && Netplay.Clients[player.whoAmI].State != 10) ||
+            player.HeldItem.type != ModContent.ItemType<FirmamentDebugPrism>() || (!InMainWorld && !InFirmament))
+            return;
+
+        FirmamentTraveler traveler = player.GetModPlayer<FirmamentTraveler>();
+        if (traveler.PrismDelay > 0)
+            return;
+        traveler.PrismDelay = 20;
+        if (!travel)
+        {
+            if (InMainWorld)
+                Shatter();
+            else
+                Announce(true);
+        }
+        else if (InFirmament)
+            Cross(player);
+        else if (!FirmamentShattered)
+            Tell(player, "Sealed");
+        else if (InMainWorld && player.position.Y > 1280f)
+            Land(player);
+        else if (Travel == null)
+            Tell(player, "Missing");
+        else
+            Cross(player);
+    }
+
+    private static void Shatter()
+    {
+        bool replay = FirmamentShattered;
+        FirmamentShattered = true;
+        if (!MainWorldRemnantsGenerated)
+            MainWorldRemnantsGenerated = FirmamentTerrain.TryBuildRemnants(out riftX);
+        if (Main.netMode == NetmodeID.Server)
+            NetMessage.SendData(MessageID.WorldData);
+        Announce(replay);
+        if (!MainWorldRemnantsGenerated)
+            Broadcast("Crowded");
+    }
+
+    private static void Announce(bool replay)
+    {
+        Broadcast(replay ? "Replay" : "Shatter");
+        if (Main.netMode == NetmodeID.Server)
+            PacketHandler.Notify(PacketType.FirmamentBurst);
+        else
+            FirmamentEffects.Play();
+    }
+
+    private static void Broadcast(string key)
+    {
+        if (Main.netMode == NetmodeID.Server)
+            ChatHelper.BroadcastChatMessage(NetworkText.FromKey(TextKey + key), Glow);
+        else
+            Main.NewText(Language.GetTextValue(TextKey + key), Glow);
+    }
+
+    private static void Tell(Player player, string key)
+    {
+        if (Main.netMode == NetmodeID.Server)
+            ChatHelper.SendChatMessageToClient(NetworkText.FromKey(TextKey + key), Glow, player.whoAmI);
+        else
+            Main.NewText(Language.GetTextValue(TextKey + key), Glow);
+    }
+
+    private static void Cross(Player player)
+    {
+        player.GetModPlayer<FirmamentTraveler>().Cooldown = 120;
+        if (InFirmament)
+        {
+            if (Main.netMode == NetmodeID.Server)
+                PacketHandler.Notify(PacketType.FirmamentExit, player.whoAmI);
+            else
+                Exit();
+        }
+        else
+        {
+            Travel.Enter(player.whoAmI);
+            if (Main.netMode == NetmodeID.Server && !player.active)
+            {
+                Departures[player.whoAmI] = Netplay.Clients[player.whoAmI].Socket;
+                LeftMainServer[player.whoAmI] = false;
+            }
+        }
+    }
+
+    internal static void Exit()
+    {
+        if (InFirmament)
+            Travel.Exit();
+    }
+
+    private static void Land(Player player)
+    {
+        int center = riftX > 0 ? riftX : Main.maxTilesX / 2;
+        for (int step = 0; step < 120; step++)
+        {
+            int x = center + (step % 2 == 0 ? step : -step) * 2;
+            if (!WorldGen.InWorld(x, 60, 48))
+                continue;
+            Vector2 spot = new(x * 16 - player.width / 2, 960);
+            if (Collision.SolidCollision(spot, player.width, player.height + 32, true) ||
+                Collision.WetCollision(spot, player.width, player.height + 32))
+                continue;
+            int id = player.whoAmI;
+            if (Main.netMode == NetmodeID.Server)
+                RemoteClient.CheckSection(id, spot);
+            player.velocity = Vector2.Zero;
+            player.Teleport(spot, TeleportationStyleID.RodOfDiscord);
+            player.fallStart = 60;
+            player.AddBuff(BuffID.Featherfall, 600);
+            if (Main.netMode == NetmodeID.Server)
+            {
+                NetMessage.SendData(MessageID.TeleportEntity, -1, -1, null, 0, id, spot.X, spot.Y, TeleportationStyleID.RodOfDiscord);
+                NetMessage.SendData(MessageID.AddPlayerBuff, id, -1, null, id, BuffID.Featherfall, 600);
+            }
+            return;
+        }
+        Tell(player, "Blocked");
+    }
+}
+
+public sealed class FirmamentTraveler : ModPlayer
+{
+    internal int Cooldown;
+    internal int PrismDelay;
+
+    public override void PostUpdate()
+    {
+        if (PrismDelay > 0)
+            PrismDelay--;
+    }
+}
