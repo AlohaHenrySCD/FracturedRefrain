@@ -12,7 +12,7 @@
 - 粒子、音效、纯视觉仅在 `Main.netMode != NetmodeID.Server` 时执行。
 - 生成 NPC、改世界、掉落、核心随机仅在 `Main.netMode != NetmodeID.MultiplayerClient` 时执行。
 - 弹幕/NPC 状态用 `ai[]` 或 `SendExtraAI` / `ReceiveExtraAI`，关键变更设 `netUpdate = true`。自定义包统一登记 `PacketType`。
-- 不改无关文件，不重写他人文档，不维护全局 `CHANGELOG.md`；待办统一记入根目录 `TODO.md`。
+- 不改无关文件，不重写他人文档，不维护全局 `CHANGELOG.md`；待办按作者分区记入根目录 `TODO.md`（各自记在自己名下）。
 
 ## 按需查阅
 
