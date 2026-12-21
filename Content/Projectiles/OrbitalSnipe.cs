@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using FracturedRefrain.Content.NPCs.Bosses.Orbit;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -7,44 +6,16 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
-using Terraria.ModLoader;
 
 namespace FracturedRefrain.Content.Projectiles;
 
-public sealed class OrbitalSnipe : ModProjectile
+public sealed class OrbitalSnipe : SatelliteBeam
 {
     private const int Lock = 51, Fire = Lock + 33, FireEnd = Fire + 18, End = FireEnd + 15;
-    private const int Reach = 4096, Width = 60;
-    private readonly byte[] hits = new byte[(Main.maxPlayers + 7) / 8];
-    private int Age => (int)Projectile.ai[2];
-    private Vector2 Extent => Projectile.velocity * Reach;
-
+    protected override int Width => 60;
+    protected override Vector2 Start => Projectile.Center - Projectile.velocity * Reach;
+    protected override bool Eligible(Player player) => player.Center.Y > SkySatellite.EngagementY;
     private int soundStage;
-    private bool pendingHit;
-    private bool confirmedThisTick;
-
-    public override void SetStaticDefaults() => ProjectileID.Sets.DrawScreenCheckFluff[Type] = Reach;
-
-    public override void SetDefaults()
-    {
-        Projectile.width = Projectile.height = 8;
-        Projectile.hostile = Projectile.ignoreWater = Projectile.netImportant = true;
-        Projectile.tileCollide = false;
-        Projectile.penetrate = -1;
-        Projectile.timeLeft = End + 10;
-    }
-
-    // Native position and velocity sync the lock point and unit direction.
-    public override bool ShouldUpdatePosition() => false;
-
-    public override void SendExtraAI(BinaryWriter writer) => writer.Write(hits);
-
-    public override void ReceiveExtraAI(BinaryReader reader)
-    {
-        bool previous = Hit(Main.myPlayer);
-        reader.BaseStream.ReadExactly(hits);
-        pendingHit |= !previous && Hit(Main.myPlayer);
-    }
 
     public override void AI()
     {
@@ -65,8 +36,6 @@ public sealed class OrbitalSnipe : ModProjectile
             return;
         }
 
-        confirmedThisTick = pendingHit;
-        pendingHit = false;
         if (Age < Lock)
         {
             Player player = Main.player[target];
@@ -78,20 +47,8 @@ public sealed class OrbitalSnipe : ModProjectile
         {
             if (Age == Lock || Age == Fire)
                 Projectile.netUpdate = true;
-            if (Age >= Fire && Age < FireEnd)
-            {
-                foreach (Player player in Main.ActivePlayers)
-                {
-                    int id = player.whoAmI;
-                    if (player.dead || player.ghost || player.Center.Y <= SkySatellite.EngagementY || Hit(id) || !Intersects(player.Hitbox))
-                        continue;
-                    hits[id / 8] |= (byte)(1 << (id % 8));
-                    if (id == Main.myPlayer)
-                        confirmedThisTick = true;
-                    Projectile.netUpdate = true;
-                }
-            }
         }
+        CheckHits(Age >= Fire && Age < FireEnd);
 
         if (Main.netMode != NetmodeID.Server && Age < FireEnd)
         {
@@ -112,32 +69,10 @@ public sealed class OrbitalSnipe : ModProjectile
         return false;
     }
 
-    private bool Hit(int id) => (hits[id / 8] & (1 << (id % 8))) != 0;
-
-    private bool Intersects(Rectangle box)
-    {
-        float distance = 0;
-        return Collision.CheckAABBvLineCollision(box.TopLeft(), box.Size(),
-            Projectile.Center - Extent, Projectile.Center + Extent, Width, ref distance);
-    }
-
-    // Terraria applies hostile projectile damage on the victim's machine.
-    public override bool? CanDamage() => confirmedThisTick ? null : false;
-
-    public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) =>
-        confirmedThisTick && targetHitbox == Main.LocalPlayer.Hitbox;
-
     public override bool PreDraw(ref Color lightColor)
     {
         if (Main.netMode == NetmodeID.Server || Age >= FireEnd)
             return false;
-
-        void Beam(float width, Color color)
-        {
-            Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, Projectile.Center - Main.screenPosition,
-                new Rectangle(0, 0, 1, 1), color, Projectile.velocity.ToRotation(), new Vector2(0.5f),
-                new Vector2(Reach * 2, width), SpriteEffects.None, 0);
-        }
 
         if (Age < Fire)
         {
