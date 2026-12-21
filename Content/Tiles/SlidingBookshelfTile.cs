@@ -20,6 +20,7 @@ public sealed class SlidingBookshelfTile : LibraryFurniture
         Main.tileSolid[Type] = true;
         Main.tileBlockLight[Type] = true;
         Main.tileLighted[Type] = true;
+        TileID.Sets.DrawsWalls[Type] = true;
     }
 
     public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)
