@@ -41,7 +41,7 @@ public sealed class GrandLibraryView : ModSystem
 
     public override void PostUpdateEverything()
     {
-        if (Main.netMode == NetmodeID.Server || Main.gameMenu || !HasLibrary || !Main.LocalPlayer.active)
+        if (Main.netMode == NetmodeID.Server || Main.gameMenu || !LibraryShellIntact || !Main.LocalPlayer.active)
         {
             ClearWorld();
             return;
@@ -84,7 +84,7 @@ public sealed class GrandLibraryView : ModSystem
     // openings leave the actual shelves, doors, platforms and shaft accessible.
     private void DrawBehindPlayers(On_Main.orig_DrawPlayers_BehindNPCs orig, Main main)
     {
-        if (Visible && interior.IsLoaded && facade.IsLoaded)
+        if (Visible && LibraryShellIntact && interior.IsLoaded && facade.IsLoaded)
         {
             Rectangle hall = Screen(SurfaceBounds);
             if (FacadeArea(hall).Intersects(new Rectangle(0, 0, Main.screenWidth, Main.screenHeight)))
@@ -115,16 +115,38 @@ public sealed class GrandLibraryView : ModSystem
             Main.spriteBatch.Draw(texture, new Rectangle(hall.Right, hall.Y + beam.Y, 32, 16), beam, tint);
 
             if (cutaway > 0f)
-            {
-                Rectangle rooms = new(0, roofHeight, hall.Width, hall.Height - roofHeight);
-                Main.spriteBatch.Draw(texture, new Rectangle(hall.X, hall.Y + rooms.Y, rooms.Width, rooms.Height),
-                    rooms, Color.White * cutaway);
-            }
+                DrawRoomBackdrop(texture, hall, roofHeight / 16, Color.White * cutaway);
             DrawFacade(Main.spriteBatch, hall, foreground: false);
         }
         finally
         {
             Main.spriteBatch.End();
+        }
+    }
+
+    // This pass runs after terrain. Keep moved furniture visible outside the
+    // original cutouts by drawing only contiguous stretches of empty room or timber.
+    private static void DrawRoomBackdrop(Texture2D texture, Rectangle hall, int firstRow, Color tint)
+    {
+        Rectangle tiles = SurfaceBounds;
+        for (int row = firstRow; row < tiles.Height - 1; row++)
+        {
+            int start = 0;
+            for (int col = 0; col <= tiles.Width; col++)
+            {
+                if (col < tiles.Width)
+                {
+                    Tile tile = Main.tile[tiles.X + col, tiles.Y + row];
+                    if (!tile.HasTile || tile.TileType == TileID.WoodBlock)
+                        continue;
+                }
+                if (col > start)
+                {
+                    Rectangle source = new(start * 16, row * 16, (col - start) * 16, 16);
+                    Main.spriteBatch.Draw(texture, new Vector2(hall.X + source.X, hall.Y + source.Y), source, tint);
+                }
+                start = col + 1;
+            }
         }
     }
 
@@ -140,7 +162,7 @@ public sealed class GrandLibraryView : ModSystem
         {
             ModContent.GetInstance<GrandLibraryFog>().DrawForeground(batch);
             Rectangle hall = Screen(SurfaceBounds);
-            if (facade.IsLoaded && hall.Intersects(new Rectangle(0, 0, Main.screenWidth, Main.screenHeight)))
+            if (LibraryShellIntact && facade.IsLoaded && hall.Intersects(new Rectangle(0, 0, Main.screenWidth, Main.screenHeight)))
                 DrawFacade(batch, hall, foreground: true);
         }
         orig(batch);

@@ -26,6 +26,7 @@ UndyingWyrms: {
 Library: {
     Generation: "给大图书馆编目…"
     Built: "大图书馆已建成。请在一楼办理借书卡。"
+    ShellBreached: "大图书馆内外相通，笼罩馆舍的幻影消散了。"
     Cleared: "已拆除当前登记的大图书馆。"
     None: "当前世界尚未登记大图书馆。"
     Exists: "这个世界已经有一座大图书馆了。"

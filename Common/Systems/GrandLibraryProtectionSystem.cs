@@ -14,6 +14,7 @@ public sealed class GrandLibraryProtectionSystem : ModSystem
         On_WorldGen.ReplaceWall += ReplaceWall;
         On_Wiring.DeActive += ProtectGate;
         On_Wiring.ReActive += ProtectOpenGate;
+        MessageBuffer.OnTileChangeReceived += TilesChanged;
     }
 
     public override void Unload()
@@ -21,7 +22,10 @@ public sealed class GrandLibraryProtectionSystem : ModSystem
         On_WorldGen.ReplaceWall -= ReplaceWall;
         On_Wiring.DeActive -= ProtectGate;
         On_Wiring.ReActive -= ProtectOpenGate;
+        MessageBuffer.OnTileChangeReceived -= TilesChanged;
     }
+
+    private static void TilesChanged(int x, int y, int size, TileChangeType type) => MarkShellChanged(x, y, size);
 
     // Vanilla wall swapping bypasses ModWall.KillWall.
     private static bool ReplaceWall(On_WorldGen.orig_ReplaceWall orig, int x, int y, ushort type) =>
@@ -39,7 +43,10 @@ public sealed class GrandLibraryProtectionSystem : ModSystem
     private static void ProtectGate(On_Wiring.orig_DeActive orig, int x, int y)
     {
         if (!ProtectedFromWiring(x, y))
+        {
             orig(x, y);
+            MarkShellChanged(x, y);
+        }
     }
 
     private static void ProtectOpenGate(On_Wiring.orig_ReActive orig, int x, int y)
@@ -88,6 +95,14 @@ public sealed class LibraryGraveGuard : GlobalProjectile
 
 public sealed class LibraryTileGuard : GlobalTile
 {
+    public override void KillTile(int i, int j, int type, ref bool fail, ref bool effectOnly, ref bool noItem)
+    {
+        if (!fail && !effectOnly)
+            MarkShellChanged(i, j);
+    }
+
+    public override void ReplaceTile(int i, int j, int type, int targetType, int targetStyle) => MarkShellChanged(i, j);
+
     public override bool CanPlace(int i, int j, int type) =>
         type != TileID.Tombstones || !InVault(new Point(i, j));
 }

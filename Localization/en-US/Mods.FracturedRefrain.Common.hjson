@@ -26,6 +26,7 @@ UndyingWyrms: {
 Library: {
     Generation: "Cataloguing the Grand Library…"
     Built: "Grand Library built. Pick up your card on the ground floor."
+    ShellBreached: "The Grand Library has been breached. Its illusion fades away."
     Cleared: "Cleared the registered Grand Library."
     None: "No Grand Library is registered in this world."
     Exists: "This world already has a Grand Library."
