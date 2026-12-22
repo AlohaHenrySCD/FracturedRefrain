@@ -18,6 +18,14 @@ internal static partial class HarborCity
         public Rectangle Front => new(X - Radius + (SideOnRight ? 0 : Side), Eave,
             Radius * 2 + 1 - Side, Floors * 12);
 
+        // The high end of each parapet faces uphill. The return is set back
+        // from the street, leaving space for a courtyard on its neighbour.
+        public int TerraceHeight(int dx)
+        {
+            int along = SideOnRight ? dx : -dx;
+            return along >= Radius / 3 - X % 11 ? Crown : 2;
+        }
+
         // Project parallel ridges a short distance toward the quay. The painted
         // roof and the destructible stair-step edge sample this same outline.
         public float RoofHeight(float column)
@@ -54,13 +62,42 @@ internal static partial class HarborCity
         new(3490,   0, 17, 4, 19, 1,  85, 48), // 领航
     ];
 
+    internal const int StoreyHeight = 14;
+    private readonly record struct Plan(int FrontLevels, int Parapet, int ClearWidth, int Levels);
+    private static readonly Plan[] Plans =
+    [
+        new(1, 6, 65, 2), new(2, 4, 73, 2), new(2, 9, 91, 4), new(3, 4, 65, 4),
+        new(2, 5, 77, 3), new(1, 7, 65, 2), new(2, 7, 85, 3), new(2, 9, 95, 4),
+        new(2, 6, 97, 3), new(2, 3, 75, 2), new(1, 8, 81, 2), new(2, 6, 79, 3),
+        new(2, 9, 91, 3), new(2, 4, 69, 3)
+    ];
+
     internal static Point Berth => new(3562, Ground);
-    internal static House Building(int id) => Houses[id];
+    internal static int Storeys(int id) => Plans[id].Levels;
+    internal static House Building(int id)
+    {
+        House house = Houses[id];
+        if (!HarborSystem.Terraced)
+            return house;
+        // Close the single-tile seams between the two pairs of waterfront shops.
+        return house with
+        {
+            Radius = house.Radius + (id is 0 or 10 ? 1 : 0),
+            Floors = Plans[id].FrontLevels, Crown = Plans[id].Parapet
+        };
+    }
     internal static Point Door(int id) => new(Houses[id].X, Ground - Houses[id].Rise);
 
-    // The opening leaves two jambs and the lintel. Its floor coincides with the street.
+    // Expand into the hillside behind the street. The door, not the centre
+    // of the projected facade, anchors the full-size room during the fade.
     internal static Rectangle Cutaway(int id)
     {
+        if (HarborSystem.Terraced)
+        {
+            Point p = Door(id);
+            int width = Plans[id].ClearWidth, height = Plans[id].Levels * StoreyHeight;
+            return new(p.X - width / 2, p.Y - height, width, height);
+        }
         Rectangle front = Houses[id].Front;
         return new(front.X + 1, front.Y + 1, front.Width - 2, front.Height - 1);
     }
@@ -178,7 +215,9 @@ internal static partial class HarborCity
 
     internal static int Roof(int id, int dx)
     {
-        House h = Houses[id];
+        House h = Building(id);
+        if (HarborSystem.Terraced)
+            return h.Eave - h.TerraceHeight(dx);
         if (!HarborSystem.LegacyRooms)
             return h.Eave - (int)MathF.Round(h.RoofHeight(dx + h.Radius + .5f));
         double t = Math.Abs(dx) / (double)h.Radius;
@@ -188,7 +227,7 @@ internal static partial class HarborCity
 
     private static IEnumerable<Edge> Perimeter(int id)
     {
-        House h = Houses[id];
+        House h = Building(id);
         int ground = Door(id).Y;
         for (int dx = -h.Radius; dx <= h.Radius; dx++)
         {

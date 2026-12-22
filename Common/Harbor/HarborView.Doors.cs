@@ -13,7 +13,10 @@ namespace FracturedRefrain.Common.Harbor;
 
 public sealed partial class HarborView
 {
-    private readonly Texture2D[] elevations = new Texture2D[HarborMap.Count];
+    // A client can visit both saved gable towns and new terraced towns without reloading.
+    private readonly Texture2D[] elevations = new Texture2D[HarborMap.Count * 2];
+    private readonly Texture2D[] arcades = new Texture2D[2];
+    private Texture2D stairWall;
     private RenderTarget2D street;
     private Point streetOrigin;
     private int requested = -1, current = -1, captured = -1;
@@ -38,6 +41,9 @@ public sealed partial class HarborView
         Main.QueueMainThreadAction(() =>
         {
             oldStreet?.Dispose();
+            foreach (Texture2D arch in arcades)
+                arch?.Dispose();
+            stairWall?.Dispose();
             foreach (Texture2D face in elevations)
                 face?.Dispose();
         });
@@ -124,16 +130,19 @@ public sealed partial class HarborView
         progress = Math.Clamp(progress + (closing == 0 ? 1f / 27 : -1f / 14), 0, 1);
     }
 
+    private static Texture2D Upload(HarborFacade art)
+    {
+        var texture = new Texture2D(Main.instance.GraphicsDevice, art.Width, art.Height);
+        texture.SetData(art.Pixels);
+        return texture;
+    }
+
     private Texture2D Elevation(int id)
     {
-        if (elevations[id] is not { IsDisposed: false })
-        {
-            var art = new HarborFacade(id);
-            var texture = new Texture2D(Main.instance.GraphicsDevice, art.Width, art.Height);
-            texture.SetData(art.Pixels);
-            elevations[id] = texture;
-        }
-        return elevations[id];
+        int slot = HarborSystem.Terraced ? id + HarborMap.Count : id;
+        if (elevations[slot] is not { IsDisposed: false })
+            elevations[slot] = Upload(new(id));
+        return elevations[slot];
     }
 
     private static Rectangle Screen(Rectangle area, Point camera) =>
@@ -151,6 +160,12 @@ public sealed partial class HarborView
         orig(main);
         if (StarTideSystem.Outdoors && !HarborSystem.LegacyRooms)
             DrawStreet(Main.spriteBatch);
+        else if (HarborSystem.Terraced && !Main.gameMenu && HarborMap.Active)
+        {
+            int id = Main.LocalPlayer.GetModPlayer<HarborPlayer>().Room;
+            if (id >= 0 && Overlays.Scene[StarTideSystem.Key] is StarTideBackdrop sea)
+                sea.DrawWindows(Main.spriteBatch, HarborCity.Interior(id));
+        }
     }
 
     private void DrawStreet(SpriteBatch batch)
@@ -159,6 +174,8 @@ public sealed partial class HarborView
         Point camera = Main.screenPosition.ToPoint();
         Rectangle view = new(0, 0, Main.screenWidth, Main.screenHeight);
         float time = Main.GlobalTimeWrappedHourly;
+        if (HarborSystem.Terraced)
+            DrawCourts(batch, camera, view);
         for (int id = 0; id < HarborMap.Count; id++)
         {
             Rectangle bounds = Bounds(id, camera);
@@ -174,12 +191,46 @@ public sealed partial class HarborView
                 for (int y = eave + 96; y < bounds.Bottom; y += 192)
                     batch.Draw(bloom, new Rectangle(bounds.Left, y - 120, bounds.Width, 240), new Color(255, 162, 68, 0) * .13f);
             }
-            Block(bounds.Left, eave, bounds.Width, 3, light * .52f);
-            Shutters(bounds.Center.X, bounds.Bottom, 0, 1);
+            if (!HarborSystem.Terraced)
+                Block(bounds.Left, eave, bounds.Width, 3, light * .52f);
+            Shutters(id, bounds.Center.X, bounds.Bottom, 0, 1);
         }
     }
 
-    private static void Shutters(int center, int bottom, float open, float alpha)
+    private void DrawCourts(SpriteBatch batch, Point camera, Rectangle view)
+    {
+        // Share the generator's exact platform extents. Behind each open bay
+        // the stalls, their torches and the distant houses remain visible.
+        foreach (var (left, right, floor, bays) in HarborCity.Galleries)
+        for (int i = 0; i < bays; i++)
+        {
+            int a = left + (right - left) * i / bays;
+            int b = left + (right - left) * (i + 1) / bays;
+            if (i == bays - 1)
+                b++;
+            Rectangle dest = Screen(new(a, floor, b - a, HarborCity.Tier), camera);
+            if (!dest.Intersects(view))
+                continue;
+            int style = (i + bays) % 2;
+            if (arcades[style] is not { IsDisposed: false })
+                arcades[style] = Upload(HarborFacade.Arcade(style == 0));
+            batch.Draw(arcades[style], dest, null, Color.White, 0, Vector2.Zero,
+                i % 3 == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
+        }
+        foreach (var (x, floor, sign) in HarborCity.Flights)
+        {
+            const int h = HarborCity.Tier;
+            Rectangle dest = Screen(new(x + (sign > 0 ? 1 : -h), floor - h, h, h), camera);
+            if (!dest.Intersects(view))
+                continue;
+            if (stairWall is not { IsDisposed: false })
+                stairWall = Upload(HarborFacade.StairWall());
+            batch.Draw(stairWall, dest, null, Color.White, 0, Vector2.Zero,
+                sign > 0 ? SpriteEffects.None : SpriteEffects.FlipHorizontally, 0);
+        }
+    }
+
+    private static void Shutters(int id, int center, int bottom, float open, float alpha)
     {
         int width = (int)(36 * (1 - open));
         if (width < 2)
@@ -187,7 +238,8 @@ public sealed partial class HarborView
         for (int sign = -1; sign <= 1; sign += 2)
         {
             int x = center + (sign == 1 ? 36 - width : -36);
-            Block(x, bottom - 83, width, 83, new Color(103, 58, 54) * alpha);
+            Color wood = HarborSystem.Terraced ? HarborFacade.Joinery(id) : new Color(103, 58, 54);
+            Block(x, bottom - 83, width, 83, wood * alpha);
             for (int j = 0; j < 4; j++)
                 Block(x + j * width / 4, bottom - 82, 2, 82, Rope * alpha);
             for (int j = 0; j < 3; j++)
@@ -274,10 +326,18 @@ public sealed partial class HarborView
                     DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
                 try
                 {
-                    batch.Draw(Elevation(id), bounds, Color.White * (1 - t));
+                    // The cutaway can extend well beyond the frontage. Dissolve
+                    // the *whole* street there, not just the narrow door building.
+                    if (HarborSystem.Terraced && id == captured && street is { IsDisposed: false })
+                    {
+                        batch.Draw(street, (streetOrigin - camera).ToVector2(), Color.White * (1 - t));
+                        Block(bounds.Center.X - 36, bounds.Bottom - 83, 72, 83, Dark * (1 - t));
+                    }
+                    else
+                        batch.Draw(Elevation(id), bounds, Color.White * (1 - t));
                     float swing = Math.Min(1, t * 4);
                     Block(bounds.Center.X - 36, bounds.Bottom - 83, 72, 83, new Color(255, 192, 98) * (swing * (1 - t)));
-                    Shutters(bounds.Center.X, bounds.Bottom, swing, 1 - t);
+                    Shutters(id, bounds.Center.X, bounds.Bottom, swing, 1 - t);
                 }
                 finally { batch.End(); }
             }
@@ -295,7 +355,6 @@ public sealed partial class HarborView
         Rectangle frame = Bounds(id, camera);
         Rectangle view = new(0, 0, Main.screenWidth, Main.screenHeight);
         float t = id == current ? Reveal : 0;
-        Texture2D facade = Elevation(id);
         void Margin(Rectangle region)
         {
             if (region.Width <= 0 || region.Height <= 0)
@@ -305,11 +364,13 @@ public sealed partial class HarborView
                 return;
             batch.Draw(TextureAssets.MagicPixel.Value, clip, new Color(13, 18, 39));
             Rectangle piece = Rectangle.Intersect(clip, frame);
-            if (!piece.IsEmpty && !HarborSystem.Broken(id))
+            // The old gables framed a narrower opening. The stepped terraces
+            // belong entirely to the street and must vanish with the capture.
+            if (!HarborSystem.Terraced && !piece.IsEmpty && !HarborSystem.Broken(id))
             {
                 Rectangle sample = new((piece.X - frame.X) / 2, (piece.Y - frame.Y) / 2,
                     (piece.Width + 1) / 2, (piece.Height + 1) / 2);
-                batch.Draw(facade, piece, sample, Color.Lerp(Color.White, new Color(105, 125, 163), t));
+                batch.Draw(Elevation(id), piece, sample, Color.Lerp(Color.White, new Color(105, 125, 163), t));
             }
             if (street is not { IsDisposed: false } || id != captured || t >= 1)
                 return;
@@ -323,6 +384,13 @@ public sealed partial class HarborView
         Margin(new(0, hall.Bottom, view.Width, view.Height - hall.Bottom));
         Margin(new(0, hall.Top, hall.Left, hall.Height));
         Margin(new(hall.Right, hall.Top, view.Width - hall.Right, hall.Height));
+        if (HarborSystem.Terraced)
+        {
+            Color edge = new Color(125, 80, 66) * t;
+            Block(hall.Left - 6, hall.Top - 6, hall.Width + 12, 6, edge);
+            Block(hall.Left - 6, hall.Top, 6, hall.Height, edge);
+            Block(hall.Right, hall.Top, 6, hall.Height, edge);
+        }
         Block(hall.X - 5, hall.Bottom, hall.Width + 10, 10, Rope);
         Block(hall.X - 5, hall.Bottom, hall.Width + 10, 2, Gold);
     }

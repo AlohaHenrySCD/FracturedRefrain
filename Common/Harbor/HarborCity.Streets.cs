@@ -7,13 +7,26 @@ namespace FracturedRefrain.Common.Harbor;
 
 internal static partial class HarborCity
 {
+    internal const int Tier = 36;
+    internal static readonly (int Left, int Right, int Floor, int Bays)[] Galleries =
+    [
+        (2895, 3470, Ground - Tier, 14), (2958, 3314, Ground - 2 * Tier, 9),
+        (3083, 3272, Ground - 3 * Tier, 5)
+    ];
+    internal static readonly (int X, int Floor, int Direction)[] Flights =
+    [
+        (2920, Ground, 1), (3088, Ground, 1), (3208, Ground, 1), (3274, Ground, 1),
+        (3025, Ground, -1), (3192, Ground, -1), (3461, Ground, -1),
+        (2966, Ground - Tier, 1), (3049, Ground - Tier, 1), (3132, Ground - Tier, 1),
+        (3349, Ground - Tier, -1), (3047, Ground - 2 * Tier, 1), (3308, Ground - 2 * Tier, -1)
+    ];
+
     private static void Streets()
     {
         // A continuous low road under the viaduct. The two upper galleries
         // approach the beacon court from opposite ends of the market.
-        Bridge(2895, 3470, Ground - 36, 14);
-        Bridge(2958, 3314, Ground - 72, 9);
-        Bridge(3083, 3272, Ground - 108, 5);
+        foreach (var gallery in Galleries)
+            Bridge(gallery.Left, gallery.Right, gallery.Floor, gallery.Bays);
         Beacon(3156);
         Beacon(3244);
         Orrery(3200, 814);
@@ -44,16 +57,8 @@ internal static partial class HarborCity
             Lantern(x, Ground - 9);
         }
 
-        foreach (int x in new[] { 2920, 3088, 3208, 3274 })
-            Stairs(x, Ground, 1, 36);
-        foreach (int x in new[] { 3025, 3192, 3461 })
-            Stairs(x, Ground, -1, 36);
-        Stairs(2966, Ground - 36, 1, 36);
-        Stairs(3049, Ground - 36, 1, 36);
-        Stairs(3132, Ground - 36, 1, 36);
-        Stairs(3349, Ground - 36, -1, 36);
-        Stairs(3047, Ground - 72, 1, 36);
-        Stairs(3308, Ground - 72, -1, 36);
+        foreach (var flight in Flights)
+            Stairs(flight.X, flight.Floor, flight.Direction, Tier);
     }
 
     private static void Bridge(int left, int right, int y, int bays)

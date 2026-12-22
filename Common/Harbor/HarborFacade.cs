@@ -5,7 +5,7 @@ namespace FracturedRefrain.Common.Harbor;
 
 // One texel per two world pixels, matching Terraria's tile art. Build each elevation
 // once, retaining the real hammerable walls, lights and platforms behind the paint.
-internal sealed class HarborFacade
+internal sealed partial class HarborFacade
 {
     private static readonly Color Ink = new(26, 27, 52), Deep = new(40, 43, 74), Shade = new(59, 62, 93);
     private static readonly Color Gold = new(212, 144, 75), Brass = new(138, 82, 59), Sun = new(255, 215, 127);
@@ -45,6 +45,11 @@ internal sealed class HarborFacade
         left = house.SideOnRight ? 0 : house.Side * 8;
         right = left + house.Front.Width * 8;
         door = Width / 2;
+        if (HarborSystem.Terraced)
+        {
+            Courtyard();
+            return;
+        }
         Masonry();
         Roof();
         Windows();

@@ -60,7 +60,7 @@ internal sealed class StarTideBackdrop : Overlay
 
     private readonly Asset<Texture2D> vault = Art("Vault"), veil = Art("Veil"), moon = Art("Moon");
     private readonly Asset<Texture2D> sound = Art("Sound"), sail = Art("Sail"), ocean = Art("Ocean");
-    private readonly Asset<Texture2D> deep = Art("Deep"), beams = Art("Beams");
+    private readonly Asset<Texture2D> deep = Art("Deep"), beams = Art("Beams"), hillside = Art("Hillside");
 
     internal StarTideBackdrop() : base(EffectPriority.Low, RenderLayers.Background) { }
     public override bool IsVisible() => Mode == OverlayMode.Active && StarTideSystem.Outdoors;
@@ -91,6 +91,70 @@ internal sealed class StarTideBackdrop : Overlay
             DrawHorizon(batch, view, sea, turn, time);
         if (sea < view.Bottom + 4)
             DrawDepths(batch, view, sea, turn, time);
+        if (HarborSystem.Terraced)
+        {
+            // Feet disappear behind the quay or inside a gallery's solid spandrel.
+            // Keep this layer in the city, clear of both repeating offshore strips.
+            Hill(batch, view, 2802, HarborMap.Ground + 2, 175, false);
+            Hill(batch, view, 2908, HarborMap.Ground - 31, 232, true);
+            Hill(batch, view, 3262, HarborMap.Ground - 31, 194, false);
+            Hill(batch, view, 3376, HarborMap.Ground + 2, 158, true);
+        }
+    }
+
+    private void Hill(SpriteBatch batch, Rectangle view, int x, int floor, int width, bool mirror)
+    {
+        Point camera = Main.screenPosition.ToPoint();
+        int w = width * 16, h = w / 3;
+        int drift = Math.Clamp((camera.X + view.Center.X - (x * 16 + w / 2)) / 10, -96, 96);
+        Rectangle target = new(x * 16 - camera.X + drift, floor * 16 - camera.Y - h, w, h);
+        if (!target.Intersects(view))
+            return;
+        Texture2D image = hillside.Value;
+        Rectangle source = new(0, 0, image.Width, 656);
+        batch.Draw(image, target, source, new Color(206, 207, 252) * .92f, 0, Vector2.Zero,
+            mirror ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
+    }
+
+    // Draw into runs of surviving glass, behind all stairs, furniture and actors.
+    // No screen capture or remote room is needed to see the harbour from inside.
+    internal void DrawWindows(SpriteBatch batch, Rectangle room)
+    {
+        static byte Pane(Tile t) => t.WallType == WallID.BlueStainedGlass &&
+            t.IsWallFullbright && !t.IsWallInvisible &&
+            t.WallColor is PaintID.DeepSkyBluePaint or PaintID.DeepTealPaint ? t.WallColor : (byte)0;
+
+        Point camera = Main.screenPosition.ToPoint();
+        int shift = (int)(Main.GlobalTimeWrappedHourly * 6);
+        int end = Math.Min(room.Right, (camera.X + Main.screenWidth) / 16 + 1);
+        for (int x = Math.Max(room.Left, camera.X / 16); x < end; x++)
+        for (int y = room.Top; y < room.Bottom; y++)
+        {
+            byte tint = Pane(Main.tile[x, y]);
+            if (tint == 0)
+                continue;
+            int start = y;
+            while (y + 1 < room.Bottom && Pane(Main.tile[x, y + 1]) == tint)
+                y++;
+            bool sky = tint == PaintID.DeepSkyBluePaint;
+            Texture2D tex = sky ? vault.Value : ocean.Value;
+            int height = (y - start + 1) * 16;
+            int sample = Math.Min(tex.Height, sky ? height : height / 2);
+            int u = (x * 8 + (sky ? 0 : shift)) % tex.Width;
+            // Split at the seam: the world batch clamps samples beyond the texture.
+            int cells = Math.Min(8, tex.Width - u);
+            Rectangle target = new(x * 16 - camera.X, start * 16 - camera.Y, cells * 2, height);
+            Rectangle src = new(u, sky ? tex.Height - sample : 0, cells, sample);
+            batch.Draw(tex, target, src, Color.White);
+            if (cells < 8)
+            {
+                target.X += target.Width;
+                src.X = 0;
+                src.Width = 8 - cells;
+                target.Width = src.Width * 2;
+                batch.Draw(tex, target, src, Color.White);
+            }
+        }
     }
 
     private static float Wrap(float x) => x - MathF.Floor(x);

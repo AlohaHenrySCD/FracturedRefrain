@@ -21,7 +21,10 @@ public sealed class HarborSystem : ModSystem
 {
     internal const string Key = "Mods.FracturedRefrain.Harbor.";
     private static bool generated;
-    internal static bool LegacyRooms { get; private set; }
+    private const byte CurrentLayout = 3;
+    private static byte layout = CurrentLayout;
+    internal static bool LegacyRooms => layout == 1;
+    internal static bool Terraced => layout == CurrentLayout;
     private static ushort damage;
     internal static bool Built { get; private set; }
     internal static bool Core { get; private set; }
@@ -34,7 +37,8 @@ public sealed class HarborSystem : ModSystem
 
     public override void ClearWorld()
     {
-        generated = Built = Core = LegacyRooms = false;
+        generated = Built = Core = false;
+        layout = CurrentLayout;
         damage = Hull = Sail = Wear = 0;
         HarborShip.Reset();
     }
@@ -44,7 +48,7 @@ public sealed class HarborSystem : ModSystem
         // SubworldLibrary can already point at the next world when saving the source.
         if (!generated)
             return;
-        tag["HarborVersion"] = LegacyRooms ? 1 : 2;
+        tag["HarborVersion"] = (int)layout;
         tag["Closed"] = (int)damage;
         tag["Built"] = Built;
         tag["Core"] = Core;
@@ -56,9 +60,9 @@ public sealed class HarborSystem : ModSystem
     public override void LoadWorldData(TagCompound tag)
     {
         int version = tag.GetInt("HarborVersion");
-        if (version is not (1 or 2))
+        if (version is < 1 or > CurrentLayout)
             return;
-        LegacyRooms = version == 1;
+        layout = (byte)version;
         generated = true;
         damage = (ushort)(tag.GetInt("Closed") & ((1 << HarborMap.Count) - 1));
         Built = tag.GetBool("Built");
@@ -80,7 +84,8 @@ public sealed class HarborSystem : ModSystem
         writer.Write(Sail);
         writer.Write(Wear);
         HarborShip.Write(writer);
-        writer.Write(LegacyRooms);
+        // Preserve the old one-byte flag values (v1 = true, v2 = false).
+        writer.Write(layout == 2 ? (byte)0 : layout);
     }
 
     public override void NetReceive(BinaryReader reader)
@@ -94,7 +99,7 @@ public sealed class HarborSystem : ModSystem
         Sail = reader.ReadByte();
         Wear = reader.ReadByte();
         HarborShip.Read(reader);
-        LegacyRooms = reader.ReadBoolean();
+        layout = reader.ReadByte() switch { 0 => 2, 1 => 1, _ => CurrentLayout };
     }
 
     private static void Changed()

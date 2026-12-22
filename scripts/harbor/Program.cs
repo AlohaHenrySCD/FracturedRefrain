@@ -98,8 +98,8 @@ Require((Main.maxTilesX, Main.maxTilesY) == (7200, 1950) && Main.worldSurface ==
     Main.rockLayer == 1462 && Main.rockLayer < Main.UnderworldLayer, "Star Sea dimensions and layers");
 var generated = new TagCompound();
 system.SaveWorldData(generated);
-Require(generated.GetInt("HarborVersion") == 2 && !HarborSystem.LegacyRooms && HarborMap.Count == 14,
-    "New room layout");
+Require(generated.GetInt("HarborVersion") == 3 && HarborSystem.Terraced && !HarborSystem.LegacyRooms &&
+    HarborMap.Count == 14 && HarborCity.StoreyHeight == 14, "Terraced room layout");
 var layers = (Main.worldSurface, Main.rockLayer);
 Main.worldSurface = 2650;
 Main.rockLayer = 2750;
@@ -140,6 +140,11 @@ Require(!StarTide.Submerged(new Vector2(6800 * 16, 1060 * 16)) && !Main.tile[680
     "Tide outside coast");
 Require(HarborMap.Limits(0) == (2400, 4020) && HarborMap.Limits(1) == (288, 1312) &&
     HarborMap.Limits(2) == (5088, 6112) && HarborMap.Loop == 160 && HarborMap.Floor == 1180, "Coast limits");
+Require((HarborMap.Left, HarborMap.Right, HarborMap.Ground, HarborMap.Sea) == (2820, 3600, 1044, 1050),
+    "Street and sea dimensions");
+for (int x = HarborMap.Left; x <= HarborMap.Right; x++)
+    Require(WorldGen.SolidTile(x, HarborMap.Ground) &&
+        !Collision.SolidCollision(new Vector2(x * 16, HarborMap.Ground * 16 - 42), 16, 42), $"Main street at {x}");
 for (int region = 0; region <= 2; region++)
 {
     var (west, east) = HarborMap.Limits(region);
@@ -190,25 +195,98 @@ foreach ((int start, int floor, int dir) in new (int, int, int)[]
     Require(Walk(new(start * 16 + 8 - 40 * dir, floor * 16), dir, 224).Y <= (floor - 36) * 16,
         $"Stair at {start}");
 
+// These backgrounds are drawn from the same extents as the walkable galleries.
+// Verify that the market arch and stair passage actually have transparent openings.
+foreach (var art in new[] { HarborFacade.Arcade(true), HarborFacade.Arcade(false), HarborFacade.StairWall() })
+{
+    Require(art.Height == HarborCity.Tier * 8 && art.Pixels.Length == art.Width * art.Height &&
+        Array.Exists(art.Pixels, p => p.A == 255) && Array.Exists(art.Pixels, p => p.A == 0),
+        "Terrace arcade and stair cutouts");
+}
+
+static void CheckCutaway(int id, Rectangle hall)
+{
+    Point door = HarborCity.Door(id), entry = HarborCity.Entry(id);
+    hall.Offset(door.X - entry.X, door.Y - entry.Y);
+    Require(hall == HarborCity.Cutaway(id), $"Cutaway alignment {id}");
+}
+
+static void CheckFurniture(int id, Rectangle hall)
+{
+    // Count real objects after vanilla framing, excluding torches and stairs.
+    int[] counts = new int[HarborCity.Storeys(id)];
+    for (int x = hall.Left; x < hall.Right; x++)
+    for (int y = hall.Top; y < hall.Bottom; y++)
+    {
+        Tile tile = Main.tile[x, y];
+        if (!tile.HasTile || tile.TileType is TileID.Torches or TileID.Platforms ||
+            TileObjectData.GetTileData(tile) is not { } data)
+            continue;
+        var origin = TileObjectData.TopLeft(x, y);
+        Require(hall.Contains(new Rectangle(origin.X, origin.Y, data.Width, data.Height)) &&
+            Main.tile[origin.X, origin.Y].TileType == tile.TileType && TileObjectData.IsTopLeft(origin.X, origin.Y),
+            $"Orphan furniture in room {id} at {x},{y}");
+        if (origin.X != x || origin.Y != y)
+            continue;
+        for (int i = x; i < x + data.Width; i++)
+        for (int j = y; j < y + data.Height; j++)
+            Require(Main.tile[i, j].TileType == tile.TileType && TileObjectData.TopLeft(i, j) == origin,
+                $"Broken furniture in room {id} at {i},{j}");
+        counts[(hall.Bottom - y - data.Height) / HarborCity.StoreyHeight]++;
+    }
+    for (int level = 0; level < counts.Length; level++)
+        Require(counts[level] >= 2, $"Too little furniture in room {id}, level {level} ({counts[level]} objects)");
+}
+
+static void CheckFacade(int id)
+{
+    var house = HarborCity.Building(id);
+    int flat = 0;
+    for (int dx = -house.Radius; dx <= house.Radius; dx++)
+    {
+        int roof = HarborCity.Roof(id, dx);
+        Require(roof >= house.Eave - house.Crown && roof <= house.Eave, $"Roof bounds {id}/{dx}");
+        if (dx > -house.Radius && roof == HarborCity.Roof(id, dx - 1))
+            flat++;
+        for (int j = 0; j < id; j++)
+        {
+            int other = house.X + dx - HarborCity.Door(j).X;
+            if (Math.Abs(other) <= HarborCity.Building(j).Radius)
+                Require(roof > HarborCity.Door(j).Y || HarborCity.Roof(j, other) > HarborCity.Door(id).Y,
+                    $"Facades {id} and {j} overlap");
+        }
+    }
+    Require(flat > house.Radius && flat < house.Radius * 2, $"Terrace profile {id}");
+    var art = new HarborFacade(id);
+    Require(art.Width == (house.Radius * 2 + 1) * 8 && art.Height == (house.Crown + 4 + house.Front.Height) * 8 &&
+        art.Pixels.Length == art.Width * art.Height && Array.Exists(art.Pixels, p => p.A == 0) &&
+        Array.FindIndex(art.Pixels, (art.Height - house.Front.Height * 8) * art.Width, p => p.A != 255) < 0,
+        $"Facade {id}");
+    Main.tile[house.X, HarborCity.Roof(id, 0)].WallType = WallID.None;
+    Require(!HarborCity.Intact(id), $"Missing parapet undetected {id}");
+    HarborCity.Repair(id);
+    Require(HarborCity.Intact(id), $"Parapet repair {id}");
+}
+
 static void CheckHouse(int id, Rectangle room)
 {
     Rectangle hall = room;
     hall.Inflate(-5, -5);
-    Point door = HarborCity.Door(id), entry = HarborCity.Entry(id), resident = HarborCity.Resident(id);
-    Rectangle projected = hall;
-    projected.Offset(door.X - entry.X, door.Y - entry.Y);
-    Require(projected == HarborCity.Cutaway(id), $"Cutaway alignment {id}");
+    Point entry = HarborCity.Entry(id), resident = HarborCity.Resident(id);
+    int storeys = HarborCity.Storeys(id);
+    const int rise = HarborCity.StoreyHeight;
+    Require(hall.Width is >= 65 and <= 97 && storeys is >= 2 and <= 4 && hall.Height == storeys * rise,
+        $"Room dimensions {id}");
+    Require(entry == new Point(hall.Center.X, hall.Bottom) && resident.Y == entry.Y &&
+        Math.Abs(resident.X - entry.X) == 6, $"Entry and resident positions {id}");
+    CheckCutaway(id, hall);
+    CheckFurniture(id, hall);
     Rectangle visitor = new(entry.X * 16 - 2, entry.Y * 16 - 42, 20, 42);
     Require(HarborCity.VisibleInterior(id, visitor) == hall, $"Cutaway frame {id}");
     Main.tile[entry.X, entry.Y].ClearTile();
     Require(HarborCity.VisibleInterior(id, visitor) == room && HarborCity.Intact(id), $"Recess visibility {id}");
     Main.tile[entry.X, entry.Y].ResetToType(TileID.MarbleBlock);
-    var house = HarborCity.Building(id);
-    var art = new HarborFacade(id);
-    Require(art.Width == (house.Radius * 2 + 1) * 8 && art.Height >= (house.Crown + house.Front.Height) * 8 &&
-        art.Pixels.Length == art.Width * art.Height && Array.Exists(art.Pixels, p => p.A == 0) &&
-        Array.FindIndex(art.Pixels, (art.Height - house.Front.Height * 8) * art.Width, p => p.A != 255) < 0,
-        $"Facade {id}");
+    bool sky = false, sea = false;
     for (int x = room.Left; x < room.Right; x++)
     for (int y = room.Top; y < room.Bottom; y++)
     {
@@ -218,21 +296,39 @@ static void CheckHouse(int id, Rectangle room)
                 $"Interior detail outside hall {id}");
         else if (y >= entry.Y - 4 && (Math.Abs(x - entry.X) <= 3 || Math.Abs(x - resident.X) <= 1))
             Require(!tile.HasTile, $"Door or resident blocked {id}");
+        if (tile.WallType == WallID.BlueStainedGlass && tile.IsWallFullbright)
+        {
+            sky |= tile.WallColor == PaintID.DeepSkyBluePaint;
+            sea |= tile.WallColor == PaintID.DeepTealPaint;
+        }
     }
-    Require(Walk(entry.ToWorldCoordinates(8, 0), Math.Sign(resident.X - entry.X), 32) ==
+    if (id is 1 or 4 or 7 or 13)
+        Require(sky && sea, $"Sea view missing from tall window {id}");
+    Vector2 feet = entry.ToWorldCoordinates(8, 0);
+    Require(Walk(feet, Math.Sign(resident.X - entry.X), 32) ==
         resident.ToWorldCoordinates(8, 0), $"Walk to resident {id}");
-    for (int floor = hall.Bottom; floor - 12 > hall.Top; floor -= 12)
+    // Approach each flight from the previous landing so a gap across a gallery cannot go unnoticed.
+    for (int floor = hall.Bottom; floor - rise > hall.Top; floor -= rise)
     {
         int x = hall.Left;
-        while (x < hall.Right && Main.tile[x, floor - 1].Slope == SlopeType.Solid)
+        while (x < hall.Right && Main.tile[x, floor - 1] is not
+            { HasTile: true, TileType: TileID.Platforms, Slope: SlopeType.SlopeDownRight or SlopeType.SlopeDownLeft })
             x++;
-        Require(x < hall.Right && Main.tile[x, floor - 1].TileType == TileID.Platforms, $"First step {id}/{floor}");
+        Require(x < hall.Right, $"First step {id}/{floor}");
         int dir = Main.tile[x, floor - 1].Slope == SlopeType.SlopeDownRight ? 1 : -1;
-        Require(Walk(new((x - 2 * dir) * 16 + 8, floor * 16), dir, 88).Y <= (floor - 12) * 16,
-            $"Indoor stair {id}/{floor}");
+        int approach = (x - 2 * dir) * 16 + 8;
+        feet = Walk(feet, Math.Sign(approach - feet.X), (int)Math.Abs(approach - feet.X) / 3);
+        Require(Math.Abs(feet.X - approach) < 3 && feet.Y == floor * 16, $"Disconnected gallery {id}/{floor}");
+        feet = Walk(feet, dir, 88);
+        Require(feet.Y == (floor - rise) * 16, $"Indoor stair {id}/{floor}");
     }
 }
 
+Point[] doors = [
+    new(2842, 1044), new(2890, 1044), new(2925, 1008), new(2975, 972), new(3022, 1008),
+    new(3070, 1044), new(3110, 936), new(3280, 972), new(3420, 1044), new(3336, 1008),
+    new(3364, 1044), new(3448, 1008), new(3392, 1008), new(3490, 1044)
+];
 var b = MakePlayer(1);
 var guard = new HarborRoomGuard();
 Main.myPlayer = a.Player.whoAmI;
@@ -248,8 +344,14 @@ void CheckCrossing(int room, Vector2 target)
 for (byte i = 0; i < HarborMap.Count; i++)
 {
     Rectangle room = HarborCity.Interior(i);
+    Require(HarborCity.Door(i) == doors[i], $"Street address {i}");
+    Require(room.Top >= 0 && room.Bottom <= 500 && HarborCity.RoomAt(room.Left, room.Top) == i &&
+        HarborCity.RoomAt(room.Right - 1, room.Bottom - 1) == i, $"Room bounds {i}");
+    for (int j = 0; j < i; j++)
+        Require(!room.Intersects(HarborCity.Interior(j)), $"Rooms {i} and {j} overlap");
     WorldGen.RangeFrame(room.Left, room.Top, room.Right, room.Bottom);
     Require(HarborCity.Intact(i), $"House {i} damaged on generation");
+    CheckFacade(i);
     CheckHouse(i, room);
     Require(a.FindFloor(HarborCity.Door(i), out Vector2 street), $"Street {i}");
     Require(a.FindFloor(HarborCity.Entry(i), out Vector2 entry), $"Door {i}");
@@ -259,6 +361,14 @@ for (byte i = 0; i < HarborMap.Count; i++)
     Main.screenLastPosition = a.Player.Bottom - previous;
     a.Delay = 0;
     HarborSystem.Handle(a.Player, HarborAction.Door, i);
+    CheckCrossing(i, entry);
+    b.Player.position = street - stride;
+    b.Delay = 0;
+    HarborSystem.Handle(b.Player, HarborAction.Door, i);
+    Require(b.Room == i && b.Player.position == entry - stride, $"Shared room {i}");
+    b.Delay = 0;
+    HarborSystem.Handle(b.Player, HarborAction.LeaveRoom, i);
+    Require(b.Room == -1 && b.Player.position == street - stride, $"Second visitor exit {i}");
     CheckCrossing(i, entry);
     byte other = (byte)((i + 1) % HarborMap.Count);
     b.Player.Bottom = HarborCity.Door(other).ToWorldCoordinates(8, 0);
@@ -310,35 +420,57 @@ a.Player.position = new Vector2(7000 * 16, 1000 * 16);
 a.Constrain();
 Require(!a.InHarbor && a.Player.position.X == 7000 * 16, "Other district");
 
-var world = new TagCompound
+static void CheckWorldState(int version, int wear)
 {
-    ["HarborVersion"] = 1, ["Closed"] = 1024, ["Built"] = true, ["Core"] = true,
-    ["Sail"] = (byte)2, ["Hull"] = (byte)2, ["Wear"] = (byte)1
-};
-system.LoadWorldData(world);
-var saved = new TagCompound();
-system.SaveWorldData(saved);
-system.ClearWorld();
-system.LoadWorldData(saved);
-Require(saved.GetInt("HarborVersion") == 1 && HarborSystem.LegacyRooms &&
-    HarborCity.Interior(0) == new Rectangle(2291, 136, 79, 44) && HarborCity.Entry(0) == new Point(2303, 175),
-    "Legacy room layout");
-Require(HarborSystem.Built && HarborSystem.Core && HarborSystem.Broken(10) && HarborSystem.Sail == 2, "Save/load");
-void CheckWorldData(bool legacy)
+    Require(HarborSystem.LegacyRooms == (version == 1) && HarborSystem.Terraced == (version == 3) &&
+        HarborSystem.Built && HarborSystem.Core && HarborSystem.Broken(10) &&
+        HarborSystem.Sail == 2 && HarborSystem.Hull == 2 && HarborSystem.Wear == wear, $"World state v{version}");
+    // Fixed addresses on both sides of the quay, one in each hidden row.
+    if (version == 1)
+        Require(HarborCity.Interior(0) == new Rectangle(2291, 136, 79, 44) && HarborCity.Entry(0) == new Point(2303, 175) &&
+            HarborCity.Interior(7) == new Rectangle(2273, 349, 115, 61) && HarborCity.Entry(7) == new Point(2285, 405) &&
+            HarborCity.Roof(0, 0) == 1012 && HarborCity.Roof(7, 9) == 904, "Original rooms and roofs");
+    if (version == 2)
+        Require(HarborCity.Interior(0) == new Rectangle(2307, 147, 46, 33) && HarborCity.Entry(0) == new Point(2332, 175) &&
+            HarborCity.Interior(7) == new Rectangle(2300, 353, 61, 57) && HarborCity.Entry(7) == new Point(2326, 405) &&
+            HarborCity.Roof(0, 0) == 1018 && HarborCity.Roof(7, 9) == 915, "Gabled rooms and roofs");
+    if (version >= 2)
+        for (int id = 0; id < HarborMap.Count; id++)
+        {
+            Rectangle hall = HarborCity.Interior(id);
+            hall.Inflate(-5, -5);
+            CheckCutaway(id, hall);
+        }
+}
+
+void CheckWorldData(int version, int wear)
 {
     using var bytes = new MemoryStream();
     using var writer = new BinaryWriter(bytes);
     system.NetSend(writer);
+    Require(bytes.GetBuffer()[bytes.Length - 1] == (version == 2 ? 0 : version), $"WorldData layout byte v{version}");
     bytes.Position = 0;
     system.ClearWorld();
     system.NetReceive(new BinaryReader(bytes));
-    Require(bytes.Position == bytes.Length && HarborSystem.Core && HarborSystem.Broken(10) &&
-        HarborSystem.LegacyRooms == legacy, "WorldData");
+    Require(bytes.Position == bytes.Length, $"Unread WorldData v{version}");
+    CheckWorldState(version, wear);
 }
-CheckWorldData(true);
-saved["HarborVersion"] = 2;
-system.LoadWorldData(saved);
-Require(!HarborSystem.LegacyRooms, "Current room layout");
+for (int version = 1; version <= 3; version++)
+{
+    system.ClearWorld();
+    system.LoadWorldData(new TagCompound
+    {
+        ["HarborVersion"] = version, ["Closed"] = 1024, ["Built"] = true, ["Core"] = true,
+        ["Sail"] = (byte)2, ["Hull"] = (byte)2, ["Wear"] = (byte)1
+    });
+    var saved = new TagCompound();
+    system.SaveWorldData(saved);
+    Require(saved.GetInt("HarborVersion") == version, $"Saved layout v{version}");
+    system.ClearWorld();
+    system.LoadWorldData(saved);
+    CheckWorldState(version, 1);
+    CheckWorldData(version, 1);
+}
 a.Shore(0);
 b.Shore(0);
 foreach (byte dst in new byte[] { 1, 2, 0 })
@@ -372,7 +504,7 @@ foreach (byte dst in new byte[] { 1, 2, 0 })
     Require(a.Region == dst && b.Region == dst && !a.Sailing && !b.Sailing, "Arrival");
 }
 
-CheckWorldData(false);
+CheckWorldData(3, 3);
 Main.netMode = NetmodeID.MultiplayerClient;
 static void Visit(params byte[] payload) =>
     HarborPackets.Handle(new BinaryReader(new MemoryStream(payload)), 0, PacketType.HarborVisit, payload.Length + 1);
@@ -408,7 +540,7 @@ Require(a.Room == 5 && a.Player.Bottom == insideFeet, "Delayed street coordinate
 foreach (string lang in new[] { "zh-Hans", "en-US" })
     foreach (string module in new[] { "Harbor", "HarborResidents", "Subworlds" })
         Hjson.HjsonValue.Load($"Localization/{lang}/Mods.FracturedRefrain.{module}.hjson");
-Console.WriteLine("PASS  Star Sea bounds, world load, night scan, saved layers, sky and prism, return gate and cooldown, localization, street and indoor stairs, star tide, 14 facades and cutaways, door camera and packets, both save layouts, two travellers, currents and three routes");
+Console.WriteLine("PASS  Star Sea bounds, world load, night scan, saved layers, sky and prism, return gate and cooldown, localization, street and indoor stairs, star tide, 14 terraces, furnished rooms and cutaways, door camera and packets, three save and WorldData layouts, two travellers, currents and three routes");
 
 sealed class Travel : IHarborTravel, IFirmamentTravel
 {

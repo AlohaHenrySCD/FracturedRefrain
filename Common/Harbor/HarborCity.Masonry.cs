@@ -183,11 +183,11 @@ internal static partial class HarborCity
 
     private static void Facade(int id)
     {
-        House h = Houses[id];
+        House h = Building(id);
         int x = h.X, floor = Door(id).Y, eave = floor - h.Floors * 12;
         int left = x - h.Radius, right = x + h.Radius;
         // The physical wall remains selectable, including the outline and sill.
-        // Leave the stepped roof dark under the finer slate and terracotta edges.
+        // The contour follows the visible plaster parapet, including its step.
         for (int dx = -h.Radius; dx <= h.Radius; dx++)
             Panel(x + dx, Roof(id, dx), x + dx, eave - 1, Slate);
         Panel(left, eave, right, floor - 1, id is 0 or 5 or 8 ? Timber : Limestone);
