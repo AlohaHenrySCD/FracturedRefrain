@@ -15,20 +15,15 @@ public sealed class ChatGPTPin : SkyAiProjectile
 
     public override void SetDefaults()
     {
-        Projectile.width = Projectile.height = 10;
+        Projectile.width = Projectile.height = 16;
         Projectile.hostile = Projectile.ignoreWater = true;
         Projectile.friendly = Projectile.tileCollide = false;
         Projectile.penetrate = -1;
-        Projectile.timeLeft = 130;
+        Projectile.timeLeft = 145;
     }
 
     public override void AI()
     {
-        if (Session.Locked)
-        {
-            Projectile.Kill();
-            return;
-        }
         Age++;
         Projectile.rotation = Projectile.velocity.ToRotation();
     }
@@ -42,9 +37,11 @@ public sealed class ChatGPTPin : SkyAiProjectile
         Vector2 step = Projectile.velocity;
         for (int i = 1; i <= 5 && i <= Age; i++)
             ChatGPTLink.Line(Main.spriteBatch, center - step * (i - 1), center - step * i,
-                2, ChatGPTLink.Pink * ((6 - i) / 6f));
+                8 - i, new Color(255, 101, 170) * ((6 - i) / 6f));
+        ChatGPTLink.Line(Main.spriteBatch, center - step * 2, center, 3, ChatGPTLink.Mint);
         Main.spriteBatch.Draw(needle, center, null, Color.White, Projectile.rotation,
-            needle.Size() / 2, Projectile.scale, SpriteEffects.None, 0);
+            needle.Size() / 2, Projectile.scale * 1.75f, SpriteEffects.None, 0);
+        ChatGPTLink.Line(Main.spriteBatch, center - step * .5f, center + step * .7f, 3, Color.White);
         return false;
     }
 }

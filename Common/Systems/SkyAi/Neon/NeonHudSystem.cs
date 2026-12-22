@@ -1,10 +1,6 @@
-using System;
 using System.Collections.Generic;
-using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Terraria;
-using Terraria.GameContent;
 using Terraria.GameInput;
 using Terraria.Graphics.Capture;
 using Terraria.ID;
@@ -216,56 +212,5 @@ public sealed class NeonHudSystem : ModSystem
             return;
         }
         layers.RemoveAll(CombatLayer);
-        int index = layers.FindIndex(layer => layer.Name == "Vanilla: Ingame Options");
-        layers.Insert(index, new LegacyGameInterfaceLayer("FracturedRefrain: NeonScan", DrawScan, InterfaceScaleType.None));
-    }
-
-    private static bool DrawScan()
-    {
-        if (!ActiveFor(Main.LocalPlayer))
-            return true;
-        int w = Main.screenWidth, h = Main.screenHeight;
-        int t = (int)(Main.GameUpdateCount % 54000);
-        if (w < 16 || h < 16)
-            return true;
-        int edgeX = w * 8 / 100, edgeY = h * 8 / 100;
-        Texture2D pixel = TextureAssets.MagicPixel.Value;
-        Color cyan = new(32, 220, 236), pink = new(255, 76, 172);
-        for (int y = t % 6; y < h; y += 6)
-            Main.spriteBatch.Draw(pixel, new Rectangle(0, y, w, 1), new Rectangle(0, 0, 1, 1), new Color(21, 19, 47) * 0.10f);
-
-        // Broken signal over the former hotbar, resources, minimap and boss bar.
-        int span = Math.Min(480, w / 3);
-        for (int i = 0; i < 64; i++)
-        {
-            int n = i * 157 + t / 3 * 43;
-            int x = n % span, y = n * 17 % edgeY;
-            if (i % 4 == 1)
-                x = w - span + x;
-            if (i % 4 == 2)
-            {
-                x += (w - span) / 2;
-                y = h - 1 - y;
-            }
-            if (i % 4 == 3)
-            {
-                x = w - edgeX + n % edgeX;
-                y += edgeY * 2;
-            }
-            Main.spriteBatch.Draw(pixel, new Rectangle(x, y, 2 + n % 19, 1 + n % 3), new Rectangle(0, 0, 1, 1),
-                (i % 2 == 0 ? cyan : pink) * 0.22f);
-        }
-        if (t % 45 < 3)
-        {
-            for (int i = 0; i < 12; i++)
-            {
-                int y = (t * 17 + i * 83) % h;
-                int x = i % 2 == 0 ? 0 : w - edgeX;
-                int shift = (i % 2 == 0 ? -1 : 1) * (2 + t % 45 * 2);
-                Main.spriteBatch.Draw(pixel, new Rectangle(x, y, edgeX, 3 + i % 5), new Rectangle(0, 0, 1, 1), cyan * 0.24f);
-                Main.spriteBatch.Draw(pixel, new Rectangle(x + shift, y + 2, edgeX, 3), new Rectangle(0, 0, 1, 1), pink * 0.32f);
-            }
-        }
-        return true;
     }
 }

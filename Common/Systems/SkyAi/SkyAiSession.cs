@@ -7,7 +7,7 @@ using Terraria.Net.Sockets;
 
 namespace FracturedRefrain.Common.Systems.SkyAi;
 
-// Implemented by each local ModPlayer. Only op 3 is asynchronous: call CompleteLink after the last debit.
+// Implemented by each local ModPlayer.
 public interface ISkyAiPlayerHandler
 {
     SkyAiKind Kind { get; }
@@ -25,7 +25,6 @@ internal readonly record struct SkyAiEvent(SkyAiKind Kind, int Id, int Q, byte O
         0 => Q == 1 && (uint)A < Main.maxNPCs && B is >= 0 and <= 120,
         1 => Q == 2 && (uint)A < Main.maxNPCs && B == 0,
         2 => Kind == SkyAiKind.DeepSeek && Q > 2 && A is >= 0 and <= 2 && B > 0,
-        3 => Kind == SkyAiKind.ChatGPT && Q > 2 && A is >= 1 and <= 4 && B == 180,
         4 => Q > 1 && A is >= 0 and <= 2 && B == 0,
         _ => false
     };
@@ -38,7 +37,6 @@ internal sealed class SkyAiMember
     internal uint SentAt;
     internal uint Wait => unchecked(Main.GameUpdateCount - SentAt);
     internal SkyAiEvent? Pending;
-    internal bool EarlyAck;
     internal SkyAiMember(int index) => Socket = Main.netMode == NetmodeID.Server ? Netplay.Clients[index].Socket : null;
     internal bool Connected(int index) => Main.netMode != NetmodeID.Server || Socket == Netplay.Clients[index].Socket;
 }

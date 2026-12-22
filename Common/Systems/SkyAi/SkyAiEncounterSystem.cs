@@ -120,8 +120,8 @@ public sealed class SkyAiEncounterSystem : ModSystem
 
     public static bool SendEvent(Player player, byte op, int a, int b)
     {
-        if (Main.netMode == NetmodeID.MultiplayerClient || op is not (2 or 3) ||
-            !TryGetSession(player, out SkyAiSession s) || !s.Fighting || op == 2 && !s.Inside(player.Center))
+        if (Main.netMode == NetmodeID.MultiplayerClient || op != 2 ||
+            !TryGetSession(player, out SkyAiSession s) || !s.Fighting || !s.Inside(player.Center))
             return false;
         return Issue(s, player.whoAmI, op, a, b);
     }
@@ -137,11 +137,10 @@ public sealed class SkyAiEncounterSystem : ModSystem
         m.Q = e.Q;
         if (op == 1)
             m.EntryQ = e.Q;
-        if (op is 0 or 1 or 3)
+        if (op is 0 or 1)
         {
             m.Pending = e;
             m.SentAt = Main.GameUpdateCount;
-            m.EarlyAck = false;
             s.UpdateWaiting();
         }
         SkyAiPackets.Send(i, e);
@@ -160,26 +159,20 @@ public sealed class SkyAiEncounterSystem : ModSystem
         if (result == 3)
         {
             if (m.EntryQ == q)
-                Drop(s, i, false);
+                Drop(s, i);
             return;
         }
-        if (m.Pending is not SkyAiEvent e || e.Q != q || result == 2 && e.Op == 3)
+        if (m.Pending is not SkyAiEvent e || e.Q != q)
             return;
         if (result == 1 || !Alive(Main.player[i]))
         {
-            // A death claim never clears an unpaid link until vanilla has confirmed death.
             if (Main.player[i].dead)
-                Drop(s, i, true);
+                Drop(s, i);
             return;
         }
         if (result == 2)
         {
-            Drop(s, i, false);
-            return;
-        }
-        if (e.Op == 3 && m.Wait < 180)
-        {
-            m.EarlyAck = true;
+            Drop(s, i);
             return;
         }
         m.Pending = null;
@@ -240,21 +233,19 @@ public sealed class SkyAiEncounterSystem : ModSystem
         SkyAiMember m = s.Players[i];
         if (!m.Connected(i) || !Online(p))
         {
-            Drop(s, i, false);
+            Drop(s, i);
             return;
         }
         m.Outside = s.Inside(p.Center) ? 0 : m.Outside + 1;
         if (!Alive(p) || p.creativeGodMode || m.Outside >= 90 || !SkyAiLayout.Protection(s.Center).Contains(p.Center.ToTileCoordinates()))
         {
-            Drop(s, i, p.dead);
+            Drop(s, i);
             return;
         }
         if (m.Pending is not SkyAiEvent e)
             return;
-        if (m.Wait >= (e.Op == 3 ? 420 : 240))
-            Drop(s, i, false);
-        else if (m.EarlyAck && m.Wait >= 180)
-            Acknowledge(i, s.Kind, s.Id, e.Q, 0);
+        if (m.Wait >= 240)
+            Drop(s, i);
         else if (m.Wait > 0 && m.Wait % 60 == 0)
             SkyAiPackets.Send(i, e);
     }
@@ -265,16 +256,11 @@ public sealed class SkyAiEncounterSystem : ModSystem
             return;
         foreach (SkyAiSession s in Sessions)
             if (s != null && s.Contains(player.whoAmI))
-                Drop(s, player.whoAmI, player.dead);
+                Drop(s, player.whoAmI);
     }
 
-    private static void Drop(SkyAiSession s, int i, bool dead)
+    private static void Drop(SkyAiSession s, int i)
     {
-        if (!dead && s.Players[i].Pending?.Op == 3)
-        {
-            Finish(s, false);
-            return;
-        }
         if (Online(Main.player[i]) && s.Players[i].Connected(i))
             Issue(s, i, 4, 2, 0);
         s.SetMember(i, false);
@@ -391,11 +377,11 @@ public sealed class SkyAiEncounterSystem : ModSystem
     // A single local player can bind to one encounter. Spectator snapshots never activate effects.
     private static SkyAiSession local;
     private static ISkyAiPlayerHandler handler;
-    private static SkyAiEvent? preparing, entry, link;
-    // Only prepare, entry and four links require receipts (Q = 1..6).
-    private static readonly SkyAiEvent?[] Confirmed = new SkyAiEvent?[7];
+    private static SkyAiEvent? preparing, entry;
+    // Only prepare and entry require receipts (Q = 1, 2).
+    private static readonly SkyAiEvent?[] Confirmed = new SkyAiEvent?[3];
     private static readonly Queue<SkyAiEvent> Effects = new();
-    private static int prepareAge, sequence, collision, segment;
+    private static int prepareAge, sequence, collision;
     private static readonly int[] Ended = new int[4];
     private static bool outside;
     public static SkyAiSession LocalSession => entry != null ? local : null;
@@ -461,15 +447,9 @@ public sealed class SkyAiEncounterSystem : ModSystem
         }
         if (entry == null || !local.Fighting || !Alive(Main.LocalPlayer))
             return;
-        if (e.Op == 2 && e.B > collision)
-            collision = e.B;
-        else if (e.Op == 3 && link == null && e.A == segment + 1)
-        {
-            segment = e.A;
-            link = e;
-        }
-        else
+        if (e.Op != 2 || e.B <= collision)
             return;
+        collision = e.B;
         sequence = e.Q;
         Effects.Enqueue(e);
     }
@@ -512,17 +492,6 @@ public sealed class SkyAiEncounterSystem : ModSystem
         SkyAiPackets.Ack(e, 0);
     }
 
-    public static void CompleteLink(SkyAiSession s)
-    {
-        if (s == null || s != local || link is not SkyAiEvent e)
-            return;
-        link = null;
-        if (Alive(Main.LocalPlayer))
-            Confirm(e);
-        else
-            SkyAiPackets.Ack(e, 1);
-    }
-
     private static void UpdateLocal()
     {
         if (preparing is SkyAiEvent e)
@@ -561,14 +530,8 @@ public sealed class SkyAiEncounterSystem : ModSystem
         if (local == null)
             return;
         SkyAiEvent? abort = entry;
-        SkyAiEvent? debt = link;
         EndLocal(false, true);
-        if (Main.LocalPlayer.dead)
-        {
-            if (debt.HasValue)
-                SkyAiPackets.Ack(debt.Value, 1);
-        }
-        else if (abort.HasValue)
+        if (!Main.LocalPlayer.dead && abort.HasValue)
             SkyAiPackets.Ack(abort.Value, 3);
     }
 
@@ -579,10 +542,10 @@ public sealed class SkyAiEncounterSystem : ModSystem
         Ended[(int)s.Kind] = s.Id;
         local = null;
         handler = null;
-        entry = link = null;
+        entry = null;
         Array.Clear(Confirmed);
         Effects.Clear();
-        sequence = collision = segment = 0;
+        sequence = collision = 0;
         outside = false;
         if (abort)
             h?.OnForceAbort(s);

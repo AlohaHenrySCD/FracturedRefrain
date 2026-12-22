@@ -21,10 +21,11 @@ public sealed class NeonBoss : SkyAiBoss
     protected override int BaseDefense => 60;
     protected override Point BossHitbox => new(36, 44);
 
-    private static readonly Color Cyan = new(32, 220, 236);
-    private static readonly Color Pink = new(255, 76, 172);
+    private static readonly Color Lilac = new(185, 163, 255);
+    private static readonly Color Pink = new(255, 157, 218);
     private static LocalizedText dodge;
-    private int lastCue, dodgeFlash;
+    private int lastCue, trailTicks;
+    private float trailOpacity;
     private const int DeckSize = 25;
     private const int DodgeCount = 20;
     private uint dodgeMask;
@@ -69,7 +70,8 @@ public sealed class NeonBoss : SkyAiBoss
     {
         dodgeMask = 0;
         cooldowns = null;
-        cursor = dodgeFlash = 0;
+        cursor = trailTicks = 0;
+        trailOpacity = 0;
     }
 
     internal void ClearProjectileSlot(int slot)
@@ -128,33 +130,31 @@ public sealed class NeonBoss : SkyAiBoss
         return false;
     }
 
-    private bool Afterimages => dodgeFlash > 0 || NPC.frameCounter % 6 < 4;
+    private static int Interval(SkyAiSession s) => s.Attack switch { 0 => 36, 1 => 60, _ => 144 };
+    private static int Charge(SkyAiSession s) => s.Attack switch { 0 => 20, 1 => NeonRail.Warning, _ => 24 };
+    private static int Duration(SkyAiSession s) => s.Attack switch { 0 => 144, 1 => 120, _ => 144 };
+    private static int Speed(SkyAiSession s) => (s.Attack == 0 ? 14 : 12) + (s.SecondPhase ? 2 : 0);
 
-    private static int Interval(SkyAiSession s) => s.Attack switch { 0 => 40, 1 => 60, _ => 30 };
-    private static int Charge(SkyAiSession s) => s.Attack switch { 0 => 20, 1 => NeonRail.Warning, _ => 18 };
-    private static int HalfFan(SkyAiSession s) => s.SecondPhase ? 3 : 2;
-    private static int Speed(SkyAiSession s) => (s.Attack == 0 ? 14 : 16) + (s.SecondPhase ? 2 : 0);
-    private static Vector2 Ray(Vector2 source, Vector2 aim, int i) =>
-        (aim - source).SafeNormalize(Vector2.UnitY).RotatedBy(MathHelper.ToRadians(12 * i));
-
-    // Reconstruct each leg from the same clock on both peers. The long crossing takes
-    // more than 30 ticks, so the last dash starts at its actual endpoint.
     private static Vector2 PositionAt(SkyAiSession s, int t)
     {
-        int side = s.SecondPhase ? -1 : 1;
-        if (s.Attack == 0)
-            return t < 40 ? s.At(-40 * side, -18) : t < 80 ? s.At(40 * side, -8) : s.At(0, -24);
-        Vector2 position = s.At(0, -18);
-        if (s.Attack == 1)
-            return position;
-        for (int leg = 0; leg < 3 && t >= 0; leg++, t -= 30)
+        if (s.Attack != 0)
+            return s.At(0, s.Attack == 1 ? -18 : 0);
+        int step = t / Interval(s);
+        return s.At((s.SecondPhase ? -1 : 1) * (step * 16 - 24), -38 + step * 3);
+    }
+
+    // The formation steps as one. Both previews and shots use the same three muzzles.
+    private static (Vector2 Origin, Vector2 Direction) Shot(SkyAiSession s, int t, int index)
+    {
+        Vector2 center = PositionAt(s, t);
+        Vector2 aim = (s.Aim - center).SafeNormalize(Vector2.UnitY);
+        if (s.Attack == 2)
         {
-            Vector2 end = leg == 2 ? s.At(0, -16) : s.At((leg == 0 ? -32 : 32) * side, 0);
-            Vector2 delta = end - position;
-            float distance = 28 * Math.Min(30, t + 1);
-            position += delta.LengthSquared() <= distance * distance ? delta : Vector2.Normalize(delta) * distance;
+            float turns = (t - Charge(s)) / 120f * (s.SecondPhase ? -1.5f : 1f);
+            return (center, aim.RotatedBy(MathHelper.TwoPi * turns + MathHelper.Pi * index));
         }
-        return position;
+        int lane = index - 1;
+        return (center + new Vector2(lane * 176, lane * 48), aim);
     }
 
     protected override void RunAttack(SkyAiSession s)
@@ -168,33 +168,50 @@ public sealed class NeonBoss : SkyAiBoss
                 s.Aim = Main.player[s.Target].Center;
             s.Sync();
             if (s.Attack == 1)
-                SpawnRails(s, t == 0);
+                SpawnRails(s);
         }
-        if (s.Attack != 1 && beat == Charge(s))
+
+        int elapsed = beat - Charge(s);
+        bool fire = s.Attack switch
         {
-            int half = HalfFan(s);
-            for (int i = -half; i <= half; i++)
-                Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, Ray(NPC.Center, s.Aim, i) * Speed(s),
-                    ModContent.ProjectileType<NeonShard>(), 26, 0, Main.myPlayer, s.BossSlot, 0, i + half);
+            0 => elapsed == 0 || elapsed == 8 || s.SecondPhase && elapsed == 14,
+            2 => elapsed >= 0 && elapsed % (s.SecondPhase ? 4 : 5) == 0,
+            _ => false
+        };
+        if (fire)
+        {
+            for (int i = 0; i < (s.Attack == 0 ? 3 : 2); i++)
+            {
+                var (origin, direction) = Shot(s, t, i);
+                int variant = i + (s.Attack == 2 && elapsed % 20 != 0 ? 2 : 0);
+                Projectile.NewProjectile(NPC.GetSource_FromAI(), origin, direction * Speed(s),
+                    ModContent.ProjectileType<NeonShard>(), 26, 0, Main.myPlayer, s.BossSlot, 0, variant);
+            }
         }
-        if (t >= (s.Attack == 2 ? 89 : 119))
+        if (t >= Duration(s) - 1)
             s.NextAttack((s.Attack + 1) % 3);
     }
 
-    private void SpawnRails(SkyAiSession s, bool horizontal)
+    private void SpawnRails(SkyAiSession s)
     {
         Rectangle arena = SkyAiLayout.Arena(s.Center);
         Vector2 center = s.At(0, 0);
-        float middle = horizontal ? center.Y : center.X;
-        float extent = (horizontal ? arena.Height : arena.Width) * 8f;
-        float offset = Math.Clamp((horizontal ? s.Aim.Y : s.Aim.X) - middle, -extent, extent - 1);
-        Vector2 axis = horizontal ? Vector2.UnitX : Vector2.UnitY;
-        Vector2 normal = horizontal ? Vector2.UnitY : Vector2.UnitX;
-        for (int i = 0; i < (s.SecondPhase ? 2 : 1); i++)
+        int spacing = s.SecondPhase ? 12 * 16 : 16 * 16;
+        for (int axis = 0; axis < 2; axis++)
         {
-            Projectile.NewProjectile(NPC.GetSource_FromAI(), center + normal * offset, axis,
-                ModContent.ProjectileType<NeonRail>(), 34, 0, Main.myPlayer, s.BossSlot, 0, i);
-            offset += offset < 0 ? 14 * 16 : -14 * 16;
+            bool horizontal = axis == 0;
+            Vector2 normal = horizontal ? Vector2.UnitY : Vector2.UnitX;
+            float extent = (horizontal ? arena.Height : arena.Width) * 8f;
+            float offset = Math.Clamp(Vector2.Dot(s.Aim - center, normal), -extent + 16, extent - 16);
+            int inward = offset < 0 ? 1 : -1;
+            bool straddle = s.SecondPhase && Math.Abs(offset) + spacing < extent - 16;
+            for (int i = 0; i < (s.SecondPhase ? 3 : 2); i++)
+            {
+                float lane = offset + (i - (straddle ? 1 : 0)) * inward * spacing;
+                Projectile.NewProjectile(NPC.GetSource_FromAI(), center + normal * lane,
+                    horizontal ? Vector2.UnitX : Vector2.UnitY, ModContent.ProjectileType<NeonRail>(),
+                    34, 0, Main.myPlayer, s.BossSlot, 0, i * 2 + axis);
+            }
         }
     }
 
@@ -206,26 +223,27 @@ public sealed class NeonBoss : SkyAiBoss
         // SkyAiBoss advances the clock after RunAttack. Tick 0 awaits the first lock.
         if (s.Tick > 0)
         {
-            int t = Math.Min(s.Tick - 1, s.Attack == 2 ? 89 : 119);
+            int t = Math.Min(s.Tick - 1, Duration(s) - 1);
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
                 NPC.Center = PositionAt(s, t);
                 NPC.netOffset = Vector2.Zero;
             }
             NPC.spriteDirection = s.Aim.X >= NPC.Center.X ? 1 : -1;
-            int cue = s.AttackSeq * 3 + t / Interval(s);
+            int cue = s.AttackSeq * 4 + t / Interval(s);
             if (lastCue != cue)
             {
                 lastCue = cue;
                 if (t % Interval(s) < 5)
                 {
-                    Sparks(10);
+                    Sparks(6);
                     SoundEngine.PlaySound(SoundID.Item8 with { Pitch = 0.55f, Volume = 0.5f }, NPC.Center);
                 }
             }
         }
-        if (dodgeFlash > 0)
-            dodgeFlash--;
+        trailOpacity = MathHelper.Clamp(trailOpacity + (trailTicks > 0 ? 0.25f : -0.1f), 0, 1);
+        if (trailTicks > 0)
+            trailTicks--;
     }
 
     private void ShowDodge()
@@ -233,19 +251,22 @@ public sealed class NeonBoss : SkyAiBoss
         if (Main.netMode == NetmodeID.Server || Session is not { Fighting: true } s ||
             SkyAiEncounterSystem.LocalSession != s)
             return;
-        dodgeFlash = 8;
-        CombatText.NewText(NPC.Hitbox, Cyan, dodge.Value);
-        Sparks(12);
-        SoundEngine.PlaySound(SoundID.Item93 with { Pitch = 0.5f, Volume = 0.35f }, NPC.Center);
+        CombatText.NewText(NPC.Hitbox, Lilac, dodge.Value);
+        if (trailTicks == 0)
+        {
+            Sparks(4);
+            SoundEngine.PlaySound(SoundID.Item93 with { Pitch = 0.5f, Volume = 0.22f }, NPC.Center);
+        }
+        trailTicks = 6;
     }
 
     private void Sparks(int count)
     {
         for (int i = 0; i < count; i++)
         {
-            Vector2 velocity = Vector2.UnitX.RotatedBy(MathHelper.TwoPi * i / count) * 4f;
-            Dust.NewDustPerfect(NPC.Center + velocity * 4, DustID.TintableDustLighted, velocity,
-                40, i % 2 == 0 ? Cyan : Pink, 1.2f).noGravity = true;
+            Vector2 velocity = Vector2.UnitX.RotatedBy(MathHelper.TwoPi * i / count) * 2f;
+            Dust.NewDustPerfect(NPC.Center + velocity * 8, DustID.TintableDustLighted, velocity,
+                80, i % 2 == 0 ? Lilac : Pink, 0.9f).noGravity = true;
         }
     }
 
@@ -255,56 +276,47 @@ public sealed class NeonBoss : SkyAiBoss
         return beat < Charge(s) ? (s.Attack == 2 ? 6 : 4) : beat < Charge(s) + 12 ? 5 : 1;
     }
 
-    public override Color? GetAlpha(Color drawColor) =>
-        Session is { Fighting: true } && Afterimages ? drawColor * (dodgeFlash > 0 ? 0.68f : 0.92f) : null;
-
     protected override void DrawBossBehind(SpriteBatch batch, Vector2 screenPos, Color drawColor)
     {
-        if (Session is not { Valid: true, Fighting: true })
+        if (trailOpacity <= 0 || Session is not { Valid: true, Fighting: true })
             return;
         Texture2D body = TextureAssets.Npc[Type].Value;
         Rectangle frame = new(0, NPC.frame.Y, body.Width, body.Height / 8);
         Vector2 origin = frame.Size() / 2;
-        Vector2 pos = NPC.Center - screenPos;
         SpriteEffects flip = NPC.spriteDirection > 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-        if (Afterimages)
+        for (int age = 6; age >= 2; age -= 2)
         {
-            for (int age = 6; age >= 2; age -= 2)
-            {
-                Vector2 past = NPC.oldPos[age] == Vector2.Zero ? NPC.position : NPC.oldPos[age];
-                Vector2 drift = new(age == 4 ? -6 : age + 1, age - 4);
-                drift.X *= 1f + dodgeFlash * 0.35f;
-                Color tint = age == 4 ? Pink : Cyan;
-                batch.Draw(body, past + NPC.Size / 2 - screenPos + drift, frame, tint * (0.40f - age * 0.04f),
-                    NPC.rotation, origin, NPC.scale, flip, 0);
-            }
-        }
-        else
-        {
-            for (int i = 0; i < 4; i++)
-                batch.Draw(body, pos + Vector2.UnitX.RotatedBy(i * MathHelper.PiOver2) * 2, frame,
-                    new Color(130, 245, 255) * 0.25f, NPC.rotation, origin, NPC.scale, flip, 0);
+            Vector2 past = NPC.oldPos[age];
+            // Leave no copies at the previous firing point after a teleport.
+            if (past == Vector2.Zero || Vector2.DistanceSquared(past, NPC.position) > 192 * 192)
+                continue;
+            Vector2 pos = past + NPC.Size / 2 - screenPos;
+            if (past == NPC.position)
+                pos.X -= NPC.spriteDirection * age * 2;
+            Color tint = Color.Lerp(Lilac, Pink, age / 6f);
+            batch.Draw(body, pos, frame, tint * ((8 - age) * 0.025f * trailOpacity),
+                NPC.rotation, origin, NPC.scale, flip, 0);
         }
     }
 
     protected override void DrawBossExtra(SpriteBatch batch, Vector2 screenPos, Color drawColor)
     {
-        if (Session is not { Valid: true, Fighting: true } s || s.Attack == 1 || s.Tick <= 0 || s.Tick > (s.Attack == 2 ? 90 : 120))
+        if (Session is not { Valid: true, Fighting: true } s || s.Attack == 1 || s.Tick <= 0 || s.Tick > Duration(s))
             return;
         int t = s.Tick - 1, beat = t % Interval(s);
         if (beat >= Charge(s))
             return;
-        Vector2 muzzle = PositionAt(s, t - beat + Charge(s));
-        int half = HalfFan(s);
         float intensity = 0.30f + 0.55f * beat / Charge(s);
-        for (int i = -half; i <= half; i++)
+        for (int i = 0; i < (s.Attack == 0 ? 3 : 2); i++)
         {
-            Vector2 direction = Ray(muzzle, s.Aim, i);
-            Vector2 start = muzzle - screenPos + direction * 24;
-            float length = Speed(s) * NeonShard.Lifetime - 24;
-            Color color = i % 2 == 0 ? Cyan : Pink;
-            NeonRail.Strip(batch, start, direction, length, 12, color * (intensity * 0.12f));
-            NeonRail.Strip(batch, start, direction, length, 2, color * intensity);
+            var (muzzle, direction) = Shot(s, t - beat + Charge(s), i);
+            Vector2 start = muzzle - screenPos;
+            Color color = i % 2 == 0 ? Lilac : Pink;
+            NeonRail.Strip(batch, start, direction, 320, 12, color * (intensity * 0.22f));
+            NeonRail.Strip(batch, start, direction, 320, 2, color * intensity);
+            for (int arm = 0; arm < 4; arm++)
+                NeonRail.Strip(batch, start, (MathHelper.PiOver2 * arm).ToRotationVector2(),
+                    18 - 9 * intensity, 3, Color.White * intensity);
         }
     }
 }

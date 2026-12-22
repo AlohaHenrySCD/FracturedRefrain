@@ -1,4 +1,4 @@
-using System;
+using FracturedRefrain.Common.Players;
 using FracturedRefrain.Content.NPCs.Bosses.SkyAi.ChatGPT;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -10,9 +10,26 @@ using Terraria.ModLoader;
 
 namespace FracturedRefrain.Common.Systems.SkyAi.ChatGPT;
 
+// SkyAiBoss seals the ModNPC scaling hook. Apply only the puppet's replacement
+// multiplier in the following GlobalNPC hook, leaving other encounters untouched.
+public sealed class ChatGPTScaling : GlobalNPC
+{
+    public override bool AppliesToEntity(NPC entity, bool lateInstantiation) => entity.ModNPC is ChatGPTBoss;
+
+    public override void ApplyDifficultyAndPlayerScaling(NPC npc, int numPlayers, float balance, float bossAdjustment) =>
+        ((ChatGPTBoss)npc.ModNPC).ScaleLife(numPlayers, balance);
+}
+
 public sealed class ChatGPTLink : ModSystem
 {
-    internal const int Duration = 180;
+    internal const int FlashTicks = 15;
+
+    public override void PostUpdateEverything()
+    {
+        if (Main.netMode != NetmodeID.Server && !Main.gameMenu && Main.myPlayer < Main.maxPlayers)
+            Main.LocalPlayer.GetModPlayer<SkyAiChatGPTPlayer>().FlushRecoil();
+    }
+
     internal static readonly Color Pink = new(244, 154, 175);
     internal static readonly Color Mint = new(225, 255, 240);
 
@@ -32,35 +49,34 @@ public sealed class ChatGPTLink : ModSystem
         On_Projectile.ghostHeal -= GhostHeal;
     }
 
-    private static bool BlockDrain(Projectile source, Entity victim) =>
-        victim is NPC { ModNPC: ChatGPTBoss { Session: { Valid: true, Fighting: true } s } } &&
-        s.Boss.NPC == victim && SkyAiEncounterSystem.IsMember(source.owner, SkyAiKind.ChatGPT, s.Id);
+    private static bool BlockDrain(Entity victim) => victim is NPC { ModNPC: ChatGPTBoss };
 
     private static void VampireHeal(On_Projectile.orig_vampireHeal orig, Projectile self, int dmg, Vector2 position, Entity victim)
     {
-        if (!BlockDrain(self, victim))
+        if (!BlockDrain(victim))
             orig(self, dmg, position, victim);
     }
 
     private static void GhostHeal(On_Projectile.orig_ghostHeal orig, Projectile self, int dmg, Vector2 position, Entity victim)
     {
-        if (!BlockDrain(self, victim))
+        if (!BlockDrain(victim))
             orig(self, dmg, position, victim);
     }
 
     private static Vector2 Chest(Player player) => player.Center - Vector2.UnitY * (5 * player.gravDir);
 
-    internal static void Pulse(Player player, int tick)
+    internal static void Pulse(Player player, bool sound)
     {
-        if (Main.netMode == NetmodeID.Server || (tick - 1) % 30 != 0 && tick != Duration)
+        if (Main.netMode == NetmodeID.Server)
             return;
         Vector2 center = Chest(player);
-        SoundEngine.PlaySound(SoundID.Item27 with { Volume = .42f, Pitch = -.45f + tick / 300f }, center);
+        if (sound)
+            SoundEngine.PlaySound(SoundID.Item27 with { Volume = .42f, Pitch = .32f }, center);
         for (int i = 0; i < 8; i++)
         {
             Vector2 radial = (MathHelper.TwoPi * i / 8).ToRotationVector2();
             Dust.NewDustPerfect(center + radial * 14, DustID.TintableDustLighted,
-                radial * (tick == Duration ? 2f : -1f), 40, Pink, 1.15f).noGravity = true;
+                radial * -1.5f, 40, Pink, 1.15f).noGravity = true;
         }
     }
 
@@ -75,8 +91,8 @@ public sealed class ChatGPTLink : ModSystem
     internal static void DrawStrings(SpriteBatch batch, Vector2 screenPos, NPC boss, Player player, int tick)
     {
         Vector2 end = Chest(player) - screenPos;
-        float beat = tick % 30 / 30f;
-        float slack = 36 * (1 - MathHelper.SmoothStep(0, 1, Math.Min(1, tick / 36f)));
+        float beat = tick / (float)FlashTicks;
+        float slack = 26 * beat;
         int segments = slack > 0 ? 12 : 1;
         float pulse = 1 - beat;
         for (int side = -1; side <= 1; side += 2)
@@ -88,13 +104,13 @@ public sealed class ChatGPTLink : ModSystem
                 float t = i / (float)segments;
                 Vector2 next = Vector2.Lerp(start, end, t);
                 next.Y += slack * 4 * t * (1 - t);
-                Line(batch, last, next, 4, new Color(92, 32, 64) * .6f);
-                Line(batch, last, next, 1.5f + pulse, Pink);
+                Line(batch, last, next, 4, new Color(92, 32, 64) * (.6f * pulse));
+                Line(batch, last, next, 1.5f + pulse, Pink * pulse);
                 last = next;
             }
             Vector2 knot = Vector2.Lerp(start, end, beat);
             knot.Y += slack * 4 * beat * (1 - beat);
-            Line(batch, knot - Vector2.One * 3, knot + Vector2.One * 3, 8, Mint);
+            Line(batch, knot - Vector2.One * 3, knot + Vector2.One * 3, 8, Mint * pulse);
         }
     }
 }

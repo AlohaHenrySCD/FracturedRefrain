@@ -79,21 +79,24 @@ public sealed class DeepSeekBoss : SkyAiBoss
 
             case 1:
                 MoveTo(s.At(0, -22), 14);
-                if (s.Tick is 0 or 75)
+                if (s.Tick is 0 or 90)
                 {
                     LockAim(s);
-                    int side = s.Tick == 0 ? -1 : 1;
+                    // Travel together so two independently aimed gaps never cross and seal the arena.
+                    int side = s.AttackSeq % 2 == 0 ? -1 : 1;
                     float y = s.Aim.Y;
                     if (s.SecondPhase)
                     {
                         if (SkyAiEncounterSystem.IsMember(s.Target, s.Kind, s.Id))
                             y += Main.player[s.Target].velocity.Y * 12;
-                        y = Math.Clamp(y, s.At(0, -27).Y, s.At(0, 27).Y);
                     }
-                    SpawnWave(s, new Vector2(s.At(side * 60, 0).X, y), new Vector2(-side * 20, 0),
+                    Rectangle arena = SkyAiLayout.Arena(s.Center);
+                    y = Math.Clamp(y, (arena.Top + 12) * 16, (arena.Bottom - 12) * 16);
+                    float x = s.At(0, 0).X + side * (arena.Width * 8 - DeepSeekWave.PipeWidth / 2);
+                    SpawnWave(s, new Vector2(x, y), new Vector2(-side * DeepSeekWave.Speed, 0),
                         s.SecondPhase ? DeepSeekWave.Narrow : DeepSeekWave.Wide);
                 }
-                if (s.Tick == 149)
+                if (s.Tick == 179)
                     s.NextAttack(2);
                 break;
 
@@ -117,8 +120,11 @@ public sealed class DeepSeekBoss : SkyAiBoss
         s.Sync();
     }
 
-    private Vector2 DropDirection(SkyAiSession s, int i) =>
-        (s.Aim - NPC.Center).SafeNormalize(Vector2.UnitY).RotatedBy(MathHelper.ToRadians(14 * i));
+    private Vector2 DropDirection(SkyAiSession s, int i)
+    {
+        int turn = (s.Tick / 50 + s.AttackSeq) % 2 == 0 ? 18 : -18;
+        return (s.Aim - NPC.Center).SafeNormalize(Vector2.UnitY).RotatedBy(MathHelper.ToRadians(14 * i + turn));
+    }
 
     private void SpawnWave(SkyAiSession s, Vector2 origin, Vector2 velocity, int variant) =>
         Projectile.NewProjectile(NPC.GetSource_FromAI(), origin, velocity, ModContent.ProjectileType<DeepSeekWave>(),
@@ -127,7 +133,7 @@ public sealed class DeepSeekBoss : SkyAiBoss
     protected override int AttackFrame(SkyAiSession s) => s.Attack switch
     {
         0 => s.Tick % 50 < 24 ? 4 : 5,
-        1 => s.Tick % 75 < 30 ? 4 : 5,
+        1 => s.Tick % 90 < DeepSeekWave.PipeWarning ? 4 : 5,
         _ => 6
     };
 

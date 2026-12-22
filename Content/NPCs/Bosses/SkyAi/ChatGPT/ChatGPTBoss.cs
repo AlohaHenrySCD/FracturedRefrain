@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using FracturedRefrain.Common.Players;
 using FracturedRefrain.Common.Systems.SkyAi;
 using FracturedRefrain.Common.Systems.SkyAi.ChatGPT;
@@ -19,73 +20,59 @@ public sealed class ChatGPTBoss : SkyAiBoss
     protected override int BaseDefense => 30;
     protected override Point BossHitbox => new(36, 44);
 
-    private const int Pins = 0, Pull = 1, Settle = 2;
-    private int initialLife;
-    private byte completed;
-    private bool finishing;
+    private const int Pins = 0, Cut = 1;
+    private const byte DoubleCut = 2;
+    private int scaledPlayers;
+    internal int SoloScaledLifeMax { get; private set; }
 
     protected override void SetBossStaticDefaults() =>
         NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.SoulDrain] = true;
 
+    internal void ScaleLife(int numPlayers, float balance)
+    {
+        // SkyAiBoss has already applied difficulty (including FTW) and vanilla balance.
+        SoloScaledLifeMax = Math.Max(1, (int)MathF.Round(NPC.lifeMax / balance));
+        scaledPlayers = Math.Clamp(numPlayers, 1, Main.maxPlayers);
+        NPC.lifeMax = SoloScaledLifeMax * scaledPlayers;
+    }
+
     protected override void OnEncounterStart(SkyAiSession s)
     {
-        initialLife = NPC.lifeMax;
-        completed = 0;
-        finishing = false;
-        s.Stage = 1;
+        // Classic can skip expert scaling altogether.
+        if (scaledPlayers == 0)
+            ScaleLife(NPC.GetActivePlayerCount(), 1f);
+        // Journey applies the strength slider after the GlobalNPC hook.
+        SoloScaledLifeMax = Math.Max(1, (int)MathF.Round(NPC.lifeMax / (float)scaledPlayers));
+        NPC.life = NPC.lifeMax = SoloScaledLifeMax * scaledPlayers;
     }
 
-    private int Floor(SkyAiSession s)
-    {
-        int maximum = Main.netMode == NetmodeID.MultiplayerClient ? NPC.lifeMax : initialLife;
-        return Math.Max(1, (int)((long)maximum * (4 - s.Stage) / 4));
-    }
+    protected override void WriteExtraBossAI(BinaryWriter writer) => writer.Write(SoloScaledLifeMax);
 
-    protected override bool CanReceiveHit(SkyAiSession s) =>
-        s.Attack == Pins && !s.Locked && NPC.life > Floor(s);
-
-    protected override void AdjustHit(ref NPC.HitModifiers modifiers)
+    protected override void ReadExtraBossAI(BinaryReader reader)
     {
-        if (Session is { Fighting: true } s)
-            modifiers.SetMaxDamage(Math.Max(1, NPC.life - Floor(s)));
+        int solo = reader.ReadInt32();
+        if (Main.netMode == NetmodeID.MultiplayerClient && solo > 0)
+            SoloScaledLifeMax = solo;
     }
 
     public override void UpdateLifeRegen(ref int damage)
     {
-        if (Session is { Locked: true })
-            NPC.lifeRegen = NPC.lifeRegenCount = 0;
+        if (NPC.lifeRegen < 0)
+        {
+            NPC.lifeRegen = 0;
+            damage = 0;
+        }
+        NPC.lifeRegenCount = Math.Max(0, NPC.lifeRegenCount);
     }
 
-    // SkyAiBoss calls this on the authority from HitEffect, AI and CheckDead.
     protected override void OnLifeChanged(SkyAiSession s)
     {
-        if (finishing)
-            return;
-        int floor = Floor(s);
-        if (!s.Locked && NPC.life > floor)
-            return;
-
-        NPC.life = floor;
-        if (s.Locked)
-            return;
-
-        NPC.dontTakeDamage = s.Locked = true;
-        NPC.lifeRegenCount = 0;
-        s.NextAttack(Pull);
-        SkyAiEncounterSystem.ClearProjectiles(s);
-        foreach (Player p in s.Members)
+        if (NPC.life <= NPC.lifeMax / 2)
         {
-            if (!SkyAiEncounterSystem.IsMember(p.whoAmI, Kind, s.Id))
-                continue;
-            if (!SkyAiEncounterSystem.SendEvent(p, 3, s.Stage, ChatGPTLink.Duration))
-            {
-                SkyAiEncounterSystem.Finish(s, false);
-                return;
-            }
+            s.SecondPhase = true;
+            s.Stage = 2;
         }
     }
-
-    protected override bool CanFinish(SkyAiSession s) => finishing && completed == 4;
 
     protected override void RunAttack(SkyAiSession s)
     {
@@ -96,95 +83,79 @@ public sealed class ChatGPTBoss : SkyAiBoss
         }
 
         MoveTo(s.At(0, -20), 18);
-        if (s.Attack == Pull)
+        if (s.Tick == 0)
         {
-            if (s.Tick == 0)
-                CastThread(s, s.Stage >= 3 ? 1 : 0);
-            if (s.Tick == 48 && s.Stage >= 3)
-                CastThread(s, 2);
-            if (s.Tick == 209)
-                s.NextAttack(Settle);
-            return;
+            // Alternate the opening cut each cycle. Phase two always pairs X with +.
+            s.Pattern = s.SecondPhase ? DoubleCut : (byte)((s.AttackSeq / 2 - 1) % 2);
+            CastCut(s, s.Pattern != 1);
+            s.Sync();
         }
-
-        if (s.WaitingForAck || finishing)
-            return;
-        completed = s.Stage;
-        if (completed < 4)
-        {
-            s.Stage++;
-            s.Locked = false;
+        if (s.Tick == 60 && s.Pattern == DoubleCut)
+            CastCut(s, false);
+        if (s.Tick >= (s.Pattern == DoubleCut ? 119 : 71))
             s.NextAttack(Pins);
-            return;
-        }
-
-        // CheckDead re-enters OnLifeChanged. Only this transition may bypass the 1 HP floor.
-        finishing = true;
-        NPC.life = 0;
-        NPC.checkDead();
     }
 
     private void RunPins(SkyAiSession s)
     {
+        int side = (s.AttackSeq / 2) % 2 == 0 ? -1 : 1;
+        MoveTo(s.At(side * 30, -18), 14);
+        Rectangle arena = SkyAiLayout.Arena(s.Center);
+        const int spacing = 9 * 16;
         if (s.Tick == 0)
-            s.Pattern ^= 1;
-        MoveTo(s.At(s.Pattern == 0 ? -30 : 30, -18), 14);
-        int beat = s.Tick % 60;
-        if (beat == 0)
         {
-            if (SkyAiEncounterSystem.IsMember(s.Target, Kind, s.Id))
-                s.Aim = Main.player[s.Target].Center;
-            NPC.spriteDirection = s.Aim.X > NPC.Center.X ? 1 : -1;
+            // Freeze both the lanes and their shot directions until the next pattern.
+            s.Pattern = (byte)(s.SecondPhase ? 4 : 3);
+            s.Aim = new Vector2(s.At(0, 0).X, Math.Clamp(s.Aim.Y,
+                arena.Top * 16 + spacing + 24, arena.Bottom * 16 - (s.Pattern - 2) * spacing - 24));
+            NPC.spriteDirection = -side;
             s.Sync();
         }
-        if (beat == 30)
+
+        bool rail = s.Tick == 0;
+        if (rail || s.Tick is 42 or 59 or 76)
         {
-            Vector2 direction = (s.Aim - NPC.Center).SafeNormalize(Vector2.UnitY);
-            int radius = s.Stage >= 3 ? 2 : 1;
-            for (int i = -radius; i <= radius; i++)
+            for (int i = 0; i < s.Pattern; i++)
             {
-                Vector2 velocity = direction.RotatedBy(MathHelper.ToRadians(16 * i)) * (s.Stage >= 3 ? 14 : 12);
-                Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, velocity,
-                    ModContent.ProjectileType<ChatGPTPin>(), 18, 0, Main.myPlayer, s.BossSlot);
+                Vector2 lane = s.Aim + Vector2.UnitY * ((i - 1) * spacing);
+                if (rail)
+                    Thread(s, lane, ChatGPTThread.Track);
+                else
+                {
+                    int from = s.Pattern == 4 && (i + (s.Tick - 42) / 17) % 2 != 0 ? -side : side;
+                    lane.X += from * (arena.Width * 8 - 18);
+                    Projectile.NewProjectile(NPC.GetSource_FromAI(), lane, new Vector2(-from * 20, 0),
+                        ModContent.ProjectileType<ChatGPTPin>(), 18, 0, Main.myPlayer, s.BossSlot);
+                }
             }
         }
-        if (s.Tick == 119)
-            s.NextAttack(Pins);
+        if (s.Tick == ChatGPTThread.TrackTicks - 1)
+            s.NextAttack(Cut);
     }
 
-    private void CastThread(SkyAiSession s, int variant) =>
-        Projectile.NewProjectile(NPC.GetSource_FromAI(), s.At(0, 0), Vector2.Zero,
-            ModContent.ProjectileType<ChatGPTThread>(), 22, 0, Main.myPlayer, s.BossSlot, 0, variant);
+    private void CastCut(SkyAiSession s, bool diagonal)
+    {
+        Vector2 center = s.At(0, 0);
+        Thread(s, center, diagonal ? ChatGPTThread.Down : ChatGPTThread.Horizontal);
+        Thread(s, center, diagonal ? ChatGPTThread.Up : ChatGPTThread.Vertical);
+    }
 
-    protected override int AttackFrame(SkyAiSession s) => s.Attack != Pins ? 6 :
-        s.Tick % 60 < 30 ? 4 : s.Tick % 60 < 42 ? 5 : 0;
+    private void Thread(SkyAiSession s, Vector2 origin, int variant) =>
+        Projectile.NewProjectile(NPC.GetSource_FromAI(), origin, Vector2.Zero,
+            ModContent.ProjectileType<ChatGPTThread>(), variant == ChatGPTThread.Track ? 0 : 22,
+            0, Main.myPlayer, s.BossSlot, 0, variant);
+
+    protected override int AttackFrame(SkyAiSession s) =>
+        s.Attack == Cut ? 6 : s.Tick < 42 ? 4 : s.Tick < 84 ? 5 : 0;
 
     protected override void DrawBossExtra(SpriteBatch batch, Vector2 screenPos, Color drawColor)
     {
-        if (Main.netMode == NetmodeID.Server || Session is not { Valid: true, Fighting: true } s)
+        if (Main.netMode == NetmodeID.Server || Session is not { Fighting: true } s ||
+            SkyAiEncounterSystem.LocalSession != s)
             return;
-        if (s.Attack == Pins && s.Tick % 60 < 30)
-        {
-            Vector2 aim = s.Aim - screenPos;
-            float radius = 24 - s.Tick % 60 * .5f;
-            ChatGPTLink.Line(batch, NPC.Center - screenPos, aim, 2, ChatGPTLink.Pink * .6f);
-            for (int i = 0; i < 4; i++)
-            {
-                Vector2 dir = (MathHelper.PiOver2 * i + MathHelper.PiOver4).ToRotationVector2();
-                ChatGPTLink.Line(batch, aim + dir * (radius - 7), aim + dir * radius, 3, ChatGPTLink.Mint);
-            }
-        }
-
-        if (!s.Locked && SkyAiEncounterSystem.LocalSession != s)
-            return;
-        foreach (Player p in s.Members)
-        {
-            if (!SkyAiEncounterSystem.IsMember(p.whoAmI, Kind, s.Id))
-                continue;
-            int age = p.whoAmI == Main.myPlayer ? p.GetModPlayer<SkyAiChatGPTPlayer>().LinkAge(s) :
-                s.Attack == Pull ? s.Tick : -1;
-            if (age is >= 0 and < ChatGPTLink.Duration)
-                ChatGPTLink.DrawStrings(batch, screenPos, NPC, p, age);
-        }
+        Player player = Main.LocalPlayer;
+        int age = player.GetModPlayer<SkyAiChatGPTPlayer>().FlashAge;
+        if (age < ChatGPTLink.FlashTicks)
+            ChatGPTLink.DrawStrings(batch, screenPos, NPC, player, age);
     }
 }

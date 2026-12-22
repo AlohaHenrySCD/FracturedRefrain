@@ -1,3 +1,5 @@
+using System;
+using FracturedRefrain.Content.Walls.SkyAi.Arcade;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -8,23 +10,23 @@ using static FracturedRefrain.Common.Systems.SkyAi.SkyAiLayout;
 
 namespace FracturedRefrain.Common.Systems.SkyAi;
 
-public abstract class SkyAiTile : ModTile
+public abstract class SkyAiStructureTile : ModTile
 {
-    private static readonly ushort[,] Types = new ushort[4, 3];
-    public abstract SkyAiKind Kind { get; }
-    protected abstract Color Tint { get; }
-    protected abstract float Brightness { get; }
+    private static readonly ushort[,] Types = new ushort[Kinds.Length, Enum.GetValues<Part>().Length];
     internal abstract Part Piece { get; }
+    protected abstract Color Tint { get; }
+    protected virtual float Brightness => 0f;
+    internal static ushort TypeFor(SkyAiKind kind, Part part) => Types[(int)kind, (int)part];
 
-    internal static ushort TypeFor(SkyAiKind kind, Part part) =>
-        part == Part.Platform ? TileID.Platforms : Types[(int)kind, (int)part];
-
-    public sealed override void SetStaticDefaults()
+    public override void SetStaticDefaults()
     {
-        Types[(int)Kind, (int)Piece] = Type;
+        foreach (SkyAiKind k in Kinds)
+            if (this is not SkyAiTile themed || themed.Kind == k)
+                Types[(int)k, (int)Piece] = Type;
         Main.tileFrameImportant[Type] = true;
-        Main.tileSolid[Type] = Main.tileBrick[Type] = Main.tileBlockLight[Type] = Piece == Part.Brick;
-        Main.tileLighted[Type] = true;
+        bool solid = Piece is not (Part.Lamp or Part.Core or Part.Button or Part.Platform);
+        Main.tileSolid[Type] = Main.tileBrick[Type] = Main.tileBlockLight[Type] = solid;
+        Main.tileLighted[Type] = Brightness > 0;
         Main.tileLavaDeath[Type] = false;
         TileID.Sets.CanBeClearedDuringGeneration[Type] = false;
         TileID.Sets.CanBeClearedDuringOreRunner[Type] = false;
@@ -37,9 +39,13 @@ public abstract class SkyAiTile : ModTile
         if (!WorldGen.InWorld(x, y))
             return false;
         Tile t = Main.tile[x, y];
-        return t.HasTile && TileLoader.GetTile(t.TileType) is SkyAiTile tile &&
-            SkyAiWorldSystem.TryGetCenter(tile.Kind, out Point c) &&
-            Plan(tile.Kind).TryGetValue(new Point(x, y) - c, out Cell cell) && cell.Part == tile.Piece;
+        if (!t.HasTile || TileLoader.GetTile(t.TileType) is not SkyAiStructureTile tile ||
+            !SkyAiWorldSystem.TryGetSite(x, y, out SkyAiKind kind, out Point offset))
+            return false;
+        if (tile is SkyAiTile themed && themed.Kind != kind)
+            return false;
+        return Plan(kind).TryGetValue(offset, out Cell cell) && cell.Part == tile.Piece ||
+            LegacyPlan(kind).TryGetValue(offset, out cell) && cell.Part == tile.Piece;
     }
 
     public override bool CanKillTile(int i, int j, ref bool blockDamaged)
@@ -62,10 +68,16 @@ public abstract class SkyAiTile : ModTile
 
     public override bool TileFrame(int i, int j, ref bool resetFrame, ref bool noBreak)
     {
+        if (Piece == Part.Platform)
+            return true;
         noBreak = true;
         return false;
     }
+}
 
+public abstract class SkyAiTile : SkyAiStructureTile
+{
+    public abstract SkyAiKind Kind { get; }
     private Color LightColor => Piece == Part.Brick ? Tint : SkyAiEncounterSystem.Get(Kind) switch
     {
         { Recruiting: true } => Color.Gold,
@@ -124,29 +136,97 @@ public abstract class SkyAiCoreTile : SkyAiTile
     }
 }
 
+public abstract class ArcadeTile : SkyAiStructureTile
+{
+    internal static Color Neon(SkyAiKind kind, float blend) => kind switch
+    {
+        SkyAiKind.Neon => blend < 0.5f
+            ? Color.Lerp(new(255, 105, 210), new(166, 115, 255), blend * 2)
+            : Color.Lerp(new(166, 115, 255), new(76, 235, 255), blend * 2 - 1),
+        SkyAiKind.DeepSeek => Color.Lerp(new(57, 137, 255), new(93, 255, 202), blend),
+        SkyAiKind.Claude => Color.Lerp(new(255, 130, 60), new(255, 227, 105), blend),
+        _ => Color.Lerp(new(208, 200, 255), new(255, 136, 197), blend)
+    };
+
+    internal static Color LightAt(int i, int j)
+    {
+        if (!SkyAiWorldSystem.TryGetSite(i, j, out SkyAiKind kind, out Point p))
+            return Color.White;
+        return Neon(kind, Math.Min(1f, Math.Abs(p.X) / 69f));
+    }
+
+    public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)
+    {
+        if (Main.netMode == NetmodeID.Server || Brightness == 0)
+            return;
+        Vector3 light = (Piece == Part.Button ? Tint : LightAt(i, j)).ToVector3() * Brightness;
+        (r, g, b) = (light.X, light.Y, light.Z);
+    }
+
+    public override bool PreDraw(int i, int j, SpriteBatch spriteBatch)
+    {
+        if (Main.netMode == NetmodeID.Server)
+            return false;
+        if (Piece is not (Part.Marquee or Part.Trim or Part.Button))
+            return true;
+        Tile t = Main.tile[i, j];
+        Texture2D texture = TextureAssets.Tile[Type].Value;
+        if (t.TileFrameX < 0 || t.TileFrameY < 0 || t.TileFrameX + 16 > texture.Width || t.TileFrameY + 16 > texture.Height)
+            return false;
+        Vector2 offset = Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange);
+        Vector2 pos = new Vector2(i * 16, j * 16) - Main.screenPosition + offset;
+        Color tint = Piece == Part.Button ? Color.Lerp(Lighting.GetColor(i, j), Color.White, 0.78f)
+            : LightAt(i, j) * (Piece == Part.Trim ? 1f : 0.84f);
+        spriteBatch.Draw(texture, pos, new Rectangle(t.TileFrameX, t.TileFrameY, 16, 16), tint);
+        return false;
+    }
+}
+
+public abstract class ArcadeWall : ModWall
+{
+    internal static ushort ScreenType => (ushort)ModContent.WallType<ArcadeScreenWall>();
+    internal static ushort CasingType => (ushort)ModContent.WallType<ArcadeCasingWall>();
+    internal static bool IsArcade(ushort type) => type == ScreenType || type == CasingType;
+
+    public override bool CanExplode(int i, int j) => false;
+
+    public override void KillWall(int i, int j, ref bool fail)
+    {
+        if (SkyAiWorldSystem.TryGetSite(i, j, out _, out _))
+            fail = true;
+    }
+}
+
 public sealed class SkyAiWiringSystem : ModSystem
 {
     public override void Load()
     {
+        On_WorldGen.ReplaceWall += ReplaceWall;
         On_Wiring.DeActive += Deactivate;
         On_Wiring.ReActive += Reactivate;
     }
 
     public override void Unload()
     {
+        On_WorldGen.ReplaceWall -= ReplaceWall;
         On_Wiring.DeActive -= Deactivate;
         On_Wiring.ReActive -= Reactivate;
     }
 
+    // Vanilla wall swapping skips KillWall. Only intercept the two cabinet wall types.
+    private static bool ReplaceWall(On_WorldGen.orig_ReplaceWall orig, int x, int y, ushort type) =>
+        (!WorldGen.InWorld(x, y) || !ArcadeWall.IsArcade(Main.tile[x, y].WallType) ||
+            !SkyAiWorldSystem.TryGetSite(x, y, out _, out _)) && orig(x, y, type);
+
     private static void Deactivate(On_Wiring.orig_DeActive orig, int x, int y)
     {
-        if (!SkyAiTile.Protected(x, y))
+        if (!SkyAiStructureTile.Protected(x, y))
             orig(x, y);
     }
 
     private static void Reactivate(On_Wiring.orig_ReActive orig, int x, int y)
     {
-        if (!SkyAiTile.Protected(x, y))
+        if (!SkyAiStructureTile.Protected(x, y))
             orig(x, y);
     }
 }

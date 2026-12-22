@@ -15,10 +15,13 @@ public sealed class DeepSeekWave : SkyAiProjectile
     // Keep the gap fixed even when the next attack starts in phase two.
     internal const int Wide = 1, Well = 2, Narrow = 3;
     private const int Radius = 96;
+    internal const int PipeWidth = 46, PipeWarning = 42;
+    internal const float Speed = 12.5f;
     private readonly byte[] hits = new byte[32];
-    private int Warning => Variant == Well ? 36 : 30;
-    private int Duration => Variant == Well ? 18 : 96;
-    private int HalfGap => Variant == Narrow ? 96 : 128;
+    private int Warning => Variant == Well ? 36 : PipeWarning;
+    private static int CrossingTicks => (int)MathF.Ceiling((SkyAiLayout.Arena(Point.Zero).Width * 16 - PipeWidth) / Speed) + 1;
+    private int Duration => Variant == Well ? 18 : CrossingTicks;
+    private int HalfGap => Variant == Narrow ? 15 * 8 : 20 * 8;
     public override SkyAiKind Kind => SkyAiKind.DeepSeek;
 
     public override void SetStaticDefaults()
@@ -29,9 +32,9 @@ public sealed class DeepSeekWave : SkyAiProjectile
 
     public override void SetDefaults()
     {
-        Projectile.width = Projectile.height = 24;
+        Projectile.width = Projectile.height = PipeWidth;
         Projectile.aiStyle = -1;
-        Projectile.timeLeft = 127;
+        Projectile.timeLeft = PipeWarning + CrossingTicks + 1;
         Projectile.penetrate = -1;
         Projectile.hostile = true;
         Projectile.friendly = Projectile.tileCollide = false;
@@ -86,7 +89,7 @@ public sealed class DeepSeekWave : SkyAiProjectile
             float y = Math.Clamp(c.Y, box.Top, box.Bottom) - c.Y;
             return x * x + y * y <= Radius * Radius;
         }
-        return box.Right > c.X - 12 && box.Left < c.X + 12 &&
+        return box.Right > c.X - PipeWidth / 2 && box.Left < c.X + PipeWidth / 2 &&
             (box.Top < c.Y - HalfGap || box.Bottom > c.Y + HalfGap);
     }
 
@@ -102,29 +105,43 @@ public sealed class DeepSeekWave : SkyAiProjectile
         else
         {
             Rectangle arena = SkyAiLayout.Arena(Session.Center);
-            DrawColumn(texture, arena.Top * 16, Origin.Y - HalfGap, strength, live);
-            DrawColumn(texture, Origin.Y + HalfGap, arena.Bottom * 16, strength, live);
+            DrawColumn(texture, arena.Top * 16, Origin.Y - HalfGap, strength, true);
+            DrawColumn(texture, Origin.Y + HalfGap, arena.Bottom * 16, strength, false);
         }
         return false;
     }
 
-    private void DrawColumn(Texture2D texture, float top, float bottom, float strength, bool live)
+    private void DrawColumn(Texture2D texture, float top, float bottom, float strength, bool upper)
     {
         if (bottom <= top)
             return;
 
         Vector2 start = new Vector2(Projectile.Center.X, top) - Main.screenPosition;
-        Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value, start, new Rectangle(0, 0, 1, 1),
-            new Color(64, 159, 249) * (strength * 0.65f), 0, new Vector2(0.5f, 0),
-            new Vector2(24, bottom - top), SpriteEffects.None);
+        float height = bottom - top;
+        Color ink = new(13, 60, 104), mint = new(184, 255, 226), cyan = new(38, 230, 255);
+        void Bar(float x, float y, float width, float h, Color color) =>
+            Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value, start + new Vector2(x, y),
+                new Rectangle(0, 0, 1, 1), color * strength, 0, new Vector2(.5f, 0),
+                new Vector2(width, h), SpriteEffects.None);
+        Bar(0, 0, PipeWidth, height, ink);
+        Bar(0, 0, PipeWidth - 6, height, new Color(34, 144, 212));
         SpriteEffects flip = LockedVector.X < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-        for (int i = 0; top + i * 28 < bottom; i++)
+        for (int i = 0; i * 28 < height; i++)
         {
             Rectangle frame = texture.Frame(1, 3, 0, (i + Age / 5) % 2);
-            frame.Height = Math.Min(28, (int)(bottom - top - i * 28));
+            frame.Height = Math.Min(28, (int)(height - i * 28));
             Main.EntitySpriteDraw(texture, start + new Vector2(0, i * 28), frame,
-                (live ? Color.White : Color.LightCyan) * strength, 0, new Vector2(14, 0), 1, flip);
+                Color.White * (strength * .72f), 0, new Vector2(14, 0), 1, flip);
         }
+        Bar(-20, 0, 4, height, mint);
+        Bar(20, 0, 4, height, cyan);
+        Bar(-14, 0, 3, height, cyan);
+        float lip = upper ? height - 22 : 0;
+        Bar(0, lip, 58, 22, ink);
+        Bar(0, lip + 3, 52, 16, cyan);
+        Bar(0, lip + 6, 46, 10, new Color(37, 152, 196));
+        Bar(0, lip + (upper ? 15 : 3), 52, 4, mint);
+        Bar(-17, lip + 3, 6, 16, mint);
     }
 
     private void DrawWell(Texture2D texture, bool live, float strength)
@@ -133,13 +150,14 @@ public sealed class DeepSeekWave : SkyAiProjectile
         Rectangle pixel = new Rectangle(0, 0, 1, 1);
         Color foam = new Color(99, 242, 164) * strength;
         Color water = new Color(65, 182, 255) * strength;
-        float inner = live ? (Age - Warning) * Radius / 18f : (Warning - Age) * Radius / 36f;
+        // The approach ring meets the stationary hit radius on the downbeat.
+        float inner = live ? (Age - Warning) * Radius / 18f : Radius + 128 * (1 - Age / (float)Warning);
         for (int i = 0; i < 48; i++)
         {
             float angle = i * MathHelper.TwoPi / 48 + Age * 0.025f;
             Vector2 dir = angle.ToRotationVector2();
-            Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value, center + dir * inner, pixel, water,
-                angle, new Vector2(0.5f), new Vector2(5, 0.14f * inner), SpriteEffects.None);
+            Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value, center + dir * inner, pixel, live ? water : Color.White * (.5f + .5f * strength),
+                angle, new Vector2(0.5f), new Vector2(i % 6 == 0 ? 12 : 4, 0.14f * inner), SpriteEffects.None);
             Vector2 rim = center + dir * Radius;
             Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value, rim, pixel, new Color(11, 42, 83) * (0.8f * strength),
                 angle, new Vector2(0.5f), new Vector2(live ? 9 : 6, live ? 13 : 10), SpriteEffects.None);

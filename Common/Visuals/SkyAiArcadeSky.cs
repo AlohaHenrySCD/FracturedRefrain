@@ -16,7 +16,7 @@ internal sealed class SkyAiArcadeSky : CustomSky
     internal readonly record struct Palette(Color Horizon, Color Grid, Color Accent);
     internal static Palette Colors(SkyAiKind kind) => kind switch
     {
-        SkyAiKind.Neon => new(new(65, 25, 108), new(79, 227, 247), new(255, 89, 185)),
+        SkyAiKind.Neon => new(new(65, 25, 108), new(185, 163, 255), new(255, 157, 218)),
         SkyAiKind.DeepSeek => new(new(12, 60, 105), new(81, 182, 255), new(109, 250, 189)),
         SkyAiKind.Claude => new(new(104, 46, 39), new(246, 135, 76), new(255, 218, 104)),
         _ => new(new(70, 38, 90), new(200, 185, 255), new(255, 139, 193))
@@ -118,7 +118,7 @@ internal sealed class SkyAiArcadeSky : CustomSky
             Pixel(batch, 0, y, w, t > 0.8f ? 2 : 1, grid * ((0.055f + t * 0.14f) * fade));
         }
         Pixel(batch, 0, horizon, w, 2, p.Accent * (0.32f * fade));
-        if (!NeonHudSystem.IsMaskingActive)
+        if (Theme != SkyAiKind.Neon && !NeonHudSystem.IsMaskingActive)
             for (int y = 1; y < h; y += 5)
                 Pixel(batch, 0, y, w, 1, midnight * (0.07f * fade));
         for (int i = 0; i < 4; i++)

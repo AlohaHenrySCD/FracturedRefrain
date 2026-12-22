@@ -85,6 +85,52 @@ internal static class ClaudeArsenal
         return item.CountsAsClass(DamageClass.Melee) ? Weight : Needle;
     }
 
+    internal static (int Source, int Fallback) VisualSource(Player player)
+    {
+        Item held = player.HeldItem;
+        if (held.IsAir)
+            return (0, 0);
+        int type = held.shoot;
+        if (held.useAmmo != AmmoID.None)
+        {
+            // Ammo slots have priority over the main inventory. Never consume or invoke Shoot.
+            for (int i = 0; i < 54; i++)
+            {
+                Item ammo = player.inventory[i < 4 ? 54 + i : i - 4];
+                if (ammo.IsAir || ammo.ammo != held.useAmmo)
+                    continue;
+                if (ValidType(ammo.shoot))
+                    type = ammo.shoot;
+                break;
+            }
+        }
+        return (ValidType(type) ? type : -held.type, held.type);
+    }
+
+    internal static Point VisualSize(int source, int fallbackSize)
+    {
+        int width, height;
+        float scale;
+        if (source > 0 && ContentSamples.ProjectilesByType?.TryGetValue(source, out Projectile projectile) == true && projectile != null)
+            (width, height, scale) = (projectile.width, projectile.height, projectile.scale);
+        else if (source < 0 && ContentSamples.ItemsByType?.TryGetValue(-source, out Item item) == true && item != null)
+            (width, height, scale) = (item.width, item.height, item.scale);
+        else
+            return new Point(fallbackSize, fallbackSize);
+        if (width <= 0 || height <= 0 || scale <= 0 || !float.IsFinite(scale))
+            return new Point(fallbackSize, fallbackSize);
+
+        int Pixels(int size) => (int)Math.Clamp(MathF.Round(size * scale), 14f, 92f);
+        return new Point(Pixels(width), Pixels(height));
+    }
+
+    internal static Vector2 MirrorAim(SkyAiSession session, Vector2 origin, Vector2 target)
+    {
+        Rectangle arena = SkyAiLayout.Arena(session.Center);
+        int wall = origin.X < session.At(0, 0).X ? arena.Left : arena.Right;
+        return new Vector2(2 * wall * 16 - target.X, target.Y);
+    }
+
     internal static Vector2 Launch(int form, Vector2 direction) =>
         direction * Stats(form).Speed - (form == Weight ? new Vector2(0, 4) : Vector2.Zero);
 
@@ -200,21 +246,21 @@ internal static class ClaudeArsenal
             frame.Size() / 2, 1f, SpriteEffects.None, 0);
     }
 
-    internal static void Draw(SkyAiProjectile shot)
+    internal static void Draw(ClaudeExchange shot)
     {
         if (Main.netMode == NetmodeID.Server || (uint)shot.Variant >= Count)
             return;
         Projectile p = shot.Projectile;
         SpriteBatch batch = Main.spriteBatch;
         Vector2 center = p.Center - Main.screenPosition;
-        Color edge = p.hostile ? new Color(223, 45, 59) : new Color(236, 129, 84);
-        Color core = p.hostile ? Color.White : new Color(255, 241, 197);
+        Color edge = new(255, 152, 78);
+        Color core = new(255, 248, 216);
         Vector2 direction = shot.LockedVector.SafeNormalize(Vector2.UnitX);
         if (shot.Variant == Needle)
         {
             float length = Math.Min(shot.Age * 30, 104);
-            Line(batch, center - direction * length, center, 6, edge * 0.53f);
-            Line(batch, center - direction * (length * 0.78f), center, 2, core * 0.90f);
+            Line(batch, center - direction * length, center, 9, edge * 0.63f);
+            Line(batch, center - direction * (length * 0.78f), center, 4, core);
         }
         else if (shot.Variant == Lance)
         {
@@ -231,7 +277,26 @@ internal static class ClaudeArsenal
         }
         Texture2D texture = TextureAssets.Projectile[p.type].Value;
         Rectangle frame = texture.Frame(1, Main.projFrames[p.type], 0, p.frame);
-        batch.Draw(texture, center, frame, Color.White, p.rotation, frame.Size() / 2, 1f, SpriteEffects.None, 0);
+        float scale = shot.Variant switch
+        {
+            Needle => 1.6f,
+            Ribbon => 1.5f,
+            Seed => 1.45f,
+            _ => 1f
+        };
+        if (shot.Variant is Disc or Weight)
+            Outline(batch, texture, center, frame, p.rotation, scale, core * .72f);
+        batch.Draw(texture, center, frame, Color.White, p.rotation, frame.Size() / 2, scale, SpriteEffects.None, 0);
+        if (shot.Variant == Needle)
+            Line(batch, center - direction * 10, center + direction * 13, 3, core);
+    }
+
+    internal static void Outline(SpriteBatch batch, Texture2D texture, Vector2 center, Rectangle frame,
+        float rotation, float scale, Color tint)
+    {
+        for (int i = 0; i < 4; i++)
+            batch.Draw(texture, center + (i * MathHelper.PiOver2).ToRotationVector2() * 2, frame, tint,
+                rotation, frame.Size() / 2, scale, SpriteEffects.None, 0);
     }
 }
 

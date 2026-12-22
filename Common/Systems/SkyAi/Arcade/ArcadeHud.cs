@@ -27,7 +27,7 @@ public sealed partial class SkyAiArcadeSystem
     private bool DrawWorld()
     {
         Player player = Main.LocalPlayer;
-        if (NeonHudSystem.IsMaskingActive || !SkyAiArcadeSceneEffect.InRange(player) || player.dead)
+        if (HideArcade || !SkyAiArcadeSceneEffect.InRange(player) || player.dead)
             return true;
         foreach (var spark in sparks)
         {
@@ -50,7 +50,10 @@ public sealed partial class SkyAiArcadeSystem
         bool clear = SkyAiWorldSystem.IsDowned(k);
         float pulse = MathF.Sin(Main.GlobalTimeWrappedHourly * 4);
         Vector2 atCore = core - Main.screenPosition;
-        Label(Text(clear ? "Replay" : dist <= 128 * 128 ? "Start" : "InsertCoin"),
+        string prompt = Text(clear ? "Replay" : dist <= 128 * 128 ? "Start" : "InsertCoin");
+        if (k == SkyAiKind.Neon)
+            prompt = Text("GeminiCabinet", prompt);
+        Label(prompt,
             (int)atCore.X, (int)(atCore.Y - 58 + 3 * pulse), clear ? Color.Gold : SkyAiArcadeSky.Colors(k).Grid,
             0.94f, 0.8f + pulse * 0.2f);
         return true;
@@ -58,12 +61,15 @@ public sealed partial class SkyAiArcadeSystem
 
     private bool DrawHud()
     {
-        if (NeonHudSystem.IsMaskingActive || Main.playerInventory || Main.mapFullscreen || NeonHudSystem.InMenu)
+        if (HideArcade || Main.playerInventory || Main.mapFullscreen || NeonHudSystem.InMenu)
             return true;
         int w = Main.screenWidth, h = Main.screenHeight, cx = w / 2;
         SkyAiArcadeSky.Palette palette = SkyAiArcadeSky.Colors(kind);
         // Leave room for the hotbar and the life display, including DeepSeek's replacement.
         int y = w >= 1520 ? 30 : 106;
+        if (kind == SkyAiKind.Neon && (ready > 0 || result > 0))
+            Label(Text("Stage", bossName.ToUpperInvariant()), cx, y + 6, palette.Grid, 0.9f,
+                result > 0 ? Math.Min(1, result / 30f) : 1);
         if (result > 0)
         {
             int age = ResultFrames - result;
@@ -107,7 +113,7 @@ public sealed partial class SkyAiArcadeSystem
             {
                 int slide = Math.Max(0, cue - 38) - Math.Max(0, 12 - cue);
                 Color tint = cue % 14 < 7 ? palette.Accent : Color.White;
-                Label(Text(phase == 4 ? "Final" : "Drive", phase), cx + slide * 6, y + 55, tint, 1.12f, alpha);
+                Label(Text("Drive", phase), cx + slide * 6, y + 55, tint, 1.12f, alpha);
             }
         }
         return true;

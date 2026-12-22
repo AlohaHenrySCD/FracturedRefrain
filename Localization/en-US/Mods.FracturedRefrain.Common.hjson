@@ -73,11 +73,12 @@ SkyAi: {
         InsertCoin: "INSERT COIN"
         Start: "1P START [Right-click]"
         Replay: "CLEAR · 1P START"
+        GeminiCabinet: "Gemini Cabinet · {0}"
+        Stage: "STAGE: {0}"
         Ready: "CHALLENGER READY"
         Fight: "FIGHT!!"
         Warning: "WARNING // ARCADE BOSS"
         Drive: "PHASE {0} // OVERDRIVE"
-        Final: "FINAL PHASE // {0}"
         Clear: "STAGE CLEAR!"
         Over: "GAME OVER"
         Bonus: "GRAZE +1   SCORE +250"
@@ -86,7 +87,7 @@ SkyAi: {
     }
     RulesButton: "How do we play?"
     SiteUnavailable: "Some sky sanctums are unavailable. If the sky is crowded, clear some space and return."
-    Start: "Signal acquired! {0} accepts your challenge."
+    Start: "{0} accepts your challenge!"
     Outside: "You're outside the arena! Return now or you'll be out of the fight."
     Death: {
         DeepSeek: "DeepSeek prescribed one drop too many. {0} died in perfect health."

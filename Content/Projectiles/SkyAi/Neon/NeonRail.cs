@@ -14,19 +14,20 @@ public sealed class NeonRail : SkyAiProjectile
     internal const int Warning = 36;
     private const int Duration = 12;
     private const int Width = 24;
-    private const int Reach = 177 * 8;
+
     private readonly bool[] hit = new bool[Main.maxPlayers];
 
     // Age counts updates including this one. Damage() runs after AI on the victim's machine.
     private bool Firing => Age > Warning && Age <= Warning + Duration;
-    private int HalfLength => LockedVector.X != 0 ? Reach : 113 * 8;
+    private int HalfLength => 8 * (LockedVector.X != 0 ?
+        SkyAiLayout.Arena(Session.Center).Width : SkyAiLayout.Arena(Session.Center).Height);
     private Vector2 Start => Origin - LockedVector * HalfLength;
     private Vector2 End => Origin + LockedVector * HalfLength;
 
     public override void SetStaticDefaults()
     {
         Main.projFrames[Type] = 3;
-        ProjectileID.Sets.DrawScreenCheckFluff[Type] = Reach + Width;
+        ProjectileID.Sets.DrawScreenCheckFluff[Type] = 1800;
     }
 
     public override void SetDefaults()
@@ -74,13 +75,13 @@ public sealed class NeonRail : SkyAiProjectile
 
     public override bool PreDraw(ref Color lightColor)
     {
-        if (Main.netMode == NetmodeID.Server)
+        if (Main.netMode == NetmodeID.Server || Session == null)
             return false;
         SpriteBatch batch = Main.spriteBatch;
         Vector2 start = Start - Main.screenPosition;
         Vector2 axis = LockedVector, normal = new(-axis.Y, axis.X);
         int length = HalfLength * 2;
-        Color color = Variant == 0 ? new Color(32, 220, 236) : new Color(255, 76, 172);
+        Color color = Variant % 2 == 0 ? new Color(185, 163, 255) : new Color(255, 157, 218);
         if (Firing)
         {
             Strip(batch, start, axis, length, Width + 12, color * 0.18f);

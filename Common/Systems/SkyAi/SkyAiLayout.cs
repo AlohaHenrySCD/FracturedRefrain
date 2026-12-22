@@ -10,12 +10,16 @@ public enum SkyAiKind : byte { Neon, DeepSeek, Claude, ChatGPT }
 
 public static class SkyAiLayout
 {
-    internal enum Part { Brick, Lamp, Core, Platform }
+    internal enum Part { Brick, Lamp, Core, Platform, Bezel, Marquee, Speaker, Deck, Trim, Button }
     internal readonly record struct Cell(Part Part, short X, short Y);
     internal static readonly SkyAiKind[] Kinds = Enum.GetValues<SkyAiKind>();
     private static readonly Point[] Defaults = [new(520, 420), new(1080, 830), new(2120, 830), new(2680, 420)];
     private static readonly Dictionary<Point, Cell>[] Plans = Kinds.Select(Build).ToArray();
     internal static IReadOnlyDictionary<Point, Cell> Plan(SkyAiKind kind) => Plans[(int)kind];
+
+    // Frozen v1 coordinates are the ownership test for migration, especially for vanilla platforms.
+    private static readonly Dictionary<Point, Cell>[] LegacyPlans = Kinds.Select(BuildLegacy).ToArray();
+    internal static IReadOnlyDictionary<Point, Cell> LegacyPlan(SkyAiKind kind) => LegacyPlans[(int)kind];
 
     public static Rectangle Building(Point c) => new(c.X - 80, c.Y - 48, 161, 97);
     public static Rectangle Protection(Point c) => new(c.X - 104, c.Y - 72, 209, 145);
@@ -37,7 +41,128 @@ public static class SkyAiLayout
             !area.Intersects(new Rectangle(Main.spawnTileX - 96, Main.spawnTileY - 96, 193, 193));
     }
 
+    internal static bool Screen(Point p) => Math.Abs(p.X) <= 68 && Math.Abs(p.Y) <= 39;
+
+    // The screen is inset into a stepped shell. Both side doors run clear through the casing.
+    private static Part? Shell(SkyAiKind kind, int x, int y)
+    {
+        if (y <= -40)
+        {
+            if (x > (y switch { -48 => 68, -47 => 72, -46 => 75, -45 => 77, _ => 78 }))
+                return null;
+            if (y <= -47)
+            {
+                bool crest = kind switch
+                {
+                    SkyAiKind.Neon => x is <= 3 or >= 54 and <= 58 or >= 62 and <= 65,
+                    SkyAiKind.DeepSeek => (x + (y + 48) * 3) % 18 < 9,
+                    SkyAiKind.Claude => x < 34 && x % 12 < (y == -48 ? 4 : 8),
+                    _ => x is >= 16 and <= 20 or >= 32 and <= 43 or >= 55 and <= 59
+                };
+                return crest ? Part.Brick : Part.Bezel;
+            }
+            if (y <= -43)
+            {
+                if (x <= 34) return Part.Marquee;
+                if (x is >= 37 and <= 58) return Part.Speaker;
+                if (x is 61 or 63 or 65) return Part.Brick;
+            }
+            if (y == -40 && x <= 69) return Part.Trim;
+            if (y == -42 && x <= 34) return Part.Brick;
+            return Part.Bezel;
+        }
+        if (y < 40)
+        {
+            if (x <= 68 || x > 78 || y is >= -13 and <= 18)
+                return null;
+            if (x == 69 || (y is -14 or 19) && x <= 74) return Part.Trim;
+            if (x - 69 <= Math.Abs(y) - 36) return Part.Trim;
+            if (x is >= 72 and <= 74 && (y is >= -34 and <= -18 or >= 23 and <= 34))
+                return Part.Speaker;
+            if (x == 76 || x >= 77 && y % 6 is 0 or 1) return Part.Brick;
+            return Part.Bezel;
+        }
+        if (y == 40) return x <= 68 ? Part.Trim : Part.Deck;
+        if (y <= 42) return x <= 5 ? Part.Brick : Part.Deck;
+        if (y <= 46)
+        {
+            if (x > 79 - (y - 43)) return null;
+            if (x <= 4 || x is 10 or 65) return Part.Brick;
+            if (y != 46 && x is >= 15 and <= 38) return Part.Speaker;
+            if (y != 46 && x is >= 44 and <= 60) return Part.Marquee;
+            return Part.Bezel;
+        }
+        return x >= 46 && x <= 74 || y == 47 && x < 46 ? Part.Bezel : null;
+    }
+
     private static Dictionary<Point, Cell> Build(SkyAiKind kind)
+    {
+        Dictionary<Point, Cell> cells = new();
+        for (int x = -80; x <= 80; x++)
+        for (int y = -48; y <= 48; y++)
+            if (Shell(kind, Math.Abs(x), y) is Part part)
+                cells.Add(new(x, y), new(part, 0, 0));
+
+        void ObjectAt(Part part, int left, int top, int size)
+        {
+            for (int x = 0; x < size; x++)
+            for (int y = 0; y < size; y++)
+                cells.Add(new(left + x, top + y), new(part, (short)(18 * x), (short)(18 * y)));
+        }
+        void Pair(Part part, int x, int y)
+        {
+            ObjectAt(part, x, y, 2);
+            ObjectAt(part, -x - 1, y, 2);
+        }
+        void Rail(int left, int right, int y, bool mirror = false)
+        {
+            for (int x = left; x <= right; x++)
+                cells.Add(new(x, y), new(Part.Platform, 0, 0));
+            if (mirror)
+                Rail(-right, -left, y);
+        }
+
+        ObjectAt(Part.Core, -1, 37, 3);
+        Pair(Part.Button, 38, 38);
+        Pair(Part.Button, 54, 38);
+        Pair(Part.Lamp, 65, -39);
+        Pair(Part.Lamp, 65, 38);
+        switch (kind)
+        {
+            case SkyAiKind.Neon:
+                Pair(Part.Lamp, 32, -39);
+                Rail(-18, 18, -13);
+                Rail(28, 56, 4, true);
+                Rail(-13, 13, 21);
+                break;
+            case SkyAiKind.DeepSeek:
+                Pair(Part.Lamp, 48, -39);
+                Rail(36, 58, -16, true);
+                Rail(13, 33, 1, true);
+                Rail(-22, 22, 20);
+                break;
+            case SkyAiKind.Claude:
+                Pair(Part.Lamp, 24, -39);
+                Rail(-56, -23, 15);
+                Rail(-15, 15, 0);
+                Rail(23, 56, -15);
+                break;
+            case SkyAiKind.ChatGPT:
+                Pair(Part.Lamp, 20, -39);
+                Pair(Part.Lamp, 40, -39);
+                Rail(26, 54, -10, true);
+                Rail(26, 54, 19, true);
+                Rail(-12, 12, 5);
+                break;
+        }
+        foreach ((Point p, Cell cell) in cells)
+            if (!Building(default).Contains(p) ||
+                Screen(p) && cell.Part is not (Part.Core or Part.Lamp or Part.Button or Part.Platform))
+                throw new InvalidOperationException($"Invalid {kind} cabinet at {p}");
+        return cells;
+    }
+
+    private static Dictionary<Point, Cell> BuildLegacy(SkyAiKind kind)
     {
         Dictionary<Point, Cell> cells = new();
         void Fill(int left, int right, int top, int bottom, Part part, bool mirror = false)

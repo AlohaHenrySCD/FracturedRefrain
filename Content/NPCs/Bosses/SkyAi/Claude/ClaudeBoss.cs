@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using FracturedRefrain.Common.Systems.SkyAi;
 using FracturedRefrain.Common.Systems.SkyAi.Claude;
@@ -89,7 +90,7 @@ public sealed class ClaudeBoss : SkyAiBoss
         if (SkyAiEncounterSystem.IsMember(s.Target, s.Kind, s.Id))
         {
             Player player = Main.player[s.Target];
-            s.Aim = player.Center + (s.Attack == 0 ? player.velocity * 8 : Vector2.Zero);
+            s.Aim = player.Center + (s.Attack == 0 ? player.velocity * 14 : Vector2.Zero);
         }
         s.Sync();
     }
@@ -138,18 +139,41 @@ public sealed class ClaudeBoss : SkyAiBoss
     }
 
     // Each warning and its volley use identical muzzles and angles, including during travel.
-    private static int ShotCount(SkyAiSession s) =>
-        (s.Attack == 2 ? 2 : 1) * (s.Attack == 1 ? (s.SecondPhase ? 5 : 3) : (s.SecondPhase ? 2 : 1));
+    private static int ShotCount(SkyAiSession s) => s.Attack switch
+    {
+        0 => s.SecondPhase ? 5 : 4,
+        1 => s.SecondPhase ? 10 : 6,
+        _ => s.SecondPhase ? 4 : 2
+    };
 
     private static (Vector2 Origin, Vector2 Direction) Shot(SkyAiSession s, Vector2 center, int index)
     {
-        int perSide = s.Attack == 2 ? ShotCount(s) / 2 : ShotCount(s);
-        if (s.Attack == 2)
-            center.X += index < perSide ? -256 : 256;
-        float step = s.Attack == 1 && s.SecondPhase ? 15 : 18;
-        float degrees = (index % perSide - (perSide - 1) * 0.5f) * step;
-        Vector2 direction = (s.Aim - center).SafeNormalize(Vector2.UnitY);
-        return (center, direction.RotatedBy(MathHelper.ToRadians(degrees)));
+        Vector2 forward = (s.Aim - center).SafeNormalize(Vector2.UnitY);
+        if (s.Attack == 0)
+        {
+            // A diamond with a slightly divergent left and right point.
+            Vector2 offset = index == 4 ? Vector2.Zero : (index * MathHelper.PiOver2).ToRotationVector2();
+            return (center + offset.RotatedBy(forward.ToRotation()) * 38,
+                forward.RotatedBy(MathHelper.ToRadians(5 * offset.Y)));
+        }
+
+        int perSide = ShotCount(s) / 2;
+        int side = index < perSide ? -1 : 1;
+        float rank = index % perSide - (perSide - 1) * .5f;
+        if (s.Attack == 1)
+        {
+            bool open = s.Tick >= 60;
+            Vector2 origin = center + new Vector2(side * (open ? 208 : 104), -52);
+            float degrees = side * ((open ? 14 : -8) + rank * (s.SecondPhase ? 12 : 16));
+            return (origin, forward.RotatedBy(MathHelper.ToRadians(degrees)));
+        }
+
+        // Two banks aim at the target's reflection across opposite sides of A.
+        float inset = SkyAiLayout.Arena(s.Center).Width * 8 - 192;
+        Vector2 bank = new(s.At(0, 0).X + side * inset, center.Y);
+        Vector2 reflected = ClaudeArsenal.MirrorAim(s, bank, s.Aim);
+        return (bank, (reflected - bank).SafeNormalize(Vector2.UnitX * side)
+            .RotatedBy(MathHelper.ToRadians(rank * 10)));
     }
 
     private void Fire(SkyAiSession s)
@@ -195,7 +219,20 @@ public sealed class ClaudeBoss : SkyAiBoss
         {
             var (origin, direction) = Shot(s, center, i);
             Vector2 start = origin - screenPos;
-            ClaudeArsenal.DrawWarning(batch, s.Pattern, start, direction, Vector2.Distance(start, mark), warning);
+            if (s.Attack != 2)
+            {
+                ClaudeArsenal.DrawWarning(batch, s.Pattern, start, direction, Vector2.Distance(start, mark), warning);
+                continue;
+            }
+
+            // Indicate the side and bank angle even when the emitter is off screen.
+            float run = 192 / Math.Max(.01f, Math.Abs(direction.X));
+            Vector2 wall = start + direction * run;
+            Vector2 outgoing = new(-direction.X, direction.Y);
+            float length = Vector2.Distance(wall, mark);
+            ClaudeArsenal.Line(batch, start, wall, 3, warning * .85f);
+            ClaudeArsenal.Line(batch, wall, wall + outgoing * length, 3, warning * .65f);
+            ClaudeArsenal.Line(batch, wall - Vector2.UnitY * 14, wall + Vector2.UnitY * 14, 8, Color.Gold);
         }
         for (int i = 0; i < 4; i++)
         {

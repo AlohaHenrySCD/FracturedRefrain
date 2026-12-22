@@ -73,11 +73,12 @@ SkyAi: {
         InsertCoin: "INSERT COIN · 请投币"
         Start: "1P START [右键]"
         Replay: "已通关 · 1P START"
+        GeminiCabinet: "Gemini 机台 · {0}"
+        Stage: "STAGE: {0}"
         Ready: "CHALLENGER READY · 准备"
         Fight: "FIGHT!!"
         Warning: "警报 // 街机首领"
         Drive: "第 {0} 阶段 // OVERDRIVE"
-        Final: "最终阶段 // {0}"
         Clear: "STAGE CLEAR! · 通关"
         Over: "GAME OVER · 败退"
         Bonus: "擦弹 +1   分数 +250"
@@ -86,7 +87,7 @@ SkyAi: {
     }
     RulesButton: "怎么打？"
     SiteUnavailable: "部分天空圣殿暂不可用。若空域不足，请腾出空间后重新进入碎穹。"
-    Start: "信号接通！{0} 接受了你的挑战。"
+    Start: "{0} 接受了你的挑战！"
     Outside: "快回到战场！留在场外或走得太远都会退出挑战。"
     Death: {
         DeepSeek: "DeepSeek 在 {0} 的病历末尾写下了「死于满血」。"

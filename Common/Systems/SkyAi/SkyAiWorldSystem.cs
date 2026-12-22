@@ -19,7 +19,8 @@ public sealed class SkyAiWorldSystem : ModSystem
 {
     private static readonly Point[] Centers = new Point[4];
     private static readonly int[] BossTypes = new int[4];
-    private static byte built, usable, downed;
+    private const byte CabinetVersion = 2;
+    private static byte built, usable, downed, layoutVersion;
     private static bool ownsData, reported;
     public static bool SkyAiGoodWorld { get; internal set; }
     internal static bool InSky => ShatteredFirmamentSystem.InFirmament && Main.maxTilesX == 3200 && Main.maxTilesY == 1400;
@@ -31,6 +32,7 @@ public sealed class SkyAiWorldSystem : ModSystem
     public override void ClearWorld()
     {
         built = usable = downed = 0;
+        layoutVersion = 1;
         ownsData = reported = SkyAiGoodWorld = false;
         Array.Clear(Centers);
     }
@@ -42,6 +44,23 @@ public sealed class SkyAiWorldSystem : ModSystem
             return false;
         center = Centers[(int)kind];
         return true;
+    }
+
+    internal static bool TryGetSite(int x, int y, out SkyAiKind kind, out Point offset)
+    {
+        if (usable != 0 && InSky)
+            foreach (SkyAiKind k in Kinds)
+            {
+                Point c = Centers[(int)k];
+                if ((usable & Bit(k)) == 0 || !Building(c).Contains(x, y))
+                    continue;
+                kind = k;
+                offset = new(x - c.X, y - c.Y);
+                return true;
+            }
+        kind = default;
+        offset = default;
+        return false;
     }
 
     public static bool IsDowned(SkyAiKind kind) => (byte)kind < 4 && (downed & Bit(kind)) != 0;
@@ -60,6 +79,7 @@ public sealed class SkyAiWorldSystem : ModSystem
             return;
         ownsData = true;
         built = tag.GetByte("SkyAiBuiltMask");
+        layoutVersion = tag.ContainsKey("SkyAiLayoutVersion") ? tag.GetByte("SkyAiLayoutVersion") : (byte)1;
         foreach (SkyAiKind k in Kinds)
         {
             Centers[(int)k] = new(tag.GetInt($"SkyAi{k}X"), tag.GetInt($"SkyAi{k}Y"));
@@ -74,6 +94,7 @@ public sealed class SkyAiWorldSystem : ModSystem
         if (!ownsData)
             return;
         tag["SkyAiBuiltMask"] = built;
+        tag["SkyAiLayoutVersion"] = layoutVersion;
         foreach (SkyAiKind k in Kinds)
         {
             tag[$"SkyAi{k}X"] = Centers[(int)k].X;
@@ -133,9 +154,30 @@ public sealed class SkyAiWorldSystem : ModSystem
             else
                 ModContent.GetInstance<SkyAiWorldSystem>().Mod.Logger.Warn($"Invalid saved {k} site {c}. Preserving record.");
         }
-        if ((built & 15) == 15)
+        byte existing = usable;
+        if ((built & 15) != 15)
+            FindMissingSites(ref existing);
+        if (layoutVersion >= CabinetVersion)
             return;
 
+        bool complete = (built & 15) == usable;
+        foreach (SkyAiKind k in Kinds)
+        {
+            if ((existing & Bit(k)) == 0)
+                continue;
+            Point c = Centers[(int)k];
+            if (BuildSite(k, c, upgrade: true))
+                SyncSite(c);
+            else
+                complete = false;
+        }
+        // Do not mark failed migrations complete. Already-written v2 walls protect those cells on retry.
+        if (complete)
+            layoutVersion = CabinetVersion;
+    }
+
+    private static void FindMissingSites(ref byte existing)
+    {
         // Claim existing structures before reserving any new space. Partial traces block rebuilding.
         int[] traces = new int[4], cores = new int[4];
         Point[] found = new Point[4];
@@ -159,9 +201,14 @@ public sealed class SkyAiWorldSystem : ModSystem
             if (traces[i] == 0)
                 continue;
             Point c = found[i];
+            bool Fingerprint(IReadOnlyDictionary<Point, Cell> plan) =>
+                plan.Where(pair => pair.Value.Part == Part.Brick).All(pair => Matches(k, c + pair.Key, pair.Value));
             if (cores[i] == 1 && Legal(c) && Separated(c) && IntactCore(k, c) &&
-                Plan(k).Where(pair => pair.Value.Part == Part.Brick).All(pair => Matches(k, c + pair.Key, pair.Value)))
+                (Fingerprint(Plan(k)) || layoutVersion < CabinetVersion && Fingerprint(LegacyPlan(k))))
+            {
                 Commit(k, c);
+                existing |= Bit(k);
+            }
             else
                 ModContent.GetInstance<SkyAiWorldSystem>().Mod.Logger.Warn($"Ambiguous or incomplete {k} site near {c}. Skipped.");
         }
@@ -184,6 +231,11 @@ public sealed class SkyAiWorldSystem : ModSystem
         Centers[(int)k] = c;
         usable |= Bit(k);
         built |= Bit(k);
+        SyncSite(c);
+    }
+
+    private static void SyncSite(Point c)
+    {
         if (Main.netMode != NetmodeID.Server || !Main.player.Take(Main.maxPlayers).Any(p => p != null && SkyAiEncounterSystem.Online(p)))
             return;
         Rectangle r = Building(c);
@@ -193,35 +245,41 @@ public sealed class SkyAiWorldSystem : ModSystem
         NetMessage.SendData(MessageID.WorldData);
     }
 
+    private static IEnumerable<Rectangle> OccupiedObjects()
+    {
+        foreach (Chest chest in Main.chest)
+            if (chest != null)
+                yield return new(chest.x, chest.y, 2, 2);
+        foreach (Sign sign in Main.sign)
+            if (sign != null)
+                yield return new(sign.x, sign.y, 2, 2);
+        foreach (Point16 p in TileEntity.ByPosition.Keys)
+        {
+            if (!WorldGen.InWorld(p.X, p.Y))
+                continue;
+            TileObjectData data = TileObjectData.GetTileData(Main.tile[p.X, p.Y]);
+            yield return new(p.X, p.Y, data?.Width ?? 3, data?.Height ?? 3);
+        }
+    }
+
+    private static bool HasExtras(Tile t) =>
+        t.LiquidAmount != 0 || t.HasActuator || t.IsActuated || t.RedWire || t.BlueWire || t.GreenWire ||
+        t.YellowWire || t.TileColor != PaintID.None || t.WallColor != PaintID.None || t.IsTileInvisible ||
+        t.IsWallInvisible || t.IsTileFullbright || t.IsWallFullbright || t.IsHalfBlock || t.Slope != 0;
+
     private static bool Vacant(Rectangle r)
     {
         Rectangle pixels = new(r.X * 16, r.Y * 16, r.Width * 16, r.Height * 16);
         foreach (Player player in Main.ActivePlayers)
             if (pixels.Intersects(player.Hitbox))
                 return false;
-        foreach (Chest chest in Main.chest)
-            if (chest != null && r.Intersects(new Rectangle(chest.x, chest.y, 2, 2)))
-                return false;
-        foreach (Sign sign in Main.sign)
-            if (sign != null && r.Intersects(new Rectangle(sign.x, sign.y, 2, 2)))
-                return false;
-        foreach (Point16 p in TileEntity.ByPosition.Keys)
-        {
-            if (r.Contains(p.X, p.Y))
-                return false;
-            if (!WorldGen.InWorld(p.X, p.Y))
-                continue;
-            TileObjectData data = TileObjectData.GetTileData(Main.tile[p.X, p.Y]);
-            if (r.Intersects(new Rectangle(p.X, p.Y, data?.Width ?? 3, data?.Height ?? 3)))
-                return false;
-        }
+        if (OccupiedObjects().Any(area => area.Intersects(r)))
+            return false;
         for (int x = r.Left; x < r.Right; x++)
         for (int y = r.Top; y < r.Bottom; y++)
         {
             Tile t = Main.tile[x, y];
-            if (t.HasTile || t.WallType != WallID.None || t.LiquidAmount != 0 || t.HasActuator || t.IsActuated ||
-                t.RedWire || t.BlueWire || t.GreenWire || t.YellowWire || t.TileColor != PaintID.None || t.WallColor != PaintID.None ||
-                t.IsTileInvisible || t.IsWallInvisible || t.IsTileFullbright || t.IsWallFullbright || t.IsHalfBlock || t.Slope != 0)
+            if (t.HasTile || t.WallType != WallID.None || HasExtras(t))
                 return false;
         }
         return true;
@@ -256,51 +314,155 @@ public sealed class SkyAiWorldSystem : ModSystem
     private static bool Matches(SkyAiKind k, Point p, Cell cell)
     {
         Tile t = Main.tile[p.X, p.Y];
-        return t.HasTile && t.TileType == SkyAiTile.TypeFor(k, cell.Part) &&
-            (cell.Part == Part.Platform ? t.TileFrameY == 18 * 22 : t.TileFrameX == cell.X && t.TileFrameY == cell.Y);
+        return t.HasTile && t.TileType == SkyAiStructureTile.TypeFor(k, cell.Part) &&
+            (cell.Part == Part.Platform ? t.TileFrameY == 0 && t.TileFrameX is >= 0 and < 486 && t.TileFrameX % 18 == 0
+                : t.TileFrameX == cell.X && t.TileFrameY == cell.Y);
     }
 
-    private static bool BuildSite(SkyAiKind k, Point c)
+    private static bool LegacyTile(SkyAiKind k, Point c, Point p)
     {
-        var plan = Plan(k);
-        Rectangle band = Building(c);
-        band.Inflate(2, 2);
-        Snapshot[,] old = new Snapshot[band.Width, band.Height];
-        for (int x = 0; x < band.Width; x++)
-        for (int y = 0; y < band.Height; y++)
-            old[x, y] = new(Main.tile[band.X + x, band.Y + y]);
-        if (!Vacant(Protection(c)))
+        if (!LegacyPlan(k).TryGetValue(p - c, out Cell old))
             return false;
+        if (old.Part != Part.Platform)
+            return Matches(k, p, old);
+        Tile t = Main.tile[p.X, p.Y];
+        return t.HasTile && t.TileType == TileID.Platforms && t.TileFrameY == 22 * 18 &&
+            t.TileFrameX is >= 0 and < 486 && t.TileFrameX % 18 == 0;
+    }
+
+    // Protect whole objects and their supports, even if a chest or entity straddles B.
+    private static HashSet<Point> Preserve(SkyAiKind k, Point c, Rectangle bounds)
+    {
+        HashSet<Point> keep = new();
+        void Reserve(Rectangle area)
+        {
+            area = Rectangle.Intersect(bounds, area);
+            for (int x = area.Left; x < area.Right; x++)
+            for (int y = area.Top; y < area.Bottom; y++)
+                keep.Add(new(x, y));
+        }
+        foreach (Rectangle footprint in OccupiedObjects())
+        {
+            Rectangle area = footprint;
+            area.Inflate(1, 1);
+            Reserve(area);
+        }
+        foreach (Player player in Main.ActivePlayers)
+        {
+            Rectangle hitbox = player.Hitbox;
+            Reserve(new(hitbox.Left / 16, hitbox.Top / 16, (hitbox.Right - 1) / 16 - hitbox.Left / 16 + 1,
+                (hitbox.Bottom - 1) / 16 - hitbox.Top / 16 + 1));
+        }
+        // Furniture just outside the footprint may still rest on a legacy edge block.
+        for (int x = bounds.Left - 1; x <= bounds.Right; x++)
+        for (int y = bounds.Top - 1; y <= bounds.Bottom; y++)
+        {
+            Point p = new(x, y);
+            Tile t = Main.tile[x, y];
+            if (bounds.Contains(p) && (t.WallType != WallID.None || HasExtras(t)))
+                keep.Add(p);
+            if (!t.HasTile || LegacyTile(k, c, p))
+                continue;
+            if (Main.tileFrameImportant[t.TileType])
+                Reserve(new(x - 1, y - 1, 3, 3));
+            else if (bounds.Contains(p))
+                keep.Add(p);
+        }
+
+        // Do not leave a partial old lamp or install only part of a new multi-tile.
+        void PreserveObjects(IReadOnlyDictionary<Point, Cell> plan)
+        {
+            foreach ((Point offset, Cell cell) in plan)
+            {
+                if (cell.Part is not (Part.Lamp or Part.Core or Part.Button) || !keep.Contains(c + offset))
+                    continue;
+                int size = cell.Part == Part.Core ? 3 : 2;
+                Reserve(new(c.X + offset.X - cell.X / 18, c.Y + offset.Y - cell.Y / 18, size, size));
+            }
+        }
+        PreserveObjects(LegacyPlan(k));
+        PreserveObjects(Plan(k));
+        return keep;
+    }
+
+    private static bool BuildSite(SkyAiKind k, Point c, bool upgrade = false)
+    {
+        if (!upgrade && !Vacant(Protection(c)))
+            return false;
+        var plan = Plan(k);
+        Rectangle bounds = Building(c);
+        Snapshot[,] old = new Snapshot[bounds.Width, bounds.Height];
+        for (int x = 0; x < bounds.Width; x++)
+        for (int y = 0; y < bounds.Height; y++)
+            old[x, y] = new(Main.tile[bounds.X + x, bounds.Y + y]);
 
         bool success = false;
         try
         {
+            HashSet<Point> keep = upgrade ? Preserve(k, c, bounds) : new();
+            if (upgrade)
+                foreach ((Point offset, Cell cell) in LegacyPlan(k))
+                {
+                    Point p = c + offset;
+                    if (cell.Part == Part.Core || keep.Contains(p) || !LegacyTile(k, c, p))
+                        continue;
+                    Main.tile[p.X, p.Y].ClearTile();
+                }
+
+            // Direct writes only. Broad framing or placement could break adjacent player furniture.
+            for (int x = bounds.Left; x < bounds.Right; x++)
+            for (int y = bounds.Top; y < bounds.Bottom; y++)
+            {
+                Point p = new(x, y);
+                Point offset = p - c;
+                if (keep.Contains(p))
+                    continue;
+                Tile t = Main.tile[x, y];
+                bool place = plan.TryGetValue(offset, out Cell cell);
+                if (!place && !Screen(offset))
+                    continue;
+                if (t.WallType != WallID.None || t.HasTile && !(place && cell.Part == Part.Core && Matches(k, p, cell)))
+                    throw new InvalidOperationException($"Occupied cabinet cell {p}");
+                if (place && !t.HasTile)
+                {
+                    t.ResetToType(SkyAiStructureTile.TypeFor(k, cell.Part));
+                    t.TileFrameX = cell.X;
+                    t.TileFrameY = cell.Y;
+                }
+                t.WallType = Screen(offset) ? ArcadeWall.ScreenType : ArcadeWall.CasingType;
+            }
+
             foreach ((Point offset, Cell cell) in plan)
             {
                 Point p = c + offset;
-                Tile t = Main.tile[p.X, p.Y];
-                if (t.HasTile)
-                    return false;
-                if (cell.Part == Part.Platform)
+                if (cell.Part != Part.Platform || keep.Contains(p))
+                    continue;
+                // Straight segments use atlas frames 0 (middle), 1/2 (ends), 5 (isolated).
+                bool Connected(int x) => !keep.Contains(new(x, p.Y)) &&
+                    plan.TryGetValue(new(x - c.X, offset.Y), out Cell neighbor) && neighbor.Part == Part.Platform;
+                Tile platform = Main.tile[p.X, p.Y];
+                platform.TileFrameX = (short)(18 * ((Connected(p.X - 1), Connected(p.X + 1)) switch
                 {
-                    if (!WorldGen.PlaceTile(p.X, p.Y, TileID.Platforms, mute: true, forced: false, style: 22))
-                        return false;
+                    (true, true) => 0, (true, false) => 1, (false, true) => 2, _ => 5
+                }));
+            }
+
+            for (int x = 0; x < bounds.Width; x++)
+            for (int y = 0; y < bounds.Height; y++)
+            {
+                Point p = new(bounds.X + x, bounds.Y + y);
+                Point offset = p - c;
+                Tile t = Main.tile[p.X, p.Y];
+                bool place = plan.TryGetValue(offset, out Cell cell);
+                if (keep.Contains(p) || !place && !Screen(offset) && (!upgrade || !LegacyPlan(k).ContainsKey(offset)))
+                {
+                    if (old[x, y] != new Snapshot(t))
+                        throw new InvalidOperationException($"Unexpected cabinet change at {p}");
                     continue;
                 }
-                t.ResetToType(SkyAiTile.TypeFor(k, cell.Part));
-                t.TileFrameX = cell.X;
-                t.TileFrameY = cell.Y;
-            }
-            foreach ((Point offset, Cell cell) in plan)
-                if (cell.Part == Part.Platform)
-                    WorldGen.TileFrame(c.X + offset.X, c.Y + offset.Y, true);
-
-            for (int x = 0; x < band.Width; x++)
-            for (int y = 0; y < band.Height; y++)
-            {
-                Point p = new(band.X + x, band.Y + y);
-                if (plan.TryGetValue(p - c, out Cell cell) ? !Matches(k, p, cell) : old[x, y] != new Snapshot(Main.tile[p.X, p.Y]))
-                    return false;
+                ushort wall = Screen(offset) ? ArcadeWall.ScreenType : place ? ArcadeWall.CasingType : (ushort)WallID.None;
+                if (t.WallType != wall || (place ? !Matches(k, p, cell) : t.HasTile))
+                    throw new InvalidOperationException($"Invalid cabinet cell at {p}");
             }
             success = true;
             return true;
@@ -313,9 +475,9 @@ public sealed class SkyAiWorldSystem : ModSystem
         finally
         {
             if (!success)
-                for (int x = 0; x < band.Width; x++)
-                for (int y = 0; y < band.Height; y++)
-                    old[x, y].Restore(Main.tile[band.X + x, band.Y + y]);
+                for (int x = 0; x < bounds.Width; x++)
+                for (int y = 0; y < bounds.Height; y++)
+                    old[x, y].Restore(Main.tile[bounds.X + x, bounds.Y + y]);
         }
     }
 

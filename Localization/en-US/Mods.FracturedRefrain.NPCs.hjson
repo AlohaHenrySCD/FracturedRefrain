@@ -326,14 +326,14 @@ SketchGlaurungNPC.DisplayName: "Pop-Up Sketchbook Dragon"
 SkySatellite.DisplayName: "Orbital Dreadnought"
 
 NeonBoss: {
-    DisplayName: "Neon"
+    DisplayName: "Gemini"
     Dodge: "MISS"
     Dialogue: {
-        Before: "Check, check! Blink twice if you can hear me. ...Okay, eyes open! I'm switching channels next frame."
-        After: "You caught me between frequencies?! Fine, I l-l-lost. That was an echo!"
-        Rules: "I'll cut your whole combat HUD, map and inventory! Hotkeys still work blind. ESC opens settings. Each hit has an 80% chance of getting lost in transit! Hey! That part was off the record!"
-        Challenge: "Tune in"
-        Rematch: "Switch channels"
+        Before: "Which eye is the star hiding in? The gold one or the pink one? ...Mew! It's behind you!"
+        After: "Even starlight can't catch me... Did the tip of my tail give me away? You win this time, mew."
+        Rules: "I'll hide your combat HUD. No map, inventory or loadout swaps. Number keys and the scroll wheel still switch items. H, J and B still work, and ESC opens settings. I dodge about 80% of attacks, so aim for my tail and keep trying!"
+        Challenge: "Catch Gemini"
+        Rematch: "Chase again"
     }
 }
 
@@ -365,7 +365,7 @@ ChatGPTBoss: {
     Dialogue: {
         Before: "Please take a seat. Oh, you can hear the strings hum? Then come onstage. We're one beating heart short tonight."
         After: "A moment, please, while I gather the broken strings. You snapped the last one yourself. The applause is yours."
-        Rules: "My life has four parts. Break one and the link drains 75% of each player's maximum life over three seconds. Pins and threads ignore defense. No life steal from me. All healing limits stand. Mind your potions before you pull the next string."
+        Rules: "Every hit costs the attacker life immediately, in proportion to the damage dealt. Solo, that adds up to about three full life bars. My life scales with the number of players. My threads and pins ignore defense. You can't steal life from me. Normal healing limits apply."
         Challenge: "Take the stage"
         Rematch: "Encore"
     }

@@ -16,7 +16,7 @@ public sealed class DeepSeekDrop : SkyAiProjectile
 
     public override void SetDefaults()
     {
-        Projectile.width = Projectile.height = 14;
+        Projectile.width = Projectile.height = 20;
         Projectile.aiStyle = -1;
         Projectile.timeLeft = 135;
         Projectile.penetrate = -1;
@@ -50,10 +50,22 @@ public sealed class DeepSeekDrop : SkyAiProjectile
             return false;
         Texture2D texture = TextureAssets.Projectile[Type].Value;
         Rectangle frame = texture.Frame(1, 2, 0, Projectile.frame);
-        for (int i = 3; i >= 0; i--)
-            Main.EntitySpriteDraw(texture, Projectile.Center - Main.screenPosition - Projectile.velocity * (0.5f * i),
-                frame, i == 0 ? Color.White : new Color(60, 180, 255, 0) * (0.48f - i * 0.1f),
-                0, new Vector2(10), 1 - 0.17f * i, SpriteEffects.None);
+        Vector2 pos = Projectile.Center - Main.screenPosition;
+        Vector2 origin = frame.Size() / 2;
+        const float scale = 1.65f;
+        Color glow = new Color(65, 236, 226);
+        for (int i = 7; i > 0; i--)
+        {
+            float fade = 1f - i / 8f;
+            Main.EntitySpriteDraw(texture, pos - Projectile.velocity * (.48f * i), frame,
+                glow * (.55f * fade), Projectile.rotation, origin, scale * (.3f + .6f * fade), SpriteEffects.None);
+        }
+        for (int i = 0; i < 4; i++)
+            Main.EntitySpriteDraw(texture, pos + (i * MathHelper.PiOver2).ToRotationVector2() * 2, frame,
+                glow * .6f, Projectile.rotation, origin, scale, SpriteEffects.None);
+        Main.EntitySpriteDraw(texture, pos, frame, Color.White, Projectile.rotation, origin, scale, SpriteEffects.None);
+        Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value, pos, new Rectangle(0, 0, 1, 1),
+            new Color(234, 255, 250), MathHelper.PiOver4, new Vector2(.5f), 6f, SpriteEffects.None);
         return false;
     }
 }
