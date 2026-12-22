@@ -1,0 +1,14 @@
+Flight: "翅膀飞行时间增加 33%"
+Mobility: "跳跃速度提高 10%，跑步加速度提高 25%"
+Dodge: "受到可闪避且达到生命上限 5% 的伤害时必定闪避\n伤害越高，冷却越久，约 30 至 90 秒\n混乱之脑与黑腰带或忍者大师装备共用冷却，同时佩戴可缩短 15%"
+Chisel: "采矿速度提高 15%"
+SniperScope: "远程暴击率提高 12%，暴击伤害提高 15%"
+ReconScope: "远程伤害提高 15%，远程暴击率提高 5%"
+StoneDamage: "小幅增加伤害、"
+StoneBonuses: "暴击率、生命再生、"
+Balloon: "跳跃速度提高 15%"
+Gloves: "猛爪手套及其升级饰品的近战速度加成不叠加"
+AccessoryDodgeCooldown: {
+    DisplayName: "闪避冷却"
+    Description: "混乱之脑、黑腰带和忍者大师装备暂时无法触发闪避"
+}

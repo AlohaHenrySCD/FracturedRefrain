@@ -1,0 +1,14 @@
+Flight: "Increases wing flight time by 33%"
+Mobility: "Increases jump speed by 10% and running acceleration by 25%"
+Dodge: "Dodges a hit that would deal at least 5% of your maximum life if the hit can be dodged\nStronger hits take longer to recharge, from about 30 to 90 seconds\nBrain of Confusion and Black Belt or Master Ninja Gear share a cooldown, reduced by 15% when worn together"
+Chisel: "Increases mining speed by 15%"
+SniperScope: "12% increased ranged critical strike chance and 15% increased critical strike damage"
+ReconScope: "15% increased ranged damage and 5% increased ranged critical strike chance"
+StoneDamage: "Minor increase to damage,"
+StoneBonuses: "critical strike chance, life regeneration,"
+Balloon: "15% increased jump speed"
+Gloves: "Melee speed bonuses from Feral Claws and its upgrades do not stack"
+AccessoryDodgeCooldown: {
+    DisplayName: "Dodge Cooldown"
+    Description: "Brain of Confusion, Black Belt and Master Ninja Gear cannot dodge yet"
+}
