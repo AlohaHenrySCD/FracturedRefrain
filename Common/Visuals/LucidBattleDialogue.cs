@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using FracturedRefrain.Common.Players;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -51,8 +52,9 @@ internal static class LucidBattleDialogue
     {
         _active = default;
         _first = _second = null;
-        _paper?.Dispose();
-        _paper = null;
+        // SubworldLibrary can clear the world on a worker. Only release the old mask on the main thread.
+        if (Interlocked.Exchange(ref _paper, null) is { } paper)
+            Main.QueueMainThreadAction(paper.Dispose);
     }
 
     // Reserve the full elastic envelope, so the letters stay still while stretching.
