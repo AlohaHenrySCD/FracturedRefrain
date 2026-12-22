@@ -78,3 +78,9 @@
 - [原版物品平衡](../features/vanilla-balance.md) 由 `Common/VanillaBalance/` 管理，同开 `CalamityMod` 时整组不注册。物品默认值、装备、Buff 和提示由各组 GlobalItem、GlobalBuff 和 ModPlayer 调整。冷却使用原生 Buff 同步，攻击者本机按命中时手持物结算召唤惩罚。冲击枪激光用原生 27 号包同步的 `ai[2]` 记录上次伤害，负值表示十倍已触发，命中设 `netUpdate`。鞭炮复用原生标记移除，幽灵面具仅处理原生套装来源的追踪弹。无新包号、ExtraAI 或存档字段。
 - `VanillaWeaponProjectiles` 在 `IL_Projectile.VanillaAI` 中只调整乌鸦追敌时的目标速度，保留原版转向惯性和 DeepSeek 治疗钩子。`WhipTagBalance` 修改 `IL_Projectile.Damage` 的原生召唤标记累加，保留 Gemini 和乱码王碰撞过滤。饰品在非专服端过滤 `IL_Player.Hurt` 的两处随机闪避，本机 `ConsumableDodge` 处理共用冷却。`ArmorBalanceSystem` 修改 `IL_Player.UpdateManaRegen` 星云计数阈值与 `IL_Player.DashMovement` 耀斑冲刺，匹配失败记录警告并保留对应原值。
 - `UtilityBalancePlayer` 挂接 `On_Player.ItemCheck_UseTeleportRod`，原生传送和图书馆校验通过后才延长混沌。借 `On_Player.CanNPCBeHitByPlayerOrPlayerProjectile` 拦盾冲和踩踏，配合玩家与 NPC 命中钩子禁止 Boss 战打假人，不覆盖其他免疫。所有手动挂接在卸载时解除。双人重载后复测闪避、套装、叠鞭、切武器、假人和传送，见功能文档。
+
+## 星海 · 千帆港
+
+- `HarborPlayer` 在 PostUpdateEquips 和 PreUpdateMovement 限制本海区飞行，`StarTidePlayer` 处理浮潜。`HarborSystem.PostUpdatePlayers` 校正船、乘员、边界和进出屋状态，并在权威端巡检房屋。星海其他区域通过 ReleaseToStarSea 接收玩家。`HarborRoomGuard` 仅限制港区室内门口和外圈置物。
+- `HiddenArcadeView` 复用地图采样、镜头和 ScreenDarkness 绘制钩子，在星海只遮挡实际港区室内，原天穹仍按原有街机规则。`StarTideSystem` 在本地海区激活 Background 层，`HarborView` 和 `HarborInterface` 分别绘制世界标记、船和交互界面。视觉不决定登船与传送结果。
+- `HarborResidentSystem` 权威端补生、去重，居民按房号固定，停业时移到街口。`HarborResidentTrade` 仅拦截这些居民的无效交易。双人进不同房间、破墙、搭船和断线验证见[千帆港](../features/thousand-sails.md)及[包登记](packets.md)。

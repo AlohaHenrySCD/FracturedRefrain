@@ -1,0 +1,281 @@
+using System;
+using System.IO;
+using FracturedRefrain.Common.Net;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.Chat;
+using Terraria.ID;
+using Terraria.Localization;
+using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
+
+namespace FracturedRefrain.Common.Harbor;
+
+internal enum HarborAction : byte
+{
+    Enter, Return, Door, LeaveRoom, Restore, Service, Board, Sail, Turn, Land, Course, Ferry
+}
+
+public sealed class HarborSystem : ModSystem
+{
+    internal const string Key = "Mods.FracturedRefrain.Harbor.";
+    private static bool generated;
+    private static ushort damage;
+    internal static bool Built { get; private set; }
+    internal static bool Core { get; private set; }
+    internal static byte Hull { get; private set; }
+    internal static byte Sail { get; private set; }
+    internal static byte Wear { get; private set; }
+
+    internal static bool Broken(int id) => (damage & (1 << id)) != 0;
+    internal static void MarkGenerated() => generated = true;
+
+    public override void ClearWorld()
+    {
+        generated = Built = Core = false;
+        damage = Hull = Sail = Wear = 0;
+        HarborShip.Reset();
+    }
+
+    public override void SaveWorldData(TagCompound tag)
+    {
+        // SubworldLibrary can already point at the next world when saving the source.
+        if (!generated)
+            return;
+        tag["HarborVersion"] = 1;
+        tag["Closed"] = (int)damage;
+        tag["Built"] = Built;
+        tag["Core"] = Core;
+        tag["Hull"] = Hull;
+        tag["Sail"] = Sail;
+        tag["Wear"] = Wear;
+    }
+
+    public override void LoadWorldData(TagCompound tag)
+    {
+        if (tag.GetInt("HarborVersion") != 1)
+            return;
+        generated = true;
+        damage = (ushort)(tag.GetInt("Closed") & ((1 << HarborMap.Count) - 1));
+        Built = tag.GetBool("Built");
+        Core = Built && tag.GetBool("Core");
+        Hull = (byte)(tag.GetByte("Hull") % 3);
+        Sail = (byte)(tag.GetByte("Sail") % 4);
+        Wear = Math.Min(tag.GetByte("Wear"), (byte)3);
+    }
+
+    public override void NetSend(BinaryWriter writer)
+    {
+        writer.Write(generated);
+        if (!generated)
+            return;
+        writer.Write(damage);
+        writer.Write(Built);
+        writer.Write(Core);
+        writer.Write(Hull);
+        writer.Write(Sail);
+        writer.Write(Wear);
+        HarborShip.Write(writer);
+    }
+
+    public override void NetReceive(BinaryReader reader)
+    {
+        if (!(generated = reader.ReadBoolean()))
+            return;
+        damage = reader.ReadUInt16();
+        Built = reader.ReadBoolean();
+        Core = reader.ReadBoolean();
+        Hull = reader.ReadByte();
+        Sail = reader.ReadByte();
+        Wear = reader.ReadByte();
+        HarborShip.Read(reader);
+    }
+
+    private static void Changed()
+    {
+        if (Main.netMode == NetmodeID.Server)
+            NetMessage.SendData(MessageID.WorldData);
+    }
+
+    public override void PostUpdatePlayers()
+    {
+        if (!HarborMap.Active || Main.gameMenu && Main.netMode != NetmodeID.Server)
+            return;
+
+        HarborShip.Update();
+        foreach (Player player in Main.ActivePlayers)
+        {
+            if (Main.netMode == NetmodeID.Server && Netplay.Clients[player.whoAmI].State != 10)
+                continue;
+            HarborPlayer traveler = player.GetModPlayer<HarborPlayer>();
+            traveler.Constrain();
+            if (Main.netMode != NetmodeID.MultiplayerClient && traveler.Room >= 0)
+                Inspect(traveler.Room);
+        }
+        if (Main.netMode != NetmodeID.MultiplayerClient)
+        {
+            // Inspect a single pair of perimeters per tick. Never regenerate a closed house on reload.
+            Inspect((int)(Main.GameUpdateCount % HarborMap.Count));
+        }
+    }
+
+    private static void Inspect(int id)
+    {
+        if (!Broken(id) && !HarborCity.Intact(id))
+        {
+            damage |= (ushort)(1 << id);
+            Changed();
+        }
+    }
+
+    internal static bool Near(Player player, Point floor, int range = 6) =>
+        Vector2.DistanceSquared(player.Bottom, new Vector2(floor.X * 16 + 8, floor.Y * 16)) <= range * range * 256;
+
+    internal static void Work(byte id) => Request(HarborAction.Service, id);
+
+    internal static void Request(HarborAction action, byte argument = 0)
+    {
+        if (Main.netMode == NetmodeID.SinglePlayer)
+            Handle(Main.LocalPlayer, action, argument);
+        else if (Main.netMode == NetmodeID.MultiplayerClient)
+        {
+            ModPacket packet = HarborPackets.Create(PacketType.HarborRequest);
+            packet.Write((byte)action);
+            packet.Write(argument);
+            packet.Send();
+        }
+    }
+
+    internal static void Handle(Player player, HarborAction action, byte argument)
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient || !player.active || player.dead || player.ghost ||
+            player.CCed || (Main.netMode == NetmodeID.Server && Netplay.Clients[player.whoAmI].State != 10))
+            return;
+        HarborPlayer traveler = player.GetModPlayer<HarborPlayer>();
+        if (traveler.Delay > 0)
+            return;
+        if (action == HarborAction.Enter && argument == 0 && HarborMap.CanEnter(player))
+        {
+            traveler.Delay = 90;
+            HarborMap.Travel.Enter(player.whoAmI);
+            return;
+        }
+        if (!HarborMap.Active || !generated)
+            return;
+        traveler.Delay = 10;
+        if (traveler.Room >= 0)
+        {
+            int id = traveler.Room;
+            if (argument != id)
+                return;
+            if (action == HarborAction.LeaveRoom && (Broken(id) || Near(player, HarborCity.Entry(id))))
+                traveler.Leave();
+            if (action == HarborAction.Service && id >= 8 && Near(player, HarborCity.Resident(id), 10))
+            {
+                Inspect(id);
+                if (!Broken(id) && HarborResident.OnDuty(id))
+                    Service(player, id);
+            }
+            return;
+        }
+        if (action is HarborAction.Board or HarborAction.Sail or HarborAction.Turn or HarborAction.Land
+            or HarborAction.Course or HarborAction.Ferry)
+        {
+            HarborShip.Handle(traveler, action, argument);
+            return;
+        }
+        if (traveler.Sailing || traveler.Region != 0)
+            return;
+        if (action == HarborAction.Return && argument == 0 && Near(player, HarborMap.ReturnGate))
+        {
+            if (Main.netMode == NetmodeID.Server)
+                PacketHandler.Notify(PacketType.HarborExit, player.whoAmI);
+            else
+                HarborMap.Travel.Exit();
+            return;
+        }
+        if (argument >= HarborMap.Count || !Near(player, HarborCity.Door(argument)))
+            return;
+        Inspect(argument);
+        if (action == HarborAction.Door && !Broken(argument))
+            traveler.Enter(argument);
+        if (action == HarborAction.Restore && Broken(argument))
+        {
+            foreach (Player other in Main.ActivePlayers)
+                if (other.GetModPlayer<HarborPlayer>().Room == argument && !other.dead)
+                {
+                    Tell(player, "Occupied");
+                    return;
+                }
+            HarborCity.Repair(argument);
+            if (!HarborCity.Intact(argument))
+            {
+                Tell(player, "Obstructed");
+                return;
+            }
+            damage &= (ushort)~(1 << argument);
+            Changed();
+            Tell(player, "Restored");
+        }
+    }
+
+    private static void Service(Player player, int id)
+    {
+        if (id == 13)
+        {
+            Tell(player, !Built ? "NeedHull" : !Core ? "NeedCore" : "Directions");
+            return;
+        }
+        if (id != 8 && !Built)
+        {
+            Tell(player, "NeedHull");
+            return;
+        }
+        if (HarborShip.Occupied || HarborShip.Region != 0 && id != 12)
+        {
+            Tell(player, "Away");
+            return;
+        }
+        switch (id)
+        {
+            case 8:
+                Tell(player, !Built ? "Built" : "Repaired");
+                Built = true;
+                Wear = 0;
+                break;
+            case 9:
+                Hull = (byte)((Hull + 1) % 3);
+                Tell(player, "ChangedHull");
+                break;
+            case 10:
+                Sail = (byte)((Sail + 1) % 4);
+                Tell(player, "ChangedSail");
+                break;
+            case 11:
+                Core = true;
+                Tell(player, "Equipped");
+                break;
+            case 12:
+                HarborShip.Reset();
+                Tell(player, "Recalled");
+                break;
+        }
+        Changed();
+    }
+
+    internal static void LogVoyage()
+    {
+        if (Wear < 3)
+            Wear++;
+        Changed();
+    }
+
+    internal static void Tell(Player player, string key)
+    {
+        Color color = new(165, 238, 240);
+        if (Main.netMode == NetmodeID.Server)
+            ChatHelper.SendChatMessageToClient(NetworkText.FromKey(Key + key), color, player.whoAmI);
+        else
+            Main.NewText(Language.GetTextValue(Key + key), color);
+    }
+}

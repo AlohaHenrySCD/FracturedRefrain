@@ -1,0 +1,119 @@
+HarborHorne: {
+	DisplayName: Old Horne the Beachcomber
+	Greeting: I only keep rope with knots at both ends. Means at least two people thought it could hold.
+	Ask: Find anything today?
+	Reply: One left boot with three crabs asleep in it. Put it back, of course. Can't turn a whole family out.
+	Closed: The shack's in pieces and my stock's soaked through. Fix it at the door and I'll get the ropes out to dry.
+}
+
+HarborMia: {
+	DisplayName: Mia the Pastry Chef
+	Greeting: Fer loves this cream cake. She always offers Mr. Barnaby half. By the time she's done cutting, his half is a cherry.
+	Ask: You know Barnaby too?
+	Reply: I'd know those crooked stitches on his belly anywhere. Once, Fer picked the cream out of them with a spoon handle while her own ice cream melted.
+	Closed: The ceiling's dusting my cakes with plaster! I'm closing up until you fix the shop at the door.
+}
+
+HarborAda: {
+	DisplayName: Ada the Innkeeper
+	Greeting: I'll take that cloak. Wet boots by the fire, please. The shrimp soup's just come to a boil. Sit down and have a bite.
+	Ask: Any rooms left?
+	Reply: Everyone says the sea room's too loud. I move them to the back and come morning they all want it back. Can't sleep without the waves.
+	Closed: The guests are safe, but the kitchen's shut. Fix the inn at the door and I'll save you a bowl.
+}
+
+HarborRoy: {
+	DisplayName: Roy the Clockmaker
+	Greeting: Watch running slow? Hold off on winding it. Let me listen... Ah. You're walking too fast.
+	Ask: An extra chime?
+	Reply: A little gull's learned to tell the time. It can only count to one, but it insists on helping every hour.
+	Closed: Gears all over the floor! No work today. Mind your step and fix the tower at the door, please.
+}
+
+HarborNoya: {
+	DisplayName: Noya the Gardener
+	Greeting: Give that Moonglow a spot by the window. Come nightfall you'll have a little star tide of your own.
+	Ask: What's in the empty pot?
+	Reply: Patch planted a marble. He says I can have half the crop when the marble tree grows. I water it every day.
+	Closed: I've brought the pots outside and packed the seeds away. Fix the greenhouse at the door and we can pick some flowers.
+}
+
+HarborPatch: {
+	DisplayName: Patch the Kid Under the Bridge
+	Greeting: Shh! Every footstep up there makes my paper plane fly another foot. Will you run across for me?
+	Ask: Where's your boat?
+	Reply: Sailed under the bridge yesterday. If you find a folded-up math test across the sea, don't open it!
+	Closed: My hideout caved in! No trading toys today. Fix it at the door and I'll tell you a secret.
+}
+
+HarborIsaac: {
+	DisplayName: Isaac the Astronomer
+	Greeting: Two charts to draw tonight. One for the sky and one for the sea. A few stars always seem to get in the wrong line.
+	Ask: Are they reflections?
+	Reply: Wait for a ship to pass. Reflections break up. The stars that shine on the seabed come out the other side in one piece.
+	Closed: There's a hole in the dome. I've put the lenses away. Fix the observatory at the door and come back tonight.
+}
+
+HarborVera: {
+	DisplayName: Vera the Librarian
+	Greeting: Ship's logs are by the window. Please lay the ones with seaweed in them flat. The captains pressed those bookmarks themselves.
+	Ask: Can I take books to sea?
+	Reply: Of course. Write your farthest port on the flyleaf. One of my poetry books has been farther than any captain here.
+	Closed: Salt air makes the pages stick. The library's closed until you fix it at the door.
+}
+
+HarborBruno: {
+	DisplayName: Bruno the Shipwright
+	Greeting: There's an unclaimed boat in the old dock. Sound keel on her! Promise to take her to sea and I'll fit her out for free.
+	Work: Build first boat
+	Returning: Come alongside. Let's see that hull. Repairs are on me. For the open sea, see Mori about a navigation core.
+	Repair: Repair boat
+	Ask: What was her name?
+	Reply: All that was left on the stern was a faded star. I give it a fresh coat of gold every year. Your turn this year.
+	Closed: Can't hoist a boat with those beams loose. Fix the dock at the door and we'll get to work.
+}
+
+HarborCecil: {
+	DisplayName: Cecil the Draftsman
+	Greeting: I've laid out the hull plans. Try the next one and see how you like it. All changes are free.
+	Work: Change hull
+	Ask: Is that a paw print?
+	Reply: The supervisor's signature. She only naps on the most seaworthy design. Quiet now, don't wake her.
+	Closed: The roof leaks and my plans are curling up. No refits until you fix the studio at the door.
+}
+
+HarborLia: {
+	DisplayName: Lia the Sailmaker
+	Greeting: You need half a harbor between you and a sail to judge the color. I'll swap it for free. Take a look from the quay.
+	Work: Change sail color
+	Ask: Which is easiest to spot?
+	Reply: Ask whoever's waiting for you on shore. If they picked it, they'll know that sail the moment one corner clears the horizon.
+	Closed: My loom's gone crooked. One more turn and the threads will snap. Fix the loft at the door before we change sails.
+}
+
+HarborMori: {
+	DisplayName: Mori the Mechanic
+	Greeting: Sailing beyond the buoys? You'll need a navigation core. Leave the boat with me. Parts and labor are on the house.
+	Work: Fit navigation core
+	Ask: Where do I go next?
+	Reply: Ask Finn about routes. If he says he can steer with his eyes shut, remember that's how I lost half my railing.
+	Closed: Hands off the switch! I've cut the power until the workshop's safe. Fix it at the door and we'll fit that core.
+}
+
+HarborOde: {
+	DisplayName: Ode the Harbormaster
+	Greeting: Moored somewhere else? Give me her name and I'll have her towed back to port. Put a zero in the fee box.
+	Work: Recall boat
+	Ask: Why's the seal chipped?
+	Reply: Someone used it to crack walnuts. Regulations say I have to fine him two silver coins. ...Do you have change?
+	Closed: Boat recalls are on hold. Please fix the office at the door while I dig the ledger out of the rubble.
+}
+
+HarborFinn: {
+	DisplayName: Finn the Navigator
+	Greeting: Have Mori fit a core before you sail offshore, then see me for routes. Take a good look back at the harbor before you go.
+	Work: Check routes
+	Ask: Ever get lost?
+	Reply: Never! Though once, in a thick fog, a piece of Mori's railing wandered right across my bow.
+	Closed: Can't guide a ship with the lantern room in pieces. Fix it at the door and I'll check your routes.
+}

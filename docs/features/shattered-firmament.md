@@ -6,7 +6,7 @@
 
 - `build.txt` 声明 `weakReferences = SubworldLibrary`。游戏主机 Build + Reload、CT 107 的 tML 源码构建都要先让 tML 在 Mods 或订阅目录找到 **SubworldLibrary.tmod**。本机 tML 的 `ModCompile.FindReferencedMods` 对直接依赖传入 `requireWeak: true`，缺失会在编译前报错。只有递归查找间接弱依赖时才允许缺失。
 - 离线 MSBuild 直接引用外部 DLL。项目优先用 `SUBWORLD_LIB_DLL`，否则从 SDK 旁的 `mod-kb/repos/wrath-of-the-gods/lib/refs/SubworldLibrary.dll` 查找。引用设置为 `Private=false`，保留原有 `tMLMod.targets` 打包入口。其他机器若用 dotnet 编译项目或通过 targets 打包，须把该变量指向兼容的外部 DLL。勿将 DLL 提交到仓库。
-- 运行已打好的包时，唯一直接引用库的类挂有 `[ExtendsFromMod("SubworldLibrary")]`。库未启用时 tML 跳过此类的自动加载和预编译，主世界功能保留，触顶提示安装并启用该库。联机双方应使用相同的模组版本和启用列表。以上依据本机 tML 反编译源码及参考 DLL，仍需在游戏中分别试载有库和无库的组合。
+- 运行已打好的包时，直接引用库的两个子世界类都挂有 `[ExtendsFromMod("SubworldLibrary")]`。库未启用时 tML 跳过这些类的自动加载和预编译，主世界功能保留，触顶提示安装并启用该库。联机双方应使用相同的模组版本和启用列表。以上依据本机 tML 反编译源码及参考 DLL，仍需在游戏中分别试载有库和无库的组合。
 
 本机离线检查使用以下 Fish 命令。
 
@@ -16,6 +16,8 @@ env TML_SDK_DIR=/home/alohahenry/dev/tmod-ref/sdk dotnet build -p:BuildMod=false
 ```
 
 ## 主世界
+
+碎穹后，主世界顶部 128 格内可选择前往[千帆港](thousand-sails.md)。星海独立保存，原来的触顶穿越和天穹隐藏区不变。
 
 单人或服务端在 `PostUpdateEverything` 检测 `NPC.downedMoonlord`。旧世界缺少 `ShatteredFirmament` 和 `MainWorldRemnantsGenerated` 时均读作 false。已过月总的老档首次更新也会碎裂，首次测试请用存档副本。棱镜提前碎穹不会改写月总击败状态。
 

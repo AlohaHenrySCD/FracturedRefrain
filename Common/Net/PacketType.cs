@@ -29,4 +29,9 @@ internal enum PacketType : byte
     LucidPage = 25,
     LucidMetaResult = 26,
     LucidRetake = 27,
+    HarborRequest = 28,
+    HarborVisit = 29,
+    HarborShip = 30,
+    HarborExit = 31,
+    HarborCurrent = 32,
 }

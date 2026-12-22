@@ -1,5 +1,6 @@
 using System;
 using FracturedRefrain.Common.Subworlds;
+using FracturedRefrain.Common.Harbor;
 using FracturedRefrain.Common.Systems.SkyAi;
 using FracturedRefrain.Common.Systems.SkyAi.Arcade;
 using Microsoft.Xna.Framework;
@@ -31,13 +32,14 @@ public sealed class HiddenArcadeView : ModSystem
 
     // Lighting workers can sample off-screen, even before the first player update.
     // Skip new samples and tile refreshes without clearing previously explored cells.
-    private static bool HiddenRow(int y) => y < FirmamentTerrain.SkyTop && SkyAiWorldSystem.HiddenArcades;
+    private static bool Hidden(int x, int y) => y < FirmamentTerrain.SkyTop && SkyAiWorldSystem.HiddenArcades ||
+        y < 500 && HarborMap.Active && HarborCity.RoomAt(x, y) >= 0;
 
     private static bool UpdateLighting(On_WorldMap.orig_UpdateLighting orig, WorldMap map, int x, int y, byte light) =>
-        !HiddenRow(y) && orig(map, x, y, light);
+        !Hidden(x, y) && orig(map, x, y, light);
 
     private static bool UpdateType(On_WorldMap.orig_UpdateType orig, WorldMap map, int x, int y) =>
-        !HiddenRow(y) && orig(map, x, y);
+        !Hidden(x, y) && orig(map, x, y);
 
     private static Rectangle RoomBounds(Point center)
     {
@@ -47,6 +49,15 @@ public sealed class HiddenArcadeView : ModSystem
 
     private static Rectangle LocalRoom()
     {
+        if (HarborMap.Active)
+        {
+            int id = Main.LocalPlayer.GetModPlayer<HarborPlayer>().Room;
+            if (id < 0)
+                return Rectangle.Empty;
+            Rectangle room = HarborCity.Interior(id);
+            return new(room.X * 16, room.Y * 16, room.Width * 16, room.Height * 16);
+        }
+
         // A portal can move the client above the boundary before the server corrects it.
         // Position alone must not reveal a room while its entrance is closed.
         if (!SkyAiWorldSystem.ChallengesOpen)
@@ -60,14 +71,15 @@ public sealed class HiddenArcadeView : ModSystem
 
     public override void ModifyScreenPosition()
     {
-        if (Main.gameMenu || !SkyAiWorldSystem.HiddenArcades)
+        if (Main.gameMenu || !(SkyAiWorldSystem.HiddenArcades || HarborMap.Active))
             return;
 
         Rectangle room = LocalRoom();
         Vector2 inset = Main.GameViewMatrix.Translation;
         if (room.IsEmpty)
         {
-            Main.screenPosition.Y = Math.Max(Main.screenPosition.Y, MathF.Ceiling(FirmamentTerrain.SkyTop * 16 - inset.Y));
+            if (!HarborMap.Active || HarborMap.InTide(Main.LocalPlayer.Center))
+                Main.screenPosition.Y = Math.Max(Main.screenPosition.Y, MathF.Ceiling((HarborMap.Active ? 500 : FirmamentTerrain.SkyTop) * 16 - inset.Y));
             return;
         }
 
@@ -85,7 +97,7 @@ public sealed class HiddenArcadeView : ModSystem
     // Clip after players, items and particles, including when the HUD is hidden.
     private static void DrawFront(On_ScreenDarkness.orig_DrawFront orig, SpriteBatch batch)
     {
-        if (!Main.gameMenu && SkyAiWorldSystem.HiddenArcades)
+        if (!Main.gameMenu && (SkyAiWorldSystem.HiddenArcades || HarborMap.Active))
             ClipView(batch, LocalRoom());
         orig(batch);
     }
@@ -110,6 +122,17 @@ public sealed class HiddenArcadeView : ModSystem
             Cover(new(0, room.Bottom, width, height - room.Bottom));
             Cover(new(0, room.Top, room.Left, room.Height));
             Cover(new(room.Right, room.Top, width - room.Right, room.Height));
+            return;
+        }
+
+        if (HarborMap.Active)
+        {
+            if (Main.Camera.ScaledPosition.Y < 500 * 16)
+                for (int id = 0; id < HarborMap.Count; id++)
+                {
+                    Rectangle r = HarborCity.Interior(id);
+                    Cover(new(r.X * 16 - x, r.Y * 16 - y, r.Width * 16, r.Height * 16));
+                }
             return;
         }
 
