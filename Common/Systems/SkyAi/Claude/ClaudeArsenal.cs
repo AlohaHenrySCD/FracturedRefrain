@@ -14,29 +14,18 @@ namespace FracturedRefrain.Common.Systems.SkyAi.Claude;
 internal static class ClaudeArsenal
 {
     internal const byte Needle = 0, Disc = 1, Weight = 2, Ribbon = 3, Seed = 4, Lance = 5;
-    internal const int Count = 6, DeckSize = 4 * Count;
-    internal const int DiscTurn = 28, SeedLock = 18, LanceCharge = 14, LanceLength = 112;
+    internal const int Count = 6;
+    internal const int DiscTurn = 40, DiscReturnSpeed = 14, SeedLock = 18, LanceCharge = 14, LanceLength = 112;
     internal readonly record struct Profile(int Size, int Lifetime, int Speed, int Frames, int MirrorDamage);
 
     internal static Profile Stats(int form) => form switch
     {
-        Needle => new(8, 68, 30, 1, 24),
-        Disc => new(30, 52, 17, 1, 30),
-        Weight => new(36, 105, 15, 1, 36),
-        Ribbon => new(14, 110, 17, 2, 26),
-        Seed => new(22, 105, 8, 2, 28),
-        Lance => new(16, 86, 26, 2, 34),
-        _ => throw new ArgumentOutOfRangeException(nameof(form))
-    };
-
-    internal static int FriendlyType(byte form) => form switch
-    {
-        Needle => ModContent.ProjectileType<ClaudeNeedle>(),
-        Disc => ModContent.ProjectileType<ClaudeDisc>(),
-        Weight => ModContent.ProjectileType<ClaudeWeight>(),
-        Ribbon => ModContent.ProjectileType<ClaudeRibbon>(),
-        Seed => ModContent.ProjectileType<ClaudeSeed>(),
-        Lance => ModContent.ProjectileType<ClaudeLance>(),
+        Needle => new(8, 132, 19, 1, 24),
+        Disc => new(30, 75, 12, 1, 30),
+        Weight => new(36, 190, 11, 1, 36),
+        Ribbon => new(14, 210, 12, 2, 26),
+        Seed => new(22, 186, 6, 2, 28),
+        Lance => new(16, 154, 18, 2, 34),
         _ => throw new ArgumentOutOfRangeException(nameof(form))
     };
 
@@ -53,9 +42,12 @@ internal static class ClaudeArsenal
         // Vanilla also marks damaging minions (including the Stardust Dragon) as pets.
         (!Main.projPet[type] || ProjectileID.Sets.MinionSacrificable[type] || item.CountsAsClass(DamageClass.Summon));
 
-    internal static bool Exchangeable(Item item, int type) => Weapon(item) && WeaponProjectile(item, type);
+    internal static bool Whip(Item item) => item.CountsAsClass(DamageClass.SummonMeleeSpeed) ||
+        ValidType(item.shoot) && ProjectileID.Sets.IsAWhip[item.shoot];
 
-    internal static bool PureSwing(Item item) => Weapon(item) && !item.noMelee && item.shoot <= ProjectileID.None;
+    internal static bool IsSummon(Projectile p) => !ProjectileID.Sets.IsAWhip[p.type] &&
+        !p.CountsAsClass(DamageClass.SummonMeleeSpeed) &&
+        (p.minion || p.sentry || ProjectileID.Sets.MinionShot[p.type] || ProjectileID.Sets.SentryShot[p.type]);
 
     internal static byte Classify(Item item)
     {
@@ -132,16 +124,16 @@ internal static class ClaudeArsenal
     }
 
     internal static Vector2 Launch(int form, Vector2 direction) =>
-        direction * Stats(form).Speed - (form == Weight ? new Vector2(0, 4) : Vector2.Zero);
+        direction * Stats(form).Speed - (form == Weight ? new Vector2(0, 3) : Vector2.Zero);
 
     private static Vector2 RibbonOffset(Vector2 initial, int t)
     {
         Vector2 normal = new Vector2(-initial.Y, initial.X).SafeNormalize(Vector2.UnitY);
-        return initial * t + normal * (48 * MathF.Sin(MathHelper.TwoPi * t / 32));
+        return initial * t + normal * (48 * MathF.Sin(MathHelper.TwoPi * t / 46));
     }
 
     private static Vector2 WeightStep(Vector2 initial, int t) =>
-        new(initial.X, Math.Min(23f, initial.Y + 0.32f * t));
+        new(initial.X, Math.Min(16f, initial.Y + 0.17f * t));
 
     // Age is the number of movements including the one about to be applied by Terraria.
     internal static Vector2 Advance(SkyAiProjectile shot, Vector2? seedTarget)
@@ -155,7 +147,8 @@ internal static class ClaudeArsenal
                 if (t > DiscTurn)
                 {
                     Vector2 back = shot.Origin - p.Center;
-                    p.velocity = back.LengthSquared() > 21 * 21 ? back.SafeNormalize(Vector2.Zero) * 21 : back;
+                    p.velocity = back.LengthSquared() > DiscReturnSpeed * DiscReturnSpeed
+                        ? back.SafeNormalize(Vector2.Zero) * DiscReturnSpeed : back;
                 }
                 p.rotation = t * 0.38f;
                 return initial;
@@ -174,7 +167,7 @@ internal static class ClaudeArsenal
                         // Peers wait at the stop until the owner's new vector arrives.
                         if (!seedTarget.HasValue)
                             return Vector2.Zero;
-                        initial = (seedTarget.Value - (p.Center + p.velocity)).SafeNormalize(initial.SafeNormalize(Vector2.UnitX)) * 23;
+                        initial = (seedTarget.Value - (p.Center + p.velocity)).SafeNormalize(initial.SafeNormalize(Vector2.UnitX)) * 15;
                         p.netUpdate = true;
                     }
                 }
@@ -258,7 +251,7 @@ internal static class ClaudeArsenal
         Vector2 direction = shot.LockedVector.SafeNormalize(Vector2.UnitX);
         if (shot.Variant == Needle)
         {
-            float length = Math.Min(shot.Age * 30, 104);
+            float length = Math.Min(shot.Age * Stats(Needle).Speed, 104);
             Line(batch, center - direction * length, center, 9, edge * 0.63f);
             Line(batch, center - direction * (length * 0.78f), center, 4, core);
         }

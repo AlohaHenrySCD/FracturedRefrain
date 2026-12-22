@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using FracturedRefrain.Common.Systems.SkyAi;
 using FracturedRefrain.Common.Systems.SkyAi.ChatGPT;
 using FracturedRefrain.Content.NPCs.Bosses.SkyAi.ChatGPT;
@@ -14,8 +15,9 @@ namespace FracturedRefrain.Common.Players;
 public sealed class SkyAiChatGPTPlayer : ModPlayer, ISkyAiPlayerHandler
 {
     public SkyAiKind Kind => SkyAiKind.ChatGPT;
-    private ChatGPTBoss pendingHit;
-    private int preHitLife;
+    private readonly Stack<(NPC Target, int Life, int Solo, int SessionId)> pendingHits = new();
+    private int regenDelay, regenSessionId;
+    private int pendingLethalRecoil;
     private long recoilRemainder;
     private bool syncLife;
     private int soundCooldown;
@@ -23,11 +25,55 @@ public sealed class SkyAiChatGPTPlayer : ModPlayer, ISkyAiPlayerHandler
 
     public bool OnBegin(SkyAiSession s)
     {
-        pendingHit = null;
+        pendingHits.Clear();
+        ClearRegen();
         recoilRemainder = 0;
         soundCooldown = 0;
         FlashAge = ChatGPTLink.FlashTicks;
-        return true;
+        return s.Boss is ChatGPTBoss { SoloScaledLifeMax: > 0 };
+    }
+
+    private bool Fighting(int id) => SkyAiEncounterSystem.LocalSession is
+        { Kind: SkyAiKind.ChatGPT, Fighting: true } s && s.Id == id &&
+        SkyAiEncounterSystem.IsMember(Player.whoAmI, Kind, id);
+
+    private void ClearRegen() => regenSessionId = regenDelay = 0;
+
+    private bool SuppressRegen()
+    {
+        if (regenDelay > 0 && Fighting(regenSessionId))
+            return true;
+        ClearRegen();
+        return false;
+    }
+
+    public override void UpdateLifeRegen()
+    {
+        if (!SuppressRegen())
+            return;
+        Player.lifeRegen = Math.Min(0, Player.lifeRegen);
+        // Vanilla adds four directly to lifeRegenCount after both hooks for Palladium.
+        Player.palladiumRegen = false;
+    }
+
+    public override void NaturalLifeRegen(ref float regen)
+    {
+        // Vanilla computes idle regeneration AFTER UpdateLifeRegen.
+        if (SuppressRegen())
+        {
+            regen = Math.Min(0f, regen);
+            regenDelay--;
+        }
+    }
+
+    public override void UpdateDead() => ClearRegen();
+
+    public override void OnEnterWorld()
+    {
+        ClearRegen();
+        pendingHits.Clear();
+        pendingLethalRecoil = 0;
+        syncLife = false;
     }
 
     public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
@@ -36,19 +82,27 @@ public sealed class SkyAiChatGPTPlayer : ModPlayer, ISkyAiPlayerHandler
             target.ModNPC is not ChatGPTBoss boss || boss.SoloScaledLifeMax <= 0 ||
             boss.Session != SkyAiEncounterSystem.LocalSession || !boss.Allows(Player.whoAmI))
             return;
-        pendingHit = boss;
-        preHitLife = target.life;
+        // A projectile's own OnHit can trigger another strike before PlayerLoader.OnHitNPC.
+        pendingHits.Push((target, target.life, boss.SoloScaledLifeMax, boss.Session.Id));
     }
 
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
         // A lethal strike can finish the encounter before this hook runs in single player.
-        if (pendingHit == null || pendingHit.NPC != target || Player.dead ||
-            Main.netMode == NetmodeID.Server || Player.whoAmI != Main.myPlayer)
+        if (Main.netMode == NetmodeID.Server || Player.whoAmI != Main.myPlayer ||
+            !pendingHits.TryPeek(out var before) || before.Target != target)
             return;
-        int solo = pendingHit.SoloScaledLifeMax;
-        pendingHit = null;
-        int effectiveDamage = Math.Clamp(damageDone, 0, Math.Max(0, preHitLife));
+        pendingHits.Pop();
+        int effectiveDamage = Math.Min(damageDone, before.Life);
+        if (Player.dead || pendingLethalRecoil > 0 || effectiveDamage <= 0)
+            return;
+
+        if (Fighting(before.SessionId))
+        {
+            regenSessionId = before.SessionId;
+            regenDelay = 120;
+        }
+        int solo = before.Solo;
         // Keep fractional HP in units of 1/solo, including across rapid one-damage hits.
         recoilRemainder += 3L * effectiveDamage * Player.statLifeMax2;
         int deduct = (int)Math.Min(recoilRemainder / solo, int.MaxValue);
@@ -56,23 +110,17 @@ public sealed class SkyAiChatGPTPlayer : ModPlayer, ISkyAiPlayerHandler
         if (deduct <= 0)
             return;
         Player.statLife -= deduct;
-        CombatText.NewText(Player.Hitbox, new Color(255, 76, 96), $"-{deduct}");
-        if (FlashAge > 0)
-            ChatGPTLink.Pulse(Player, soundCooldown == 0);
+        CombatText.NewText(Player.Hitbox, new Color(255, 48, 72), $"-{deduct}", dramatic: true);
+        ChatGPTLink.Pulse(Player, soundCooldown == 0);
         if (soundCooldown == 0)
             soundCooldown = 6;
         FlashAge = 0;
         if (Player.statLife <= 0)
         {
             syncLife = false;
-            Player.statLife = 0;
-            Player.KillMe(PlayerDeathReason.ByCustomReason(
-                NetworkText.FromKey("Mods.FracturedRefrain.Common.SkyAi.Death.ChatGPT", Player.name)), deduct, 0);
-            if (!Player.dead)
-            {
-                Player.statLife = Math.Max(1, Player.statLife);
-                SkyAiEncounterSystem.AbortLocal();
-            }
+            // Melee sends DamageNPC after OnHitNPC. Dying here invalidates the final strike.
+            Player.statLife = 1;
+            pendingLethalRecoil = deduct;
             return;
         }
         syncLife = Main.netMode == NetmodeID.MultiplayerClient;
@@ -80,16 +128,37 @@ public sealed class SkyAiChatGPTPlayer : ModPlayer, ISkyAiPlayerHandler
 
     internal void FlushRecoil()
     {
+        pendingHits.Clear();
         if (soundCooldown > 0)
             soundCooldown--;
         if (FlashAge < ChatGPTLink.FlashTicks)
             FlashAge++;
+        // Flush even if the encounter ended or the player healed after the lethal hit.
+        int lethalDamage = pendingLethalRecoil;
+        pendingLethalRecoil = 0;
+        if (lethalDamage > 0 && !Player.dead)
+        {
+            ClearRegen();
+            Player.statLife = 0;
+            Player.KillMe(PlayerDeathReason.ByCustomReason(
+                NetworkText.FromKey("Mods.FracturedRefrain.Common.SkyAi.Death.ChatGPT", Player.name)), lethalDamage, 0);
+            if (!Player.dead)
+            {
+                Player.statLife = Math.Max(1, Player.statLife);
+                SkyAiEncounterSystem.AbortLocal();
+            }
+        }
         if (syncLife && !Player.dead && Player.statLife > 0 && Main.netMode == NetmodeID.MultiplayerClient)
             NetMessage.SendData(MessageID.PlayerLifeMana, -1, -1, null, Player.whoAmI);
         syncLife = false;
     }
 
     public void OnEvent(SkyAiSession s, byte op, int a, int b) { }
-    public void OnEnd(SkyAiSession s, bool victory) => FlashAge = ChatGPTLink.FlashTicks;
+    public void OnEnd(SkyAiSession s, bool victory)
+    {
+        ClearRegen();
+        FlashAge = ChatGPTLink.FlashTicks;
+    }
+
     public void OnForceAbort(SkyAiSession s) => OnEnd(s, false);
 }

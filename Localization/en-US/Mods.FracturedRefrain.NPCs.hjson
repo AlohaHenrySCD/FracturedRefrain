@@ -354,8 +354,8 @@ ClaudeBoss: {
         Before: "A little to the left with that weapon, please. Thank you. Its shadow falls right on the fold. Saves me a ruler."
         After: "Put your weapon away already? A pity. I wanted to measure the crease it left in my armor."
         AfterWeapon: "May I take a closer look at that {0} you're holding? Lovely lines. I could fold a patch for this crack in just that shape."
-        Rules: "Let's trade shots. You fire my folded designs. I mirror the weapon in your hand. Plain melee swings still work. My heavy armor gives way to hard single hits. Choose your tool with care."
-        Challenge: "Trade designs"
+        Rules: "I'll mirror your weapon and seal its special tricks. Blades must touch me. Guns and bows fire one shot. Whips work, but minions and sentries sit out. Spells lose their aim or fire fewer shots. Channels and area spells cost triple mana. Bring a heavy hitter for my armor."
+        Challenge: "Test the seal"
         Rematch: "Revise the draft"
     }
 }
@@ -365,8 +365,10 @@ ChatGPTBoss: {
     Dialogue: {
         Before: "Please take a seat. Oh, you can hear the strings hum? Then come onstage. We're one beating heart short tonight."
         After: "A moment, please, while I gather the broken strings. You snapped the last one yourself. The applause is yours."
-        Rules: "Every hit costs the attacker life immediately, in proportion to the damage dealt. Solo, that adds up to about three full life bars. My life scales with the number of players. My threads and pins ignore defense. You can't steal life from me. Normal healing limits apply."
+        Rules: "Every hit drains the attacker's life in proportion to damage, even if it takes a few hits to add up. Solo, expect to pay three life bars. I gain life with each player. Hits pause regeneration for two seconds. Potions still work. You can't steal life from me, and my pins and threads pierce armor."
         Challenge: "Take the stage"
         Rematch: "Encore"
     }
 }
+
+GlitchKingBoss.DisplayName: "Glitch King"

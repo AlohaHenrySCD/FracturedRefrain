@@ -22,7 +22,7 @@ public sealed class ChatGPTScaling : GlobalNPC
 
 public sealed class ChatGPTLink : ModSystem
 {
-    internal const int FlashTicks = 15;
+    internal const int FlashTicks = 21;
 
     public override void PostUpdateEverything()
     {
@@ -72,11 +72,11 @@ public sealed class ChatGPTLink : ModSystem
         Vector2 center = Chest(player);
         if (sound)
             SoundEngine.PlaySound(SoundID.Item27 with { Volume = .42f, Pitch = .32f }, center);
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < 12; i++)
         {
-            Vector2 radial = (MathHelper.TwoPi * i / 8).ToRotationVector2();
-            Dust.NewDustPerfect(center + radial * 14, DustID.TintableDustLighted,
-                radial * -1.5f, 40, Pink, 1.15f).noGravity = true;
+            Vector2 radial = (MathHelper.TwoPi * i / 12).ToRotationVector2();
+            Dust.NewDustPerfect(center + radial * 21, DustID.TintableDustLighted,
+                radial * -2.5f, 20, Pink, 1.45f).noGravity = true;
         }
     }
 
@@ -104,8 +104,9 @@ public sealed class ChatGPTLink : ModSystem
                 float t = i / (float)segments;
                 Vector2 next = Vector2.Lerp(start, end, t);
                 next.Y += slack * 4 * t * (1 - t);
-                Line(batch, last, next, 4, new Color(92, 32, 64) * (.6f * pulse));
-                Line(batch, last, next, 1.5f + pulse, Pink * pulse);
+                Line(batch, last, next, 10, new Color(255, 32, 136) * (.48f * pulse));
+                Line(batch, last, next, 3 + 2 * pulse, new Color(255, 86, 158) * pulse);
+                Line(batch, last, next, 2, Color.White * pulse);
                 last = next;
             }
             Vector2 knot = Vector2.Lerp(start, end, beat);

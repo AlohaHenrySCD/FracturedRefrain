@@ -1,5 +1,6 @@
 using System.IO;
 using FracturedRefrain.Common.Systems.SkyAi;
+using FracturedRefrain.Common.Systems.SkyAi.GlitchKing;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -14,6 +15,8 @@ internal static class SkyAiPackets
             return;
         if (Main.netMode == NetmodeID.MultiplayerClient)
         {
+            if (type == PacketType.GlitchKingSync && size == 7)
+                GlitchAltarSystem.Receive((AltarReply)reader.ReadByte(), reader.ReadByte(), reader.ReadInt32());
             if (type == PacketType.SkyAiEvent && size == 19)
                 SkyAiEncounterSystem.Receive(new((SkyAiKind)reader.ReadByte(), reader.ReadInt32(), reader.ReadInt32(),
                     reader.ReadByte(), reader.ReadInt32(), reader.ReadInt32()));
@@ -21,10 +24,39 @@ internal static class SkyAiPackets
         }
         if (Main.netMode != NetmodeID.Server || (uint)sender >= Main.maxPlayers)
             return;
+        if (type == PacketType.GlitchAltarPlace && size == 10)
+            GlitchAltarSystem.Request(sender, (AltarOp)reader.ReadByte(), reader.ReadByte(), reader.ReadByte(),
+                reader.ReadUInt16(), reader.ReadInt32());
         if (type == PacketType.SkyAiChallenge && size == 7)
             SkyAiEncounterSystem.TryChallenge(Main.player[sender], (SkyAiKind)reader.ReadByte(), reader.ReadByte(), reader.ReadInt32());
         if (type == PacketType.SkyAiAck && size == 11)
             SkyAiEncounterSystem.Acknowledge(sender, (SkyAiKind)reader.ReadByte(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadByte());
+    }
+
+    internal static void Altar(AltarOp op, byte orb, byte slot, ushort stack, int id)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient)
+            return;
+        ModPacket p = ModContent.GetInstance<FracturedRefrain>().GetPacket();
+        p.Write((byte)PacketType.GlitchAltarPlace);
+        p.Write((byte)op);
+        p.Write(orb);
+        p.Write(slot);
+        p.Write(stack);
+        p.Write(id);
+        p.Send();
+    }
+
+    internal static void Reply(int recipient, AltarReply op, byte orb, int id)
+    {
+        if (Main.netMode != NetmodeID.Server)
+            return;
+        ModPacket p = ModContent.GetInstance<FracturedRefrain>().GetPacket();
+        p.Write((byte)PacketType.GlitchKingSync);
+        p.Write((byte)op);
+        p.Write(orb);
+        p.Write(id);
+        p.Send(recipient);
     }
 
     private static ModPacket Start(PacketType type, SkyAiKind k)

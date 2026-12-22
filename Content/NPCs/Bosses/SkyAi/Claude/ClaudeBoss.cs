@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using FracturedRefrain.Common.Systems.SkyAi;
 using FracturedRefrain.Common.Systems.SkyAi.Claude;
 using FracturedRefrain.Content.Items.Materials;
@@ -27,56 +26,7 @@ public sealed class ClaudeBoss : SkyAiBoss
         return ClaudeArsenal.Weapon(item) ? Dialogue("AfterWeapon", item.Name) : base.AfterChat();
     }
 
-    protected override bool AcceptItem(Player player, Item item) => ClaudeArsenal.PureSwing(item);
-
-    protected override bool AcceptProjectile(Projectile projectile) =>
-        projectile.ModProjectile is ClaudeExchange shot && shot.MatchesForm &&
-        shot.EncounterId == Session.Id && shot.BossSlot == NPC.whoAmI;
-
-    private byte[] deck = new byte[ClaudeArsenal.DeckSize];
-    internal bool DeckReady { get; private set; }
-    internal byte Card(int cursor) => deck[cursor];
-
-    protected override void OnEncounterStart(SkyAiSession session) => Shuffle();
-
-    private void Shuffle()
-    {
-        if (Main.netMode == NetmodeID.MultiplayerClient)
-            return;
-        for (int offset = 0; offset < deck.Length; offset += ClaudeArsenal.Count)
-        {
-            for (byte i = 0; i < ClaudeArsenal.Count; i++)
-                deck[offset + i] = i;
-            for (int i = ClaudeArsenal.Count - 1; i > 0; i--)
-            {
-                int other = offset + Main.rand.Next(i + 1);
-                (deck[offset + i], deck[other]) = (deck[other], deck[offset + i]);
-            }
-        }
-        DeckReady = true;
-    }
-
-    protected override void WriteExtraBossAI(BinaryWriter writer) => writer.Write(deck);
-
-    protected override void ReadExtraBossAI(BinaryReader reader)
-    {
-        byte[] incoming = reader.ReadBytes(ClaudeArsenal.DeckSize);
-        if (Main.netMode != NetmodeID.MultiplayerClient || incoming.Length != ClaudeArsenal.DeckSize)
-            return;
-        for (int offset = 0; offset < incoming.Length; offset += ClaudeArsenal.Count)
-        {
-            int seen = 0;
-            for (int i = 0; i < ClaudeArsenal.Count; i++)
-            {
-                int form = incoming[offset + i];
-                if (form >= ClaudeArsenal.Count || (seen & (1 << form)) != 0)
-                    return;
-                seen |= 1 << form;
-            }
-        }
-        deck = incoming;
-        DeckReady = true;
-    }
+    protected override bool AcceptProjectile(Projectile projectile) => ClaudeSealGlobalProjectile.AllowsHit(projectile);
 
     private static Vector2 Destination(SkyAiSession s) => s.Attack switch
     {
@@ -102,9 +52,6 @@ public sealed class ClaudeBoss : SkyAiBoss
         int t = s.Tick;
         if (t == 0)
         {
-            // The first round uses the deck already acknowledged during recruitment.
-            if (s.Attack == 0 && s.AttackSeq > 1)
-                Shuffle();
             s.Pattern = SkyAiEncounterSystem.IsMember(s.Target, Kind, s.Id)
                 ? ClaudeArsenal.Classify(Main.player[s.Target].HeldItem) : ClaudeArsenal.Needle;
             Mark(s);

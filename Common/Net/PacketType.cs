@@ -19,4 +19,6 @@ internal enum PacketType : byte
     SkyAiChallenge = 13,
     SkyAiEvent = 14,
     SkyAiAck = 15,
+    GlitchAltarPlace = 16,
+    GlitchKingSync = 17,
 }

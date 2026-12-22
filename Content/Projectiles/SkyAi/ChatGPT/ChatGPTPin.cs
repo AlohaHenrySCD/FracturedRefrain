@@ -19,7 +19,7 @@ public sealed class ChatGPTPin : SkyAiProjectile
         Projectile.hostile = Projectile.ignoreWater = true;
         Projectile.friendly = Projectile.tileCollide = false;
         Projectile.penetrate = -1;
-        Projectile.timeLeft = 145;
+        Projectile.timeLeft = 195;
     }
 
     public override void AI()

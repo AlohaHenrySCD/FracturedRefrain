@@ -69,6 +69,22 @@ Firmament: {
 }
 
 SkyAi: {
+    GlitchAltar: {
+        Progress: "乱码祭坛 [{0}/4] · 右键镶嵌宝珠"
+        Missing: "背包里没有能嵌入空槽的宝珠。"
+        Busy: "祭坛正在共鸣……"
+        Summoned: "四颗宝珠被吞噬了！乱码王已苏醒！"
+    }
+    GlitchKing: {
+        AliasKing: "乱码王 [0x??]"
+        AliasBlock: "坏块_0x7F"
+        AliasBroken: "???[已损坏]"
+        Dodge: "MISS"
+        WeaponEjected: "故障！武器已弹出！"
+        WeaponLocked: "已弹出！请到祭坛拾回。"
+        SummonsStripped: "召唤物已清除！切换地图前无法再召唤。"
+        Victory: "通关！乱码王已被击败。切换地图后乱码才会消失。"
+    }
     Arcade: {
         InsertCoin: "INSERT COIN · 请投币"
         Start: "1P START [右键]"

@@ -57,11 +57,11 @@
 |---|---|---|
 |Neon|NeonShard.cs、NeonRail.cs|NeonHudSystem.cs、NeonHitDetection.cs|
 |DeepSeek|DeepSeekDrop.cs、DeepSeekWave.cs|DeepSeekLifeSystem.cs、DeepSeekLifeOverlay.cs|
-|Claude|ClaudeNeedle.cs、ClaudeDisc.cs、ClaudeWeight.cs、ClaudeRibbon.cs、ClaudeSeed.cs、ClaudeLance.cs、ClaudeMirror.cs|ClaudeArsenal.cs|
+|Claude|ClaudeNeedle.cs、ClaudeDisc.cs、ClaudeWeight.cs、ClaudeRibbon.cs、ClaudeSeed.cs、ClaudeLance.cs、ClaudeMirror.cs|ClaudeArsenal.cs、ClaudeSealGlobalProjectile.cs|
 |ChatGPT|ChatGPTPin.cs、ChatGPTThread.cs|ChatGPTLink.cs|
 
 - 公共层提供 `TryChallenge(Player, SkyAiKind, byte source, int observedId)`、`TryGetSession(Player, out SkyAiSession)`、`IsMember(int playerIndex, SkyAiKind kind, int encounterId)`、`Finish(SkyAiSession, bool victory)`、`SendEvent(Player, byte op, int a, int b)`。Session 持有 Kind、Id、Center、BossSlot、成员、Stage、Tick、Target、Aim、Pattern。公共抽象类统一实现原生 override，再调用本座 `RunAttack(SkyAiSession)`、`CanReceiveHit(SkyAiSession)`、`AdjustHit(ref NPC.HitModifiers)`、`OnLifeChanged(SkyAiSession)` 和 `CanFinish(SkyAiSession)`。各座不另绑网络入口。
-- 叶类继承 SkyAiBoss，加 `[AutoloadBossHead]`。公开覆写 Kind，protected 覆写 int BaseLife、int BaseDefense、Point BossHitbox。基类自动登记 NPC Type。权威端 `OnEncounterStart(s)` 在首次准备前执行，Claude 在此洗表。招募中 Tick 记已过帧，战斗首招从 Tick=0、AttackSeq=1 开始。仅权威端执行 RunAttack，基类自动递增 Tick，招式末帧调用 `s.NextAttack(编号)` 重置时钟并轮选目标。坐标用 `s.At(u,v)`，改瞄准点、Pattern、Stage 或 Locked 后调用 `s.Sync()`。客户端按同步时钟绘制。可覆写 AttackFrame、DrawBossExtra、AcceptItem、AcceptProjectile、WriteExtraBossAI、ReadExtraBossAI。
+- 叶类继承 SkyAiBoss，加 `[AutoloadBossHead]`。公开覆写 Kind，protected 覆写 int BaseLife、int BaseDefense、Point BossHitbox。基类自动登记 NPC Type。权威端 `OnEncounterStart(s)` 在首次准备前执行。招募中 Tick 记已过帧，战斗首招从 Tick=0、AttackSeq=1 开始。仅权威端执行 RunAttack，基类自动递增 Tick，招式末帧调用 `s.NextAttack(编号)` 重置时钟并轮选目标。坐标用 `s.At(u,v)`，改瞄准点、Pattern、Stage 或 Locked 后调用 `s.Sync()`。客户端按同步时钟绘制。可覆写 AttackFrame、DrawBossExtra、AcceptItem、AcceptProjectile、WriteExtraBossAI、ReadExtraBossAI。
 - 各 ModPlayer 实现 `ISkyAiPlayerHandler`，公开 Kind、bool OnPrepare(s)（可选）、bool OnBegin(s)、void OnEvent(s, byte op, int a, int b)、void OnEnd(s, bool victory)、void OnForceAbort(s)。公共层按 Kind 从本机 ModPlayers 查找，准备/进入返回 false 表示拒绝。SkyAiEncounterSystem.LocalSession 只在本机已入战时提供。异常退出调用 AbortLocal()。OnForceAbort 也可能在仅准备时触发。
 - 弹幕覆写 Kind、SetDefaults 和 AI，叶类自行推进 Age。NewProjectile 传 ai0=s.BossSlot、ai1=弹龄、ai2=变体。基类 OnSpawn 自动取 E、AttackSeq、Origin、LockedVector（初始速度）和 Target。用 OnSpawned(source,s)、AllowsHit(player)、WriteExtraProjectileAI、ReadExtraProjectileAI 扩展。ChatGPT 弹幕默认 IgnorePlayerDefense=true。
 - 显示名、`NPCs.{N}Boss.Dialogue.{Before,After,Rules,Challenge,Rematch}`、物块 MapEntry（DisplayName 引用同一名称）、`NPCs.NeonBoss.Dodge` 和 `Common.SkyAi.{RulesButton,SiteUnavailable,Start,Outside}` 均提供中英文。Start 以 `{0}` 代入 Boss 名，`Common.SkyAi.Death.{DeepSeek,ChatGPT}` 由 NetworkText.FromKey 显式传入玩家名。Claude 战后手持武器时使用 `Dialogue.AfterWeapon`，以 `{0}` 代入当前物品名，其余使用 After。战后 Gemini 提到猫尾、DeepSeek 提醒满血、Claude 点评武器、ChatGPT 收起断线。规则键明确每座的失败条件和反制动作。参照 [Fer](../../Content/NPCs/Fer.cs) 的 `GetChat / SetChatButtons / OnChatButtonClicked`，本机只选文案、提交意图，不复制住房、商店、战斗或持久化城镇 NPC 逻辑。
@@ -86,7 +86,7 @@
 
 ### 自定义包
 
-[包契约](../contracts/packets.md) 和 [共享钩子](../contracts/shared-hooks.md) 登记 13..15。双方一起升级。
+[包契约](../contracts/packets.md) 和 [共享钩子](../contracts/shared-hooks.md) 分别记录四座守望者（13..15）和乱码祭坛（16..17）的联机行为。双方一起升级。
 
 所有多字节字段小端，长度包括首字节类型，不含 tML 外层。K 为 byte，E 为正 Int32 战局号（0 仅表示请求空闲座），Q 为正 Int32、按 E 和收件人从 1 连续递增。E 在同一次世界运行内跨座唯一，回卷前结束旧会话。服务端以连接及 whoAmI 确定玩家，绝不收客户端自报伤害、血量、弹种、中心或玩家号。
 
@@ -104,7 +104,7 @@
 ### NPC、弹幕与清理
 
 1. 权威端 `PostUpdateEverything` 在有效天空世界按已建位去重补齐驻守者。`NPC.NewNPC` 传底部中心，返回值必须 <Main.maxNPCs。固定悬停，`aiStyle=-1`、noGravity、noTileCollide、netAlways、`CheckActive()=>false`，禁自然刷和任意召唤（`NPCID.Sets.MPAllowedEnemies[Type]=false`）。闲时 friendly、dontTakeDamage、非 boss、非 townNPC、`CanChat=true`、`BossHeadSlot` 置 -1。受理挑战先在空槽新生成同类型战斗体，成功再移除旧驻守并同步两槽，失败保留原 NPC。这样按挑战时玩家数重新执行 SetDefaults 和缩放。新 NPC 的 `ai0` 在 OnSpawn 前赋值，据此及 ReceiveExtraAI/AI 同步恢复两态标记。招募期间仍可看规则，关闭发起者的 NPC 对话，不开商店。
-2. `NPC.ai[0..3]` = 模式（0 驻守、1 招募、2 战斗、3 结算）、招式编号、招式内帧、目标槽+1（0 无）。ExtraAI 固定顺序 `Int32 E, byte K, byte stage, Int32 lifeMax, Int32 life, Int32 attackSeq, Vector2 aim, byte pattern, byte flags, byte[32] members`，flags 位 0 二阶段、1 锁血、2 等待回执，其余 0。Neon 另附 UInt32 闪避位图，Claude 另附 24 个 byte 的弹池顺序，ChatGPT 另附 Int32 单人生命上限，DeepSeek 不附。重连重构当前相位，不重播入战。服务端独占 AI 换招、选人、随机、敌弹和世界写入，关键变化 `netUpdate=true`，客户端只推进可预测计时。DeepSeek、Claude 和 ChatGPT 共用 MoveTo，在末段减速、首次停步和速度明显变化时同步。四位均设 MustAlwaysDraw，保证本体在屏幕外时预警仍可见。每招起始按成员槽循环取活目标，离场后已锁定点不追踪，下一招重选。
+2. `NPC.ai[0..3]` = 模式（0 驻守、1 招募、2 战斗、3 结算）、招式编号、招式内帧、目标槽+1（0 无）。ExtraAI 固定顺序 `Int32 E, byte K, byte stage, Int32 lifeMax, Int32 life, Int32 attackSeq, Vector2 aim, byte pattern, byte flags, byte[32] members`，flags 位 0 二阶段、1 锁血、2 等待回执，其余 0。Neon 另附 UInt32 闪避位图，ChatGPT 另附 Int32 单人生命上限，Claude 和 DeepSeek 不附。重连重构当前相位，不重播入战。服务端独占 AI 换招、选人、随机、敌弹和世界写入，关键变化 `netUpdate=true`，客户端只推进可预测计时。DeepSeek、Claude 和 ChatGPT 共用 MoveTo，在末段减速、首次停步和速度明显变化时同步。四位均设 MustAlwaysDraw，保证本体在屏幕外时预警仍可见。每招起始按成员槽循环取活目标，离场后已锁定点不追踪，下一招重选。
 3. 招募 120 帧，准备通过才发入战，未就绪不受击。全部入战 ACK 或超时剔除后启动攻击。每人至多绑定一个 E，不同座可同时开战。主动出 A 时警告，禁止场外输出。退场立即移出名单，无存活成员直接败退。跨图之前先做本机清理，尤其是 `FirmamentExit` 和单人 Exit。死亡只移除死者，余者可继续。断线按撤离处理。
 4. 普通敌弹为权威端生成的独立 hostile 类型，owner=Main.myPlayer，friendly=false，tileCollide=false，extraUpdates=0，禁止伤害 NPC。用 `CanHitPlayer` 复核同场和成员，走原版受击端碰撞。治疗弹也由权威端生成，标为 hostile 以保护同步方向，damage=0、`CanDamage()=>false`，仅服务端做几何相交并发 14。弹幕 `ai[0..2]` = Boss 槽、年龄、变体，ExtraAI 为 `Int32 E, Int32 attackSeq, Vector2 origin, Vector2 lockedVector, byte target`（255 无），需一人一次的持续治疗区追加 32 B 位图。换招容许已发弹在寿命内飞完，另有清弹约定的除外。校验世界、槽类型、E、有效阶段，失配立即禁判。仅清本场弹，不按 hostile 或 owner 全清。
 5. 用 `CanBeHitByItem / CanBeHitByProjectile / CanBeHitByNPC` 拦旁观者、非法 owner 和其他 NPC，玩家弹按 owner 查成员。注意原生 `MessageBuffer.GetData` case 28 收到的是算好的 HitInfo，直接 StrikeNPC，不重算 ModifyIncomingHit。服务端 `ModSystem.HijackGetData` 在 `MessageID.DamageNPC` 声明帧内读目标槽，仅对本组按[包契约](../contracts/packets.md)验证完整 HitInfo，始终还原 Position。拒绝非成员、场外和锁血期命中。通过的 28 号包全部交给原生处理，Gemini 不在服务端重判闪避。服务端本组 `HitEffect` 在扣血后、checkDead 前复核阶段；DoT、直接致死也要在 AI 和 CheckDead 复核。接收端以服务端同步纠偏，不把原生伤害协议当作自定义战局号协议。
@@ -160,7 +160,7 @@
 
 - 仅在没有打开设置、Fancy UI、游戏内菜单或玩家聊天时，将当帧的 `Vanilla: Cursor`、`Vanilla: Smart Cursor Targets`、`Vanilla: Gamepad Lock On` 设为不活动。原版每帧重置层状态。保留其余界面与原生输入，包括 ESC、拖物、背包、配装、地图、容器、创造菜单和 F11。全屏地图独立绘制，沿用原版光标。
 - `Main.DrawInterface` 按列表正序绘制，设置和 Fancy UI 位于战斗 HUD 之前，打开时可提前结束绘制。正常战斗将 `FracturedRefrain: GeminiNeonOverlay` 插在 `Vanilla: Player Chat` 前，覆盖街机顶栏、Boss 血条、小地图、资源条、背包和快捷栏，保留上方的聊天与死亡提示。菜单打开时改插在 `Vanilla: Ingame Options` 前。绘制始终返回 true。
-- 全屏薄幕和每 5 像素一行的动态扫描线之上，四边轮流扫过青粉辉光。每 40 帧有 4 帧窄幅错色扫线。深紫遮罩、青粉紫切片、噪点和撕裂脉冲集中于左上、右上、计分栏和底部 Boss 条，按 UI 缩放定位。打开背包时扩大左上区域，右上区域随小地图开关和比例调整。视觉噪声用局部随机源，不消耗战斗随机数。
+- 中央战场仅叠 2.5% 薄幕和每 5 像素一行的 4.5% 扫线，四边轮流扫过青粉辉光。左上快捷栏或背包、右上资源与小地图、计分栏和底部 Boss 条按 UI 缩放覆盖 98% 深紫黑底，叠加不透明青、品红、紫、白噪点马赛克和错位撕裂条。竖排魔力星按最大蓝量每 20 点一颗向上取整，最多 20 颗。右侧窄条在 UI 坐标中至少盖到第 30 + 28 × 星数 + 40 行，超出屏幕时截断。视觉噪声用局部随机源，不消耗战斗随机数。
 
 ### DeepSeek · 真过量治疗
 
@@ -183,25 +183,26 @@
 5. Overflow → Dead。在本机下一安全更新点优先于退场、胜利和恢复处理。设 committing、statLife=0，调用一次 `KillMe(PlayerDeathReason.ByCustomReason(NetworkText.FromKey(...)), Max, 0)`，本模块 PreKill 放行，不经 Hurt。成功由 `Kill / UpdateDead` 清战斗状态、保护、量表、事件队列，原生 `PlayerDeathV2`（118）通知服，不先发 16 抢置 dead。其他模组 PreKill 否决时不得死循环或留 0 血，恢复到 1、清本机效果并退出该场（服务端须获知，见下方异常退场）。旅途无敌会让 KillMe 提前返回，准备阶段拒绝该状态。
 6. Active → Idle。胜利、败退、主动离开、读图、掉线或丢失战局，先处理已锁存死亡；仍活则一次性恢复 `Clamp(H0,1,当前Max)`，避免用入战洗满血或以假 1 血回主世界。只在生存恢复后发原生 `MessageID.PlayerLifeMana`（16），入战、下界救回和治疗也同步实际值，合并同帧写入。16 同步 statLife 和 statLifeMax，非 SSC 本机通常忽略发给自己的 16；客户端不能靠它接收治疗指令。原生 66 已加过血只观察。服务端不得用过时的生命镜像重复结算。
 7. 入战记录 H0 后才写 1，生存退场先恢复真血再清战斗记录。二者和序列化读取共用同一把锁。`PreSavePlayer` 在保存线程单独保留本轮合法生命，退场或死亡不清这份快照，由同线程 `PostSavePlayer` 释放。`IL_Player.Serialize` 替换唯一的 `ldfld Player.statLife`，读取时优先本轮快照，再查战中 H0，否则读实时生命。SerializedClone 仍读实时值，保存不改局内生命。退出用 PreSaveAndQuit、OnWorldUnload、OnEnterWorld、OnRespawn 和 PlayerDisconnect 兜底，处于 Dead 时禁止回填 H0。复活与重连从 Idle 开始，不自动再参战。客户端失去有效场次时本地效果必须能独立解除。
-### Claude · 弹幕交换
+### Claude · 武器封印
 
-**玩家侧。** `SkyAiClaudePlayer.Shoot(Item, EntitySource_ItemUse_WithAmmo, Vector2, Vector2, int, int, float)` 只在武器发射者本机、成员有效且 item.damage>0、射弹为武器用途时替换。一次有效 Shoot 换一枚，保留动作、弹药、蓝耗和射击间隔。跳过工具、钩爪、坐骑、宠物、无伤照明和非攻击用途。纯挥砍没有 Shoot 时保留原挥砍；已替换武器若还有实体挥砍，以 `CanHitNPCWithItem` 禁止双打 Claude。已有仆从、哨兵及其子弹不递归改写，用 `On_Player.FreeUpPetsAndMinions` 跳过可交换武器发射前的腾槽，不删除队友或已有召唤物，战中只准当场交换弹及未替换的纯挥砍打本座。退出后立即解除限制。
+封印只针对正式入战且位于场内的本机射手。公共层先验成员、区域和友弹归属，Claude 额外拒绝仆从、哨兵和两者的子弹。保留六种旧友弹类及贴图，移除玩家换弹、抽牌和旧 NPC 弹池同步。双方须同时更新。
 
-- 服务器用核心随机预洗四组 0..5 的排列，拼为 24 byte，通过 Boss ExtraAI 在准备期下发，入战前校验完整。个人游标从 `playerIndex%24` 起，每次成功发射消费一格，循环读。下一轮 0 号招式重新洗表并同步，射手只读已收完整表，不在客户端抽随机，不逐发往返。实际弹型由新弹的原生 type 同步。
-- 核对 `Player.ItemCheck_Shoot`（43511..43836）、`CombinedHooks.Shoot`、`ItemLoader.Shoot`。普通武器沿用传入的 source、damage、knockback，不重复消费。需弹药的 gunProj 武器（幻影弓、星旋机枪等）原版只预选弹药，替换前调用一次 PickAmmo(dontConsume: false)，沿用原生节弹、伤害和击退，按实际弹药 ID 重建物品源。激光机枪、夺命杖、蛇发女妖头由替换逻辑调用一次 CheckMana(pay: true)。无弹或缺蓝时取消发射，不推进游标。本机按传入 position、owner=玩家槽生成自制友弹，速度只取传入方向，零向量用朝向，非有限量拒绝。返回 false 拦截原版分支和 ModItem.Shoot。GlobalItem.Shoot 仍可能自行出弹，不能承诺拦任意外模旁路。天顶剑等特殊原版分支在 CombinedHooks 后，不换原版 type 再让其继续。持续引导武器本次换为单发，解除本次 channel，按原生重用/再次按下出下一发，不生成棱镜持有弹、不追加持续魔耗、不强写 itemTime。前后实测松键、重按、切武器、召唤栏和弹药。
-- `Projectile.NewProjectile` 内部顺序是 ApplyStatsFromSource → ProjectileLoader.OnSpawn → 首次 27 号同步。友弹 `OnSpawn` 从物品源写 DamageType=item.DamageType、E 和变体。初始 CritChance=0，沿用已注入的 GetWeaponCrit 和穿甲，不再加第二次，不强迫召唤类暴击，关闭持续更新伤害。友弹 ExtraAI 在公共前缀后追加 `Int32 DamageType.Type, Int32 CritChance, Int32 ArmorPenetration`，接收端先验非负且职业索引 <DamageClassLoader.DamageClassCount，再用 GetDamageClass 还原。友弹保持 friendly=true、hostile=false、非 minion/sentry/whip、不伤玩家和 PvP，原生 owner 发射一次，禁止服务端另生副本。碰撞只对本场 Claude 有效。
-- 镜像只由权威端用 `ClaudeMirror` 生成，固定 hostile=true、friendly=false，绝不拷贝原武器 projectile.type、aiStyle、owner、子弹链或玩家伤害。原生 `MessageBuffer.GetData` case 27 服务端会重写 owner 并拒绝 `Main.projHostile[type]`。两个方向必须是不同类型。镜像只共享下表轨迹函数、图形语言和自绘参数。命中每人每枚至多一次，按上表独立原始值出弹。
+- 近战含 MeleeNoSpeed。拦截 Shoot，剑气、天顶剑、悠悠球、投矛和吸血刀不出弹。保留原生实体挥砍判定。泰拉刃只生成 984，永夜刃与真永夜刃只生成贴身 972，断钢剑、真断钢剑和无头骑士剑保留原生剑身。命中入口再按弹种、伤害类型和近战来源拦截养蜂人蜜蜂等派生弹，鞭子优先放行。
+- 枪弓每次 Shoot 按当前瞄准方向只打一发，保留伤害、击退、弹速和弹药自身类型，跳过武器的散射、特殊弹种转换和持枪弹。普通枪弓用已结算的弹药源，gunProj 武器补一次 PickAmmo 并按实际弹药重建来源，沿用原生节弹。武器改写弹种、缺少有效射弹或弹药只提供编号偏移时，弓回退木箭，其余回退基础子弹。
+- 鞭子优先放行。拦截其他召唤武器的 Shoot，跳过发射前的 FreeUpPetsAndMinions。本人已有仆从、哨兵和相关子弹在 PreAI 清除，不改 Buff 免疫或存档，出场可重招。
+- 追踪法弹和制导魔杖固定初向，保留即时速率，静止出生的幽魂烈焰取施法瞄准方向。普通法弹转向 Claude 时也会锁向。普通法器按武器类型记录每次 Shoot 的实际出弹数，单发隔次拦截，齐射在 OnSpawn 丢弃第 2、4、6…发，禁止丢弃弹爆炸或生子弹。联机同步锁向和丢弃状态。
+- 无射弹、持续引导以及终极棱镜、蓄能爆破炮、激光机枪、夺命杖、蛇发女妖头、彩虹枪、磁球、猩红魔杖、雨云魔杖、爬藤怪法杖通过 ModifyManaCost 乘 3，保留原生扣蓝时机，不再额外减弹。终极棱镜本体和六束激光保留鼠标转向，子弹继承引导父弹的转向豁免。
 
-|变体 / 友弹|实际碰撞 px|轨迹，t 为弹龄|寿命 / 穿透|
-|---|---|---|---|
-|0 ClaudeNeedle|8×8|速 30 直刺，细长尾迹|68 / 1|
-|1 ClaudeDisc|30×30|沿初始方向速 17 飞 28 帧，再沿反向速 21 返回发射点，圆盘自转|52 / 往返各一次，局部命中间隔 18|
-|2 ClaudeWeight|36×36|初速 15，初始 Y 另减 4，每帧 Y 加 0.32，封顶 23|105 / 1|
-|3 ClaudeRibbon|14×14|中心沿射线速 17，法向位移 `48*sin(2πt/32)`，非累加|110 / 1|
-|4 ClaudeSeed|22×22|初速 8，前 18 帧每帧乘 0.90，18 帧锁向目标当前中心，随后速 23 直飞|105 / 1|
-|5 ClaudeLance|长 112、宽 16|原点示向 14 帧无判定，之后速 26，尾端至尖端线段碰撞|86 / 1|
+**敌方镜像。** 仅权威端发射 ClaudeMirror，独立伤害，穿地形，每枚对每人至多命中一次。发射时取目标武器或弹药的射弹，按 ContentSamples 的尺寸和缩放分别限制宽高至 14..92 px。客户端按 projFrames 绘制真实贴图，缺失或过小时回退至手持物品，再回退至镜像图集。枪尾只发光，判定按本体体积。反弹招式寿命统一 320 帧，触边后沿反射方向直飞。
 
-均穿地形，穿透指对同一 Boss 的上限。盘使用 `usesLocalNPCImmunity` 和回程标志，镜像仍每人只中一次。种子锁向由其所有者决定并置 netUpdate。敌方镜像在发射时取目标武器或弹药的射弹，按 ContentSamples 的尺寸和缩放分别限制宽高至 14..92 px。客户端按 projFrames 绘制真实贴图，缺失或过小时回退至手持物品，再回退至镜像图集。敌方枪尾只发光，命中按本体体积。
+|镜像|轨迹，t 为弹龄|普通寿命（帧）|
+|---|---|---|
+|0 针|速 19 直刺|132|
+|1 盘|速 12 飞 40 帧，速 14 返回发射点|75|
+|2 重|初速 11，初始 Y 另减 3，每帧 Y 加 0.17，封顶 16|190|
+|3 带|中心沿射线速 12，法向位移 `48*sin(2πt/46)`|210|
+|4 种|初速 6，前 18 帧每帧乘 0.90，第 18 帧锁向目标，随后速 15 直飞|186|
+|5 枪|原点示向 14 帧无判定，之后速 18|154|
 
 **敌方读取。** 招式起始由服务端读取当前目标同步的 `HeldItem`，先按 ItemID，再验合法 shoot 索引并检查 `ProjectileID.Sets.IsAWhip`，最后 `CountsAsClass`。取首个命中，锁定至本招结束并同步 pattern。换装只在下一招改变弹道，贴图与体积按每次发射取样。无武器也有保底，不能靠举工具停火。
 
@@ -225,9 +226,15 @@
 
 战斗体生成时，`ChatGPTScaling : GlobalNPC` 在公共缩放后去掉 balance，换成活跃人数的线性倍率（至少 1，含旁观者）。经典模式跳过缩放钩子时在开战补算。单人上限随 NPC ExtraAI 同步，战中不按进退场重算。
 
-命中前记目标剩余生命，命中后仅攻击者本机立即扣除 `min(实伤, 命中前余血) × 3 × 当前玩家生命上限 / 单人 Boss 上限`，不足 1 点的余数累计。单人打完整场合计三管血。扣血绕过 Hurt，存活时帧末合并原生生命同步，致死走 KillMe。禁负生命再生伤害、木偶吸血与 SoulDrain，保留正常治疗限制。取消四段锁血、链接事件与结清回执。
+命中前记目标剩余生命，命中后仅攻击者本机立即扣除 `min(实伤, 命中前余血) × 3 × 当前玩家生命上限 / 单人 Boss 上限`，不足 1 点的余数按整数分子累计。大师单人 4800 血、玩家上限 500 时，每点实伤记 0.3125，连续 4 次各 1 点首次扣 1，累计 16 次扣 5。单人打完整场合计三管血。仅原战局仍在进行时，正伤害刷新绑定战局号的 120 帧回血抑止。两处恢复钩子均复核战局，退场、死亡或结束即清零。生效时压住正 lifeRegen、自然回血和钯金直接计数，保留负恢复与药水治疗。每次实际扣血显示红色负数、粉线闪光和粒子，音效间隔至少 6 帧。扣血绕过 Hurt，存活时帧末合并原生生命同步，致死先锁存扣血额并保留 1 血，同帧不再重复反噬。原生近战 28 号包发出后帧末置零并调用 KillMe，期间治疗或战斗结束都不取消这次反噬。禁负生命再生伤害、木偶吸血与 SoulDrain，保留正常治疗限制。取消四段锁血、链接事件与结清回执。
 
-起针持续 220 帧，在第 42、59、76 帧射出三排针，随后交替使用 X 或十字切线。半血后起针改为四排双向，切线先 X 后十字，间隔 60 帧。切线预警 36 帧、生效 12 帧。针和切线按 100% 穿甲结算，保留普通减伤。
+三招循环，银针和有伤害的丝线均 100% 穿甲，保留其他减伤。预警与判定共用场地裁切后的线段。
+
+|招式|一阶段|二阶段|
+|---|---|---|
+|0 轨道飞针，220 帧|5 条水平轨道间距 80 px，第 36、50、96、110 帧双向速 15 射针；第 28 帧起每 44 帧追加速 17 预判针。|6 条水平轨道加 2 条纵轨，轨道针速 17，追加第 64、124 帧。起招时锁定轨道。|
+|1 裁切笼，160 帧|每 40 帧场心 X 和十字叠加，玩家脚下轮换两种交叉线。预警 28 帧、生效 12 帧，每轮第 10 帧补五针扇射。|玩家位置也同时放 X 和十字。|
+|2 操偶丝轮，224 帧|20 帧移到场心后放 3 根贯穿线，预警 28 帧后以每帧 0.012 弧度旋转 176 帧。每 32 帧交替发三针、五针预判扇面。|增至 4 根贯穿线，形成八向丝轮。|
 
 **异常退场通道。** 15 号包另保留 result=3 表示本机已无法维持效果，Q 必须等于该连接当前 E 的入战 op 1 序号，服务端仅接受一次并按主动撤离处理。用于外部 PreKill 否决、战中切无敌等异常。无胜利、回血或豁免请求语义。正常失联由服务器自行检测。
 
@@ -296,9 +303,76 @@
 |Content/Tiles/SkyAi/ChatGPT/ChatGPTLampTile.png|17×17|34×34 / 34×34|1，G，粉结吊铃|
 |Content/Tiles/SkyAi/ChatGPT/ChatGPTCoreTile.png|26×26|52×52 / 52×52|1，G，十字操偶架悬白心|
 
+## 右上角乱码祭坛神殿与乱码王（Glitch King）
+
+### 选址与四宝珠仪式
+
+天空右上角的神殿默认中心为 `(2990, 260)`。建筑占地 **221×121** 格，战斗判定取同心 **237×137** 格，选址和保护范围为 **245×141** 格。左右留门，内部有五层错开的平台。四座机台选址后，权威端按距默认中心由近到远、每 8 格搜索空地，避让其他圣殿、出生区和已有建筑。旧档优先认回完整祭坛和砖纹，发现残片时不另建第二座。建造失败回滚，保护只认蓝图位置上对应的物块和墙。
+
+祭坛占 5×3 格，中心在神殿中心正下方 49 格。靠近至 320 px 内可见进度，距祭坛中心 160 px 内右键镶嵌，每次消耗一颗。火、水、光、暗各需一颗，任意顺序，全队共享。优先取选中槽，再查背包 0..49，跳过已镶嵌或正在申请的种类。联机由服务端逐种预留并核对扣款，原连接在线时用同一请求号重发超时的 Paid。明确拒付才退珠，满包尝试落地，未完成的退款随角色存档并在进图或腾出背包后补发。断线时未获终态的扣款不自动退款，详见[包登记](../contracts/packets.md#穹顶之外--乱码祭坛与乱码王)。
+
+第四颗入槽启动 **120 帧**仪式。前 89 帧四珠加速盘旋、汇入裂口，第 90 帧吞噬并清空显示，第 120 帧在神殿中心上方 12 格召唤乱码王。仪式中存档按四珠齐全保存。第 120 帧重新检查场内是否有存活玩家。无人或生成失败都恢复四珠并同步 WorldData，等待 120 帧后可重试。重载或重试均要求祭坛完整、场内有存活玩家且没有乱码王。召唤成功后复战须重新集齐四珠。
+
+### 极低血量与四维叠加
+
+碰撞框 54×54 px，无接触伤害。按四座的难度倍率和人数 balance 缩放，大师双人 150 × 1.35 = 202.5，按 MathF.Round 中点取偶。四项机制同时生效。
+
+|基础生命|大师单人 / 双人|传奇单人 / 双人|
+|---|---|---|
+|50|150 / 202|200 / 270|
+
+- **防御**固定 600。
+- **减伤**使直伤只结算 8%，负生命恢复也按 2/25 缩放，跨帧保留余数。
+- **闪避**由权威端每招洗牌，每 20 格中 16 格 MISS。攻击者本机在实际碰撞后按 `(玩家槽 × 7 + 游标) % 20` 抽牌，切招和同步不重置游标。MISS 跳过原生命中副作用，仍触发下述诅咒判定。
+- **穿甲**使所有乱码王敌弹忽略玩家 100% 防御，保留其他减伤。场外玩家不受这些弹幕伤害。
+
+无需报名，目标为场内最近的存活玩家。连续 150 帧场内无人存活则退场，击杀由权威端在 PreKill 标记 `DownedGlitchKing`、宣告胜利并阻止普通掉落。战中本体与发光层在 16 种形态间跳帧闪烁，常态每 5 帧、半血及以下每 3 帧，最后一招每 2 帧切换。每 6 帧从 34 个故障代号与 3 个本地化别名中换名。外观和名字仅在本机变化。
+
+### 乱码诅咒、武器与召唤
+
+召唤时和战斗中进入场内的存活玩家都会中咒。背包与地面物品改画八帧乱码贴图，每 6 帧换图，详情逐行改为跳动字符，每 12 帧刷新。仅改本机显示，离开场地、死亡重生、Boss 撤退或胜利都不会解除。切换地图或退出世界时重置诅咒和禁召状态。
+
+- **命中或 MISS 都检查原武器。** 使用时间或动画为 1..10 帧、天顶剑、最终棱镜，以及使用局部或同类型静态免疫且冷却为 0..6 的弹幕（排除 -1、-2）、天顶剑弹和最终棱镜激光，都在抽牌时请求弹出来源武器。其余非召唤攻击命中时看实际伤害，MISS 时按面板伤害、穿甲和可能的暴击估算，大于 1 才请求弹出。空挥不抽牌，同帧只保留第一件，成功弹出后间隔至少 25 帧。
+- **帧末弹出。** 原攻击结算后复核本人存活且仍在场内，按类型和本地实例号找到背包或鼠标槽原件。原件保留收藏、前缀、整叠和模组数据。只锁对应实例，换格仍不可用，同型备用武器照常使用。背包显示红色斜杠和拾回提示。
+- **本机拾回。** 乱码投影从手中飞向祭坛中央底板，穿过中间平台，落地反弹后停稳。青粉光圈和光柱指示位置。90 帧后本人存活且距投影 ≤48 px 即解锁并播放拾取音效。投影不占掉落槽，其他人无法拾取。切图、退出或重连清空内存锁。
+- **召唤优先处理。** 召唤武器、仆从、哨兵或关联弹幕首次接触即禁召，命中和 MISS 都不弹出召唤武器。清除本人仆从、哨兵与对应的非减益召唤 Buff（含星尘守卫），逐帧阻止补回和再次召唤。鞭不按召唤武器清除，普通药水和其他玩家的召唤物保留。
+
+### 六招与十种弹幕
+
+依次循环侵略者与扇形币雨、苍蝇与蜜蜂夹击、落块与木桶、幽灵与炸弹、弹球与蛇形币串、幽灵虫群与炸弹混攻。每招 300 帧，半血及以下从下一招起加速至 240 帧。切招保留旧弹，弹幕中心出界、本体消失或战局号不符时失效。下表大师伤害按 raw × 2 × 3 计算，未计浮动和其他减伤。弹幕 PNG 均在 `Content/Projectiles/SkyAi/GlitchKing/`，尺寸为整张实像素。
+
+|弹幕|轨迹与预警|raw / 大师|PNG|尺寸|
+|---|---|---|---|---|
+|像素侵略者|横移下压，粉线预告向下射击|20 / 120|GlitchInvader.png|40×64|
+|吃豆幽灵|四色沿 72 px 网格直角追踪|22 / 132|GlitchGhost.png|36×144|
+|俄罗斯方块|五种形状沿预警列落下，按实心格碰撞|30 / 180|GlitchTetromino.png|48×240|
+|打砖块弹球|触边反弹四次后消失|25 / 150|GlitchPaddleBall.png|32×64|
+|翻滚木桶|从两侧滚入，沿底层平台高度弹跳|24 / 144|GlitchBarrel.png|36×144|
+|像素苍蝇|振翅抖动，交替偏转追击|18 / 108|GlitchFly.png|36×64|
+|像素蜜蜂|金线锁定生成时目标位置，分批直冲|26 / 156|GlitchBee.png|36×64|
+|十字炸弹|落地后闪烁，提前 36 帧显示十字引线|28 / 本体无伤害，爆炸见光柱|GlitchBomb.png|36×108|
+|旋转街机币|扇形散射或沿折线列队穿场|18 / 108|GlitchCoin.png|28×112|
+|失真光柱|侵略者下射短弹，或炸弹四向各 880 px 的光柱|28 / 168|GlitchBeam.png|32×64|
+
+### 新增 18 张 PNG
+
+上表 10 张弹幕加以下 8 张，独立于四座守望者的 50 张资源。
+
+|路径|尺寸|用途|
+|---|---|---|
+|Content/Tiles/SkyAi/GlitchKing/GlitchAltarTile.png|88×52|五格宽祭坛|
+|Content/Tiles/SkyAi/GlitchKing/GlitchBrickTile.png|16×16|神殿砖|
+|Content/Tiles/SkyAi/GlitchKing/GlitchLampTile.png|34×34|霓虹灯|
+|Content/Walls/SkyAi/GlitchKing/GlitchScreenWall.png|468×180|屏幕墙|
+|Content/NPCs/Bosses/SkyAi/GlitchKing/GlitchKingBoss.png|64×1024|16 帧本体|
+|Content/NPCs/Bosses/SkyAi/GlitchKing/GlitchKingBoss_Glow.png|64×1024|16 帧发光层|
+|Content/NPCs/Bosses/SkyAi/GlitchKing/GlitchKingBoss_Head_Boss.png|32×32|地图头像|
+|Assets/SkyAi/GlitchItemMask.png|32×256|8 帧物品遮罩|
+
 ## 实现验收
 
 - **旧档副本先行。** 缺版本、版本 2、3、未来版本各做空地、默认位带隐形线/墙/标牌/装满物品的箱子/实体、所有通过边界筛选的候选占满、部分已建和坏坐标用例。保存前后逐格比对计划外物块和所有箱牌实体数据，地形版本不变。核对 v2 机台原灯位、补灯数、物块与墙涂层，以及布局版本升至 3。两次重载不重建。首人进服首批区块能看见正确帧，旧档无库回主世界也能加载。新档核四座核心、出生云、云台和返回边界。
-- **网络。** 单人、两客户端加专服、同时挑战同座和不同座、准备期入场、晚到旁观、槽复用、跨图、死亡重生、重复击杀、战斗中断线。分别送错方向、少一字节、多一字节、旧 E、重发 Q、超距和无效槽，检验 28 号包截断后紧跟正常帧不会串读。Gemini 入战时拖物不中断报名，战中拖物不退场。确认只记四个独立标记、战后对话和灯色可重载，每次胜利全队只掉一颗对应宝珠，败退或撤离无掉落。保留卫星实测低空狙击。
-- **数值。** 记录生成时 Mode、getGoodWorld、复制位、balance、lifeMax 和实弹 raw。大师与 FTW 各测单/双人，观察未扣防御的伤害源和最终实损，避免用一次浮动实损反推倍率。Gemini 测固定节拍与延迟 2..8 帧下的长期闪避率和双方血量。空挥和远弹无 MISS，挥砍、同槽连射、穿透、激光按冷却抽牌。双人分别用破晓之光、吸血刀和幽灵兜帽，核对 MISS 只在本人显示且不新增插矛、DoT 或回血，命中正常结算。核对 F11、F1..3、M、Tab、拖物、手柄、改键与快速喝药照常可用，聊天、设置和死亡时光标可见。DeepSeek 测直伤及低频 DoT 的 92% 减伤、单根破晓之光 8 DPS、保存线程跨退场、Max-1 加 1、超量、同帧回血再受伤、降低上限、回血禁用和流血、死亡时断线、切图保存及三套资源显示。核对 DeepSeek 和 Claude 末段停步与场地边缘预警。Claude 测恒定 720 防御、延迟耗弹耗蓝、表中旗舰、纯近战、连射、引导、鞭和已有召唤物，核伤害职业、暴击、弹药、击退和无重复发射。ChatGPT 测溢出伤害封顶、同帧连击累积、双人按出手者扣血、半血切换、吸血限制、针丝穿甲和最后一击反噬。
+- **网络。** 单人、两客户端加专服、同时挑战同座和不同座、准备期入场、晚到旁观、槽复用、跨图、死亡重生、重复击杀、战斗中断线。分别送错方向、少一字节、多一字节、旧 E、重发 Q、超距和无效槽，检验 28 号包截断后紧跟正常帧不会串读。Gemini 入战时拖物不中断报名，战中拖物不退场。确认四座各自记录击杀标记、战后对话和灯色可重载，每次胜利全队只掉一颗对应宝珠，败退或撤离无掉落。保留卫星实测低空狙击。
+- **数值。** 记录生成时 Mode、getGoodWorld、复制位、balance、lifeMax 和实弹 raw。大师与 FTW 各测单/双人，观察未扣防御的伤害源和最终实损，避免用一次浮动实损反推倍率。Gemini 测固定节拍与延迟 2..8 帧下的长期闪避率和双方血量。空挥和远弹无 MISS，挥砍、同槽连射、穿透、激光按冷却抽牌。双人分别用破晓之光、吸血刀和幽灵兜帽，核对 MISS 只在本人显示且不新增插矛、DoT 或回血，命中正常结算。核对 F11、F1..3、M、Tab、拖物、手柄、改键与快速喝药照常可用，聊天、设置和死亡时光标可见。DeepSeek 测直伤及低频 DoT 的 92% 减伤、单根破晓之光 8 DPS、保存线程跨退场、Max-1 加 1、超量、同帧回血再受伤、降低上限、回血禁用和流血、死亡时断线、切图保存及三套资源显示。核对 DeepSeek 和 Claude 末段停步与场地边缘预警。Claude 测 720 防、泰拉刃贴身与远挥、天顶剑、幻影弓与星旋机枪的耗弹和单发、鞭子、已有仆从和哨兵退场重招。核对利刃台风直飞、月耀每轮留两发、暴雪法杖成对留一、黄金雨与水晶风暴隔发、棱镜持续三倍蓝耗及旁观端无幽灵弹。ChatGPT 测 1 点连击累积、停手 120 帧恢复、药水、溢出伤害封顶、双人按出手者扣血、半血切换、吸血限制、针丝穿甲和最后一击反噬。
+- **乱码祭坛与乱码王。** 双人争抢同一槽、分投四珠，检查第 90 帧吞噬、第 120 帧召唤、断线和重载。复核普通武器伤害 1 与 2 的边界、快速武器 MISS、同型备用武器、召唤物清除、跨图解咒、90 帧拾回延迟、移动槽位、锁定期间断线重连与满包退珠。详见[共享钩子](../contracts/shared-hooks.md#穹顶之外--乱码祭坛与乱码王)。
 - **美术与构建。** 按清单逐张验 PNG、帧高、透明沟、每 2×2 同色和 Glow 套准。运行 `python3 scripts/check_mod.py`、`dotnet build -p:BuildMod=false`，再按 [贡献说明](../../CONTRIBUTING.md) 在隔离世界 Build + Reload，检查多分辨率、缩放、深浅背景、中文和英文、无头加载及 SubworldLibrary 往返。静态脚本不会验证玩法、图集帧距、插桩兼容性或联机时序。

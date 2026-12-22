@@ -69,6 +69,22 @@ Firmament: {
 }
 
 SkyAi: {
+    GlitchAltar: {
+        Progress: "GLITCH ALTAR [{0}/4] · Right-click to insert an orb"
+        Missing: "No orbs in your inventory fit the empty sockets."
+        Busy: "The altar is resonating…"
+        Summoned: "The altar devoured all four orbs! The Glitch King has awoken!"
+    }
+    GlitchKing: {
+        AliasKing: "GLITCH KING [0x??]"
+        AliasBlock: "BAD_BLOCK_0x7F"
+        AliasBroken: "???[CORRUPT]"
+        Dodge: "MISS"
+        WeaponEjected: "GLITCH! Weapon ejected!"
+        WeaponLocked: "Ejected! Retrieve it at the altar."
+        SummonsStripped: "Summons cleared! Summoning disabled until you leave this world."
+        Victory: "STAGE CLEAR! The Glitch King is down. Leave this world to clear the glitch."
+    }
     Arcade: {
         InsertCoin: "INSERT COIN"
         Start: "1P START [Right-click]"

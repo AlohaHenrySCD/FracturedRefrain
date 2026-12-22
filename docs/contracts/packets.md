@@ -53,6 +53,21 @@
 - `15 SkyAiAck` 客户端 → 服务端，11 B。依次为 K、E、Q、byte result。0 存活完成、1 已死、2 拒绝准备或入战，只匹配该连接待确认的 op 0/1。客户端收到已结束或更早 E 的准备或入战包立即回 2。每 60 帧重发原事件，准备或入战 240 帧超时剔除。死亡以原生同步为准。result 3 仅携本场入战 Q，表示异常撤离。
 - `SkyAiWorldSystem` 的 WorldData 固定为 byte builtMask、byte downedMask、按 K 升序的四组 Int16 X、Int16 Y。低四位表示对应座，坏坐标清网络建成位并按 (0,0) 发送，原存盘保留。非天空发全零。仅天空保存 `SkyAiLayoutVersion`（缺键为 1，旧机台为 2，夜明机台为 3）、`SkyAiBuiltMask`、`SkyAi{N}X/Y`、`DownedSkyAi{N}`。主世界只单向复制 `SkyAiGoodWorld`，不改碎穹原三个 bool 顺序，不存战局。
 - 天空服务端在原生 28 号包内读 Int16 NPC 槽，仅对本组从声明帧内继续读三个规范的 7-bit Int32（伤害和来源伤害均正、职业索引在 DamageClassLoader 范围内）、sbyte 方向（-1..1）、float 击退（非负有限）、byte 标志（低三位）。截断、溢出、非法值及尾随数据均拦截，始终恢复读指针。身份、区域和受击状态校验通过后交给原生结算，服务端不再抽牌。
+- Claude 的 NPC ExtraAI 移除公共字段后的 24 字节弹池。原生 27 的 ClaudeSealGlobalProjectile 在友方、远程、魔法及召唤弹幕的全局位流按序写入丢弃、锁向两位，锁向时另写 Vector2 初始单位方向。OnSpawn 丢弃的弹仍会发送首个 27，接收方同步停用。双方须同时升级，双人核对齐射数和直飞方向。
 - ChatGPT 的 NPC ExtraAI 追加 Int32 单人生命上限。ClaudeMirror 的弹幕 ExtraAI 追加 Int32 外观来源（正为射弹、负为物品、零为默认）、Int32 备用物品类型、byte 反弹状态（0..2）。客户端和服务端需同时升级。
 - Gemini 的 NPC ExtraAI 在公共成员位图后追加小端 UInt32，每招由权威端同步。低 20 位中 17 位为 1（闪避），其余为 0，旧版校验与新版不兼容，两端须一起升级，非战斗期可为全零。攻击者本机在碰撞后判定，闪避不发送原生 53 或 28，不广播 MISS。游标和冷却仅在本机维护，28 不含可供服务端复算的抽牌记录。
 - 单人直通相同校验。双人验证错向、截断、尾随字节、错 K/E/Q、槽复用、重发、过早回执、同时挑战、战斗中断线、重进旁观、原生 28 跨帧截断、拒入后重报和重载中心。
+
+## 穹顶之外 · 乱码祭坛与乱码王
+
+仅天空子世界处理 16、17 号包，长度含类型字节，多字节字段小端。客户端与服务端须一起升级。宝珠编号 0 火、1 水、2 光、3 暗，与守望者的 K 顺序不同。状态和演出见[乱码祭坛](../features/sky-ai-sanctums.md#右上角乱码祭坛神殿与乱码王glitch-king)。
+
+- `16 GlitchAltarPlace` 客户端 → 服务端，10 B。依次为 `byte op, byte orb, byte slot, UInt16 stack, Int32 id`。op 为 0 Reserve、1 Paid、2 Cancel。slot 为背包 0..49，stack 是扣除前堆数，范围 1..Item.CommonMaxStack，id 为正数，Reserve 按连接严格递增。请求不携带玩家号或坐标。
+- `17 GlitchKingSync` 服务端 → 客户端，7 B。依次为 `byte op, byte orb, Int32 id`。0 Grant、1 Reject、2 Accepted 单发，匹配本机该宝珠的待办 id。3 Placed 广播实际 orb 和 0，须已有对应 WorldData 位才播镶嵌效果。4 Summoned 在 SyncNPC 后广播，orb 固定 0，id 改为 NPC 槽，须已建且槽内为活跃乱码王才触发召唤演出。
+- 先发原生 SyncEquipment 再 Reserve。服务端检查发送者在线存活、可操作、距完整祭坛中心 ≤160 px、该槽物品种类和堆数正确、宝珠未占用、无仪式和存活乱码王。每种宝珠只许一笔预留。Grant 后持有者复检原连接仍活跃、角色与请求匹配且仍可镶嵌，只扣一次，再发 SyncEquipment 和 Paid。Paid / Cancel 须匹配连接、玩家、宝珠、槽、原堆数和 id。Cancel 释放预留。Paid 复查距离、可用性和原槽恰少一颗（单颗时为空），通过才置位、同步 WorldData、广播 Placed 并回复 Accepted。
+- 本机等待授权超过 240 帧取消，服务端预留超过 600 帧拒绝，连接失效释放。Paid 未获终态且原连接在线时每 120 帧重发相同 Paid，不再扣款。服务端按玩家和珠种保留最近一次 Accepted / Reject（含预留超时），连接、槽、原堆数与 id 均匹配才重放回执。每种宝珠最多一笔待办，终态只消费一次。
+- 仅收到匹配的 Reject 且确已扣款时退款。先试原槽及其余背包格，满包时用 QuickSpawnItem 提交原生掉落。角色存档 `GlitchAltarRefunds` 为 byte，按 orb 编号用低四位记录未能入包或提交掉落的退款，缺省 0。进图及存活帧重试入包，未补发前禁止再投同种。断线时结果未知的 Paid 不补发。原生 SyncItem 提交后没有单独的落地确认，不能据超时再退一次。
+- `GlitchAltarSystem` 独立写入固定 8 B WorldData，不改四座原有 18 B。顺序为 `bool built, Int16 x, Int16 y, byte mask, byte ticks, bool downed`。非天空全零，未建时前 7 B 为零。接收端核对合法中心、低四位 mask、ticks 0..119。1..89 帧须满槽，90..119 帧须空槽。天空存盘键为 `GlitchAltarBuilt`、`GlitchAltarX`、`GlitchAltarY`、`PlacedOrbMask`、`DownedGlitchKing`，旧档缺省 false 或 0。仪式中存满槽，不存计时和战局。
+- 乱码王 NPC ai[0..2] 为招式号、招内帧和加速标记，敌弹 ai[0..2] 为本体槽、年龄和变体（弹球为反弹次数）。NPC ExtraAI 按序写 `Int32 encounter, UInt32 mask, Int32 lifeMax, Int32 life`，战局号为正，低 20 位恰有 16 个 1，高位清零。敌弹 ExtraAI 为 `Int32 encounter, bool fast, Vector2 origin, Vector2 aim`。战局错配、失去本体或越界的弹幕失效。MISS、诅咒和武器来源在玩家本机判定。
+- 武器弹出只在持有者本机锁定 WeaponId，绘制可拾回的投影。原件始终留在背包或鼠标槽，不用 SyncItem、SyncEquipment 或物品 ModData。实例号和锁不存盘、不发包。
+- 双人验证错向、截断、尾随、越界、旧 id、同时投同种或不同种宝珠、换槽、超距、满包退款及断线。分别在吞噬前后重进，核对仅召唤一次、场上 NPC 槽满或第 120 帧无人存活时保留四珠，以及弹武器时本机原件、旁观端地面物品均无增减。

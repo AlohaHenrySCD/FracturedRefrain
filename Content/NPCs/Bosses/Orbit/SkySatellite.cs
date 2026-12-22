@@ -51,8 +51,8 @@ public sealed class SkySatellite : ModNPC
         NPC.height = HullHeight;
         NPC.aiStyle = -1;
         NPC.boss = NPC.netAlways = NPC.noGravity = NPC.noTileCollide = true;
-        NPC.lifeMax = 6000;
-        NPC.defense = 2000;
+        NPC.lifeMax = 4500;
+        NPC.defense = 1400;
         NPC.damage = 0;
         NPC.knockBackResist = 0;
         NPC.HitSound = SoundID.NPCHit4;
@@ -62,7 +62,7 @@ public sealed class SkySatellite : ModNPC
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
     {
         NPC.lifeMax = (int)MathF.Round(NPC.lifeMax * balance);
-        NPC.defense = 2000;
+        NPC.defense = 1400;
     }
 
     public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers) =>

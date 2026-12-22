@@ -79,7 +79,8 @@ internal static class PacketHandler
             return;
 
         PacketType type = (PacketType)reader.ReadByte();
-        if (type is PacketType.SkyAiChallenge or PacketType.SkyAiEvent or PacketType.SkyAiAck)
+        if (type is PacketType.SkyAiChallenge or PacketType.SkyAiEvent or PacketType.SkyAiAck or
+            PacketType.GlitchAltarPlace or PacketType.GlitchKingSync)
         {
             SkyAiPackets.Handle(reader, whoAmI, type, size);
             return;

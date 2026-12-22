@@ -64,7 +64,7 @@ public sealed class ClaudeMirror : SkyAiProjectile
         ApplyForm();
     }
 
-    private int Lifetime => bounce == 0 ? ClaudeArsenal.Stats(Variant).Lifetime : 200;
+    private int Lifetime => bounce == 0 ? ClaudeArsenal.Stats(Variant).Lifetime : 320;
 
     private void ApplyForm()
     {

@@ -1,4 +1,5 @@
 using System;
+using FracturedRefrain.Common.Systems.SkyAi.GlitchKing;
 using FracturedRefrain.Content.Walls.SkyAi.Arcade;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -21,7 +22,7 @@ public abstract class SkyAiStructureTile : ModTile
     public override void SetStaticDefaults()
     {
         foreach (SkyAiKind k in Kinds)
-            if (this is not SkyAiTile themed || themed.Kind == k)
+            if (this is not GlitchStructureTile && (this is not SkyAiTile themed || themed.Kind == k))
                 Types[(int)k, (int)Piece] = Type;
         Main.tileFrameImportant[Type] = true;
         bool solid = Piece is not (Part.Lamp or Part.Core or Part.Button or Part.Platform);
@@ -39,8 +40,11 @@ public abstract class SkyAiStructureTile : ModTile
         if (!WorldGen.InWorld(x, y))
             return false;
         Tile t = Main.tile[x, y];
-        if (!t.HasTile || TileLoader.GetTile(t.TileType) is not SkyAiStructureTile tile ||
-            !SkyAiWorldSystem.TryGetSite(x, y, out SkyAiKind kind, out Point offset))
+        if (!t.HasTile || TileLoader.GetTile(t.TileType) is not SkyAiStructureTile tile)
+            return false;
+        if (GlitchAltarSystem.OwnsTile(x, y, t.TileType))
+            return true;
+        if (tile is GlitchStructureTile || !SkyAiWorldSystem.TryGetSite(x, y, out SkyAiKind kind, out Point offset))
             return false;
         if (tile is SkyAiTile themed && themed.Kind != kind)
             return false;
@@ -72,6 +76,17 @@ public abstract class SkyAiStructureTile : ModTile
             return true;
         noBreak = true;
         return false;
+    }
+}
+
+public abstract class GlitchStructureTile : SkyAiStructureTile
+{
+    public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)
+    {
+        if (Main.netMode == NetmodeID.Server || Brightness == 0)
+            return;
+        Vector3 light = Tint.ToVector3() * Brightness;
+        (r, g, b) = (light.X, light.Y, light.Z);
     }
 }
 
@@ -150,6 +165,8 @@ public abstract class ArcadeTile : SkyAiStructureTile
 
     internal static Color LightAt(int i, int j)
     {
+        if (GlitchAltarSystem.IsInProtection(i, j))
+            return ((i / 7 + j / 3) & 1) == 0 ? new Color(68, 246, 255) : new Color(255, 78, 194);
         if (!SkyAiWorldSystem.TryGetSite(i, j, out SkyAiKind kind, out Point p))
             return Color.White;
         return Neon(kind, Math.Min(1f, Math.Abs(p.X) / 69f));
@@ -192,11 +209,15 @@ public abstract class ArcadeWall : ModWall
     internal static ushort CasingType => (ushort)ModContent.WallType<ArcadeCasingWall>();
     internal static bool IsArcade(ushort type) => type == ScreenType || type == CasingType;
 
-    public override bool CanExplode(int i, int j) => false;
+    internal static bool Protected(int x, int y, ushort type) =>
+        IsArcade(type) && SkyAiWorldSystem.TryGetSite(x, y, out _, out _) ||
+        GlitchAltarSystem.OwnsWall(x, y, type);
+
+    public override bool CanExplode(int i, int j) => !IsArcade(Type) && !Protected(i, j, Type);
 
     public override void KillWall(int i, int j, ref bool fail)
     {
-        if (SkyAiWorldSystem.TryGetSite(i, j, out _, out _))
+        if (Protected(i, j, Type))
             fail = true;
     }
 }
@@ -217,10 +238,9 @@ public sealed class SkyAiWiringSystem : ModSystem
         On_Wiring.ReActive -= Reactivate;
     }
 
-    // Vanilla wall swapping skips KillWall. Only intercept the two cabinet wall types.
+    // Vanilla wall swapping skips KillWall. Check the installed wall, not the replacement.
     private static bool ReplaceWall(On_WorldGen.orig_ReplaceWall orig, int x, int y, ushort type) =>
-        (!WorldGen.InWorld(x, y) || !ArcadeWall.IsArcade(Main.tile[x, y].WallType) ||
-            !SkyAiWorldSystem.TryGetSite(x, y, out _, out _)) && orig(x, y, type);
+        (!WorldGen.InWorld(x, y) || !ArcadeWall.Protected(x, y, Main.tile[x, y].WallType)) && orig(x, y, type);
 
     private static void Deactivate(On_Wiring.orig_DeActive orig, int x, int y)
     {

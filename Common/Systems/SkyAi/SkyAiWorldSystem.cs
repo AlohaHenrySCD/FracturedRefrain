@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using FracturedRefrain.Common.Systems.SkyAi.GlitchKing;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Chat;
@@ -157,23 +158,24 @@ public sealed class SkyAiWorldSystem : ModSystem
         byte existing = usable;
         if ((built & 15) != 15)
             FindMissingSites(ref existing);
-        if (layoutVersion >= IlluminatedVersion)
-            return;
-
-        bool complete = (built & 15) == usable;
-        foreach (SkyAiKind k in Kinds)
+        if (layoutVersion < IlluminatedVersion)
         {
-            if ((existing & Bit(k)) == 0)
-                continue;
-            Point c = Centers[(int)k];
-            if (BuildSite(k, c, upgrade: true))
-                SyncSite(c);
-            else
-                complete = false;
+            bool complete = (built & 15) == usable;
+            foreach (SkyAiKind k in Kinds)
+            {
+                if ((existing & Bit(k)) == 0)
+                    continue;
+                Point c = Centers[(int)k];
+                if (BuildSite(k, c, upgrade: true))
+                    SyncSite(c);
+                else
+                    complete = false;
+            }
+            // Do not mark failed migrations complete. An interrupted upgrade can revisit already coated cells.
+            if (complete)
+                layoutVersion = IlluminatedVersion;
         }
-        // Do not mark failed migrations complete. An interrupted upgrade can revisit already coated cells.
-        if (complete)
-            layoutVersion = IlluminatedVersion;
+        GlitchAltarSystem.EnsureAltarSite();
     }
 
     private static void FindMissingSites(ref byte existing)

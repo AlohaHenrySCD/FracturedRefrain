@@ -22,8 +22,7 @@ public sealed class ChatGPTBoss : SkyAiBoss
     protected override int BaseDefense => 30;
     protected override Point BossHitbox => new(36, 44);
 
-    private const int Pins = 0, Cut = 1;
-    private const byte DoubleCut = 2;
+    private const int Pins = 0, Cut = 1, Wheel = 2;
     private int scaledPlayers;
     internal int SoloScaledLifeMax { get; private set; }
 
@@ -78,77 +77,136 @@ public sealed class ChatGPTBoss : SkyAiBoss
 
     protected override void RunAttack(SkyAiSession s)
     {
-        if (s.Attack == Pins)
+        switch (s.Attack)
         {
-            RunPins(s);
-            return;
+            case Pins: RunPins(s); break;
+            case Cut: RunCuts(s); break;
+            case Wheel: RunWheel(s); break;
         }
-
-        MoveTo(s.At(0, -20), 18);
-        if (s.Tick == 0)
-        {
-            // Alternate the opening cut each cycle. Phase two always pairs X with +.
-            s.Pattern = s.SecondPhase ? DoubleCut : (byte)((s.AttackSeq / 2 - 1) % 2);
-            CastCut(s, s.Pattern != 1);
-            s.Sync();
-        }
-        if (s.Tick == 60 && s.Pattern == DoubleCut)
-            CastCut(s, false);
-        if (s.Tick >= (s.Pattern == DoubleCut ? 119 : 71))
-            s.NextAttack(Pins);
     }
 
     private void RunPins(SkyAiSession s)
     {
-        int side = (s.AttackSeq / 2) % 2 == 0 ? -1 : 1;
+        int side = (s.AttackSeq / 3) % 2 == 0 ? -1 : 1;
         MoveTo(s.At(side * 30, -18), 14);
         Rectangle arena = SkyAiLayout.Arena(s.Center);
-        const int spacing = 9 * 16;
+        const int spacing = 80;
+        Vector2 center = s.At(0, 0);
         if (s.Tick == 0)
         {
-            // Freeze both the lanes and their shot directions until the next pattern.
-            s.Pattern = (byte)(s.SecondPhase ? 4 : 3);
-            s.Aim = new Vector2(s.At(0, 0).X, Math.Clamp(s.Aim.Y,
-                arena.Top * 16 + spacing + 24, arena.Bottom * 16 - (s.Pattern - 2) * spacing - 24));
+            // Freeze the rails for both volleys, including a mid-pattern phase transition.
+            s.Pattern = (byte)(s.SecondPhase ? 6 : 5);
+            float half = (s.Pattern - 1) * spacing * .5f;
+            s.Aim = Vector2.Clamp(s.Aim, new Vector2(arena.Left * 16 + 120, arena.Top * 16 + half + 24),
+                new Vector2(arena.Right * 16 - 120, arena.Bottom * 16 - half - 24));
             NPC.spriteDirection = -side;
             s.Sync();
         }
 
-        bool rail = s.Tick == 0;
-        if (rail || s.Tick is 42 or 59 or 76)
+        bool vertical = s.Pattern == 6;
+        int wave = s.Tick - (s.Tick >= 96 ? 96 : 36);
+        if (s.Tick == 0 || wave is 0 or 14 || vertical && wave == 28)
         {
             for (int i = 0; i < s.Pattern; i++)
             {
-                Vector2 lane = s.Aim + Vector2.UnitY * ((i - 1) * spacing);
-                if (rail)
-                    Thread(s, lane, ChatGPTThread.Track);
-                else
-                {
-                    int from = s.Pattern == 4 && (i + (s.Tick - 42) / 17) % 2 != 0 ? -side : side;
-                    lane.X += from * (arena.Width * 8 - 18);
-                    Projectile.NewProjectile(NPC.GetSource_FromAI(), lane, new Vector2(-from * 20, 0),
-                        ModContent.ProjectileType<ChatGPTPin>(), 18, 0, Main.myPlayer, s.BossSlot);
-                }
+                Vector2 lane = new(center.X, s.Aim.Y + (i - (s.Pattern - 1) * .5f) * spacing);
+                Rail(s, lane, Vector2.UnitX, arena.Width * 8 - 18, ChatGPTThread.Track);
             }
+            if (vertical)
+                for (int i = -1; i <= 1; i += 2)
+                    Rail(s, new Vector2(s.Aim.X + i * 96, center.Y), Vector2.UnitY,
+                        arena.Height * 8 - 18, ChatGPTThread.VerticalTrack);
         }
+        if (s.Tick is 28 or 72 or 116 or 160 or 204)
+            Fan(s, 1, 0);
         if (s.Tick == ChatGPTThread.TrackTicks - 1)
             s.NextAttack(Cut);
     }
 
-    private void CastCut(SkyAiSession s, bool diagonal)
+    private void Rail(SkyAiSession s, Vector2 center, Vector2 axis, int radius, int variant)
     {
-        Vector2 center = s.At(0, 0);
+        if (s.Tick == 0)
+        {
+            Thread(s, center, variant);
+            return;
+        }
+        for (int sign = -1; sign <= 1; sign += 2)
+            Pin(s, center - axis * (sign * radius), axis * (sign * (s.Pattern == 6 ? 17 : 15)));
+    }
+
+    private void RunCuts(SkyAiSession s)
+    {
+        MoveTo(s.At(0, -20), 18);
+        const int period = 40;
+        if (s.Tick % period == 0)
+        {
+            Vector2 center = s.At(0, 0);
+            Cross(s, center, true);
+            Cross(s, center, false);
+            if (SkyAiEncounterSystem.IsMember(s.Target, Kind, s.Id))
+            {
+                Vector2 mark = Main.player[s.Target].Center;
+                if (s.Inside(mark))
+                {
+                    Cross(s, mark, s.Tick / period % 2 == 0);
+                    if (s.SecondPhase)
+                        Cross(s, mark, s.Tick / period % 2 != 0);
+                }
+            }
+        }
+        if (s.Tick % period == 10)
+            Fan(s, 5, 10);
+        if (s.Tick == 4 * period - 1)
+            s.NextAttack(Wheel);
+    }
+
+    private void Cross(SkyAiSession s, Vector2 center, bool diagonal)
+    {
         Thread(s, center, diagonal ? ChatGPTThread.Down : ChatGPTThread.Horizontal);
         Thread(s, center, diagonal ? ChatGPTThread.Up : ChatGPTThread.Vertical);
     }
 
+    private void RunWheel(SkyAiSession s)
+    {
+        Vector2 center = s.At(0, 0);
+        MoveTo(center, 18);
+        const int settle = 20;
+        if (s.Tick == settle)
+        {
+            int spokes = s.SecondPhase ? 4 : 3;
+            for (int i = 0; i < spokes; i++)
+                Thread(s, center, (spokes == 4 ? ChatGPTThread.WheelFour : ChatGPTThread.WheelThree) + i);
+        }
+        int elapsed = s.Tick - settle;
+        if (elapsed >= 0 && elapsed % 32 == 0)
+            Fan(s, elapsed % 64 == 0 ? 3 : 5, 11);
+        if (elapsed == ChatGPTThread.WheelTicks - 1)
+            s.NextAttack(Pins);
+    }
+
+    private void Fan(SkyAiSession s, int count, int spread)
+    {
+        if (!SkyAiEncounterSystem.IsMember(s.Target, Kind, s.Id))
+            return;
+        Player target = Main.player[s.Target];
+        float lead = Math.Clamp(NPC.Distance(target.Center) / 17f, 0, 22);
+        Vector2 aim = (target.Center + target.velocity * lead - NPC.Center).SafeNormalize(Vector2.UnitY);
+        NPC.spriteDirection = aim.X < 0 ? -1 : 1;
+        for (int i = -count / 2; i <= count / 2; i++)
+            Pin(s, NPC.Center, aim.RotatedBy(MathHelper.ToRadians(i * spread)) * 17);
+    }
+
+    private void Pin(SkyAiSession s, Vector2 origin, Vector2 velocity) =>
+        Projectile.NewProjectile(NPC.GetSource_FromAI(), origin, velocity,
+            ModContent.ProjectileType<ChatGPTPin>(), 18, 0, Main.myPlayer, s.BossSlot);
+
     private void Thread(SkyAiSession s, Vector2 origin, int variant) =>
         Projectile.NewProjectile(NPC.GetSource_FromAI(), origin, Vector2.Zero,
-            ModContent.ProjectileType<ChatGPTThread>(), variant == ChatGPTThread.Track ? 0 : 22,
+            ModContent.ProjectileType<ChatGPTThread>(), ChatGPTThread.IsTrack(variant) ? 0 : 22,
             0, Main.myPlayer, s.BossSlot, 0, variant);
 
     protected override int AttackFrame(SkyAiSession s) =>
-        s.Attack == Cut ? 6 : s.Tick < 42 ? 4 : s.Tick < 84 ? 5 : 0;
+        s.Attack != Pins ? 6 : s.Tick < 36 ? 4 : s.Tick < 125 ? 5 : 0;
 
     protected override void DrawBossExtra(SpriteBatch batch, Vector2 screenPos, Color drawColor)
     {
