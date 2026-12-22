@@ -12,6 +12,8 @@ namespace FracturedRefrain.Common.Systems.SkyAi.GlitchKing;
 
 public abstract class GlitchKingProjectile : ModProjectile
 {
+    public sealed override bool IsLoadingEnabled(Mod mod) => GlitchAltarSystem.EncounterEnabled;
+
     protected abstract int Frames { get; }
     protected abstract int RawDamage { get; }
     protected abstract int Lifetime { get; }

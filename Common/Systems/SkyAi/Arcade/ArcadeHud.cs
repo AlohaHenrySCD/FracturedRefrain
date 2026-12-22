@@ -39,8 +39,8 @@ public sealed partial class SkyAiArcadeSystem
                 Rect((int)at.X, (int)at.Y, 3, 3, (i == 0 ? Color.White : Color.Gold) * (1 - age / 12f));
             }
         }
-        if (current != null || !SkyAiArcadeSceneEffect.Nearby(player, out SkyAiKind k, out Point c) ||
-            SkyAiEncounterSystem.Get(k) is { Valid: true })
+        if (!SkyAiWorldSystem.ChallengesOpen || current != null ||
+            !SkyAiArcadeSceneEffect.Nearby(player, out SkyAiKind k, out Point c) || SkyAiEncounterSystem.Get(k) is { Valid: true })
             return true;
 
         Vector2 core = SkyAiLayout.World(c, 0, 38);

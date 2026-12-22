@@ -47,7 +47,7 @@ public sealed class SkyAiEncounterSystem : ModSystem
 
     internal static SkyAiSession Snapshot(SkyAiBoss boss, int id)
     {
-        if (Main.netMode != NetmodeID.MultiplayerClient || id <= 0 || !TryGetCenter(boss.Kind, out Point c))
+        if (!ChallengesOpen || Main.netMode != NetmodeID.MultiplayerClient || id <= 0 || !TryGetCenter(boss.Kind, out Point c))
             return null;
         SkyAiSession s = Get(boss.Kind);
         if (s != null && s.Id > id)
@@ -59,7 +59,7 @@ public sealed class SkyAiEncounterSystem : ModSystem
 
     public static bool TryChallenge(Player player, SkyAiKind kind, byte source, int observedId)
     {
-        if (source > 1 || observedId < 0 || !TryGetCenter(kind, out Point c) || !Alive(player) ||
+        if (!ChallengesOpen || source > 1 || observedId < 0 || !TryGetCenter(kind, out Point c) || !Alive(player) ||
             player.CCed || player.noItems || player.creativeGodMode || TryGetSession(player, out _))
             return false;
         int index = player.whoAmI;

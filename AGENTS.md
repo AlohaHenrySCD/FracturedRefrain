@@ -17,6 +17,7 @@
 ## 按需查阅
 
 - 改功能只读并同步更新对应的 `docs/features/<slug>.md`，新功能单开文件。
+- 新版「穹顶之外」顶部 500 格是隐藏区，四间街机房已占用部分区域。其余留给城市按模块布置室内，不预划房间。街道可横穿，室内互不可见。设计城市或修改天穹生成前先读[城市室内规范](docs/features/city-interiors.md)。
 - 改联机发包、公共 Buff、掉落或 `Common/` 时，读 `docs/contracts/`，查活跃 PR 的文件列表。两人共写大类优先按功能拆成 `partial class`。
 - 讨论方案先 `ls board/`，按文件名选读，跳过 `board/archive/`。未拍板的提案绝不能直接当开发需求实现。
 - 贴图与类同名同路径。显示文案写入 `Localization/zh-Hans/` 对应模块的 `.hjson`，同步英文模板。

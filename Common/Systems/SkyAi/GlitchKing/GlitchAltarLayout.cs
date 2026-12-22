@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using FracturedRefrain.Common.Subworlds;
 using FracturedRefrain.Content.Tiles.SkyAi.GlitchKing;
 using FracturedRefrain.Content.Walls.SkyAi.GlitchKing;
 using Microsoft.Xna.Framework;
@@ -16,7 +17,9 @@ namespace FracturedRefrain.Common.Systems.SkyAi.GlitchKing;
 
 public static class GlitchAltarLayout
 {
-    public static readonly Point DefaultCenter = new(2990, 260);
+    public static Point DefaultCenter => new(2990, FirmamentTerrain.SkyTop + 260);
+    private static int MinCenterY => FirmamentTerrain.SkyTop + 241;
+    private static int MaxCenterY => FirmamentTerrain.SkyTop + 540;
     public static Rectangle Building(Point c) => new(c.X - 110, c.Y - 60, 221, 121);
     public static Rectangle Protection(Point c) => new(c.X - 122, c.Y - 70, 245, 141);
     public static Rectangle Arena(Point c) => new(c.X - 118, c.Y - 68, 237, 137);
@@ -25,7 +28,7 @@ public static class GlitchAltarLayout
     internal static bool Screen(Point p) => Math.Abs(p.X) <= 98 && Math.Abs(p.Y) <= 50;
 
     // Keep P east of the default ChatGPT site, below the satellite line and 64 tiles from the edge.
-    internal static bool Legal(Point c) => c.X is >= 2907 and <= 3013 && c.Y is >= 241 and <= 540;
+    internal static bool Legal(Point c) => c.X is >= 2907 and <= 3013 && c.Y >= MinCenterY && c.Y <= MaxCenterY;
     internal static IEnumerable<Point> Candidates() =>
         from dx in Enumerable.Range(-10, 13)
         from dy in Enumerable.Range(-2, 38)
@@ -147,7 +150,7 @@ public static class GlitchAltarLayout
         int cores = 0;
         ushort core = TypeFor(Part.Core), lamp = TypeFor(Part.Lamp), brick = TypeFor(Part.Brick), wall = ScreenType;
         for (int x = 2907 - 110; x <= 3013 + 110; x++)
-        for (int y = 241 - 60; y <= 540 + 60; y++)
+        for (int y = MinCenterY - 60; y <= MaxCenterY + 60; y++)
         {
             Tile t = Main.tile[x, y];
             traces |= t.WallType == wall || t.HasTile && (t.TileType == core || t.TileType == lamp || t.TileType == brick);

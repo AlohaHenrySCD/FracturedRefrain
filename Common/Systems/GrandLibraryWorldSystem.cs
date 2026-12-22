@@ -21,7 +21,7 @@ using Terraria.WorldBuilding;
 
 namespace FracturedRefrain.Common.Systems;
 
-public sealed class GrandLibraryWorldSystem : ModSystem
+public sealed partial class GrandLibraryWorldSystem : ModSystem
 {
     public static bool DownedBlankNotebook { get; private set; }
     public static bool HasLibrary { get; private set; }
@@ -37,6 +37,7 @@ public sealed class GrandLibraryWorldSystem : ModSystem
     public override void ClearWorld()
     {
         HasLibrary = BookshelfOpen = DownedBlankNotebook = false;
+        LibraryShellIntact = shellDirty = false;
         SurfaceBounds = VaultBounds = Rectangle.Empty;
         BookshelfOrigin = EaselOrigin = default;
         housingTimer = 0;
@@ -53,11 +54,13 @@ public sealed class GrandLibraryWorldSystem : ModSystem
         tag["EaselOrigin"] = EaselOrigin;
         tag["BookshelfOpen"] = BookshelfOpen;
         tag["DownedBlankNotebook"] = DownedBlankNotebook;
+        tag["LibraryShellIntact"] = LibraryShellIntact;
     }
 
     public override void LoadWorldData(TagCompound tag)
     {
         HasLibrary = tag.GetBool("HasLibrary");
+        LibraryShellIntact = HasLibrary && (!tag.TryGet("LibraryShellIntact", out bool intact) || intact);
         if (!HasLibrary)
             return;
         SurfaceBounds = tag.Get<Rectangle>("SurfaceBounds");
@@ -88,6 +91,7 @@ public sealed class GrandLibraryWorldSystem : ModSystem
         writer.Write(EaselOrigin.Y);
         writer.Write(BookshelfOpen);
         writer.Write(DownedBlankNotebook);
+        writer.Write(LibraryShellIntact);
     }
 
     public override void NetReceive(BinaryReader reader)
@@ -105,6 +109,7 @@ public sealed class GrandLibraryWorldSystem : ModSystem
         EaselOrigin = new Point16(reader.ReadInt16(), reader.ReadInt16());
         BookshelfOpen = reader.ReadBoolean();
         DownedBlankNotebook = reader.ReadBoolean();
+        LibraryShellIntact = reader.BaseStream.Position < reader.BaseStream.Length && reader.ReadBoolean();
     }
 
     internal static Rectangle ShaftBounds => HasLibrary
@@ -199,6 +204,8 @@ public sealed class GrandLibraryWorldSystem : ModSystem
         GrandLibraryBuilder.Build(x, y, maze);
         HasLibrary = true;
         WorldGen.RangeFrame(site.Left, site.Top, site.Right - 1, site.Bottom - 1);
+        shellDirty = false;
+        LibraryShellIntact = ShellClosed();
         if (Main.netMode == NetmodeID.Server && !WorldGen.gen)
         {
             SendTiles(site);
@@ -296,6 +303,7 @@ public sealed class GrandLibraryWorldSystem : ModSystem
         }
 
         HasLibrary = BookshelfOpen = false;
+        LibraryShellIntact = shellDirty = false;
         SurfaceBounds = VaultBounds = Rectangle.Empty;
         BookshelfOrigin = EaselOrigin = default;
         foreach (Rectangle raw in parts)

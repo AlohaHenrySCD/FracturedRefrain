@@ -21,6 +21,8 @@ namespace FracturedRefrain.Content.NPCs.Bosses.SkyAi.GlitchKing;
 [AutoloadBossHead]
 public sealed class GlitchKingBoss : ModNPC
 {
+    public override bool IsLoadingEnabled(Mod mod) => GlitchAltarSystem.EncounterEnabled;
+
     private const int BaseLife = 50;
     private const int DeckSize = 20, Dodges = 16;
     private static int nextEncounter;

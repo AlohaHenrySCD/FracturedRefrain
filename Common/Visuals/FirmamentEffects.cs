@@ -47,7 +47,7 @@ public sealed class FirmamentEffects : ModSystem
 
         // Bias the view upward on approach, keeping the player visible even when zoomed in.
         Player player = Main.LocalPlayer;
-        if (ShatteredFirmamentSystem.InFirmament && !player.dead && player.Center.Y < SkySatellite.EngagementY
+        if (ShatteredFirmamentSystem.InFirmament && !player.dead && SkySatellite.InCombatBand(player)
             && NPC.AnyNPCs(ModContent.NPCType<SkySatellite>()))
         {
             float height = Main.screenHeight / Main.GameViewMatrix.Zoom.Y;

@@ -145,7 +145,7 @@ public sealed partial class SkyAiArcadeSystem : ModSystem
 
     public override void PostDrawTiles()
     {
-        if (Main.netMode == NetmodeID.Server || Main.gameMenu || !SkyAiWorldSystem.InSky)
+        if (Main.netMode == NetmodeID.Server || Main.gameMenu || !SkyAiWorldSystem.InSky || !SkyAiWorldSystem.ChallengesOpen)
             return;
         foreach (SkyAiKind k in SkyAiLayout.Kinds)
         {
@@ -231,7 +231,7 @@ public sealed partial class SkyAiArcadeSystem : ModSystem
             return;
         if (current != null || result > 0)
             layers.Insert(index, new LegacyGameInterfaceLayer("FracturedRefrain: Sky AI Arcade", DrawHud, InterfaceScaleType.UI));
-        if (sparks.Count > 0 || current == null && result == 0)
+        if (sparks.Count > 0 || SkyAiWorldSystem.ChallengesOpen && current == null && result == 0)
             layers.Insert(index, new LegacyGameInterfaceLayer("FracturedRefrain: Sky AI Core", DrawWorld, InterfaceScaleType.Game));
     }
 }

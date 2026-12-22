@@ -77,7 +77,7 @@ public abstract class SkyAiBoss : ModNPC
 
     public sealed override void OnSpawn(IEntitySource source) => ApplyMode();
     public sealed override bool CheckActive() => false;
-    public sealed override bool CanChat() => Mode is 0 or 1;
+    public sealed override bool CanChat() => SkyAiWorldSystem.ChallengesOpen && Mode is 0 or 1;
     public sealed override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;
     public sealed override bool CanBeHitByNPC(NPC attacker) => false;
 
@@ -142,6 +142,12 @@ public abstract class SkyAiBoss : ModNPC
 
     public sealed override void AI()
     {
+        if (!SkyAiWorldSystem.ChallengesOpen)
+        {
+            if (Main.netMode != NetmodeID.MultiplayerClient)
+                SkyAiWorldSystem.Remove(NPC);
+            return;
+        }
         if (Mode is 0 or 1)
         {
             if (Main.netMode == NetmodeID.MultiplayerClient && Session is { Recruiting: true })

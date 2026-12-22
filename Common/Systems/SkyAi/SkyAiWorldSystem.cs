@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using FracturedRefrain.Common.Subworlds;
 using FracturedRefrain.Common.Systems.SkyAi.GlitchKing;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -25,6 +26,9 @@ public sealed class SkyAiWorldSystem : ModSystem
     private static bool ownsData, reported;
     public static bool SkyAiGoodWorld { get; internal set; }
     internal static bool InSky => ShatteredFirmamentSystem.InFirmament && Main.maxTilesX == 3200 && Main.maxTilesY == 1400;
+    internal static bool HiddenArcades => InSky && FirmamentTerrain.HasHiddenInteriors;
+    // Keep site ownership and save data live while there is no public entrance.
+    internal static bool ChallengesOpen => false;
     internal static byte Bit(SkyAiKind kind) => (byte)(1 << (int)kind);
     internal static void Register(SkyAiKind kind, int type) => BossTypes[(int)kind] = type;
     internal static int BossType(SkyAiKind kind) => BossTypes[(int)kind];
@@ -158,7 +162,7 @@ public sealed class SkyAiWorldSystem : ModSystem
         byte existing = usable;
         if ((built & 15) != 15)
             FindMissingSites(ref existing);
-        if (layoutVersion < IlluminatedVersion)
+        if (HiddenArcades && layoutVersion < IlluminatedVersion)
         {
             bool complete = (built & 15) == usable;
             foreach (SkyAiKind k in Kinds)
@@ -183,8 +187,10 @@ public sealed class SkyAiWorldSystem : ModSystem
         // Claim existing structures before reserving any new space. Partial traces block rebuilding.
         int[] traces = new int[4], cores = new int[4];
         Point[] found = new Point[4];
+        int start = HiddenArcades ? 0 : FirmamentTerrain.SkyTop;
+        int end = HiddenArcades ? FirmamentTerrain.SkyTop : Main.maxTilesY;
         for (int x = 0; x < Main.maxTilesX; x++)
-        for (int y = 0; y < Main.maxTilesY; y++)
+        for (int y = start; y < end; y++)
         {
             Tile t = Main.tile[x, y];
             if (!t.HasTile || TileLoader.GetTile(t.TileType) is not SkyAiTile part || (built & Bit(part.Kind)) != 0)
@@ -214,6 +220,9 @@ public sealed class SkyAiWorldSystem : ModSystem
             else
                 ModContent.GetInstance<SkyAiWorldSystem>().Mod.Logger.Warn($"Ambiguous or incomplete {k} site near {c}. Skipped.");
         }
+        // Older worlds retain their exposed cabinets. Do not place new ones there.
+        if (!HiddenArcades)
+            return;
         foreach (SkyAiKind k in Kinds)
         {
             if ((built & Bit(k)) != 0 || traces[(int)k] > 0)
@@ -506,7 +515,7 @@ public sealed class SkyAiWorldSystem : ModSystem
 
     public override void PostUpdateEverything()
     {
-        if (!InSky || Main.netMode == NetmodeID.MultiplayerClient || Main.gameMenu && Main.netMode != NetmodeID.Server)
+        if (!ChallengesOpen || !InSky || Main.netMode == NetmodeID.MultiplayerClient || Main.gameMenu && Main.netMode != NetmodeID.Server)
             return;
         foreach (Player p in Main.ActivePlayers)
         {
@@ -550,7 +559,7 @@ public sealed class SkyAiWorldSystem : ModSystem
     internal static SkyAiBoss Spawn(SkyAiKind k, Point c, bool challenge)
     {
         int type = BossType(k);
-        if (type <= 0 || Main.netMode == NetmodeID.MultiplayerClient)
+        if (!ChallengesOpen || type <= 0 || Main.netMode == NetmodeID.MultiplayerClient)
             return null;
         Vector2 pos = World(c, -5, 37);
         int slot = NPC.NewNPC(new EntitySource_Misc("SkyAiSanctum"), (int)pos.X,
