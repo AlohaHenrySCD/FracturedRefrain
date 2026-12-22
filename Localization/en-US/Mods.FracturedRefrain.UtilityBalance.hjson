@@ -1,0 +1,5 @@
+Rod: "Cannot be used again for 6 seconds after teleporting, or 15 seconds if a boss is alive"
+ChaosState: "Cannot use the Rod of Discord"
+Asphalt: "Increases maximum running speed by 125%"
+SlimeMount: "Horizontal speed decays faster while mounted"
+Dummy: "Cannot be hit while a boss is alive"

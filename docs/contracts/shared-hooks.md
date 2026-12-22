@@ -63,3 +63,9 @@
 - `LucidRealitySilenceGlobalNPC` 按实体挂载于非友好非小动物及初始友好的圣殿 Boss，OnSpawn 清零，SendExtraAI / ReceiveExtraAI 在字节流写 Int16 沉默计时，在位流依次写 noGravity 和 noTileCollide 各一位。仅权威端决定物理标志，沉默开始、脱离实心砖开启碰撞及结束恢复时设置 netUpdate。客户端只在接收沉默及首次恢复包时应用标志，即使本地计时先归零仍接收恢复。ModifyIncomingHit 对沉默目标施加一次 1.8 倍易伤，`InLucidTrueDamageStrike` 仅在匣子计算命中时忽略防御并抵消小于 1 的正 takenDamageMultiplier。再次摄影刷新时长和剩余段数，由最后一次施放者结算，不叠乘易伤。HitEffect 在权威端记录沉默期间命中伤害，包括最后 45 帧内的 12 段显影，累计最多 1200 万。自然结束时对仍合法的目标结算 192 万加记录值两倍，提前失效无终结。
 - `LucidBattleDialogue` 只管理当前客户端的喊话。由 `LucidRealityVisualSystem` 更新，独立界面层将伴灵投影到屏幕坐标后绘制，换世界时清空。喊话与伤害结算相互独立，不发送新网络包。
 - 权威端对翻页、摄影和 `LucidSnapshotBurstSystem` 每段爆裂按 realLife 主体去重。圣殿 Boss 复用 SkyAiBoss.Allows，拖拽目的地也须在场内。所有消弹均核验圣殿弹幕所处战局与施放者成员资格、场区。双人核对普通城镇 NPC、旁观与离场、锁血、重复触发、多人连续摄影、掉线换人和沉默结束后 AI 恢复。
+
+## 原版物品平衡
+
+- [原版物品平衡](../features/vanilla-balance.md) 由 `Common/VanillaBalance/` 管理，同开 `CalamityMod` 时整组不注册。物品默认值、装备、Buff 和提示由各组 GlobalItem、GlobalBuff 和 ModPlayer 调整。冷却使用原生 Buff 同步，攻击者本机按命中时手持物结算召唤惩罚。冲击枪激光用原生 27 号包同步的 `ai[2]` 记录上次伤害，负值表示十倍已触发，命中设 `netUpdate`。鞭炮复用原生标记移除，幽灵面具仅处理原生套装来源的追踪弹。无新包号、ExtraAI 或存档字段。
+- `VanillaWeaponProjectiles` 在 `IL_Projectile.VanillaAI` 中只调整乌鸦追敌时的目标速度，保留原版转向惯性和 DeepSeek 治疗钩子。`WhipTagBalance` 修改 `IL_Projectile.Damage` 的原生召唤标记累加，保留 Gemini 和乱码王碰撞过滤。饰品在非专服端过滤 `IL_Player.Hurt` 的两处随机闪避，本机 `ConsumableDodge` 处理共用冷却。`ArmorBalanceSystem` 修改 `IL_Player.UpdateManaRegen` 星云计数阈值与 `IL_Player.DashMovement` 耀斑冲刺，匹配失败记录警告并保留对应原值。
+- `UtilityBalancePlayer` 挂接 `On_Player.ItemCheck_UseTeleportRod`，原生传送和图书馆校验通过后才延长混沌。借 `On_Player.CanNPCBeHitByPlayerOrPlayerProjectile` 拦盾冲和踩踏，配合玩家与 NPC 命中钩子禁止 Boss 战打假人，不覆盖其他免疫。所有手动挂接在卸载时解除。双人重载后复测闪避、套装、叠鞭、切武器、假人和传送，见功能文档。
