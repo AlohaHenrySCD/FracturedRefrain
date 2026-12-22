@@ -256,11 +256,11 @@ public sealed class NeonBoss : SkyAiBoss
     }
 
     public override Color? GetAlpha(Color drawColor) =>
-        Session is { Fighting: true } && Afterimages ? drawColor * (dodgeFlash > 0 ? 0.25f : 0.52f) : null;
+        Session is { Fighting: true } && Afterimages ? drawColor * (dodgeFlash > 0 ? 0.68f : 0.92f) : null;
 
-    protected override void DrawBossExtra(SpriteBatch batch, Vector2 screenPos, Color drawColor)
+    protected override void DrawBossBehind(SpriteBatch batch, Vector2 screenPos, Color drawColor)
     {
-        if (Session is not { Valid: true, Fighting: true } s)
+        if (Session is not { Valid: true, Fighting: true })
             return;
         Texture2D body = TextureAssets.Npc[Type].Value;
         Rectangle frame = new(0, NPC.frame.Y, body.Width, body.Height / 8);
@@ -275,7 +275,7 @@ public sealed class NeonBoss : SkyAiBoss
                 Vector2 drift = new(age == 4 ? -6 : age + 1, age - 4);
                 drift.X *= 1f + dodgeFlash * 0.35f;
                 Color tint = age == 4 ? Pink : Cyan;
-                batch.Draw(body, past + NPC.Size / 2 - screenPos + drift, frame, tint * (0.60f - age * 0.05f),
+                batch.Draw(body, past + NPC.Size / 2 - screenPos + drift, frame, tint * (0.40f - age * 0.04f),
                     NPC.rotation, origin, NPC.scale, flip, 0);
             }
         }
@@ -283,13 +283,13 @@ public sealed class NeonBoss : SkyAiBoss
         {
             for (int i = 0; i < 4; i++)
                 batch.Draw(body, pos + Vector2.UnitX.RotatedBy(i * MathHelper.PiOver2) * 2, frame,
-                    new Color(130, 245, 255, 0), NPC.rotation, origin, NPC.scale, flip, 0);
-            batch.Draw(body, pos, frame, Color.White, NPC.rotation, origin, NPC.scale, flip, 0);
-            batch.Draw(ModContent.Request<Texture2D>(Texture + "_Glow").Value, pos, frame,
-                new Color(255, 255, 255, 0), NPC.rotation, origin, NPC.scale, flip, 0);
+                    new Color(130, 245, 255) * 0.25f, NPC.rotation, origin, NPC.scale, flip, 0);
         }
+    }
 
-        if (s.Attack == 1 || s.Tick <= 0 || s.Tick > (s.Attack == 2 ? 90 : 120))
+    protected override void DrawBossExtra(SpriteBatch batch, Vector2 screenPos, Color drawColor)
+    {
+        if (Session is not { Valid: true, Fighting: true } s || s.Attack == 1 || s.Tick <= 0 || s.Tick > (s.Attack == 2 ? 90 : 120))
             return;
         int t = s.Tick - 1, beat = t % Interval(s);
         if (beat >= Charge(s))

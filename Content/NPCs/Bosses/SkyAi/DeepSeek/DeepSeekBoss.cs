@@ -143,7 +143,7 @@ public sealed class DeepSeekBoss : SkyAiBoss
             Vector2 dir = DropDirection(s, i);
             Vector2 pos = NPC.Center - screenPos + dir * (58 - 26 * charge);
             batch.Draw(TextureAssets.MagicPixel.Value, pos, new Rectangle(0, 0, 1, 1),
-                new Color(72, 200, 255, 0) * (0.15f + 0.25f * charge), dir.ToRotation(),
+                new Color(72, 200, 255) * (0.15f + 0.25f * charge), dir.ToRotation(),
                 new Vector2(0, 0.5f), new Vector2(88 + 120 * charge, 14), SpriteEffects.None, 0);
             batch.Draw(TextureAssets.MagicPixel.Value, pos, new Rectangle(0, 0, 1, 1),
                 new Color(180, 255, 238), MathHelper.PiOver4, new Vector2(0.5f),

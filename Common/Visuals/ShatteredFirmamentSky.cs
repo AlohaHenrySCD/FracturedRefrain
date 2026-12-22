@@ -73,7 +73,10 @@ internal sealed class ShatteredFirmamentSky : CustomSky
         for (int i = 0; i < 48; i++)
         {
             Color color = Color.Lerp(new Color(9, 12, 50), new Color(75, 143, 188), i / 47f);
-            batch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(0, i * h / 48, w, h / 48 + 1), color * opacity);
+            int top = i * h / 48;
+            int bottom = (i + 1) * h / 48;
+            batch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(0, top, w, bottom - top),
+                new Rectangle(0, 0, 1, 1), color * opacity);
         }
         Vector2 focus = new(w * (0.5f + 0.04f * MathF.Sin(time * 0.13f)), h * 0.17f);
         for (int i = -54; i <= 54; i += 3)
@@ -103,7 +106,7 @@ internal sealed class ShatteredFirmamentSky : CustomSky
                 {
                     float wave = MathF.Sin(x * 0.012f + time + i) + 0.5f * MathF.Sin(x * 0.033f - time);
                     int top = (int)(h * (0.72f + i * 0.09f + wave * 0.035f));
-                    batch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(x, top, 24, h - top), Aqua * 0.21f);
+                    batch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(x, top, 24, h - top), new Rectangle(0, 0, 1, 1), Aqua * 0.21f);
                 }
         }
     }

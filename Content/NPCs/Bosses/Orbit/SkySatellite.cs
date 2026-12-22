@@ -269,7 +269,7 @@ public sealed class SkySatellite : ModNPC
             SoundEngine.PlaySound(type == ProjectileID.SaucerLaser ? SoundID.Item12 : SoundID.Item71, muzzle);
         for (int i = 0; i < 12; i++)
             Dust.NewDustPerfect(muzzle, sniper ? DustID.RedTorch : DustID.IceTorch,
-                velocity.SafeNormalize(Vector2.UnitY).RotatedByRandom(0.8) * Main.rand.NextFloat(2, 9), Scale: 1.65f).noGravity = true;
+                velocity.SafeNormalize(Vector2.UnitY).RotatedByRandom(0.8) * Main.rand.NextFloat(2, 9), Alpha: 68, Scale: 1.2f).noGravity = true;
     }
 
     internal void FlashSniper()
@@ -277,13 +277,13 @@ public sealed class SkySatellite : ModNPC
         if (Main.netMode == NetmodeID.Server)
             return;
         for (int i = 0; i < 20; i++)
-            Dust.NewDustPerfect(SniperMuzzle, DustID.RedTorch, Main.rand.NextVector2Circular(5, 5), Scale: 2).noGravity = true;
+            Dust.NewDustPerfect(SniperMuzzle, DustID.RedTorch, Main.rand.NextVector2Circular(5, 5), Alpha: 80, Scale: 1.4f).noGravity = true;
     }
 
     private void Effects()
     {
         if (Aiming)
-            Dust.NewDustPerfect(SniperMuzzle, DustID.RedTorch, Vector2.Zero, Scale: 1.6f).noGravity = true;
+            Dust.NewDustPerfect(SniperMuzzle, DustID.RedTorch, Vector2.Zero, Alpha: 72, Scale: 1.2f).noGravity = true;
         if (broken && !showedBreak)
         {
             showedBreak = true;
@@ -298,8 +298,8 @@ public sealed class SkySatellite : ModNPC
             for (int side = -1; side <= 1; side++)
             {
                 Vector2 vent = side == 0 ? MainCannon : Mount(320 + side * 54, 204);
-                Dust.NewDustPerfect(vent, DustID.Torch, Main.rand.NextVector2Circular(5, 5), Scale: 1.6f).noGravity = true;
-                Dust.NewDustPerfect(vent, DustID.Smoke, new Vector2(side * 2, -3), Scale: 1.5f).noGravity = true;
+                Dust.NewDustPerfect(vent, DustID.Torch, Main.rand.NextVector2Circular(5, 5), Alpha: 72, Scale: 1.2f).noGravity = true;
+                Dust.NewDustPerfect(vent, DustID.Smoke, new Vector2(side * 2, -3), Alpha: 88, Scale: 1.2f).noGravity = true;
             }
     }
 
@@ -318,10 +318,10 @@ public sealed class SkySatellite : ModNPC
         };
         Texture2D glow = TextureAssets.Extra[ExtrasID.ThePerfectGlow].Value;
         Color tint = State == Phase.Cooldown ? new Color(255, 100, 10, 0) : new Color(255, 12, 20, 0);
-        spriteBatch.Draw(glow, MainCannon - screenPos, null, tint * ((broken ? 0.7f : 0.35f) + charge), 0,
+        spriteBatch.Draw(glow, MainCannon - screenPos, null, tint * ((broken ? 0.22f : 0.11f) + charge * 0.32f), 0,
             glow.Size() / 2, (96 + charge * 96) / glow.Width, SpriteEffects.None, 0);
         void Glow(Vector2 point, Color color, float size) =>
-            spriteBatch.Draw(glow, point - screenPos, null, color, 0, glow.Size() / 2,
+            spriteBatch.Draw(glow, point - screenPos, null, color * 0.36f, 0, glow.Size() / 2,
                 size / glow.Width, SpriteEffects.None, 0);
 
         Color cyan = new(40, 240, 255, 0);

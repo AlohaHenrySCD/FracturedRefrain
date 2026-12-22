@@ -32,6 +32,8 @@
 
 ## 穹顶之外 · AI 圣殿
 
+- [街机演出](../features/sky-ai-sanctums.md#本机街机演出) 只在客户端运行。SkyAiArcadeSceneEffect 管理 SkyAiArcadeSky，离开圣殿淡出，卫星交战高度停用。SkyAiEncounterSystem 在本机准备成功和退场清理后分别通知 SkyAiArcadeSystem。PostUpdateEverything 观察战局与弹幕，ModifyInterfaceLayers 在设置层前绘制世界浮标和计分。NeonHudSystem 绑定期间屏蔽街机层，结束后恢复结算。SkyAiBoss.DrawBossBehind 在本体与 Glow 前绘制 Neon 残影。双人核对旁观、死亡、复战、切图和退场，不新增网络字段或奖励。
+
 - [公共层](../features/sky-ai-sanctums.md) 在 `Common/Systems/SkyAi/`。SkyAiWorldSystem 只在天空新图生成后、旧图 WorldIO 恢复后的 PostReadFile 无损补建。PostUpdateEverything 由权威端按已建中心补驻守，SkyAiEncounterSystem 按座维护独立战局与成员。切图前停止本机效果，单向复制 SkyAiGoodWorld，不改卫星、出生云、云台和返回落点。
 - SkyAiWiringSystem 成对绑定及解绑 `On_Wiring.DeActive` 和 `On_Wiring.ReActive`。只截仍存在、类型和已登记蓝图位置均匹配的专用物块，其余调用 orig。原版平台、玩家建筑和邻格不受保护。与图书馆、中子质一起验证挖掘、爆炸、替换、斜坡、致动、缺格和分块同步。
 - SkyAiEncounterSystem.HijackGetData 在天空服务端对本组 `MessageID.DamageNPC` 完整校验声明帧，拒绝非成员、场外和锁血命中，始终恢复 Position，其他 NPC 继续原生流程。原生 28 不含弹种和 E。SkyAiBoss 在 HitEffect、AI 和 CheckDead 复核生命，PreKill 仅权威端完成胜利并禁普通掉落。四位均用 MustAlwaysDraw 保留屏外预警，公共 MoveTo 在减速和停步时同步。NPC 与弹幕 ExtraAI、准备和退出时序见[包登记](packets.md)及功能规格。

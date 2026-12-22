@@ -71,7 +71,7 @@ public sealed class FirmamentEffects : ModSystem
         int age = Duration - remaining;
         float opacity = Math.Min(1f, remaining / 65f);
         Vector2 focus = new(Main.screenWidth / 2f, Main.screenHeight * 0.34f);
-        Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(0, 0, Main.screenWidth, Main.screenHeight),
+        Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(0, 0, Main.screenWidth, Main.screenHeight), new Rectangle(0, 0, 1, 1),
             new Color(19, 12, 53) * (0.48f * opacity));
         ShatteredFirmamentSky.Cracks(Main.spriteBatch, focus, Math.Min(1, age / 13f), opacity);
         for (int i = 0; i < 110; i++)
@@ -83,7 +83,7 @@ public sealed class FirmamentEffects : ModSystem
             ShatteredFirmamentSky.Line(Main.spriteBatch, p, p + edge * 0.73f, 2, Color.White * opacity);
         }
         if (age < 16)
-            Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(0, 0, Main.screenWidth, Main.screenHeight),
+            Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(0, 0, Main.screenWidth, Main.screenHeight), new Rectangle(0, 0, 1, 1),
                 Color.White * (0.85f - age * 0.05f));
         return true;
     }

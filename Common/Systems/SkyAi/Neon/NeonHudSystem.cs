@@ -19,6 +19,8 @@ public sealed class NeonHudSystem : ModSystem
     private static int savedMapStyle;
     private static bool savedHideUI, held;
 
+    internal static bool IsMaskingActive => bound != null;
+
     internal static bool InMenu => Main.ingameOptionsWindow || Main.inFancyUI ||
         Main.InGameUI.CurrentState != null || PlayerInput.CurrentlyRebinding || Main.setKey != -1;
 
@@ -202,7 +204,7 @@ public sealed class NeonHudSystem : ModSystem
         "Vanilla: Hair Window" or "Vanilla: Dresser Window" or "Vanilla: NPC / Sign Dialog" or
         "Vanilla: Mouse Text" or "Vanilla: Debug Stuff" or "Vanilla: Mouse Item / NPC Head" or
         "Vanilla: Mouse Over" or "Vanilla: Interact Item Icon" or
-        "Vanilla: Hide UI Toggle" or "Vanilla: Capture Manager Check" or "FracturedRefrain: Wyrm Radar";
+        "Vanilla: Hide UI Toggle" or "Vanilla: Capture Manager Check" or "FracturedRefrain: Wyrm Radar" or "FracturedRefrain: Sky AI Arcade";
 
     public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
     {
@@ -230,7 +232,7 @@ public sealed class NeonHudSystem : ModSystem
         Texture2D pixel = TextureAssets.MagicPixel.Value;
         Color cyan = new(32, 220, 236), pink = new(255, 76, 172);
         for (int y = t % 6; y < h; y += 6)
-            Main.spriteBatch.Draw(pixel, new Rectangle(0, y, w, 1), new Color(21, 19, 47) * 0.10f);
+            Main.spriteBatch.Draw(pixel, new Rectangle(0, y, w, 1), new Rectangle(0, 0, 1, 1), new Color(21, 19, 47) * 0.10f);
 
         // Broken signal over the former hotbar, resources, minimap and boss bar.
         int span = Math.Min(480, w / 3);
@@ -250,7 +252,7 @@ public sealed class NeonHudSystem : ModSystem
                 x = w - edgeX + n % edgeX;
                 y += edgeY * 2;
             }
-            Main.spriteBatch.Draw(pixel, new Rectangle(x, y, 2 + n % 19, 1 + n % 3),
+            Main.spriteBatch.Draw(pixel, new Rectangle(x, y, 2 + n % 19, 1 + n % 3), new Rectangle(0, 0, 1, 1),
                 (i % 2 == 0 ? cyan : pink) * 0.22f);
         }
         if (t % 45 < 3)
@@ -260,8 +262,8 @@ public sealed class NeonHudSystem : ModSystem
                 int y = (t * 17 + i * 83) % h;
                 int x = i % 2 == 0 ? 0 : w - edgeX;
                 int shift = (i % 2 == 0 ? -1 : 1) * (2 + t % 45 * 2);
-                Main.spriteBatch.Draw(pixel, new Rectangle(x, y, edgeX, 3 + i % 5), cyan * 0.24f);
-                Main.spriteBatch.Draw(pixel, new Rectangle(x + shift, y + 2, edgeX, 3), pink * 0.32f);
+                Main.spriteBatch.Draw(pixel, new Rectangle(x, y, edgeX, 3 + i % 5), new Rectangle(0, 0, 1, 1), cyan * 0.24f);
+                Main.spriteBatch.Draw(pixel, new Rectangle(x + shift, y + 2, edgeX, 3), new Rectangle(0, 0, 1, 1), pink * 0.32f);
             }
         }
         return true;

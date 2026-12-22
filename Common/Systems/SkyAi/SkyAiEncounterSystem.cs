@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using FracturedRefrain.Common.Net;
+using FracturedRefrain.Common.Systems.SkyAi.Arcade;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -501,6 +502,7 @@ public sealed class SkyAiEncounterSystem : ModSystem
         }
         sequence = 1;
         Confirm(e);
+        ModContent.GetInstance<SkyAiArcadeSystem>()?.Prepare(s);
     }
 
     private static void Confirm(SkyAiEvent e)
@@ -586,6 +588,7 @@ public sealed class SkyAiEncounterSystem : ModSystem
             h?.OnForceAbort(s);
         else
             h?.OnEnd(s, victory);
+        ModContent.GetInstance<SkyAiArcadeSystem>()?.Finish(s, victory);
     }
 
     public override void PreSaveAndQuit() => AbortLocal();

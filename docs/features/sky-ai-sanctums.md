@@ -2,7 +2,7 @@
 
 开发规格，基线 `t3/sky-satellite-rework` @ `513c20fbf19b1aec34dd7d9c9a4146975fe18b12`，本机 SDK 和反编译源码均按 tML `v2026.10.3.1` 核对。以下新坐标、招式数值、包号和资源名是本功能的实现约定，尚未完成实机试打。每秒 60 个游戏更新帧，坐标向右、向下为正，1 格 = 16 世界像素。所有区间含两端，程序转 Rectangle 时宽高加一。
 
-四座建筑分别驻守 Neon、DeepSeek、Claude、ChatGPT。穿过碎穹即可找到她们。对话首键挑战，次键讲规则，战后首键复战，核心右键也可发起。每座独立、不限次数、无需消耗，无前后顺序。按月后战力设计，沿用碎穹的进入条件，调试棱镜进图也能打。无物品、钱、心星、Boss 药水、袋、奖杯或新配方。首次胜利只改变该座对话和核心灯色。四位是番外 Boss，不因机制强度增设停火、降防、降减伤、解除闪避或治疗补偿。
+四座建筑分别驻守 Neon、DeepSeek、Claude、ChatGPT。穿过碎穹即可找到她们。对话首键挑战，次键讲规则，战后首键复战，核心右键也可发起。每座独立、不限次数、无需消耗，无前后顺序。按月后战力设计，沿用碎穹的进入条件，调试棱镜进图也能打。无物品、钱、心星、Boss 药水、袋、奖杯或新配方。首次胜利只改变该座对话、核心灯色和浮标文案。四位是番外 Boss，不因机制强度增设停火、降防、降减伤、解除闪避或治疗补偿。
 
 ## 世界基线与蓝图
 
@@ -116,6 +116,16 @@
 4. 普通敌弹为权威端生成的独立 hostile 类型，owner=Main.myPlayer，friendly=false，tileCollide=false，extraUpdates=0，禁止伤害 NPC。用 `CanHitPlayer` 复核同场和成员，走原版受击端碰撞。治疗弹也由权威端生成，标为 hostile 以保护同步方向，damage=0、`CanDamage()=>false`，仅服务端做几何相交并发 14。弹幕 `ai[0..2]` = Boss 槽、年龄、变体，ExtraAI 为 `Int32 E, Int32 attackSeq, Vector2 origin, Vector2 lockedVector, byte target`（255 无），需一人一次的持续治疗区追加 32 B 位图。换招容许已发弹在寿命内飞完，另有清弹约定的除外。校验世界、槽类型、E、有效阶段，失配立即禁判。仅清本场弹，不按 hostile 或 owner 全清。
 5. 用 `CanBeHitByItem / CanBeHitByProjectile / CanBeHitByNPC` 拦旁观者、非法 owner 和其他 NPC，玩家弹按 owner 查成员。注意原生 `MessageBuffer.GetData` case 28 收到的是算好的 HitInfo，直接 StrikeNPC，不重算 ModifyIncomingHit。服务端 `ModSystem.HijackGetData` 在 `MessageID.DamageNPC` 声明帧内读目标槽，仅对本组按[包契约](../contracts/packets.md)验证完整 HitInfo，始终还原 Position。拒绝非成员、场外和锁血期命中。通过的 28 号包全部交给原生处理，Neon 不在服务端重判闪避。服务端本组 `HitEffect` 在扣血后、checkDead 前校正分段底线；DoT、直接致死也要在 AI 和 CheckDead 复核。接收端以服务端同步纠偏，不把原生伤害协议当作自定义战局号协议。
 6. 胜利只允许有效战局仍有存活成员且 `CanFinish` 通过。权威端在 `ModNPC.PreKill` 一次性 Finish、置击杀位、通知成员，返回 false 截断 `NPC.NPCLoot` 的普通掉落、钱、心星和 OnKill，故不能依赖 OnKill 写标记。设 value=0，无 Banner、无额外掉落规则。未到结算条件由 CheckDead 托住，败退直接停用同步，绝不走胜利。收尾清本场、恢复本机、下一更新补驻守；初胜与复战对话一致保留。所有粒子、音效、头像、贴图请求和 HUD 只在非 Server 执行。
+## 本机街机演出
+
+[场景](../../Common/Systems/SkyAi/Arcade/SkyAiArcadeSceneEffect.cs) 只在穹顶之外已建圣殿保护区或本机战局内启用。[街机天空](../../Common/Visuals/SkyAiArcadeSky.cs) 在基础天空前绘制主题渐变、视差星点、频谱剪影和滚动透视网格。离开保护区淡出，进入卫星交战高度立即停用，菲尔领域和不死之龙天空优先。靠近完整空闲核心 480 px 内显示浮标，128 px 内提示右键。投币字样仅作装饰，不消耗钱币。
+
+[街机系统](../../Common/Systems/SkyAi/Arcade/SkyAiArcadeSystem.cs) 用本机准备、正式开战和退场状态驱动倒计时、警戒条、变奏提示与胜败印章。前三位半血、ChatGPT 第三段加速，第四段提示终局。Neon 从入战绑定起隐藏街机界面、擦弹火花和提示音，沿用原遮罩，后台照常计分，退场后再显示成绩。旁观者没有计分或结算。
+
+[擦弹](../../Common/Systems/SkyAi/Arcade/ArcadeGraze.cs) 按本场敌弹实际形状检测玩家碰撞箱外扩 28 px 的范围，经过而未相交才加 250 分。预警、友弹和其他战局不计，同一枚弹最多一次。成绩只留在本机，最高分保留到模组卸载。死亡即退场，存活通关加 10000 分和最多 18000 分时间奖（每帧减 1，最低 0）。90 秒内且擦弹至少 20 次评 S，150 秒内且至少 10 次评 A，240 秒内或至少 5 次评 B，其余评 C。只有通关会在本机聊天栏播报评级。计分不改生命、伤害、无敌、物品、发包或存档。
+
+联机实测时让两人分别参战和旁观，核对晚加入倒计时、同场死亡、重复挑战、换图清理、Neon 屏蔽与结算恢复。另测浅色背景下的井心边缘、Claude 预警宽度、四座进出和高空卫星主炮。不同 UI 缩放下核对顶栏与快捷栏、资源条、Boss 条位置。
+
 ## 数值与战斗节拍
 
 以下都是首轮试打参数。核对本机 `decompiled/Terraria/` 下 `NPC.cs:13158..13205,13349..13364,13649..13672`、`DataStructures/GameModeData.cs`、`Projectile.cs:13422`、`ModLoader/CombinedHooks.cs:225..239`。四位均零接触伤害，`CanHitPlayer=false`，击退抗性系数 0。在 SetStaticDefaults 设 `NeedsExpertScaling[Type]=true`（否则 damage=0 可直接跳过缩放）、`DontDoHardmodeScaling[Type]=true`，不标 ProjectileNPC。正常专家×2、大师×3，非旅途 FTW 额外加 1。战斗体 `ApplyDifficultyAndPlayerScaling` 只对已缩放生命做 `Round(lifeMax * balance)`，上节传奇兜底除外，防御重置为表值，不再乘大师传入的 bossAdjustment=0.85。人数按生成时当前服务器活跃玩家数，双人 balance=1.35，非参战者也可能计入。原生 23 的满血位会让客户端沿用自己的 lifeMax。ReceiveExtraAI 用权威端同一帧的 lifeMax 和 life 成对校正，避免把半血重置为满血。

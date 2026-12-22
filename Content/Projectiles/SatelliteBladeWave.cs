@@ -26,7 +26,7 @@ public sealed class SatelliteBladeWave : ModProjectile
         Lighting.AddLight(Projectile.Center, 0.05f, 0.65f, 0.85f);
         for (int i = 0; i < 2; i++)
             Dust.NewDustPerfect(Arc(Main.rand.NextFloat(-52, 52)), DustID.IceTorch,
-                -Projectile.velocity * 0.12f, Scale: 1.45f).noGravity = true;
+                -Projectile.velocity * 0.12f, Alpha: 64, Scale: 1.1f).noGravity = true;
     }
 
     // Follow the crescent's spine from tip to tip, leaving the hollow side open.

@@ -157,7 +157,7 @@ internal static class ClaudeArsenal
     internal static void Line(SpriteBatch batch, Vector2 from, Vector2 to, float width, Color color)
     {
         Vector2 delta = to - from;
-        batch.Draw(TextureAssets.MagicPixel.Value, from, null, color, delta.ToRotation(),
+        batch.Draw(TextureAssets.MagicPixel.Value, from, new Rectangle(0, 0, 1, 1), color, delta.ToRotation(),
             new Vector2(0, 0.5f), new Vector2(delta.Length(), width), SpriteEffects.None, 0);
     }
 

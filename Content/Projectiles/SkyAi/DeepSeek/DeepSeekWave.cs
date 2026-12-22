@@ -74,7 +74,10 @@ public sealed class DeepSeekWave : SkyAiProjectile
         }
     }
 
-    private bool Intersects(Rectangle box)
+    internal bool CanGraze(int player) => Age > Warning && Age <= Warning + Duration &&
+        (hits[player >> 3] & (1 << (player & 7))) == 0;
+
+    internal bool Intersects(Rectangle box)
     {
         Vector2 c = Projectile.Center;
         if (Variant == Well)
@@ -112,7 +115,7 @@ public sealed class DeepSeekWave : SkyAiProjectile
 
         Vector2 start = new Vector2(Projectile.Center.X, top) - Main.screenPosition;
         Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value, start, new Rectangle(0, 0, 1, 1),
-            new Color(64, 159, 249, 0) * (strength * 0.65f), 0, new Vector2(0.5f, 0),
+            new Color(64, 159, 249) * (strength * 0.65f), 0, new Vector2(0.5f, 0),
             new Vector2(24, bottom - top), SpriteEffects.None);
         SpriteEffects flip = LockedVector.X < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
         for (int i = 0; top + i * 28 < bottom; i++)
@@ -127,18 +130,21 @@ public sealed class DeepSeekWave : SkyAiProjectile
     private void DrawWell(Texture2D texture, bool live, float strength)
     {
         Vector2 center = Projectile.Center - Main.screenPosition;
-        Rectangle pixel = new(0, 0, 1, 1);
-        Color foam = new Color(99, 242, 164, 0) * strength;
+        Rectangle pixel = new Rectangle(0, 0, 1, 1);
+        Color foam = new Color(99, 242, 164) * strength;
+        Color water = new Color(65, 182, 255) * strength;
+        float inner = live ? (Age - Warning) * Radius / 18f : (Warning - Age) * Radius / 36f;
         for (int i = 0; i < 48; i++)
         {
             float angle = i * MathHelper.TwoPi / 48 + Age * 0.025f;
             Vector2 dir = angle.ToRotationVector2();
-            Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value, center + dir * Radius, pixel, foam,
+            Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value, center + dir * inner, pixel, water,
+                angle, new Vector2(0.5f), new Vector2(5, 0.14f * inner), SpriteEffects.None);
+            Vector2 rim = center + dir * Radius;
+            Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value, rim, pixel, new Color(11, 42, 83) * (0.8f * strength),
+                angle, new Vector2(0.5f), new Vector2(live ? 9 : 6, live ? 13 : 10), SpriteEffects.None);
+            Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value, rim, pixel, foam,
                 angle, new Vector2(0.5f), new Vector2(live ? 6 : 3, live ? 13 : 9), SpriteEffects.None);
-            float inner = live ? (Age - Warning) * Radius / 18f : (Warning - Age) * Radius / 36f;
-            Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value, center + dir * inner, pixel,
-                new Color(65, 182, 255, 0) * strength, angle, new Vector2(0.5f),
-                new Vector2(5, 0.14f * inner), SpriteEffects.None);
         }
         Main.EntitySpriteDraw(texture, center, texture.Frame(1, 3, 0, 2), Color.White * strength,
             0, new Vector2(14), live ? 2f : 1.25f, SpriteEffects.None);

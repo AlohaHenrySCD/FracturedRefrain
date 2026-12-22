@@ -25,6 +25,7 @@ public abstract class SkyAiBoss : ModNPC
     internal virtual void OnAttackStart() { }
     protected virtual void OnEncounterStart(SkyAiSession session) { }
     protected virtual void OnEncounterEnd(SkyAiSession session, bool victory) { }
+    protected virtual void DrawBossBehind(SpriteBatch batch, Vector2 screenPos, Color drawColor) { }
     protected virtual void DrawBossExtra(SpriteBatch batch, Vector2 screenPos, Color drawColor) { }
     protected virtual void WriteExtraBossAI(BinaryWriter writer) { }
     protected virtual void ReadExtraBossAI(BinaryReader reader) { }
@@ -308,6 +309,7 @@ public abstract class SkyAiBoss : ModNPC
         Rectangle frame = new(0, NPC.frame.Y, body.Width, body.Height / 8);
         Vector2 pos = NPC.Center - screenPos;
         Vector2 origin = frame.Size() / 2;
+        DrawBossBehind(spriteBatch, screenPos, drawColor);
         spriteBatch.Draw(body, pos, frame, NPC.GetAlpha(drawColor), NPC.rotation, origin, NPC.scale, flip, 0);
         spriteBatch.Draw(glow, pos, frame, NPC.GetAlpha(Color.White), NPC.rotation, origin, NPC.scale, flip, 0);
         DrawBossExtra(spriteBatch, screenPos, drawColor);

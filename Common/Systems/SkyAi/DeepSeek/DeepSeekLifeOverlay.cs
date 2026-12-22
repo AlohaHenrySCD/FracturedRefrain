@@ -73,7 +73,7 @@ public sealed class DeepSeekLifeOverlay : ModResourceOverlay
         void Bar(int left, int top, int w, int h, Color color)
         {
             if (w > 0)
-                batch.Draw(pixel, new Rectangle(left, top, w, h), color);
+                batch.Draw(pixel, new Rectangle(left, top, w, h), new Rectangle(0, 0, 1, 1), color);
         }
 
         Bar(x - 23, y - 5, width + 30, 28, accent * (0.12f + danger * pulse * 0.5f));

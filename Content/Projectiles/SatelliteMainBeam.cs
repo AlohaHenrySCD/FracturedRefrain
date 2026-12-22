@@ -33,7 +33,7 @@ public sealed class SatelliteMainBeam : SatelliteBeam
                 Main.instance.CameraModifiers.Add(new PunchCameraModifier(Start, Vector2.UnitX, 9, 8, 18, 2800));
             for (int i = 0; i < 3; i++)
                 Dust.NewDustPerfect(Start, DustID.Torch, Projectile.velocity.RotatedByRandom(0.9) *
-                    Main.rand.NextFloat(4, 15), Scale: 1.8f).noGravity = true;
+                    Main.rand.NextFloat(4, 15), Alpha: 72, Scale: 1.25f).noGravity = true;
         }
         CheckHits(Age >= Charge && Age < Duration);
         Projectile.ai[2]++;
@@ -57,7 +57,7 @@ public sealed class SatelliteMainBeam : SatelliteBeam
                 float angle = i * MathHelper.TwoPi / 32 - Age * 0.05f;
                 Vector2 point = Start + angle.ToRotationVector2() * radius;
                 Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, point - Main.screenPosition, new Rectangle(0, 0, 1, 1),
-                    new Color(40, 230, 255, 0), angle, new Vector2(0.5f), new Vector2(3, radius * 0.16f), SpriteEffects.None, 0);
+                    new Color(40, 230, 255), angle, new Vector2(0.5f), new Vector2(3, radius * 0.16f), SpriteEffects.None, 0);
             }
         }
         else
