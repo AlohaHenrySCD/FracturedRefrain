@@ -48,6 +48,8 @@ public sealed class OrbitalSnipe : SatelliteBeam
             if (Age == Lock || Age == Fire)
                 Projectile.netUpdate = true;
         }
+        if (Age is 1 or Fire && sourceAlive && Main.npc[source].ModNPC is SkySatellite gunship)
+            gunship.AimOrbital(Projectile.Center);
         CheckHits(Age >= Fire && Age < FireEnd);
 
         if (Main.netMode != NetmodeID.Server && Age < FireEnd)

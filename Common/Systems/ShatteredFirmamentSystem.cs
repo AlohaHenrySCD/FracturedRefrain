@@ -5,6 +5,7 @@ using FracturedRefrain.Common.Subworlds;
 using FracturedRefrain.Common.Visuals;
 using FracturedRefrain.Content.Items.Tools;
 using FracturedRefrain.Content.NPCs.Bosses.Orbit;
+using FracturedRefrain.Content.Projectiles;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Chat;
@@ -195,6 +196,35 @@ public sealed class ShatteredFirmamentSystem : ModSystem
                 (InFirmament && player.position.Y >= (Main.maxTilesY - 60) * 16f))
                 Cross(player);
         }
+    }
+
+    internal static void SetSatelliteForTesting(bool downed)
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient || !InFirmament)
+            return;
+
+        DownedSkySatellite = downed;
+        if (downed)
+        {
+            foreach (NPC npc in Main.ActiveNPCs)
+            {
+                if (npc.ModNPC is not SkySatellite)
+                    continue;
+                npc.active = false;
+                if (Main.netMode == NetmodeID.Server)
+                    NetMessage.SendData(MessageID.SyncNPC, number: npc.whoAmI);
+            }
+            foreach (Projectile shot in Main.ActiveProjectiles)
+            {
+                if (shot.ModProjectile is not SatelliteBeam)
+                    continue;
+                shot.active = false;
+                if (Main.netMode == NetmodeID.Server)
+                    NetMessage.SendData(MessageID.KillProjectile, number: shot.identity, number2: shot.owner);
+            }
+        }
+        if (Main.netMode == NetmodeID.Server)
+            NetMessage.SendData(MessageID.WorldData);
     }
 
     internal static void DefeatSatellite()

@@ -57,6 +57,10 @@ Library: {
 }
 
 Firmament: {
+    SatelliteCommand: "查看或修改巨型轨道卫星的击落进度。"
+    SatelliteWorld: "卫星进度独立保存在天空子世界，请在「穹顶之外」执行此命令。"
+    SatelliteOn: "巨型轨道卫星已击落（on）。"
+    SatelliteOff: "巨型轨道卫星未击落（off）。有存活玩家时会自动补刷。"
     SatelliteLock: "天顶传来金属轰鸣，巨型轨道卫星已锁定你！"
     SatelliteDown: "轨道信号消失了，天空重归寂静。"
     Shatter: "天穹碎裂了！飞越最高的云层，穿过天顶的裂口。"

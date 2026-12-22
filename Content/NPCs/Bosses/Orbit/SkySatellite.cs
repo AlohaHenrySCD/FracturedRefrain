@@ -26,13 +26,37 @@ public sealed class SkySatellite : ModNPC
     // Texture coordinates share the draw origin. At full tilt and +12 px bob the top stays above Y=656.
     private static readonly Vector2 Origin = new(320, 190);
     private Vector2 Mount(float x, float y) => NPC.Center + ((new Vector2(x, y) - Origin) * NPC.scale).RotatedBy(NPC.rotation);
-    private Vector2 ScytheBlade => Mount(104, 282);
-    private Vector2 SniperMuzzle => Mount(223, 310);
-    private Vector2 MainCannon => Mount(320, 298);
-    private Vector2 HeavyCannon => Mount(414, 296);
-    private Vector2 PlasmaPod => Mount(536, 187);
+    private const int Blade = 0, Rifle = 1, Cannon = 2, Heavy = 3, Pod = 4;
+    private readonly record struct Weapon(string Texture, Vector2 Pivot, Vector2 Muzzle, Vector2 Crop, float Limit)
+    {
+        public Vector2 Axis => Muzzle - Pivot;
+    }
+
+    private static readonly Weapon[] Weapons =
+    [
+        new("_Blade", new(90, 74), new(104, 282), new(10, 64), 30),
+        new("_Sniper", new(194, 74), new(223, 310), new(130, 64), 24),
+        new("_MainCannon", new(320, 84), new(320, 298), new(250, 74), 30),
+        new("_HeavyCannon", new(446, 74), new(414, 296), new(390, 64), 28),
+        new("_PlasmaPod", new(550, 74), new(536, 187), new(510, 64), 30)
+    ];
+
+    // Joint limits and clearance calculations use degrees. World rotations use radians.
+    private readonly float[] localAngle = new float[Weapons.Length];
+    private float orbitalAim;
+    private byte orbitalTicks;
+    private Vector2 Joint(int i) => Mount(Weapons[i].Pivot.X, Weapons[i].Pivot.Y);
+    private float Rotation(int i) => NPC.rotation + MathHelper.ToRadians(localAngle[i]);
+    private Vector2 WeaponDir(int i) => Weapons[i].Axis.SafeNormalize(Vector2.UnitY).RotatedBy(Rotation(i));
+    private Vector2 WeaponTip(int i) => Joint(i) + (Weapons[i].Axis * NPC.scale).RotatedBy(Rotation(i));
+    private Vector2 ScytheBlade => WeaponTip(Blade);
+    private Vector2 SniperMuzzle => WeaponTip(Rifle);
+    private Vector2 MainCannon => WeaponTip(Cannon);
+    private Vector2 HeavyCannon => WeaponTip(Heavy);
+    private Vector2 PlasmaPod => WeaponTip(Pod);
+
     private Vector2 sniperLock;
-    private bool Aiming => State == Phase.Volley && Tick is >= 34 and < 54 or >= 70 and < 90;
+    private bool Aiming => RifleBusy && Tick is not (54 or 90);
     private bool broken, cannonDue, showedBreak;
     private byte bobTick;
     private int snipeTimer;
@@ -74,6 +98,10 @@ public sealed class SkySatellite : ModNPC
         writer.Write(cannonDue);
         writer.WriteVector2(sniperLock);
         writer.Write(bobTick);
+        foreach (float angle in localAngle)
+            writer.Write(angle);
+        writer.Write(orbitalAim);
+        writer.Write(orbitalTicks);
     }
 
     public override void ReceiveExtraAI(BinaryReader reader)
@@ -82,6 +110,10 @@ public sealed class SkySatellite : ModNPC
         cannonDue = reader.ReadBoolean();
         sniperLock = reader.ReadVector2();
         bobTick = reader.ReadByte();
+        for (int i = 0; i < localAngle.Length; i++)
+            localAngle[i] = reader.ReadSingle();
+        orbitalAim = reader.ReadSingle();
+        orbitalTicks = reader.ReadByte();
     }
 
     public override bool CheckActive() => false;
@@ -116,6 +148,12 @@ public sealed class SkySatellite : ModNPC
         float bob = State is Phase.Align or Phase.Cannon ? 0 : 12 * MathF.Sin(bobTick * MathHelper.TwoPi / 240);
         NPC.velocity.Y = State is Phase.Cannon or Phase.Cooldown ? 0 : MathHelper.Clamp(OrbitY + bob - NPC.Center.Y, -0.6f, 0.6f);
         NPC.rotation = MathHelper.Clamp(NPC.velocity.X * 0.0015f, -0.036f, 0.036f);
+        if (State == Phase.Volley && Tick is 34 or 70 && Main.netMode != NetmodeID.MultiplayerClient)
+        {
+            sniperLock = Main.player[(int)NPC.ai[2] - 1].Center;
+            NPC.netUpdate = true;
+        }
+        TurnWeapons();
         if (State == Phase.Volley)
             Volley(Main.player[(int)NPC.ai[2] - 1]);
         else if (State == Phase.Sweep)
@@ -166,7 +204,9 @@ public sealed class SkySatellite : ModNPC
                 {
                     NPC.velocity = Vector2.Zero;
                     NPC.rotation = 0;
-                    Projectile.NewProjectile(NPC.GetSource_FromAI(), MainCannon, (target.Center - MainCannon).SafeNormalize(Vector2.UnitY),
+                    TurnWeapons(lockCannon: true);
+                    Vector2 direction = Weapons[Cannon].Axis.SafeNormalize(Vector2.UnitY).RotatedBy(Rotation(Cannon));
+                    Projectile.NewProjectile(NPC.GetSource_FromAI(), MainCannon, direction,
                         ModContent.ProjectileType<SatelliteMainBeam>(), 48, 0, Main.myPlayer, NPC.whoAmI);
                     Enter(Phase.Cannon);
                 }
@@ -227,6 +267,77 @@ public sealed class SkySatellite : ModNPC
         }
     }
 
+    private float Aim(int i, Vector2 direction)
+    {
+        Weapon weapon = Weapons[i];
+        float radians = MathHelper.WrapAngle(direction.ToRotation() - NPC.rotation - weapon.Axis.ToRotation());
+        return Math.Clamp(MathHelper.ToDegrees(radians), -weapon.Limit, weapon.Limit);
+    }
+
+    private float BladeAngle => -0.32f + NPC.ai[3] * (Tick - 20) * 0.014f;
+    private float PodAngle => 0.32f + NPC.ai[3] * (Tick - 20) * 0.022f;
+    private bool RifleBusy => State == Phase.Volley && Tick is >= 34 and <= 54 or >= 70 and <= 90;
+
+    internal void AimOrbital(Vector2 target)
+    {
+        orbitalAim = Math.Clamp(Aim(Rifle, target - Joint(Rifle)), -8, 8);
+        orbitalTicks = 12;
+        if (Main.netMode != NetmodeID.MultiplayerClient)
+            NPC.netUpdate = true;
+    }
+
+    private void TurnWeapons(bool lockCannon = false)
+    {
+        Span<float> aim = stackalloc float[Weapons.Length];
+        aim.Clear();
+        if (orbitalTicks > 0)
+        {
+            if (!lockCannon)
+                orbitalTicks--;
+            aim[Rifle] = orbitalAim;
+        }
+        if (State == Phase.Volley)
+        {
+            Player target = Main.player[(int)NPC.ai[2] - 1];
+            if (Tick <= 81)
+                aim[Heavy] = Aim(Heavy, target.Center + target.velocity * 9 - Joint(Heavy));
+            if (RifleBusy)
+                aim[Rifle] = Aim(Rifle, sniperLock - Joint(Rifle));
+        }
+        if (State == Phase.Sweep)
+        {
+            aim[Blade] = Aim(Blade, Vector2.UnitY.RotatedBy(BladeAngle));
+            aim[Pod] = Aim(Pod, Vector2.UnitY.RotatedBy(PodAngle));
+            // Fold the inner barrels inward to make room for the fan.
+            if (orbitalTicks == 0)
+                aim[Rifle] = Math.Clamp(aim[Blade], -10, 0);
+            aim[Heavy] = Math.Clamp(aim[Pod], 0, 8);
+        }
+
+        // Linear bounds fitted to adjacent opaque silhouettes. Positive angles turn left.
+        // Move idle neighbours aside, sharing available space when both guns converge.
+        if (State == Phase.Align)
+            aim[Cannon] = Aim(Cannon, Main.player[(int)NPC.ai[2] - 1].Center - Joint(Cannon));
+        else if (State == Phase.Cannon)
+            aim[Cannon] = localAngle[Cannon];
+        else
+        {
+            float left = Math.Max(aim[Heavy] - 2.5f, (aim[Heavy] - 3) / 0.64f);
+            float right = Math.Min((aim[Rifle] + 4.5f) / 0.95f, (aim[Rifle] + 3) / 0.8f);
+            float center = left > right ? (left + right) / 2 : Math.Clamp(0f, left, right);
+            aim[Cannon] = Math.Clamp(center, -Weapons[Cannon].Limit, Weapons[Cannon].Limit);
+        }
+        float main = aim[Cannon];
+        aim[Rifle] = Math.Max(aim[Rifle], Math.Max(main * 0.95f - 4.5f, main * 0.8f - 3));
+        aim[Heavy] = Math.Min(aim[Heavy], Math.Min(main + 2.5f, main * 0.64f + 3));
+        aim[Blade] = Math.Max(aim[Blade], Math.Max(aim[Rifle] * 1.25f, aim[Rifle] * 0.65f - 3));
+        aim[Pod] = Math.Min(aim[Pod], Math.Min(aim[Heavy] * 0.8f + 3, aim[Heavy] * 1.1f + 2));
+
+        // Interpolate the whole pose together so intermediate angles obey the same bounds.
+        for (int i = 0; i < aim.Length; i++)
+            localAngle[i] = lockCannon ? aim[i] : MathHelper.Lerp(localAngle[i], aim[i], 0.35f);
+    }
+
     private void Volley(Player target)
     {
         // SaucerLaser, DeathLaser and PhantasmalBolt update 2, 3 and 4 times per tick.
@@ -235,11 +346,6 @@ public sealed class SkySatellite : ModNPC
             Vector2 aim = target.Center + target.velocity * 9 - HeavyCannon;
             Shoot(HeavyCannon, aim.SafeNormalize(Vector2.UnitY) * 10, ProjectileID.SaucerLaser, 30);
         }
-        if (Tick is 34 or 70 && Main.netMode != NetmodeID.MultiplayerClient)
-        {
-            sniperLock = target.Center;
-            NPC.netUpdate = true;
-        }
         if (Tick is 54 or 90)
             Shoot(SniperMuzzle, (sniperLock - SniperMuzzle).SafeNormalize(Vector2.UnitY) * 10, ProjectileID.DeathLaser, 38);
     }
@@ -247,15 +353,9 @@ public sealed class SkySatellite : ModNPC
     private void Sweep()
     {
         if (Tick is 6 or 20 or 34)
-        {
-            float angle = -0.32f + NPC.ai[3] * (Tick - 20) * 0.014f;
-            Shoot(ScytheBlade, Vector2.UnitY.RotatedBy(angle) * 17, ModContent.ProjectileType<SatelliteBladeWave>(), 32);
-        }
+            Shoot(ScytheBlade, WeaponDir(Blade) * 17, ModContent.ProjectileType<SatelliteBladeWave>(), 32);
         if (Tick is >= 4 and <= 36 && (Tick - 4) % 8 == 0)
-        {
-            float angle = 0.32f + NPC.ai[3] * (Tick - 20) * 0.022f;
-            Shoot(PlasmaPod, Vector2.UnitY.RotatedBy(angle) * 5, ProjectileID.PhantasmalBolt, 30);
-        }
+            Shoot(PlasmaPod, WeaponDir(Pod) * 5, ProjectileID.PhantasmalBolt, 30);
     }
 
     private void Shoot(Vector2 muzzle, Vector2 velocity, int type, int damage)
@@ -308,7 +408,15 @@ public sealed class SkySatellite : ModNPC
         if (Main.netMode == NetmodeID.Server)
             return false;
         Texture2D body = TextureAssets.Npc[Type].Value;
-        spriteBatch.Draw(body, NPC.Center - screenPos, null, Color.Lerp(drawColor, Color.White, 0.55f), NPC.rotation, Origin,
+        Color metal = Color.Lerp(drawColor, Color.White, 0.55f);
+        for (int i = 0; i < Weapons.Length; i++)
+        {
+            Weapon weapon = Weapons[i];
+            Texture2D layer = ModContent.Request<Texture2D>(Texture + weapon.Texture).Value;
+            spriteBatch.Draw(layer, Joint(i) - screenPos, null, metal, Rotation(i), weapon.Pivot - weapon.Crop,
+                NPC.scale, SpriteEffects.None, 0);
+        }
+        spriteBatch.Draw(body, NPC.Center - screenPos, null, metal, NPC.rotation, Origin,
             NPC.scale, SpriteEffects.None, 0);
         float charge = State switch
         {

@@ -57,6 +57,10 @@ Library: {
 }
 
 Firmament: {
+    SatelliteCommand: "Check or change the Orbital Dreadnought defeat flag."
+    SatelliteWorld: "Satellite progress is saved separately. Run this command in the sky subworld."
+    SatelliteOn: "Orbital Dreadnought defeated (on)."
+    SatelliteOff: "Orbital Dreadnought undefeated (off). It spawns automatically when a living player is present."
     SatelliteLock: "Steel thunders overhead. The Orbital Dreadnought has locked on!"
     SatelliteDown: "The orbital signal fades. The sky falls silent."
     Shatter: "The firmament has shattered! Fly past the highest clouds to cross the rift."

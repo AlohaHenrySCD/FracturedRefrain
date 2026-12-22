@@ -42,6 +42,7 @@
 - `10 FirmamentBurst` 由服务端广播给当前世界客户端，只重播音画。宣告走原生本地化聊天，重连只同步状态。
 - `11 FirmamentExit` 由子服单发给触底或使用棱镜的玩家。客户端仅在穹顶之外调用库的 Exit。主服通过库发起上行，返回落点、羽落和地形走原生同步。
 - WorldData 中本系统依次写三个 bool，分别为碎穹、主世界残岛已生成与子世界钢铁卫星已击杀。存盘键为 `ShatteredFirmament`、`MainWorldRemnantsGenerated`、`DownedSkySatellite`，缺省 false。卫星标记不参与主世界复制，客户端和服务端须一起更新。另存服务端定位用的 int `FirmamentRiftX`，缺省 0。
+- 卫星 NPC ExtraAI 在破损、下轮主炮、狙击锁点与起伏相位后追加五个 float 局部角（度，从左至右），再写 float 低空狙击偏角（度）与 byte 剩余帧。主炮悬停期间保持同步的局部角。两端须一起更新。`/satellite` 走原生 World 命令，沿用 WorldData、SyncNPC 和 KillProjectile，包号与存档格式不变。
 - 双人同时触发只生成一组地形。验证错向、空包、尾随字节、未持棱镜、未碎穹右键、死亡和重复请求均不越权。核对留守者、返回者与断线重连者的地图和状态，见[碎穹](../features/shattered-firmament.md)。
 
 ## 穹顶之外 · AI 圣殿
