@@ -113,11 +113,11 @@
 
 [场景](../../Common/Systems/SkyAi/Arcade/SkyAiArcadeSceneEffect.cs) 只在穹顶之外已建圣殿保护区或本机战局内启用。[街机天空](../../Common/Visuals/SkyAiArcadeSky.cs) 在基础天空前绘制主题渐变、视差星点、频谱剪影和滚动透视网格。离开保护区淡出，进入卫星交战高度立即停用，菲尔领域和不死之龙天空优先。靠近完整空闲核心 480 px 内显示浮标，128 px 内提示右键。投币字样仅作装饰，不消耗钱币。
 
-[街机系统](../../Common/Systems/SkyAi/Arcade/SkyAiArcadeSystem.cs) 用本机准备、正式开战和退场状态驱动倒计时、警戒条、变奏提示与胜败印章。四位在生命降至 50% 时进入 OVERDRIVE。Gemini 从入战绑定起隐藏街机界面、擦弹火花和提示音，沿用原遮罩，后台照常计分，退场后再显示成绩。旁观者没有计分或结算。
+[街机系统](../../Common/Systems/SkyAi/Arcade/SkyAiArcadeSystem.cs) 用本机准备、正式开战和退场状态驱动倒计时、警戒条、变奏提示与胜败印章。四位在生命降至 50% 时进入 OVERDRIVE。Gemini 战中照常显示计分顶栏、擦弹火花和奖励提示，播放提示音。霓虹故障遮罩叠在这些画面上，退场时撤去，结算照常显示。旁观者没有计分或结算。
 
 [擦弹](../../Common/Systems/SkyAi/Arcade/ArcadeGraze.cs) 按本场敌弹实际形状检测玩家碰撞箱外扩 28 px 的范围，经过而未相交才加 250 分。预警、友弹和其他战局不计，同一枚弹最多一次。成绩只留在本机，最高分保留到模组卸载。死亡即退场，存活通关加 10000 分和最多 18000 分时间奖（每帧减 1，最低 0）。90 秒内且擦弹至少 20 次评 S，150 秒内且至少 10 次评 A，240 秒内或至少 5 次评 B，其余评 C。只有通关会在本机聊天栏播报评级。计分不改生命、伤害、无敌、物品、发包或存档。
 
-联机实测时让两人分别参战和旁观，核对晚加入倒计时、同场死亡、重复挑战、换图清理、Gemini 屏蔽与结算恢复。另测浅色背景下的井心边缘、Claude 预警宽度、四座进出和高空卫星主炮。不同 UI 缩放下核对顶栏与快捷栏、资源条、Boss 条位置。
+联机实测时让两人分别参战和旁观，核对晚加入倒计时、同场死亡、重复挑战、换图清理、Gemini 遮罩范围与结算恢复。另测浅色背景下的井心边缘、Claude 预警宽度、四座进出和高空卫星主炮。不同 UI 缩放下核对顶栏与快捷栏、资源条、Boss 条位置。
 
 ## 数值与战斗节拍
 
@@ -156,19 +156,11 @@
 
 闪避沿原版未碰撞路径返回，子弹穿过，不插矛、不挂状态、不触发吸血和命中回调、不发送原生 53 或 28。命中照常结算。服务端无法从 28 重建未上报的闪避，信任原生攻击端裁决。只有攻击者本机播放 MISS、青粉火花、残影爆发和音效。平时前 2/4/6 帧的残影与亮边交替闪烁。所有招式持续进攻，切招不清残弹。预警形状在任何 HUD 状态都要可见。
 
-**HUD 只作用于本机存活参战者。** 依据 `Main.SetupDrawInterfaceLayers / DrawInterface`（Main.cs:42734..42953）。`NeonHudSystem.ModifyInterfaceLayers` 过滤当帧列表，以下为精确 `Vanilla: ` 后缀。按 Name 匹配，禁用整局 `Main.hideUI=true` 做法。不要让自绘层返回 false 提前截断后续聊天和光标。
+**霓虹故障遮罩。** `NeonHudSystem` 只在本机存活玩家正式参与 Gemini 战斗时生效。每帧根据当前战局和成员资格判断，死亡、撤离、切图或结算即失效。准备期和旁观者不受影响。
 
-|动作|层名|
-|---|---|
-|移除主要 HUD|Hotbar、Radial Hotbars、Inventory、Resource Bars、Map / Minimap、Entity Health Bars、Invasion Progress Bars、Info Accessories Bar、Builder Accessories Bar、Settings Button|
-|移除余下战斗提示|MP Player Names、Emote Bubbles、Entity Markers、Smart Cursor Targets、Laser Ruler、Ruler、Gamepad Lock On、Tile Grid Option、Town NPC House Banners、Wire Selection、Achievement Complete Popups、Diagnose Net、Diagnose Video、Sign Tile Bubble、Hair Window、Dresser Window、NPC / Sign Dialog、Mouse Text、Debug Stuff、Mouse Item / NPC Head、Mouse Over、Interact Item Icon|
-|保留|Interface Logic 1、Interface Logic 2、Interface Logic 3、Interface Logic 4、Ingame Options、Fancy UI、Player Chat、Death Text、Cursor|
-|在战斗画面跳过|Hide UI Toggle、Capture Manager Check（避免 F11 或捕获检查提前终止绘制，进入前已在拍照或编辑界面则拒绝准备）|
-
-- Boss 条由 `DrawInterface_15_InvasionProgressBars` 调用 BigBossProgressBar.Draw。资源层也包含 Buff。第三方独立战斗 HUD 以已识别的层名另行过滤，保留未知菜单和聊天扩展，不能保证第三方绕过层列表直绘的内容。保留盲操和闪避，移除故障错带与扫描线。
-- `Main.DoUpdate_HandleInput` 在 PlayerInput.UpdateInput 后调用 `ModSystem.PostUpdateInput`。在这里先读 `Triggers.JustPressed.Inventory`、实体 ESC 上升沿，再按情况清 Current/JustPressed 的 Inventory、MapFull、MapStyle、MapZoomIn/Out、MapAlphaUp/Down、Loadout1..3、OpenCreativePowersMenu（键名 ToggleCreativeMenu）、ToggleCameraMode。原版 `TriggersSet.CopyInto` 在 `ProcessTriggers` 前就调用 TrySwitchingLoadout，`SetControls` 也晚于地图处理。补以本机 `SetControls` 清 controlInv 和 `PostUpdateEverything` 收口。禁止用 blockInput、CCed 或 noItems 总开关，保留热栏 1..9、0、滚轮、QuickHeal(H)、QuickMana(J)、QuickBuff(B)、移动、攻击和聊天。
-- 入战存一次 mapStyle、hideUI，强制 mapFullscreen=false、mapStyle=0、hideUI=false、playerInventory=false，关闭自身 NPC 对话和安全可关的容器。不要删除鼠标物品。若正拖物品、输入牌子/箱名、重绑按键，准备拒绝本机加入。战中阻断新容器和装备 UI，鼠标物品意外出现先安全退场。大地图和 mapStyle=2 在 Main.cs:59946、60034 有独立绘制，设置窗口也会直接调小地图，需在输入后和绘制前保证地图状态关闭。
-- 未编辑聊天且不在菜单时，ESC 或重绑的 Inventory / 手柄背包键单击走 `IngameOptions.Open()`，吞掉同次切包并等待松键。单独记录过滤前的物理按下状态，TriggersPack.Reset 会从已清过的 Current 复制 Old，不能只依赖下一帧 JustPressed 防连开。聊天时 ESC 先交还聊天。已开设置、Fancy UI 或按键绑定时交给原生菜单关闭/返回，地图与换装仍锁。`On_IngameOptions.Close` 和 `On_IngameFancyUI.Close` 在原生返回后同帧关回背包。`On_Player.TileInteractionsUse` 拦截容器、牌子等交互，保留武器右键。无论本地暂停与否都要可关闭设置和保存退出。死亡、离场、超时、源 NPC 丢失、断网、OnWorldUnload、Unload 时下一绘制前撤掉遮罩与输入过滤，恢复原 mapStyle、hideUI，保持地图和背包关闭，绝不强关正在使用的设置菜单。死亡界面按原生显示。
+- 仅在没有打开设置、Fancy UI、游戏内菜单或玩家聊天时，将当帧的 `Vanilla: Cursor`、`Vanilla: Smart Cursor Targets`、`Vanilla: Gamepad Lock On` 设为不活动。原版每帧重置层状态。保留其余界面与原生输入，包括 ESC、拖物、背包、配装、地图、容器、创造菜单和 F11。全屏地图独立绘制，沿用原版光标。
+- `Main.DrawInterface` 按列表正序绘制，设置和 Fancy UI 位于战斗 HUD 之前，打开时可提前结束绘制。正常战斗将 `FracturedRefrain: GeminiNeonOverlay` 插在 `Vanilla: Player Chat` 前，覆盖街机顶栏、Boss 血条、小地图、资源条、背包和快捷栏，保留上方的聊天与死亡提示。菜单打开时改插在 `Vanilla: Ingame Options` 前。绘制始终返回 true。
+- 全屏薄幕和每 5 像素一行的动态扫描线之上，四边轮流扫过青粉辉光。每 40 帧有 4 帧窄幅错色扫线。深紫遮罩、青粉紫切片、噪点和撕裂脉冲集中于左上、右上、计分栏和底部 Boss 条，按 UI 缩放定位。打开背包时扩大左上区域，右上区域随小地图开关和比例调整。视觉噪声用局部随机源，不消耗战斗随机数。
 
 ### DeepSeek · 真过量治疗
 
@@ -237,7 +229,7 @@
 
 起针持续 220 帧，在第 42、59、76 帧射出三排针，随后交替使用 X 或十字切线。半血后起针改为四排双向，切线先 X 后十字，间隔 60 帧。切线预警 36 帧、生效 12 帧。针和切线按 100% 穿甲结算，保留普通减伤。
 
-**异常退场通道。** 15 号包另保留 result=3 表示本机已无法维持效果，Q 必须等于该连接当前 E 的入战 op 1 序号，服务端仅接受一次并按主动撤离处理。用于外部 PreKill 否决、战中切无敌、遮罩故障或异常拖物。无胜利、回血或豁免请求语义。正常失联由服务器自行检测。
+**异常退场通道。** 15 号包另保留 result=3 表示本机已无法维持效果，Q 必须等于该连接当前 E 的入战 op 1 序号，服务端仅接受一次并按主动撤离处理。用于外部 PreKill 否决、战中切无敌等异常。无胜利、回血或豁免请求语义。正常失联由服务器自行检测。
 
 ## Art Manifest · 50 张 PNG
 
@@ -307,6 +299,6 @@
 ## 实现验收
 
 - **旧档副本先行。** 缺版本、版本 2、3、未来版本各做空地、默认位带隐形线/墙/标牌/装满物品的箱子/实体、所有通过边界筛选的候选占满、部分已建和坏坐标用例。保存前后逐格比对计划外物块和所有箱牌实体数据，地形版本不变。核对 v2 机台原灯位、补灯数、物块与墙涂层，以及布局版本升至 3。两次重载不重建。首人进服首批区块能看见正确帧，旧档无库回主世界也能加载。新档核四座核心、出生云、云台和返回边界。
-- **网络。** 单人、两客户端加专服、同时挑战同座和不同座、准备期入场、晚到旁观、槽复用、跨图、死亡重生、重复击杀、战斗中断线。分别送错方向、少一字节、多一字节、旧 E、重发 Q、超距和无效槽，检验 28 号包截断后紧跟正常帧不会串读。拖物拒入后同场再点不阻塞队友，下一场能正常报名。确认只记四个独立标记、战后对话和灯色可重载，每次胜利全队只掉一颗对应宝珠，败退或撤离无掉落。保留卫星实测低空狙击。
-- **数值。** 记录生成时 Mode、getGoodWorld、复制位、balance、lifeMax 和实弹 raw。大师与 FTW 各测单/双人，观察未扣防御的伤害源和最终实损，避免用一次浮动实损反推倍率。Gemini 测固定节拍与延迟 2..8 帧下的长期闪避率和双方血量。空挥和远弹无 MISS，挥砍、同槽连射、穿透、激光按冷却抽牌。双人分别用破晓之光、吸血刀和幽灵兜帽，核对 MISS 只在本人显示且不新增插矛、DoT 或回血，命中正常结算。再测 F11、F1..3、M、Tab、拖物、手柄、改键、聊天、死亡、设置返回与盲喝。DeepSeek 测直伤及低频 DoT 的 92% 减伤、单根破晓之光 8 DPS、保存线程跨退场、Max-1 加 1、超量、同帧回血再受伤、降低上限、回血禁用和流血、死亡时断线、切图保存及三套资源显示。核对 DeepSeek 和 Claude 末段停步与场地边缘预警。Claude 测恒定 720 防御、延迟耗弹耗蓝、表中旗舰、纯近战、连射、引导、鞭和已有召唤物，核伤害职业、暴击、弹药、击退和无重复发射。ChatGPT 测溢出伤害封顶、同帧连击累积、双人按出手者扣血、半血切换、吸血限制、针丝穿甲和最后一击反噬。
+- **网络。** 单人、两客户端加专服、同时挑战同座和不同座、准备期入场、晚到旁观、槽复用、跨图、死亡重生、重复击杀、战斗中断线。分别送错方向、少一字节、多一字节、旧 E、重发 Q、超距和无效槽，检验 28 号包截断后紧跟正常帧不会串读。Gemini 入战时拖物不中断报名，战中拖物不退场。确认只记四个独立标记、战后对话和灯色可重载，每次胜利全队只掉一颗对应宝珠，败退或撤离无掉落。保留卫星实测低空狙击。
+- **数值。** 记录生成时 Mode、getGoodWorld、复制位、balance、lifeMax 和实弹 raw。大师与 FTW 各测单/双人，观察未扣防御的伤害源和最终实损，避免用一次浮动实损反推倍率。Gemini 测固定节拍与延迟 2..8 帧下的长期闪避率和双方血量。空挥和远弹无 MISS，挥砍、同槽连射、穿透、激光按冷却抽牌。双人分别用破晓之光、吸血刀和幽灵兜帽，核对 MISS 只在本人显示且不新增插矛、DoT 或回血，命中正常结算。核对 F11、F1..3、M、Tab、拖物、手柄、改键与快速喝药照常可用，聊天、设置和死亡时光标可见。DeepSeek 测直伤及低频 DoT 的 92% 减伤、单根破晓之光 8 DPS、保存线程跨退场、Max-1 加 1、超量、同帧回血再受伤、降低上限、回血禁用和流血、死亡时断线、切图保存及三套资源显示。核对 DeepSeek 和 Claude 末段停步与场地边缘预警。Claude 测恒定 720 防御、延迟耗弹耗蓝、表中旗舰、纯近战、连射、引导、鞭和已有召唤物，核伤害职业、暴击、弹药、击退和无重复发射。ChatGPT 测溢出伤害封顶、同帧连击累积、双人按出手者扣血、半血切换、吸血限制、针丝穿甲和最后一击反噬。
 - **美术与构建。** 按清单逐张验 PNG、帧高、透明沟、每 2×2 同色和 Glow 套准。运行 `python3 scripts/check_mod.py`、`dotnet build -p:BuildMod=false`，再按 [贡献说明](../../CONTRIBUTING.md) 在隔离世界 Build + Reload，检查多分辨率、缩放、深浅背景、中文和英文、无头加载及 SubworldLibrary 往返。静态脚本不会验证玩法、图集帧距、插桩兼容性或联机时序。

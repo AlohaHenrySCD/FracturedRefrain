@@ -1,7 +1,6 @@
 using System;
 using FracturedRefrain.Common.Systems.SkyAi;
 using FracturedRefrain.Common.Systems.SkyAi.Arcade;
-using FracturedRefrain.Common.Systems.SkyAi.Neon;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -118,9 +117,8 @@ internal sealed class SkyAiArcadeSky : CustomSky
             Pixel(batch, 0, y, w, t > 0.8f ? 2 : 1, grid * ((0.055f + t * 0.14f) * fade));
         }
         Pixel(batch, 0, horizon, w, 2, p.Accent * (0.32f * fade));
-        if (Theme != SkyAiKind.Neon && !NeonHudSystem.IsMaskingActive)
-            for (int y = 1; y < h; y += 5)
-                Pixel(batch, 0, y, w, 1, midnight * (0.07f * fade));
+        for (int y = 1; y < h; y += 5)
+            Pixel(batch, 0, y, w, 1, midnight * (0.07f * fade));
         for (int i = 0; i < 4; i++)
         {
             bool right = i % 2 == 1, bottom = i >= 2;

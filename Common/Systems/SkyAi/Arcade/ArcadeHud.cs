@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using FracturedRefrain.Common.Systems.SkyAi.Neon;
 using FracturedRefrain.Common.Visuals;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.GameContent;
+using Terraria.GameInput;
 
 namespace FracturedRefrain.Common.Systems.SkyAi.Arcade;
 
@@ -27,7 +27,7 @@ public sealed partial class SkyAiArcadeSystem
     private bool DrawWorld()
     {
         Player player = Main.LocalPlayer;
-        if (HideArcade || !SkyAiArcadeSceneEffect.InRange(player) || player.dead)
+        if (!SkyAiArcadeSceneEffect.InRange(player) || player.dead)
             return true;
         foreach (var spark in sparks)
         {
@@ -59,14 +59,25 @@ public sealed partial class SkyAiArcadeSystem
         return true;
     }
 
+    // Leave room for the hotbar and the life display, including DeepSeek's replacement.
+    internal static int ScoreY(int width) => width >= 1520 ? 30 : 106;
+
+    internal static int ScoreWidthLimit(int width, int y)
+    {
+        int available = width - 36;
+        if (y < 90)
+            return available - 1040;
+        return Main.mapStyle == 1 ? Math.Max(300, available - 500) : available;
+    }
+
     private bool DrawHud()
     {
-        if (HideArcade || Main.playerInventory || Main.mapFullscreen || NeonHudSystem.InMenu)
+        if (Main.playerInventory || Main.mapFullscreen || Main.ingameOptionsWindow || Main.inFancyUI ||
+            Main.InGameUI.CurrentState != null || PlayerInput.CurrentlyRebinding || Main.setKey != -1)
             return true;
         int w = Main.screenWidth, h = Main.screenHeight, cx = w / 2;
         SkyAiArcadeSky.Palette palette = SkyAiArcadeSky.Colors(kind);
-        // Leave room for the hotbar and the life display, including DeepSeek's replacement.
-        int y = w >= 1520 ? 30 : 106;
+        int y = ScoreY(w);
         if (kind == SkyAiKind.Neon && (ready > 0 || result > 0))
             Label(Text("Stage", bossName.ToUpperInvariant()), cx, y + 6, palette.Grid, 0.9f,
                 result > 0 ? Math.Min(1, result / 30f) : 1);
@@ -94,7 +105,7 @@ public sealed partial class SkyAiArcadeSystem
             Label(Text("Ready"), cx, y + 38, palette.Grid, 1.2f);
             Label(ready.ToString(), cx, y + 79, palette.Accent, 1.9f);
         }
-        if (elapsed == 0 || kind == SkyAiKind.Neon)
+        if (elapsed == 0)
             return true;
 
         DrawScore(cx, y, flash > 0 ? Color.Gold : palette.Grid, 1);
@@ -123,12 +134,7 @@ public sealed partial class SkyAiArcadeSystem
     {
         string row = Text("Score", Score.ToString("D6"), Time, grazes.ToString("D2"), best.ToString("D6"));
         float width = Math.Max(1, FontAssets.MouseText.Value.MeasureString(row).X);
-        int available = Main.screenWidth - 36;
-        if (y < 90)
-            available -= 1040;
-        else if (Main.mapStyle == 1)
-            available = Math.Max(300, available - 500);
-        float scale = Math.Min(0.86f, available / width);
+        float scale = Math.Min(0.86f, ScoreWidthLimit(Main.screenWidth, y) / width);
         int half = (int)(width * scale / 2) + 12;
         Rect(cx - half, y - 12, half * 2, 24, Ink * (0.78f * opacity));
         for (int sign = -1; sign <= 1; sign += 2)

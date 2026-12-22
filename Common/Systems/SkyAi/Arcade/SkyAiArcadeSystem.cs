@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using FracturedRefrain.Common.Systems.SkyAi.Neon;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -24,7 +23,6 @@ public sealed partial class SkyAiArcadeSystem : ModSystem
     private bool cleared;
     private string bossName;
 
-    private bool HideArcade => NeonHudSystem.IsMaskingActive || current is { Kind: SkyAiKind.Neon, Fighting: true };
     private static string Text(string key, params object[] args) => Language.GetTextValue(Prefix + key, args);
     private int Score => grazes * 250 + (cleared ? 10000 + Math.Max(0, 18000 - elapsed) : 0);
     private string Time => $"{elapsed / 3600:00}:{elapsed / 60 % 60:00}.{elapsed % 60 * 100 / 60:00}";
@@ -100,7 +98,7 @@ public sealed partial class SkyAiArcadeSystem : ModSystem
         if (!s.Fighting)
         {
             int count = (s.RecruitTicks + 39) / 40;
-            if (count > 0 && count != ready && !HideArcade)
+            if (count > 0 && count != ready)
                 Note(0.42f - count * 0.22f);
             ready = count;
             return;
@@ -118,7 +116,7 @@ public sealed partial class SkyAiArcadeSystem : ModSystem
         if (cue > 0)
         {
             int age = CueFrames - cue--;
-            if (!HideArcade && age is 0 or 7 or 14)
+            if (age is 0 or 7 or 14)
                 Note(0.20f + age * 0.04f);
         }
         if (flash > 0)
@@ -139,8 +137,6 @@ public sealed partial class SkyAiArcadeSystem : ModSystem
     {
         grazes++;
         best = Math.Max(Score, best);
-        if (HideArcade)
-            return;
         if (flash < 18)
             Note(0.9f);
         flash = 24;
@@ -228,7 +224,7 @@ public sealed partial class SkyAiArcadeSystem : ModSystem
     public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
     {
         if (Main.netMode == NetmodeID.Server || !SkyAiArcadeSceneEffect.InRange(Main.LocalPlayer) ||
-            Main.mapFullscreen || Main.hideUI || HideArcade)
+            Main.mapFullscreen || Main.hideUI)
             return;
         int index = layers.FindIndex(layer => layer.Name == "Vanilla: Ingame Options");
         if (index < 0)
