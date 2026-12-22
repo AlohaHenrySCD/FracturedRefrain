@@ -35,8 +35,9 @@ public sealed class WhipTagBalance : ModSystem
         c.Index -= 5;
         c.EmitLdloc(durendal);
         c.EmitOr();
+        int crit = -1;
         c.GotoNext(i => i.MatchLdcI4(12) && i.Previous.MatchCallvirt<UnifiedRandom>(nameof(UnifiedRandom.Next)),
-            i => i.MatchBge(out _));
+            i => i.MatchBge(out _), i => i.MatchLdcI4(1), i => i.MatchStloc(out crit));
         c.Remove();
         c.EmitLdloc(morningStar);
         c.EmitLdcI4(13);
@@ -50,6 +51,16 @@ public sealed class WhipTagBalance : ModSystem
         c.GotoNext(i => i.MatchLdcI4(20), i => i.MatchStloc(out int _), i => i.MatchLdloc(sum),
             i => i.MatchLdloc(out int _), i => i.MatchAdd(), i => i.MatchStloc(sum));
         SetConstant(c.Next, 8);
+
+        // Abigail can reject a hit after ModifyHitNPC. Keep vanilla's tag check and
+        // removal after that cap, then skip just Firecracker's explosion and bonus.
+        ILLabel afterFirecracker = null;
+        c.GotoNext(MoveType.After, i => i.MatchBrfalse(out afterFirecracker),
+            i => i.MatchLdloc(out int _), i => i.MatchLdcI4(BuffID.FlameWhipEnemyDebuff),
+            i => i.MatchCallvirt<NPC>(nameof(NPC.RequestBuffRemoval)));
+        c.EmitLdcI4(1);
+        c.EmitStloc(crit);
+        c.EmitBr(afterFirecracker);
 
         int ReplaceTag(int original, int adjusted)
         {

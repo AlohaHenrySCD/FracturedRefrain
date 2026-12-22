@@ -119,14 +119,6 @@ public sealed class VanillaWeaponProjectiles : GlobalProjectile
         if (projectile.type == ProjectileID.ZapinatorLaser)
             LimitZapinatorDamage(projectile);
 
-        // Vanilla scans tags after this hook. Consume the mark through the same
-        // native removal packet first, skipping both the 1.75 bonus and the explosion.
-        if (projectile.IsMinionOrSentryRelated && target.HasBuff(BuffID.FlameWhipEnemyDebuff))
-        {
-            target.RequestBuffRemoval(BuffID.FlameWhipEnemyDebuff);
-            modifiers.SetCrit();
-        }
-
         if (projectile.CountsAsClass(DamageClass.Summon) && CrossClassPenalty(owner))
             modifiers.FinalDamage *= 0.75f;
     }
