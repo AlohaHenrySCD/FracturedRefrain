@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FracturedRefrain.Common.Harbor;
+using FracturedRefrain.Common.Systems;
 using SubworldLibrary;
 using Terraria;
 using Terraria.GameContent.Generation;
@@ -55,5 +56,11 @@ public sealed class StarSeaSubworld : Subworld, IHarborTravel
         Main.GameMode = data.GetInt("Mode");
         Main.hardMode = data.GetBool("Hardmode");
         NPC.downedMoonlord = data.GetBool("MoonLord");
+    }
+
+    public override void ReadCopiedSubworldData()
+    {
+        if (Main.netMode == NetmodeID.SinglePlayer && SubworldSystem.Current == null)
+            ShatteredFirmamentSystem.Returning = true;
     }
 }

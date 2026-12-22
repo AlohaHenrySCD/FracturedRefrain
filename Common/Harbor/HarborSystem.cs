@@ -13,7 +13,8 @@ namespace FracturedRefrain.Common.Harbor;
 
 internal enum HarborAction : byte
 {
-    Enter, Return, Door, LeaveRoom, Restore, Service, Board, Sail, Turn, Land, Course, Ferry
+    // Action 0 was the retired manual entry button. Keep the other wire IDs stable.
+    Return = 1, Door, LeaveRoom, Restore, Service, Board, Sail, Turn, Land, Course, Ferry
 }
 
 public sealed class HarborSystem : ModSystem
@@ -108,6 +109,8 @@ public sealed class HarborSystem : ModSystem
             if (Main.netMode == NetmodeID.Server && Netplay.Clients[player.whoAmI].State != 10)
                 continue;
             HarborPlayer traveler = player.GetModPlayer<HarborPlayer>();
+            if (generated)
+                traveler.Arrive();
             traveler.Constrain();
             if (Main.netMode != NetmodeID.MultiplayerClient && traveler.Room >= 0)
                 Inspect(traveler.Room);
@@ -146,21 +149,21 @@ public sealed class HarborSystem : ModSystem
         }
     }
 
+    internal static void ReturnToMain(Player player)
+    {
+        if (Main.netMode == NetmodeID.Server)
+            PacketHandler.Notify(PacketType.HarborExit, player.whoAmI);
+        else if (Main.netMode == NetmodeID.SinglePlayer)
+            HarborMap.Travel.Exit();
+    }
+
     internal static void Handle(Player player, HarborAction action, byte argument)
     {
         if (Main.netMode == NetmodeID.MultiplayerClient || !player.active || player.dead || player.ghost ||
             player.CCed || (Main.netMode == NetmodeID.Server && Netplay.Clients[player.whoAmI].State != 10))
             return;
         HarborPlayer traveler = player.GetModPlayer<HarborPlayer>();
-        if (traveler.Delay > 0)
-            return;
-        if (action == HarborAction.Enter && argument == 0 && HarborMap.CanEnter(player))
-        {
-            traveler.Delay = 90;
-            HarborMap.Travel.Enter(player.whoAmI);
-            return;
-        }
-        if (!HarborMap.Active || !generated)
+        if (traveler.Delay > 0 || !HarborMap.Active || !generated || action is < HarborAction.Return or > HarborAction.Ferry)
             return;
         traveler.Delay = 10;
         if (traveler.Room >= 0)
@@ -188,10 +191,7 @@ public sealed class HarborSystem : ModSystem
             return;
         if (action == HarborAction.Return && argument == 0 && Near(player, HarborMap.ReturnGate))
         {
-            if (Main.netMode == NetmodeID.Server)
-                PacketHandler.Notify(PacketType.HarborExit, player.whoAmI);
-            else
-                HarborMap.Travel.Exit();
+            ReturnToMain(player);
             return;
         }
         if (argument >= HarborMap.Count || !Near(player, HarborCity.Door(argument)))

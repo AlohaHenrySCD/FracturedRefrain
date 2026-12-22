@@ -21,7 +21,7 @@ public sealed class HarborInterface : ModSystem
     public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
     {
         if (Main.gameMenu || Main.hideUI || Main.mapFullscreen || Main.netMode == NetmodeID.Server ||
-            !HarborMap.Active && !HarborMap.CanEnter(Main.LocalPlayer))
+            !HarborMap.Active)
             return;
         int index = layers.FindIndex(layer => layer.Name == "Vanilla: Mouse Text");
         if (index >= 0)
@@ -65,11 +65,6 @@ public sealed class HarborInterface : ModSystem
             return true;
         int cx = Main.screenWidth / 2, y = Main.screenHeight - 86;
         int width = Math.Min(344, Main.screenWidth - 28);
-        if (HarborMap.CanEnter(player))
-        {
-            Button(cx, y, width, Text("Enter"), HarborAction.Enter);
-            return true;
-        }
         HarborPlayer visit = player.GetModPlayer<HarborPlayer>();
         if (visit.Sailing)
         {

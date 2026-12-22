@@ -1,5 +1,4 @@
 using System;
-using FracturedRefrain.Common.Systems;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -19,11 +18,10 @@ internal static class HarborMap
     internal const int Sea = 1050, Ground = 1044;
     internal const int Left = 2820, Right = 3600, Ceiling = 610, Count = 14;
     internal const int Loop = 320, UpperShore = Left - 64;
+    internal static readonly Point Arrival = new(UpperShore, Surface(UpperShore));
     internal static readonly Point ReturnGate = new(Left - 10, Ground + 1);
     internal static IHarborTravel Travel;
     internal static bool Active => Travel?.Active == true;
-    internal static bool CanEnter(Player player) => Travel != null && ShatteredFirmamentSystem.InMainWorld &&
-        ShatteredFirmamentSystem.FirmamentShattered && player.position.Y <= 128 * 16f;
 
     // Beyond the two currents lie separate, real landfalls. Only a voyage changes the
     // player's permitted stretch of sea; swimming or teleporting never unlocks an island.
@@ -72,8 +70,8 @@ internal static class HarborMap
     {
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
-        Main.spawnTileX = UpperShore;
-        Main.spawnTileY = Surface(UpperShore);
+        Main.spawnTileX = Arrival.X;
+        Main.spawnTileY = Arrival.Y;
         for (int region = 0; region <= 2; region++)
         {
             var (west, east) = Limits(region);

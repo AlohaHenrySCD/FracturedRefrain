@@ -16,12 +16,33 @@ public sealed class HarborPlayer : ModPlayer
     private int airborne;
     private const int Flight = 100;
     internal bool InHarbor { get; set; }
+    private bool pendingArrival = true;
     private int transferTicks;
     private Vector2 origin, destination;
 
-    public override void OnEnterWorld() => ResetVisit();
-    public override void PlayerDisconnect() => ResetVisit();
+    public override void OnEnterWorld() => BeginVisit();
+    public override void PlayerDisconnect() => BeginVisit();
     public override void OnRespawn() => ResetVisit();
+
+    private void BeginVisit()
+    {
+        ResetVisit();
+        pendingArrival = true;
+    }
+
+    // Beds and moved world spawns can override the coast. Correct only the initial arrival.
+    internal void Arrive()
+    {
+        if (!pendingArrival || Player.dead || Player.ghost || Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+        pendingArrival = false;
+        if (HarborSystem.Near(Player, HarborMap.Arrival, 2))
+            return;
+        if (FindFloor(HarborMap.Arrival, out Vector2 spot) || FindFloor(HarborMap.ReturnGate, out spot))
+            Move(spot);
+        else
+            Shore(0);
+    }
 
     private void ResetVisit()
     {
@@ -37,6 +58,7 @@ public sealed class HarborPlayer : ModPlayer
     {
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
+        pendingArrival = false;
         ResetVisit();
         Sync();
     }

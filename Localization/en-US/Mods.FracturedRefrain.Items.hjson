@@ -287,8 +287,8 @@ FirmamentDebugPrism: {
     Tooltip:
         '''
         Left click to shatter the sky or replay the event
-        Right click to reach the rift, then again to cross it
-        Right click beyond the firmament to return
+        Right click to reach the rift, then again to land at Thousand Sails
+        Right click in the Star Sea to return
         '''
 }
 

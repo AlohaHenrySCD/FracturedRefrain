@@ -5,6 +5,8 @@ using System.IO;
 using System.Reflection;
 using FracturedRefrain.Common.Harbor;
 using FracturedRefrain.Common.Net;
+using FracturedRefrain.Common.Systems;
+using FracturedRefrain.Content.Items.Tools;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -43,26 +45,75 @@ foreach (string method in new[] { "Initialize_TileAndNPCData1", "Initialize_Tile
     typeof(Main).GetMethod(method, Hidden).Invoke(null, null);
 typeof(TagSerializer).GetMethod("AddSerializer", Hidden).Invoke(null, [new BoolTagSerializer()]);
 ContentInstance.Register(new HarborPlayer());
+var travelerTemplate = new FirmamentTraveler();
+typeof(ModPlayer).GetProperty("Index").SetValue(travelerTemplate, (ushort)1);
+ContentInstance.Register(travelerTemplate);
+var prism = new FirmamentDebugPrism();
+typeof(ModType<Item, ModItem>).GetProperty("Entity").SetValue(prism, new Item { type = ItemID.Count });
+ContentInstance.Register(prism);
 
 static HarborPlayer MakePlayer(int slot)
 {
     var player = new Player { active = true, whoAmI = slot };
     Main.player[slot] = player;
     var visit = new HarborPlayer();
-    typeof(ModType<Player, ModPlayer>).GetProperty("Entity").SetValue(visit, player);
+    ModPlayer[] mods = [visit, new FirmamentTraveler()];
+    foreach (ModPlayer mod in mods)
+        typeof(ModType<Player, ModPlayer>).GetProperty("Entity").SetValue(mod, player);
     typeof(Player).GetField("modPlayers", BindingFlags.NonPublic | BindingFlags.Instance)
-        .SetValue(player, new ModPlayer[] { visit });
+        .SetValue(player, mods);
     return visit;
 }
 
 var system = new HarborSystem();
 system.ClearWorld();
-HarborMap.Travel = new Travel();
+var travel = new Travel();
+HarborMap.Travel = travel;
+ShatteredFirmamentSystem.Travel = travel;
+var sky = new ShatteredFirmamentSystem();
+var a = MakePlayer(0);
+Main.gameMenu = false;
+a.Player.position.Y = 760;
+sky.PostUpdateEverything();
+Require(travel.Entries == 0, "Sealed sky");
+ShatteredFirmamentSystem.FirmamentShattered = true;
+a.Player.position.Y = 761;
+sky.PostUpdateEverything();
+Require(travel.Entries == 0, "Below the rift");
+a.Player.position.Y = 760;
+sky.PostUpdateEverything();
+Require(travel.Entries == 1 && travel.Slot == 0 && HarborMap.Active, "Sky must lead straight to Star Sea");
 HarborMap.Generate();
 HarborMap.BuildLandfalls();
 WorldGen.gen = false;
 WorldGen.RangeFrame(HarborMap.Left - 1, 700, HarborMap.Right + 1, HarborMap.Ground + 1);
 Require(StarTide.Submerged(new Vector2(Main.spawnTileX * 16, (Main.spawnTileY - 1) * 16)), "Stranding");
+Require((Main.spawnTileX, Main.spawnTileY) == (2756, 1052), "Thousand Sails spawn");
+a.OnEnterWorld();
+a.Player.Bottom = HarborCity.Berth.ToWorldCoordinates(8, 0);
+system.PostUpdatePlayers();
+Require(HarborSystem.Near(a.Player, HarborMap.Arrival, 2) && StarTide.Submerged(a.Player.Bottom - Vector2.UnitY),
+    "Bed must not override arrival");
+a.Player.Bottom = HarborMap.ReturnGate.ToWorldCoordinates(8, 0);
+system.PostUpdatePlayers();
+HarborSystem.Handle(a.Player, HarborAction.Return, 0);
+Require(!HarborMap.Active && travel.Exits == 1, "Shore return gate");
+ShatteredFirmamentSystem.Returning = true;
+sky.PostUpdateEverything();
+Require(a.Player.position.Y == 960 && a.Player.GetModPlayer<FirmamentTraveler>().Cooldown > 0, "Return landing");
+a.Player.position.Y = 760;
+sky.PostUpdateEverything();
+Require(travel.Entries == 1, "Return cooldown");
+a.Player.HeldItem.type = prism.Type;
+ShatteredFirmamentSystem.UsePrism(a.Player, true);
+Require(HarborMap.Active && travel.Entries == 2, "Prism must also enter Star Sea");
+for (int i = 0; i < 20; i++)
+    a.Player.GetModPlayer<FirmamentTraveler>().PostUpdate();
+ShatteredFirmamentSystem.UsePrism(a.Player, true);
+Require(!HarborMap.Active && travel.Exits == 2, "Prism return");
+ShatteredFirmamentSystem.UsePrism(a.Player, true);
+Require(travel.Entries == 2, "Prism delay");
+travel.Enter(0);
 Require(!StarTide.Submerged(new Vector2(7200 * 16, 1060 * 16)), "Tide outside coast");
 Require(!Main.tile[7200, 1200].HasTile && !Main.tile[3550, 1700].HasTile, "Reserved terrain");
 
@@ -94,7 +145,6 @@ foreach ((int start, int floor, int dir) in new (int, int, int)[]
     Require(position.Y + 42 <= (floor - 36) * 16, $"Stair at {start}");
 }
 
-var a = MakePlayer(0);
 var b = MakePlayer(1);
 var guard = new HarborRoomGuard();
 for (byte i = 0; i < HarborMap.Count; i++)
@@ -205,11 +255,19 @@ Require(a.Room == 5, "Malformed visit");
 foreach (string lang in new[] { "zh-Hans", "en-US" })
     foreach (string module in new[] { "Harbor", "HarborResidents", "Subworlds" })
         Hjson.HjsonValue.Load($"Localization/{lang}/Mods.FracturedRefrain.{module}.hjson");
-Console.WriteLine("PASS  Localization, stairs, star tide, reserved terrain, 14 houses, saved state, two travellers, currents and three routes");
+Console.WriteLine("PASS  Sky and prism to Thousand Sails, return gate and cooldown, localization, stairs, star tide, reserved terrain, 14 houses, saved state, two travellers, currents and three routes");
 
-sealed class Travel : IHarborTravel
+sealed class Travel : IHarborTravel, IFirmamentTravel
 {
-    public bool Active => true;
-    public void Enter(int player) => throw new NotSupportedException();
-    public void Exit() => throw new NotSupportedException();
+    public int Entries, Exits, Slot;
+    public bool Active => Entries > Exits;
+    public bool InMainWorld => !Active;
+    public bool InFirmament => false;
+    public void Enter(int player)
+    {
+        Slot = player;
+        Entries++;
+    }
+    public void Exit() => Exits++;
+    void IFirmamentTravel.Exit() => throw new InvalidOperationException("Wrong return route");
 }
