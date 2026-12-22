@@ -151,7 +151,8 @@ public sealed class ShatteredFirmamentSystem : ModSystem
             }
         }
 
-        bool needSatellite = InFirmament && !DownedSkySatellite && !NPC.AnyNPCs(ModContent.NPCType<SkySatellite>());
+        // TODO(AlohaHenry): 天穹世界改版期间暂时停用入场自动刷出狙击卫星，后续重新启用。
+        // bool needSatellite = InFirmament && !DownedSkySatellite && !NPC.AnyNPCs(ModContent.NPCType<SkySatellite>());
         foreach (Player player in Main.ActivePlayers)
         {
             if (player.dead)
@@ -160,17 +161,17 @@ public sealed class ShatteredFirmamentSystem : ModSystem
             if (Main.netMode == NetmodeID.Server && Netplay.Clients[id].State != 10)
                 continue;
 
-            if (needSatellite && !player.ghost)
-            {
-                needSatellite = false;
-                int slot = NPC.NewNPC(player.GetSource_Misc("FirmamentOrbit"), FirmamentTerrain.LandingX * 16,
-                    SkySatellite.OrbitY + SkySatellite.HullHeight / 2, ModContent.NPCType<SkySatellite>(), Target: id);
-                if (slot < Main.maxNPCs)
-                {
-                    Main.npc[slot].netUpdate = true;
-                    Broadcast("SatelliteLock");
-                }
-            }
+            // if (needSatellite && !player.ghost)
+            // {
+            //     needSatellite = false;
+            //     int slot = NPC.NewNPC(player.GetSource_Misc("FirmamentOrbit"), FirmamentTerrain.LandingX * 16,
+            //         SkySatellite.OrbitY + SkySatellite.HullHeight / 2, ModContent.NPCType<SkySatellite>(), Target: id);
+            //     if (slot < Main.maxNPCs)
+            //     {
+            //         Main.npc[slot].netUpdate = true;
+            //         Broadcast("SatelliteLock");
+            //     }
+            // }
 
             FirmamentTraveler traveler = player.GetModPlayer<FirmamentTraveler>();
             if (InMainWorld && (Returning || (Departures[id] != null && LeftMainServer[id])))
