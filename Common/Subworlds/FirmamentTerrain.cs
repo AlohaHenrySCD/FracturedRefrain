@@ -12,9 +12,10 @@ namespace FracturedRefrain.Common.Subworlds;
 
 internal static class FirmamentTerrain
 {
-    internal const int CurrentTerrainVersion = 4;
+    internal const int CurrentTerrainVersion = 5;
     // Existing worlds retain their original envelope, even when backfilling missing sites.
     internal static int SkyTop => ShatteredFirmamentSystem.TerrainVersion >= 4 ? 500 : 0;
+    internal static bool HasHiddenInteriors => ShatteredFirmamentSystem.TerrainVersion >= 5;
     internal static int LandingX => Main.maxTilesX / 2;
     internal const int LandingY = 1170;
     private static ushort Glass => (ushort)ModContent.TileType<FirmamentShardTile>();
@@ -109,20 +110,6 @@ internal static class FirmamentTerrain
                 Put(LandingX + dx, LandingY + 1, TileID.Cloud);
         }
         Frame(new Rectangle(LandingX - 5, LandingY, 11, 2));
-
-        // Skyware platforms interrupt the cloud at regular intervals for two-way flight.
-        int floor = SkyTop + 98;
-        const int skywareStyle = 22;
-        for (int dx = -216; dx <= 216; dx++)
-        {
-            int x = LandingX + dx;
-            if (Math.Abs((dx + 216) % 48 - 24) <= 8)
-                WorldGen.PlaceTile(x, floor, TileID.Platforms, mute: true, forced: true, style: skywareStyle);
-            else
-                Put(x, floor, TileID.Cloud);
-        }
-        for (int x = LandingX - 216; x <= LandingX + 216; x++)
-            WorldGen.TileFrame(x, floor, true);
     }
 
     private static void Put(int x, int y, ushort type) => Main.tile[x, y].ResetToType(type);

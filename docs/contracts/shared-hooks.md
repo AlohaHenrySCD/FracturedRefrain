@@ -11,7 +11,7 @@
 - `AzureLoongPlayer` 按玩家计时，雷电剑冷却 28 帧，雷电荆棘由本机 FreeDodge 抵挡接触伤害后冷却 1800 帧。友方弹幕由持有者本机生成，沿用原生同步。电弧 ai[0..1] 保存起点，ai[2] 为目标索引加一，正值魔法、负值远程。双人核对各自冷却、召唤增伤、反击与掉落，见[青霄雷龙](../features/azure-loong.md)。
 - 中子质由 `NeutroniumTile.Load` 注册 `On_Wiring.DeActive`，卸载时解除。仅拦截仍存在的中子质，其余目标调用下一层。双人分别用电线和致动魔杖测试上方留空、上方有砖的中子质和相邻普通砖，确认只有普通砖虚化，见[中子质](../features/neutronium.md)。
 - [大图书馆](../features/grand-library.md) 在 Tile Cleanup 后尝试生成。世界系统按 600 帧检查向导和老编目员住房，保留玩家分房。刷怪速率按玩家中心计算，怪池同时校验玩家与刷怪落脚格均位于密室内，馆外仅移除六种书库怪。密室与竖井外层采用草稿纸块，密室内常驻禁止生成/放置墓碑。**击败空白笔记本前**限制两种密室纸墙（`LibraryVaultWall`、`LinedNotebookWall`）拆除/替换，草稿本物块及纸艺家具继承 `NotebookTile` 在密室内禁挖、禁炸、禁替换、禁斜坡、防岩浆，且随机传送药水通过 `CanBeTeleportedTo("CheckForGoodTeleportationSpot")` 过滤密室落点、法杖按本机目标格及实际落点检查；**击败空白笔记本后**上述密室纸块、背景纸墙、纸艺家具与传送限制全部解封可拆（密室外始终可自由建造）。接入 `On_Wiring.DeActive` / `ReActive` 先检查 `HasTile`，常驻拦截机关书架并在击败空白笔记本前拦截密室内 `NotebookTile`，其余目标继续调用下一层，须与中子质一起测试。逾期减速经 `BlankNotebookPlayer.PostUpdateRunSpeeds` 按受击玩家生效，避免被加速靴覆写。怪物掉落走 `ModifyNPCLoot`，石墨芯受石巨人进度限制。双人分别在馆内外与击败 Boss 前后核对音乐、刷新、传送、纸墙拆解、空箱拆除、密室外建造和独立减速。
-- `GrandLibraryView` 仅客户端加载。`PostUpdateEverything` 按本机位置与两侧门状态更新立面淡入淡出。`On_Main.DrawPlayers_BehindNPCs` 在绘制角色之前画斜视内景、外檐和本机角色背后的立面，进馆时压暗馆外。`On_ScreenDarkness.DrawFront` 在实体绘制后、原方法执行前补齐立面，随加载注册、卸载解除。双人分处馆内外检查各自视角，重载后复测开门与竖井进出。立面不参与碰撞、存档或同步。
+- `GrandLibraryView` 仅客户端加载。`PostUpdateEverything` 按本机位置与两侧门状态更新立面淡入淡出。`On_Main.DrawPlayers_BehindNPCs` 在绘制角色之前画正面内景、外檐和本机角色背后的立面，进馆时压暗馆外。`On_ScreenDarkness.DrawFront` 在实体绘制后、原方法执行前补齐立面，随加载注册、卸载解除。双人分处馆内外检查各自视角，重载后复测开门与竖井进出。立面不参与碰撞、存档或同步。
 - `GrandLibraryFog` 仅客户端加载。按生成器的房间边界缓存遮罩，竖井和画厅独立记录。馆外复用立面前景钩子，进入地下后在 `PostDrawTiles` 绘制，保留玩家和来袭弹幕。战斗期间密室内临时撤除遮罩。加载和卸载时成对挂接、解除 `On_WorldMap.UpdateLighting`，只过滤未探索区域的新增照明采样，不修改光源或清空旧地图。客户端 `GrandLibraryExploration` 用角色存档 `Visits` 按世界 GUID、世界 ID 和馆址保存一个 Int64，低 32 位对应房间，第 32、33 位分别为索道和画厅，缺键默认未探索。无世界存档或网络改动。双人复测分头探索、重连、重载和击杀解封。
 - 纸艺家具复用 `NotebookTile` 的密室保护和 tML 单件掉落映射。受保护的固定帧物件在 `TileFrame` 置 `noBreak`，避免分块同步只收到半件时反复尝试拆除。直尺平台仍按相邻格拼接。两类装饰各有三种外观，拆除均返回原物品。仅开门状态额外登记纸门掉落。纸盒箱由 `BasicChest` 管理开盖、非空保护和物品同步。建馆工具先同步地形，再用 `ChestUpdates` 动作 100 同步五只纸盒箱的左下格、槽号和模组物块类型。双人检查开箱取物、改名、重连与密室内外拆除，详见[包登记](packets.md)。
 - [空白笔记本](../features/grand-library.md) 由 `BlankNotebookBoss` 在权威端维护唯一生命和时钟。`ai[0..3]` 保存模式、页、节拍下标、帧数，ExtraAI 依次为战局号、攻击序号、强化标记。形态 `realLife` 与 `ai[0]` 指向书本，`ai[1..2]` 按形态存冲刺段号、反击消耗标记或打断伤害和恢复帧。形态 ExtraAI 同步战局号、攻击序号和两个轨迹点。弹幕 `ai[0..2]` 存书本索引、年龄（负值为延迟）、目标或前摇，ExtraAI 同步战局号、攻击序号、起点与向量。切拍后旧弹失效，翻页、脱战和致死清场。红框命中见[包登记](packets.md)。
@@ -19,7 +19,7 @@
 - `CheckDead` 拦截第一次致死，120 帧后由书本唯一提交原版掉落、Boss 药水与 OnKill。各难度均掉一份图书馆纸材礼包，由 `LibraryPaperBundle.ModifyItemLoot` 注册拆包材料。`GrandLibraryWorldSystem.DownedBlankNotebook` 首次击杀写入并广播 WorldData，旧存档缺键默认 false。验证两人同帧致死、团灭不结算、重连和存档重进。
 - 菲尔的 `FerDrowsyGlobalNPC`（`Common/NPCs/FerDrowsyGlobalNPC.cs`，`InstancePerEntity = true`）仅挂载非友好/非小动物/非 Boss 敌怪，通过 `BitWriter`/`BitReader` 压缩同步 1 bit 打盹标记；`PreAI` 减速定身、`HitEffect` 在权威端触发 115px 范围 240 惊醒爆裂伤害（严格跳过 Boss 与 `realLife` Boss 体节）、`OnKill` 在菲尔常态星空领域内触发召唤/叠层卡尔顿。双人联机验证敌怪头顶困倦星尘、惊醒爆裂同步与领域内击杀长卡尔顿，见[菲尔](../features/fer-npc.md)。
 - 星月夜巡匣的 `StarryEncorePlayer`（`Common/Players/StarryEncorePlayer.cs`）按玩家维护 `EncoreCooldown`（1200 帧）、`AutoKaltonCooldown`（18 帧）与 `KaltonSustainTimer`（300 帧），不新增 `PacketType`；三技能领域锚点 `PlayerStarryDomain` 由归属客户端生成并走原生弹幕同步（`FerStarrySkySceneEffect` 据此在客户端触发安可星夜天穹）。`ModifyHurt` 与 `OnHurt` 仅在受击本机（`Main.myPlayer == Player.whoAmI`）查询归属活跃 `PlayerStarryDomain` 与最低耐久 `PlayerKalton`（`ai[1]`），将 70% 伤害转移并同步 `ai[1]`（归零炸开 1.8× 护主圆舞曲并 50% 重生，客户端绘制 22 帧替伤光丝）。双人联机验证各自冷却、队友侧低透明度界环、替伤与卡尔顿爆裂同步，见[星月夜巡匣](../features/starry-encore-valise.md)。
-- 碎穹由 `ShatteredFirmamentSystem.PostUpdateEverything` 在单人或服务端检测月总进度、触顶、触底和返回落点。仅主世界能生成残岛，`FirmamentTraveler` 按玩家维护冷却。可选子世界独立保存，主世界进度只向子世界复制。地形版本 4 起，天穹生成、圣殿和祭坛选址、卫星轨道与镜头共用 `FirmamentTerrain.SkyTop`，上部 500 格为[城市室内预留区](../features/city-interiors.md)。版本随 WorldData 同步，旧图不迁移。`FirmamentScene` 管理独立天空，`FirmamentEffects` 在客户端叠加震屏和碎裂界面。双人验证一次生成、同屏演出、独立往返和重连，见[碎穹](../features/shattered-firmament.md)。
+- 碎穹由 `ShatteredFirmamentSystem.PostUpdateEverything` 在单人或服务端检测月总进度、触顶、触底和返回落点。仅主世界能生成残岛，`FirmamentTraveler` 按玩家维护冷却。可选子世界独立保存，主世界进度只向子世界复制。地形版本 4 起，天穹生成、圣殿和祭坛选址、卫星轨道与镜头共用 `FirmamentTerrain.SkyTop`，版本 5 起顶部 500 格为[室内隐藏区](../features/city-interiors.md)，暂不开放入口。版本随 WorldData 同步，旧图不迁移。`FirmamentScene` 管理独立天空，`FirmamentEffects` 在客户端叠加震屏和碎裂界面。双人验证一次生成、同屏演出、独立往返和重连，见[碎穹](../features/shattered-firmament.md)。
 
 - 钢铁卫星由碎穹系统在子世界权威端生成，NPC ai[0..1] 为轨道和射击计时。狙击弹 ai[0..2] 为卫星槽、玩家槽和帧数，位置与速度同步锁定点和方向。服务端通过 ExtraAI 同步 32 字节命中位图，每人每束只确认一次。卫星死亡清弹并同步世界数据。FirmamentTraveler.PostUpdateEquips 在子世界设置 slowFall，与原有羽落共用同一标记。双人验证轮选、穿线、清场和重进，见[碎穹](../features/shattered-firmament.md)。
 
@@ -34,9 +34,13 @@
 
 ## 穹顶之外 · AI 圣殿
 
+四座暂不开放挑战、驻守、灯牌与浮标。下列战斗流程保留供后续接入。
+
+- 地形版本 5 起，`FirmamentTraveler` 在移动和传送时限制进入 Y < 500 的隐藏区。`ShatteredFirmamentSystem.PostUpdatePlayers` 处理幽灵和越界回落。客户端 `HiddenArcadeView` 限制镜头，挂接 `On_WorldMap.UpdateLighting`、`On_WorldMap.UpdateType` 和 `On_ScreenDarkness.DrawFront` 隐藏机台，卸载时解除。和图书馆共用的钩子须继续调用下一层。
+
 - [街机演出](../features/sky-ai-sanctums.md#本机街机演出) 只在客户端运行。SkyAiArcadeSceneEffect 管理 SkyAiArcadeSky，离开圣殿淡出，卫星交战高度停用。SkyAiEncounterSystem 在本机准备成功和退场清理后分别通知 SkyAiArcadeSystem。PostUpdateEverything 观察战局与弹幕，ModifyInterfaceLayers 在设置层前绘制世界浮标和计分。Gemini 战中保留计分、擦弹演出和提示音。SkyAiBoss.DrawBossBehind 在本体与 Glow 前绘制 Gemini 残影。双人核对旁观、死亡、复战、切图和退场，演出本身不新增网络字段或奖励。
 
-- [公共层](../features/sky-ai-sanctums.md) 在 `Common/Systems/SkyAi/`。SkyAiWorldSystem 只在天空新图生成后、旧图 WorldIO 恢复后的 PostReadFile 无损补建。PostUpdateEverything 由权威端按已建中心补驻守，SkyAiEncounterSystem 按座维护独立战局与成员。切图前停止本机效果，单向复制 SkyAiGoodWorld，不改卫星、出生云、云台和返回落点。 新增 7 种街机物块和 2 种背景墙。天空存档 SkyAiLayoutVersion 缺键按 1 处理，原址避让玩家物品并逐座校验，失败回滚，版本 2 机台原址补夜明漆与主题灯，完成后升至 3。
+- [公共层](../features/sky-ai-sanctums.md) 在 `Common/Systems/SkyAi/`。SkyAiWorldSystem 仅在版本 5 及以后的天穹生成或补建隐藏机台。更早的旧图保留已有建筑和记录。SkyAiEncounterSystem 按座维护独立战局与成员。切图前停止本机效果，单向复制 SkyAiGoodWorld，不改出生云与返回落点。 新增 7 种街机物块和 2 种背景墙。天空存档 SkyAiLayoutVersion 缺键按 1 处理，原址避让玩家物品并逐座校验，失败回滚，版本 2 机台原址补夜明漆与主题灯，完成后升至 3。
 - SkyAiWiringSystem 成对绑定及解绑 `On_Wiring.DeActive` 和 `On_Wiring.ReActive`。只截仍存在、类型和已登记蓝图位置均匹配的专用物块，其余调用 orig。原版平台、玩家建筑和邻格不受保护。与图书馆、中子质一起验证挖掘、爆炸、替换、斜坡、致动、缺格和分块同步。 同步挂接 On_WorldGen.ReplaceWall，只拦登记范围内两种机台墙的替换。
 - SkyAiEncounterSystem.HijackGetData 在天空服务端对本组 `MessageID.DamageNPC` 完整校验声明帧，拒绝非成员、场外和锁血命中，始终恢复 Position，其他 NPC 继续原生流程。原生 28 不含弹种和 E。SkyAiBoss 在 HitEffect、AI 和 CheckDead 复核生命，ModifyNPCLoot 只登记图鉴规则，PreKill 仅在权威端成功结算胜利时生成一颗全队共享的对应宝珠，并禁止原版掉落。双人验证首胜、复战各一颗，败退无掉落。四位均用 MustAlwaysDraw 保留屏外预警，公共 MoveTo 在减速和停步时同步。NPC 与弹幕 ExtraAI、准备和退出时序见[包登记](packets.md)及功能规格。
 - `SkyAiCommonPlayer.ModifyHitByProjectile` 只给本场标记 IgnorePlayerDefense 的敌弹加 100% 比例穿甲，保留普通减伤。`PlayerDisconnect` 在服务端移除成员，本机断开或 `UpdateDead` 时清理效果。四位 ModPlayer 分别实现 `ISkyAiPlayerHandler`，公共层按 K 调用 OnPrepare、OnBegin、OnEvent、OnEnd 或 OnForceAbort。仅 DeepSeek 接收治疗事件，ChatGPT 停用 op 3。本机同时只能绑定一场。
@@ -49,6 +53,8 @@
 - 以上手动订阅均由 Load 注册、Unload 成对解除，量表的 Install / Remove 由 DeepSeekLifeSystem 调用。重载后验证无重复触发，另测不同座并发、晚到旁观、死亡重连和跨图清理，卫星应仍可正常狙击。
 
 ## 穹顶之外 · 乱码祭坛与乱码王
+
+乱码王已撤下。保留旧档记录和遗址保护，不再生成祭坛、接受投珠或触发召唤。下列战斗钩子为原实现说明。
 
 - `SkyAiWorldSystem` 在四座选址后调用 `GlitchAltarSystem.EnsureAltarSite`。复用 SkyAiWiringSystem 的致动与换墙拦截，按祭坛蓝图和实物类型认领专用块、共用机台部件、屏幕墙和机壳墙。专用块不写回四座类型表。检查原座核心映射和玩家邻格仍正常。
 - `GlitchCurseSystem` 订阅 OnBossSpawned，非专服端在 Load / Unload 成对挂接和解除两处 IL。tML v2026.10.3.1 中，`IL_Player.ProcessHitAgainstNPC` 在存入 HitModifiers（`IL_01DE`）后、施加状态前判定，MISS 设挥砍冷却并返回。`IL_Projectile.Damage` 在 Colliding 成功并存入目标 NPC（`IL_0E77`）后判定，MISS 跳回原生碰撞失败分支以恢复 netOffset。按指令序列定位，只处理本机攻击乱码王，其他 NPC 继续原流程。挂接失败时禁止本机攻击该 Boss。与 Gemini 的 NeonHitDetection 共存，重载后核对两者都只抽一次牌。

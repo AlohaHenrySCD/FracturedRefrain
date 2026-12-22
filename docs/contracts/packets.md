@@ -41,13 +41,13 @@
 - `8 FirmamentShatterRequest` 和 `9 FirmamentTravelRequest` 由客户端发往当前服务器，分别表示棱镜左键和右键。服务端从 `whoAmI` 取玩家，要求已入场、在线存活、可用物品、手持棱镜、处于主世界或本子世界。两种请求共用 20 帧间隔。主世界左键只在尚未生成时尝试生成，子世界只重播。右键在穹顶之外可直接退出；在主世界须已碎穹，由服务端按高度和库可用性决定传送或切图。
 - `10 FirmamentBurst` 由服务端广播给当前世界客户端，只重播音画。宣告走原生本地化聊天，重连只同步状态。
 - `11 FirmamentExit` 由子服单发给触底或使用棱镜的玩家。客户端仅在穹顶之外调用库的 Exit。主服通过库发起上行，返回落点、羽落和地形走原生同步。
-- WorldData 中本系统依次写三个 bool，分别为碎穹、主世界残岛已生成与子世界钢铁卫星已击杀。随后追加一个 byte 同步 `TerrainVersion`，主世界发 0，旧的三字节数据按版本 0 读取。天穹地形版本 4 起顶部预留 500 格，客户端须先取得版本再校验圣殿与祭坛坐标。原有三个布尔存盘键为 `ShatteredFirmament`、`MainWorldRemnantsGenerated`、`DownedSkySatellite`，缺省 false。卫星标记不参与主世界复制，客户端和服务端须一起更新。另存服务端定位用的 int `FirmamentRiftX`，缺省 0。
+- WorldData 中本系统依次写三个 bool，分别为碎穹、主世界残岛已生成与子世界钢铁卫星已击杀。随后追加一个 byte 同步 `TerrainVersion`，主世界发 0，旧的三字节数据按版本 0 读取。地形版本 4 下移了天穹内容，版本 5 将街机收进顶部 500 格隐藏区。客户端按地形版本校验坐标。原有三个布尔存盘键为 `ShatteredFirmament`、`MainWorldRemnantsGenerated`、`DownedSkySatellite`，缺省 false。卫星标记不参与主世界复制，客户端和服务端须一起更新。另存服务端定位用的 int `FirmamentRiftX`，缺省 0。
 - 卫星 NPC ExtraAI 在破损、下轮主炮、狙击锁点与起伏相位后追加五个 float 局部角（度，从左至右），再写 float 低空狙击偏角（度）与 byte 剩余帧。主炮悬停期间保持同步的局部角。两端须一起更新。`/satellite` 走原生 World 命令，沿用 WorldData、SyncNPC 和 KillProjectile，包号与存档格式不变。
 - 双人同时触发只生成一组地形。验证错向、空包、尾随字节、未持棱镜、未碎穹右键、死亡和重复请求均不越权。核对留守者、返回者与断线重连者的地图和状态，见[碎穹](../features/shattered-firmament.md)。
 
 ## 穹顶之外 · AI 圣殿
 
-13..15 与独立的 18 B WorldData 同时上线，客户端与服务端须一起升级。完整时序见[四位守望者](../features/sky-ai-sanctums.md)。以下长度含类型字节，整型按小端写入。K 为 byte（0 Gemini（内部 Neon）、1 DeepSeek、2 Claude、3 ChatGPT），E 为正 Int32 战局号，Q 为每场每连接从 1 开始的 Int32 事件序号。
+当前未开放街机入口，服务端拒绝 13 号挑战请求。保留 13..15 的编号和下列战局格式以及独立的 18 B WorldData，客户端与服务端须一起升级。完整时序见[四位守望者](../features/sky-ai-sanctums.md)。以下长度含类型字节，整型按小端写入。K 为 byte（0 Gemini（内部 Neon）、1 DeepSeek、2 Claude、3 ChatGPT），E 为正 Int32 战局号，Q 为每场每连接从 1 开始的 Int32 事件序号。
 
 - `13 SkyAiChallenge` 客户端 → 服务端，7 B。依次为 K、byte source（0 对话、1 核心）、Int32 observedE。空闲要求 0，招募期要求当前 E，本场已拒入或退出的槽不得重报。服务端按连接限频 20 帧，核验天空已建座、在线存活、可操作、未绑定其他场次、驻守槽、对应交互点 128 px 距离及核心交互的九格完整性。
 - `14 SkyAiEvent` 服务端 → 指定成员，19 B。依次为 K、E、Q、byte op、Int32 a、Int32 b。0 准备（Boss 槽，剩余 0..120 帧），1 入战（Boss 槽，0），2 DeepSeek 治疗（0..2 类别，递增碰撞号），3 停用，4 退场（0 败退、1 胜利或 2 离开，0）。只按序执行一次，退场按已绑定 E 清理，不依赖 NPC 仍在。没有免费治疗事件。
@@ -61,7 +61,7 @@
 
 ## 穹顶之外 · 乱码祭坛与乱码王
 
-仅天空子世界处理 16、17 号包，长度含类型字节，多字节字段小端。客户端与服务端须一起升级。宝珠编号 0 火、1 水、2 光、3 暗，与守望者的 K 顺序不同。状态和演出见[乱码祭坛](../features/sky-ai-sanctums.md#右上角乱码祭坛神殿与乱码王glitch-king)。
+乱码王已停用。保留下列旧档交互格式和包号，不再接受新的投珠或召唤。原协议仅在天空子世界处理 16、17 号包，长度含类型字节，多字节字段小端。客户端与服务端须一起升级。宝珠编号 0 火、1 水、2 光、3 暗，与守望者的 K 顺序不同。状态和演出见[乱码祭坛](../features/sky-ai-sanctums.md#右上角乱码祭坛神殿与乱码王glitch-king)。
 
 - `16 GlitchAltarPlace` 客户端 → 服务端，10 B。依次为 `byte op, byte orb, byte slot, UInt16 stack, Int32 id`。op 为 0 Reserve、1 Paid、2 Cancel。slot 为背包 0..49，stack 是扣除前堆数，范围 1..Item.CommonMaxStack，id 为正数，Reserve 按连接严格递增。请求不携带玩家号或坐标。
 - `17 GlitchKingSync` 服务端 → 客户端，7 B。依次为 `byte op, byte orb, Int32 id`。0 Grant、1 Reject、2 Accepted 单发，匹配本机该宝珠的待办 id。3 Placed 广播实际 orb 和 0，须已有对应 WorldData 位才播镶嵌效果。4 Summoned 在 SyncNPC 后广播，orb 固定 0，id 改为 NPC 槽，须已建且槽内为活跃乱码王才触发召唤演出。

@@ -14,6 +14,8 @@ namespace FracturedRefrain.Common.Systems.SkyAi.GlitchKing;
 
 public sealed class GlitchCurseSystem : ModSystem
 {
+    public override bool IsLoadingEnabled(Mod mod) => GlitchAltarSystem.EncounterEnabled;
+
     internal static readonly HashSet<int> SummonBuffTypes = new();
     internal static bool Ready { get; private set; }
 

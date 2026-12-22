@@ -36,7 +36,10 @@ public sealed class GlitchAltarSystem : ModSystem
     // NPC slot and arena center (tiles). Invoked on the authority and each connected client.
     public static event Action<int, Point> OnBossSpawned;
 
-    private static bool Active => AltarBuilt && SkyAiWorldSystem.InSky;
+    // Old shrines still need tile protection, world sync and their deposited orbs.
+    internal static bool EncounterEnabled => false;
+    private static bool SitePresent => AltarBuilt && SkyAiWorldSystem.InSky;
+    private static bool Active => EncounterEnabled && SitePresent;
     private static bool BossAlive => bossType > 0 && NPC.AnyNPCs(bossType);
     private static Vector2 Origin => SkyAiLayout.World(AltarCenter, 0, 49);
     public static Rectangle ArenaTileBounds => Active ? Arena(AltarCenter) : Rectangle.Empty;
@@ -53,7 +56,7 @@ public sealed class GlitchAltarSystem : ModSystem
         Rectangle a = ArenaWorldBounds;
         return worldPos.X >= a.Left && worldPos.X < a.Right && worldPos.Y >= a.Top && worldPos.Y < a.Bottom;
     }
-    public static bool IsInProtection(int tileX, int tileY) => Active && Protection(AltarCenter).Contains(tileX, tileY);
+    public static bool IsInProtection(int tileX, int tileY) => SitePresent && Protection(AltarCenter).Contains(tileX, tileY);
 
     internal static bool OwnsTile(int x, int y, ushort type) => IsInProtection(x, y) &&
         Plan.TryGetValue(new(x - AltarCenter.X, y - AltarCenter.Y), out var cell) && type == TypeFor(cell.Part);
@@ -120,7 +123,7 @@ public sealed class GlitchAltarSystem : ModSystem
 
     public override void NetSend(BinaryWriter writer)
     {
-        bool built = Active;
+        bool built = SitePresent;
         writer.Write(built);
         writer.Write((short)(built ? AltarCenter.X : 0));
         writer.Write((short)(built ? AltarCenter.Y : 0));
@@ -140,7 +143,7 @@ public sealed class GlitchAltarSystem : ModSystem
         AltarCenter = AltarBuilt ? c : default;
         PlacedOrbMask = AltarBuilt ? mask : (byte)0;
         bool crossed = RitualTicks is > 0 and < 90 && ticks == 90;
-        RitualTicks = AltarBuilt ? ticks : 0;
+        RitualTicks = AltarBuilt && EncounterEnabled ? ticks : 0;
         if (crossed && Active && Main.netMode == NetmodeID.MultiplayerClient)
             RitualEffects();
     }
@@ -153,7 +156,7 @@ public sealed class GlitchAltarSystem : ModSystem
         bool builtNow = false;
         if (!recorded)
         {
-            if (!FindTraces(out savedCenter))
+            if (!FindTraces(out savedCenter) && EncounterEnabled)
                 foreach (Point c in Candidates())
                     if (TryBuild(c))
                     {
@@ -162,6 +165,8 @@ public sealed class GlitchAltarSystem : ModSystem
                         break;
                     }
             recorded = savedCenter != default;
+            if (!recorded && !EncounterEnabled)
+                return;
         }
         AltarBuilt = recorded && Legal(savedCenter) && Separated(savedCenter);
         AltarCenter = AltarBuilt ? savedCenter : default;
@@ -313,7 +318,7 @@ public sealed class GlitchAltarSystem : ModSystem
 
     internal static void Request(int sender, AltarOp op, byte orb, byte slot, ushort stack, int id)
     {
-        if (Main.netMode != NetmodeID.Server || (uint)sender >= Main.maxPlayers || orb >= 4 || slot >= 50 ||
+        if (!Active || Main.netMode != NetmodeID.Server || (uint)sender >= Main.maxPlayers || orb >= 4 || slot >= 50 ||
             stack == 0 || stack > Item.CommonMaxStack || id <= 0 || (byte)op > (byte)AltarOp.Cancel)
             return;
         Player p = Main.player[sender];
@@ -362,7 +367,7 @@ public sealed class GlitchAltarSystem : ModSystem
 
     internal static void Receive(AltarReply op, byte orb, int id)
     {
-        if (Main.netMode != NetmodeID.MultiplayerClient)
+        if (!Active || Main.netMode != NetmodeID.MultiplayerClient)
             return;
         if (op == AltarReply.Summoned)
         {

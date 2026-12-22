@@ -106,6 +106,58 @@ public sealed class ShatteredFirmamentSystem : ModSystem
         TerrainVersion = reader.BaseStream.Position < reader.BaseStream.Length ? reader.ReadByte() : 0;
     }
 
+    public override void PostUpdatePlayers()
+    {
+        if (!SkyAi.SkyAiWorldSystem.HiddenArcades || Main.gameMenu && Main.netMode != NetmodeID.Server)
+            return;
+
+        // Ghosts skip the movement hook. Portals and incoming player positions can also bypass it.
+        float top = FirmamentTerrain.SkyTop * 16f;
+        foreach (Player player in Main.ActivePlayers)
+        {
+            if (player.position.Y >= top || !SkyAi.SkyAiEncounterSystem.Online(player))
+                continue;
+            if (player.ghost)
+            {
+                player.position.Y = top;
+                player.velocity.Y = Math.Max(0f, player.velocity.Y);
+                continue;
+            }
+            if (player.dead || Main.netMode == NetmodeID.MultiplayerClient || !TryReturnBelowCeiling(player, out Vector2 spot))
+                continue;
+            if (Main.netMode == NetmodeID.Server)
+                RemoteClient.CheckSection(player.whoAmI, spot);
+            player.velocity.Y = Math.Max(0f, player.velocity.Y);
+            player.Teleport(spot, TeleportationStyleID.RodOfDiscord);
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.TeleportEntity, -1, -1, null, 0, player.whoAmI, spot.X, spot.Y, TeleportationStyleID.RodOfDiscord);
+        }
+    }
+
+    private static bool TryReturnBelowCeiling(Player player, out Vector2 spot)
+    {
+        bool Clear(Vector2 at) => !Collision.SolidCollision(at, player.width, player.height) &&
+            !Collision.WetCollision(at, player.width, player.height) &&
+            !Collision.AnyHurtingTiles(at, player.width, player.height);
+
+        // Prefer the same X, then try the spawn cloud and its surroundings.
+        for (int y = FirmamentTerrain.SkyTop; y < FirmamentTerrain.LandingY; y++)
+        {
+            spot = new(player.position.X, y * 16f);
+            if (Clear(spot))
+                return true;
+        }
+        for (int i = 0; i < Main.maxTilesX - 100; i++)
+        {
+            int x = FirmamentTerrain.LandingX + (i % 2 == 0 ? i / 2 : -(i + 1) / 2);
+            spot = new(x * 16 + 8 - player.width / 2f, FirmamentTerrain.LandingY * 16 - player.height);
+            if (Clear(spot))
+                return true;
+        }
+        spot = default;
+        return false;
+    }
+
     public override void PostUpdateEverything()
     {
         if (Main.gameMenu && Main.netMode != NetmodeID.Server)
@@ -376,6 +428,18 @@ public sealed class FirmamentTraveler : ModPlayer
 {
     internal int Cooldown;
     internal int PrismDelay;
+
+    public override bool CanBeTeleportedTo(Vector2 teleportPosition, string context) =>
+        !SkyAi.SkyAiWorldSystem.HiddenArcades || teleportPosition.Y >= FirmamentTerrain.SkyTop * 16f;
+
+    public override void PreUpdateMovement()
+    {
+        if (!SkyAi.SkyAiWorldSystem.HiddenArcades)
+            return;
+        float top = FirmamentTerrain.SkyTop * 16f;
+        if (Player.position.Y >= top)
+            Player.velocity.Y = Math.Max(Player.velocity.Y, top - Player.position.Y);
+    }
 
     public override void PostUpdateEquips()
     {

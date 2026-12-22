@@ -14,9 +14,7 @@ public static class SkyAiLayout
     internal enum Part { Brick, Lamp, Core, Platform, Bezel, Marquee, Speaker, Deck, Trim, Button }
     internal readonly record struct Cell(Part Part, short X, short Y);
     internal static readonly SkyAiKind[] Kinds = Enum.GetValues<SkyAiKind>();
-    private static readonly Point[] LegacyCenters = [new(520, 420), new(1080, 830), new(2120, 830), new(2680, 420)];
-    private static readonly Point[] LowerCenters = [new(520, 870), new(1080, 1080), new(2120, 1080), new(2680, 870)];
-    private static Point[] Defaults => FirmamentTerrain.SkyTop == 0 ? LegacyCenters : LowerCenters;
+    private static readonly Point[] HiddenCenters = [new(520, 220), new(1080, 220), new(2120, 220), new(2680, 220)];
     private static readonly Dictionary<Point, Cell>[] Plans = Kinds.Select(Build).ToArray();
     internal static IReadOnlyDictionary<Point, Cell> Plan(SkyAiKind kind) => Plans[(int)kind];
 
@@ -31,14 +29,17 @@ public static class SkyAiLayout
 
     internal static IEnumerable<Point> Candidates(SkyAiKind kind) =>
         from i in Enumerable.Range(-3, 7)
-        from j in Enumerable.Range(-2, 5)
+        from j in Enumerable.Range(-1, 3)
         orderby i * i + j * j, Math.Abs(j), j, i
-        select Defaults[(int)kind] + new Point(64 * i, 64 * j);
+        select HiddenCenters[(int)kind] + new Point(64 * i, 64 * j);
 
     internal static bool Legal(Point c)
     {
-        if (c.X < 168 || c.X >= Main.maxTilesX - 168 ||
-            c.Y < FirmamentTerrain.SkyTop + 312 || c.Y > Math.Min(1178, Main.maxTilesY - 137))
+        // Validate saved centers against the envelope used when the world was generated.
+        bool validY = FirmamentTerrain.HasHiddenInteriors
+            ? c.Y is >= 136 and <= 300
+            : c.Y >= FirmamentTerrain.SkyTop + 312 && c.Y <= Math.Min(1178, Main.maxTilesY - 137);
+        if (!validY || c.X < 168 || c.X >= Main.maxTilesX - 168)
             return false;
         Rectangle area = Protection(c);
         return (area.Right <= 1320 || area.Left > 1880) &&
