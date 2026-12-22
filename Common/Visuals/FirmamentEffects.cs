@@ -73,6 +73,35 @@ public sealed class FirmamentEffects : ModSystem
         Vector2 focus = new(Main.screenWidth / 2f, Main.screenHeight * 0.34f);
         Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(0, 0, Main.screenWidth, Main.screenHeight), new Rectangle(0, 0, 1, 1),
             new Color(19, 12, 53) * (0.48f * opacity));
+        if (ShatteredFirmamentSystem.InMainWorld)
+            DrawMainWorldBurst(focus, age, opacity);
+        else
+            DrawSubworldBurst(focus, age, opacity);
+        if (age < 16)
+            Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(0, 0, Main.screenWidth, Main.screenHeight), new Rectangle(0, 0, 1, 1),
+                Color.White * (0.85f - age * 0.05f));
+        return true;
+    }
+
+    private static void DrawMainWorldBurst(Vector2 focus, int age, float opacity)
+    {
+        // The first impact exposes the panes. The second hit knocks the rim past the camera.
+        float release = MathHelper.SmoothStep(0, 1, (age - 18) / 72f);
+        MainWorldFirmamentScene.Sky.DrawGlass(Main.spriteBatch, focus, 1.34f + 2.8f * release, opacity * (1 - release), age / 60f);
+        for (int i = 0; i < 84; i++)
+        {
+            float t = Math.Max(0, age - i % 19) / 60f;
+            Vector2 direction = (i * 2.4f).ToRotationVector2();
+            Vector2 p = focus + Main.screenHeight * (direction * (0.035f + t * (0.24f + i % 17 * 0.067f))
+                + Vector2.UnitY * (0.34f * t * t));
+            float size = Main.screenHeight * (0.012f + i % 9 * 0.009f) * (1 + t);
+            MainWorldFirmamentScene.Sky.DrawShard(Main.spriteBatch, i, p, size, i + t * (2 + i % 7),
+                opacity * Math.Min(1, t * 12));
+        }
+    }
+
+    private static void DrawSubworldBurst(Vector2 focus, int age, float opacity)
+    {
         ShatteredFirmamentSky.Cracks(Main.spriteBatch, focus, Math.Min(1, age / 13f), opacity);
         for (int i = 0; i < 110; i++)
         {
@@ -82,9 +111,5 @@ public sealed class FirmamentEffects : ModSystem
             ShatteredFirmamentSky.Line(Main.spriteBatch, p, p + edge, 3 + i % 4, Color.Cyan * (0.64f * opacity));
             ShatteredFirmamentSky.Line(Main.spriteBatch, p, p + edge * 0.73f, 2, Color.White * opacity);
         }
-        if (age < 16)
-            Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(0, 0, Main.screenWidth, Main.screenHeight), new Rectangle(0, 0, 1, 1),
-                Color.White * (0.85f - age * 0.05f));
-        return true;
     }
 }
