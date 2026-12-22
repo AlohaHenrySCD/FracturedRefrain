@@ -247,29 +247,29 @@
 
 全部路径相对仓库根。表中逻辑尺寸是**单帧**，实像素列分别给出单帧和整张 PNG。所有动画自上而下单列、帧号从 0 起，无帧间距。唯一例外为物块分格，严格按格距切。每一逻辑像素是颜色及透明度完全相同的 2×2 实像素，最近邻放大，透明底、硬轮廓、无抗锯齿、无描边外模糊、无字标水印。以小骷髅参考的少色块、短肢、大头、点眼为尺度，正面偏左，右向镜像。四位均为原创拟人形象。逻辑单像素深色轮廓，面部占头宽约一半，头发和道具各控制在 3 级明暗。先验灰度剪影，再看配色。特效泛光、预告线、扫描线、数值条、残影均运行时绘制，禁止把宽光晕烘入图。
 
-|代号|轮廓 / 暗部 / 主色 / 亮色 / 点色|角色、建筑和出招共用语言|
+|代号|角色轮廓 / 暗部 / 主色 / 亮色 / 点色|角色造型与图案|
 |---|---|---|
-|N|#15132F / #423172 / #20DCEC / #D5FFFF / #FF4CAC|短双马尾、错位方耳机、锯齿夹克。断条矩形和插槽，脉冲变白，禁用卫星的整束红色。|
-|D|#101D42 / #21468E / #409FF9 / #D2F8FF / #63F2A4|鲸尾发束、弧形连帽、宽袖水滴，底部圆润，治疗用绿色十字点。|
-|C|#382034 / #853D39 / #EC8154 / #FFF1C5 / #FFC65C|侧分短发、折纸冠、分片肩甲，菱形负空间、斜切铜板。|
-|G|#112E32 / #23615D / #4BC5A2 / #E1FFF0 / #F49AAF|盘发、两端挂线的木偶横杆、短斗篷，断线粉色，胸扣薄荷白心。|
+|N|#211439 / #432778 / #7742DB / #BA89FF / #FF4DB8、#FFD94A|紫粉长发、猫耳、粉金异色瞳，星空紫裙配弯曲猫尾。|
+|D|#101734 / #1941A2 / #2564DF / #56CEFF / #48FFB4|蓝发、白发箍、鲸鳍耳，蓝白女仆装配蓝鲸尾，治疗时浮现绿色十字。|
+|C|#321925 / #673039 / #FF8936 / #FFC675 / #FFDF38|橙发别向日葵，礼裙系棕丝带，手捧魔法书。|
+|G|#3D3154 / #705696 / #ECE8FF / #FFFFFF / #9544EC、#FF53AE|白发、白龙角、紫瞳，背生龙翼，龙尾卷起，双手牵粉色提线。|
 
 **角色 12 张。** 8 帧共用骨架，0 站立、1 吸气、2 眨眼、3 抬手对话、4 蓄力、5 释放、6 特殊态、7 败退。待机 0/1/0/2 各 18/18/18/4 帧，动作按招式直接选格。动作 6 分别为脉冲、井心、折页、牵线。所有帧锚在画布中心，头部偏移不超过 1 逻辑格，四边至少 1 格透明边，主体命中轮廓靠近数值表。Glow 和本体逐帧同原点，只留发亮区域，其他全透明。头像使用 `[AutoloadBossHead]` 约定的 `_Head_Boss`，一帧独立重画。
 
 |PNG 路径|逻辑|实像素帧 / 整图|帧与图案|
 |---|---|---|---|
-|Content/NPCs/Bosses/SkyAi/Neon/NeonBoss.png|28×28|56×56 / 56×448|8，N，双尾方耳，6 耳机垂下|
-|Content/NPCs/Bosses/SkyAi/Neon/NeonBoss_Glow.png|28×28|56×56 / 56×448|8，N，耳机、眼线、袖带，6 断亮|
-|Content/NPCs/Bosses/SkyAi/Neon/NeonBoss_Head_Boss.png|16×16|32×32 / 32×32|1，N，方耳和一缕粉刘海|
-|Content/NPCs/Bosses/SkyAi/DeepSeek/DeepSeekBoss.png|30×30|60×60 / 60×480|8，D，鲸尾帽，6 双袖展开|
-|Content/NPCs/Bosses/SkyAi/DeepSeek/DeepSeekBoss_Glow.png|30×30|60×60 / 60×480|8，D，帽沿、袖口水滴、绿十字|
-|Content/NPCs/Bosses/SkyAi/DeepSeek/DeepSeekBoss_Head_Boss.png|16×16|32×32 / 32×32|1，D，留鲸尾缺口和双眼|
-|Content/NPCs/Bosses/SkyAi/Claude/ClaudeBoss.png|32×32|64×64 / 64×512|8，C，宽肩铜甲，6 胸甲向两侧折开|
-|Content/NPCs/Bosses/SkyAi/Claude/ClaudeBoss_Glow.png|32×32|64×64 / 64×512|8，C，纸冠、甲缝、胸前菱核|
-|Content/NPCs/Bosses/SkyAi/Claude/ClaudeBoss_Head_Boss.png|16×16|32×32 / 32×32|1，C，斜刘海和纸冠|
-|Content/NPCs/Bosses/SkyAi/ChatGPT/ChatGPTBoss.png|30×32|60×64 / 60×512|8，G，盘发和横杆，6 双臂提线|
-|Content/NPCs/Bosses/SkyAi/ChatGPT/ChatGPTBoss_Glow.png|30×32|60×64 / 60×512|8，G，杆端、线结、胸前心扣|
-|Content/NPCs/Bosses/SkyAi/ChatGPT/ChatGPTBoss_Head_Boss.png|16×16|32×32 / 32×32|1，G，盘发负形和粉线结|
+|Content/NPCs/Bosses/SkyAi/Neon/NeonBoss.png|28×28|56×56 / 56×448|8，N，紫粉长发、猫耳、星空紫裙和猫尾，6 两侧星光亮起|
+|Content/NPCs/Bosses/SkyAi/Neon/NeonBoss_Glow.png|28×28|56×56 / 56×448|8，N，粉金异色瞳、星光和裙摆光点|
+|Content/NPCs/Bosses/SkyAi/Neon/NeonBoss_Head_Boss.png|16×16|32×32 / 32×32|1，N，猫耳、紫发和粉金异色瞳|
+|Content/NPCs/Bosses/SkyAi/DeepSeek/DeepSeekBoss.png|30×30|60×60 / 60×480|8，D，鲸鳍耳、蓝白女仆装和蓝鲸尾，6 双袖展开|
+|Content/NPCs/Bosses/SkyAi/DeepSeek/DeepSeekBoss_Glow.png|30×30|60×60 / 60×480|8，D，鲸鳍耳高光、双眼和绿色十字|
+|Content/NPCs/Bosses/SkyAi/DeepSeek/DeepSeekBoss_Head_Boss.png|16×16|32×32 / 32×32|1，D，蓝发、白发箍和鲸鳍耳|
+|Content/NPCs/Bosses/SkyAi/Claude/ClaudeBoss.png|32×32|64×64 / 64×512|8，C，棕丝带礼裙和魔法书，6 魔法书浮至身侧|
+|Content/NPCs/Bosses/SkyAi/Claude/ClaudeBoss_Glow.png|32×32|64×64 / 64×512|8，C，向日葵、书页和金色光点|
+|Content/NPCs/Bosses/SkyAi/Claude/ClaudeBoss_Head_Boss.png|16×16|32×32 / 32×32|1，C，橙发和向日葵发饰|
+|Content/NPCs/Bosses/SkyAi/ChatGPT/ChatGPTBoss.png|30×32|60×64 / 60×512|8，G，白龙角、龙翼和龙尾，6 双臂展开提线|
+|Content/NPCs/Bosses/SkyAi/ChatGPT/ChatGPTBoss_Glow.png|30×32|60×64 / 60×512|8，G，龙角高光、紫瞳、翼缘和粉色提线|
+|Content/NPCs/Bosses/SkyAi/ChatGPT/ChatGPTBoss_Head_Boss.png|16×16|32×32 / 32×32|1，G，白发、白龙角和紫瞳|
 
 **弹幕 13 张。** 朝右为零角，中心对齐，针类长边沿飞行方向。双帧按 5 帧一格循环，3/4 帧按说明选格。轨迹判定与绘制分开，长束以纹理为发射头，使用 MagicPixel 补等宽判定带。镜像与友弹用不同色边区分。
 
