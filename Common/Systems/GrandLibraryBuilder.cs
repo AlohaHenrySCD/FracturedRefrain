@@ -166,7 +166,8 @@ internal static class GrandLibraryBuilder
         }
     }
 
-    private const int Columns = 8, Rows = 4, CellCount = Columns * Rows, Entrance = 3, TreasureCount = 5;
+    internal const int Columns = 8, Rows = 4, CellCount = Columns * Rows, Entrance = 3;
+    private const int TreasureCount = 5;
     private const int CellWidth = 20, CellHeight = 22, RoomWidth = 17, RoomHeight = 19;
     private static int Paper => ModContent.TileType<SketchPaperBlockTile>();
     private static int Eraser => ModContent.TileType<EraserBlockTile>();
@@ -175,7 +176,7 @@ internal static class GrandLibraryBuilder
     private static int Chain => ModContent.TileType<PaperclipChainTile>();
     private static int Lamp => ModContent.TileType<SketchLampTile>();
 
-    private static Rectangle Room(int cell) => new(VaultBounds.Left + 3 + cell % Columns * CellWidth,
+    internal static Rectangle Room(int cell) => new(VaultBounds.Left + 3 + cell % Columns * CellWidth,
         VaultBounds.Top + 3 + cell / Columns * CellHeight, RoomWidth, RoomHeight);
 
     private static IEnumerable<int> Neighbors(int cell)

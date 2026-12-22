@@ -68,7 +68,7 @@ public sealed class GrandLibraryView : ModSystem
     private static bool Visible => Main.netMode != NetmodeID.Server && !Main.gameMenu && HasLibrary &&
         !Main.mapFullscreen && Main.LocalPlayer.active;
 
-    private static Rectangle Screen(Rectangle tiles) => new(tiles.X * 16 - (int)Main.screenPosition.X,
+    internal static Rectangle Screen(Rectangle tiles) => new(tiles.X * 16 - (int)Main.screenPosition.X,
         tiles.Y * 16 - (int)Main.screenPosition.Y, tiles.Width * 16, tiles.Height * 16);
 
     // Draw the small patch under the local avatar before players. This keeps the player
@@ -125,7 +125,10 @@ public sealed class GrandLibraryView : ModSystem
     private void DrawBeforeDarkness(On_ScreenDarkness.orig_DrawFront orig, SpriteBatch batch)
     {
         if (Visible)
+        {
+            ModContent.GetInstance<GrandLibraryFog>().DrawForeground(batch);
             DrawForeground(batch);
+        }
         orig(batch);
     }
 
