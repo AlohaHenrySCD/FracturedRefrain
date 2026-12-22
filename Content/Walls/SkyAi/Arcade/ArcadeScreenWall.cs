@@ -17,7 +17,7 @@ public sealed class ArcadeScreenWall : ArcadeWall
     {
         if (Main.netMode == NetmodeID.Server)
             return;
-        Vector3 glow = ArcadeTile.LightAt(i, j).ToVector3() * 0.09f;
+        Vector3 glow = Vector3.Lerp(Vector3.One, ArcadeTile.LightAt(i, j).ToVector3(), 0.28f) * 0.42f;
         r = System.Math.Max(r, glow.X);
         g = System.Math.Max(g, glow.Y);
         b = System.Math.Max(b, glow.Z);

@@ -331,7 +331,7 @@ NeonBoss: {
     Dialogue: {
         Before: "Which eye is the star hiding in? The gold one or the pink one? ...Mew! It's behind you!"
         After: "Even starlight can't catch me... Did the tip of my tail give me away? You win this time, mew."
-        Rules: "I'll hide your combat HUD. No map, inventory or loadout swaps. Number keys and the scroll wheel still switch items. H, J and B still work, and ESC opens settings. I dodge about 80% of attacks, so aim for my tail and keep trying!"
+        Rules: "I'll hide your combat HUD. No map, inventory or loadout swaps. Number keys and the scroll wheel still switch items. H, J and B still work, and ESC opens settings. I dodge about 85% of attacks, so aim for my tail and keep trying!"
         Challenge: "Catch Gemini"
         Rematch: "Chase again"
     }

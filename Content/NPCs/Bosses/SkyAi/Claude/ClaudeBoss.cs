@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using FracturedRefrain.Common.Systems.SkyAi;
 using FracturedRefrain.Common.Systems.SkyAi.Claude;
+using FracturedRefrain.Content.Items.Materials;
 using FracturedRefrain.Content.Projectiles.SkyAi.Claude;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -15,8 +16,9 @@ namespace FracturedRefrain.Content.NPCs.Bosses.SkyAi.Claude;
 public sealed class ClaudeBoss : SkyAiBoss
 {
     public override SkyAiKind Kind => SkyAiKind.Claude;
+    protected override int DropItemType => ModContent.ItemType<FireOrb>();
     protected override int BaseLife => 4500;
-    protected override int BaseDefense => 420;
+    protected override int BaseDefense => 720;
     protected override Point BossHitbox => new(40, 46);
 
     protected override string AfterChat()

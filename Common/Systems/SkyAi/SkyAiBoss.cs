@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.GameContent;
+using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
@@ -15,6 +16,7 @@ public abstract class SkyAiBoss : ModNPC
 {
     public abstract SkyAiKind Kind { get; }
     protected abstract int BaseLife { get; }
+    protected abstract int DropItemType { get; }
     protected abstract int BaseDefense { get; }
     protected abstract Point BossHitbox { get; }
     protected abstract void RunAttack(SkyAiSession session);
@@ -229,10 +231,13 @@ public abstract class SkyAiBoss : ModNPC
         return false;
     }
 
+    // Bestiary only. PreKill suppresses the vanilla loot pipeline, including coins, hearts and potions.
+    public sealed override void ModifyNPCLoot(NPCLoot loot) => loot.Add(ItemDropRule.Common(DropItemType));
+
     public sealed override bool PreKill()
     {
-        if (Main.netMode != NetmodeID.MultiplayerClient && Session != null)
-            SkyAiEncounterSystem.Finish(Session, true);
+        if (Main.netMode != NetmodeID.MultiplayerClient && SkyAiEncounterSystem.Finish(Session, true))
+            Item.NewItem(NPC.GetSource_Loot(), NPC.Hitbox, DropItemType);
         return false;
     }
 

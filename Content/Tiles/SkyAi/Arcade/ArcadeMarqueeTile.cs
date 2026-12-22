@@ -8,5 +8,5 @@ public sealed class ArcadeMarqueeTile : ArcadeTile
 {
     internal override Part Piece => Part.Marquee;
     protected override Color Tint => new(196, 161, 255);
-    protected override float Brightness => 0.38f;
+    protected override float Brightness => 0.68f;
 }

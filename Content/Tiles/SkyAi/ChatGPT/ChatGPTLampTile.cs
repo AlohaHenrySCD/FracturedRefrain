@@ -7,5 +7,5 @@ public sealed class ChatGPTLampTile : SkyAiLampTile
 {
     public override SkyAiKind Kind => SkyAiKind.ChatGPT;
     protected override Color Tint => new(75, 197, 162);
-    protected override float Brightness => 0.65f;
+    protected override float Brightness => 0.86f;
 }

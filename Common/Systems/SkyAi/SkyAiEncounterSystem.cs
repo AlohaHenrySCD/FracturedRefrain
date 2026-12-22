@@ -269,11 +269,11 @@ public sealed class SkyAiEncounterSystem : ModSystem
             Finish(s, false);
     }
 
-    public static void Finish(SkyAiSession s, bool victory)
+    public static bool Finish(SkyAiSession s, bool victory)
     {
         if (Main.netMode == NetmodeID.MultiplayerClient || s == null || Get(s.Kind) != s ||
             victory && !s.Boss.MayFinish(s))
-            return;
+            return false;
         NPC npc = s.Boss.NPC;
         bool ownsSlot = Main.npc[s.BossSlot] == npc && npc.ModNPC == s.Boss;
         if (ownsSlot)
@@ -295,6 +295,7 @@ public sealed class SkyAiEncounterSystem : ModSystem
             }
         if (ownsSlot && npc.active)
             Remove(npc);
+        return true;
     }
 
     public static void ClearProjectiles(SkyAiSession s)

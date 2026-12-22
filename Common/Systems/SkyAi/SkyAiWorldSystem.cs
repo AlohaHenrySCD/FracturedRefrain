@@ -19,7 +19,7 @@ public sealed class SkyAiWorldSystem : ModSystem
 {
     private static readonly Point[] Centers = new Point[4];
     private static readonly int[] BossTypes = new int[4];
-    private const byte CabinetVersion = 2;
+    private const byte CabinetVersion = 2, IlluminatedVersion = 3;
     private static byte built, usable, downed, layoutVersion;
     private static bool ownsData, reported;
     public static bool SkyAiGoodWorld { get; internal set; }
@@ -157,7 +157,7 @@ public sealed class SkyAiWorldSystem : ModSystem
         byte existing = usable;
         if ((built & 15) != 15)
             FindMissingSites(ref existing);
-        if (layoutVersion >= CabinetVersion)
+        if (layoutVersion >= IlluminatedVersion)
             return;
 
         bool complete = (built & 15) == usable;
@@ -171,9 +171,9 @@ public sealed class SkyAiWorldSystem : ModSystem
             else
                 complete = false;
         }
-        // Do not mark failed migrations complete. Already-written v2 walls protect those cells on retry.
+        // Do not mark failed migrations complete. An interrupted upgrade can revisit already coated cells.
         if (complete)
-            layoutVersion = CabinetVersion;
+            layoutVersion = IlluminatedVersion;
     }
 
     private static void FindMissingSites(ref byte existing)
@@ -262,10 +262,11 @@ public sealed class SkyAiWorldSystem : ModSystem
         }
     }
 
-    private static bool HasExtras(Tile t) =>
+    private static bool HasExtras(Tile t, bool existingCabinet = false) =>
         t.LiquidAmount != 0 || t.HasActuator || t.IsActuated || t.RedWire || t.BlueWire || t.GreenWire ||
         t.YellowWire || t.TileColor != PaintID.None || t.WallColor != PaintID.None || t.IsTileInvisible ||
-        t.IsWallInvisible || t.IsTileFullbright || t.IsWallFullbright || t.IsHalfBlock || t.Slope != 0;
+        t.IsWallInvisible || t.IsHalfBlock || t.Slope != 0 ||
+        t.IsTileFullbright && (!existingCabinet || !t.HasTile) || t.IsWallFullbright && !existingCabinet;
 
     private static bool Vacant(Rectangle r)
     {
@@ -330,8 +331,11 @@ public sealed class SkyAiWorldSystem : ModSystem
             t.TileFrameX is >= 0 and < 486 && t.TileFrameX % 18 == 0;
     }
 
+    private static ushort PlannedWall(Point offset, bool place) =>
+        Screen(offset) ? ArcadeWall.ScreenType : place ? ArcadeWall.CasingType : (ushort)WallID.None;
+
     // Protect whole objects and their supports, even if a chest or entity straddles B.
-    private static HashSet<Point> Preserve(SkyAiKind k, Point c, Rectangle bounds)
+    private static HashSet<Point> Preserve(SkyAiKind k, Point c, Rectangle bounds, bool existingCabinet)
     {
         HashSet<Point> keep = new();
         void Reserve(Rectangle area)
@@ -359,9 +363,17 @@ public sealed class SkyAiWorldSystem : ModSystem
         {
             Point p = new(x, y);
             Tile t = Main.tile[x, y];
-            if (bounds.Contains(p) && (t.WallType != WallID.None || HasExtras(t)))
-                keep.Add(p);
-            if (!t.HasTile || LegacyTile(k, c, p))
+            Point offset = p - c;
+            bool planned = Plan(k).TryGetValue(offset, out Cell cell);
+            if (bounds.Contains(p))
+            {
+                // v2 already owns its walls. Only fill vacant lamp slots on the original screen.
+                ushort wall = existingCabinet ? PlannedWall(offset, planned) : (ushort)WallID.None;
+                if (t.WallType != wall || HasExtras(t, existingCabinet) ||
+                    existingCabinet && planned && !t.HasTile && cell.Part != Part.Lamp)
+                    keep.Add(p);
+            }
+            if (!t.HasTile || (existingCabinet ? planned && Matches(k, p, cell) : LegacyTile(k, c, p)))
                 continue;
             if (Main.tileFrameImportant[t.TileType])
                 Reserve(new(x - 1, y - 1, 3, 3));
@@ -380,7 +392,8 @@ public sealed class SkyAiWorldSystem : ModSystem
                 Reserve(new(c.X + offset.X - cell.X / 18, c.Y + offset.Y - cell.Y / 18, size, size));
             }
         }
-        PreserveObjects(LegacyPlan(k));
+        if (!existingCabinet)
+            PreserveObjects(LegacyPlan(k));
         PreserveObjects(Plan(k));
         return keep;
     }
@@ -399,8 +412,9 @@ public sealed class SkyAiWorldSystem : ModSystem
         bool success = false;
         try
         {
-            HashSet<Point> keep = upgrade ? Preserve(k, c, bounds) : new();
-            if (upgrade)
+            bool existingCabinet = upgrade && layoutVersion >= CabinetVersion;
+            HashSet<Point> keep = upgrade ? Preserve(k, c, bounds, existingCabinet) : new();
+            if (upgrade && !existingCabinet)
                 foreach ((Point offset, Cell cell) in LegacyPlan(k))
                 {
                     Point p = c + offset;
@@ -419,9 +433,11 @@ public sealed class SkyAiWorldSystem : ModSystem
                     continue;
                 Tile t = Main.tile[x, y];
                 bool place = plan.TryGetValue(offset, out Cell cell);
-                if (!place && !Screen(offset))
+                ushort wall = PlannedWall(offset, place);
+                if (wall == WallID.None)
                     continue;
-                if (t.WallType != WallID.None || t.HasTile && !(place && cell.Part == Part.Core && Matches(k, p, cell)))
+                if (t.WallType != (existingCabinet ? wall : WallID.None) ||
+                    t.HasTile && !(place && (existingCabinet || cell.Part == Part.Core) && Matches(k, p, cell)))
                     throw new InvalidOperationException($"Occupied cabinet cell {p}");
                 if (place && !t.HasTile)
                 {
@@ -429,13 +445,16 @@ public sealed class SkyAiWorldSystem : ModSystem
                     t.TileFrameX = cell.X;
                     t.TileFrameY = cell.Y;
                 }
-                t.WallType = Screen(offset) ? ArcadeWall.ScreenType : ArcadeWall.CasingType;
+                if (place)
+                    t.IsTileFullbright = true;
+                t.WallType = wall;
+                t.IsWallFullbright = true;
             }
 
             foreach ((Point offset, Cell cell) in plan)
             {
                 Point p = c + offset;
-                if (cell.Part != Part.Platform || keep.Contains(p))
+                if (existingCabinet || cell.Part != Part.Platform || keep.Contains(p))
                     continue;
                 // Straight segments use atlas frames 0 (middle), 1/2 (ends), 5 (isolated).
                 bool Connected(int x) => !keep.Contains(new(x, p.Y)) &&
@@ -454,14 +473,16 @@ public sealed class SkyAiWorldSystem : ModSystem
                 Point offset = p - c;
                 Tile t = Main.tile[p.X, p.Y];
                 bool place = plan.TryGetValue(offset, out Cell cell);
-                if (keep.Contains(p) || !place && !Screen(offset) && (!upgrade || !LegacyPlan(k).ContainsKey(offset)))
+                ushort wall = PlannedWall(offset, place);
+                bool legacy = upgrade && !existingCabinet && LegacyPlan(k).ContainsKey(offset);
+                if (keep.Contains(p) || wall == WallID.None && !legacy)
                 {
                     if (old[x, y] != new Snapshot(t))
                         throw new InvalidOperationException($"Unexpected cabinet change at {p}");
                     continue;
                 }
-                ushort wall = Screen(offset) ? ArcadeWall.ScreenType : place ? ArcadeWall.CasingType : (ushort)WallID.None;
-                if (t.WallType != wall || (place ? !Matches(k, p, cell) : t.HasTile))
+                if (t.WallType != wall || t.IsWallFullbright != (wall != WallID.None) ||
+                    t.IsTileFullbright != place || (place ? !Matches(k, p, cell) : t.HasTile))
                     throw new InvalidOperationException($"Invalid cabinet cell at {p}");
             }
             success = true;

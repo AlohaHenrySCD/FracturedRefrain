@@ -125,29 +125,40 @@ public static class SkyAiLayout
         ObjectAt(Part.Core, -1, 37, 3);
         Pair(Part.Button, 38, 38);
         Pair(Part.Button, 54, 38);
+        // Keep every v2 lamp. Eight above, four per pillar outside the doors, eight between the controls.
         Pair(Part.Lamp, 65, -39);
-        Pair(Part.Lamp, 65, 38);
+        foreach (int y in new[] { -30, -20, 20, 29 })
+            Pair(Part.Lamp, 65, y);
+        foreach (int x in new[] { 9, 27, 46, 65 })
+            Pair(Part.Lamp, x, 38);
         switch (kind)
         {
             case SkyAiKind.Neon:
+                Pair(Part.Lamp, 10, -39);
                 Pair(Part.Lamp, 32, -39);
+                Pair(Part.Lamp, 49, -39);
                 Rail(-18, 18, -13);
                 Rail(28, 56, 4, true);
                 Rail(-13, 13, 21);
                 break;
             case SkyAiKind.DeepSeek:
+                Pair(Part.Lamp, 9, -39);
+                Pair(Part.Lamp, 28, -39);
                 Pair(Part.Lamp, 48, -39);
                 Rail(36, 58, -16, true);
                 Rail(13, 33, 1, true);
                 Rail(-22, 22, 20);
                 break;
             case SkyAiKind.Claude:
+                Pair(Part.Lamp, 8, -39);
                 Pair(Part.Lamp, 24, -39);
+                Pair(Part.Lamp, 44, -39);
                 Rail(-56, -23, 15);
                 Rail(-15, 15, 0);
                 Rail(23, 56, -15);
                 break;
             case SkyAiKind.ChatGPT:
+                Pair(Part.Lamp, 7, -39);
                 Pair(Part.Lamp, 20, -39);
                 Pair(Part.Lamp, 40, -39);
                 Rail(26, 54, -10, true);

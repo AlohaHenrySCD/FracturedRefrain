@@ -105,7 +105,7 @@ public abstract class SkyAiTile : SkyAiStructureTile
         Vector2 offset = Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange);
         Vector2 pos = new Vector2(i * 16, j * 16) - Main.screenPosition + offset;
         Rectangle frame = new(x, y, 16, 16);
-        spriteBatch.Draw(texture, pos, frame, Lighting.GetColor(i, j));
+        spriteBatch.Draw(texture, pos, frame, t.IsTileFullbright ? Color.White : Lighting.GetColor(i, j));
         if (Piece != Part.Brick)
             spriteBatch.Draw(texture, pos, frame, LightColor * Brightness);
         return false;
@@ -175,8 +175,12 @@ public abstract class ArcadeTile : SkyAiStructureTile
             return false;
         Vector2 offset = Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange);
         Vector2 pos = new Vector2(i * 16, j * 16) - Main.screenPosition + offset;
-        Color tint = Piece == Part.Button ? Color.Lerp(Lighting.GetColor(i, j), Color.White, 0.78f)
-            : LightAt(i, j) * (Piece == Part.Trim ? 1f : 0.84f);
+        Color tint = Piece switch
+        {
+            Part.Button => t.IsTileFullbright ? Color.White : Color.Lerp(Lighting.GetColor(i, j), Color.White, 0.78f),
+            Part.Trim => LightAt(i, j),
+            _ => LightAt(i, j) * 0.84f
+        };
         spriteBatch.Draw(texture, pos, new Rectangle(t.TileFrameX, t.TileFrameY, 16, 16), tint);
         return false;
     }

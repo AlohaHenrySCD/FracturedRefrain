@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using FracturedRefrain.Common.Systems.SkyAi;
+using FracturedRefrain.Content.Items.Materials;
 using FracturedRefrain.Content.Projectiles.SkyAi.Neon;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -17,6 +18,7 @@ namespace FracturedRefrain.Content.NPCs.Bosses.SkyAi.Neon;
 public sealed class NeonBoss : SkyAiBoss
 {
     public override SkyAiKind Kind => SkyAiKind.Neon;
+    protected override int DropItemType => ModContent.ItemType<DarkOrb>();
     protected override int BaseLife => 4000;
     protected override int BaseDefense => 60;
     protected override Point BossHitbox => new(36, 44);
@@ -26,8 +28,8 @@ public sealed class NeonBoss : SkyAiBoss
     private static LocalizedText dodge;
     private int lastCue, trailTicks;
     private float trailOpacity;
-    private const int DeckSize = 25;
-    private const int DodgeCount = 20;
+    private const int DeckSize = 20;
+    private const int DodgeCount = 17;
     private uint dodgeMask;
     private int cursor;
     private (int Identity, int Type, uint Until)[] cooldowns;

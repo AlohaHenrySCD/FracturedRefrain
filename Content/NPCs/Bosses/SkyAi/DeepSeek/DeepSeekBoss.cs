@@ -1,5 +1,6 @@
 using System;
 using FracturedRefrain.Common.Systems.SkyAi;
+using FracturedRefrain.Content.Items.Materials;
 using FracturedRefrain.Content.Projectiles.SkyAi.DeepSeek;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -14,6 +15,7 @@ namespace FracturedRefrain.Content.NPCs.Bosses.SkyAi.DeepSeek;
 public sealed class DeepSeekBoss : SkyAiBoss
 {
     public override SkyAiKind Kind => SkyAiKind.DeepSeek;
+    protected override int DropItemType => ModContent.ItemType<WaterOrb>();
     protected override int BaseLife => 3600;
     protected override int BaseDefense => 90;
     protected override Point BossHitbox => new(40, 44);

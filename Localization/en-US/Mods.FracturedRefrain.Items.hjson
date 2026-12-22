@@ -97,6 +97,26 @@ UndyingSoulShard: {
     Tooltip: "A fractured bone crystal humming with crimson, viridian and violet soulfire"
 }
 
+FireOrb: {
+    DisplayName: "Orb of Fire"
+    Tooltip: "A flame burns forever in the fold"
+}
+
+WaterOrb: {
+    DisplayName: "Orb of Water"
+    Tooltip: "Hold it close to hear the heartbeat of the Tidal Well"
+}
+
+LightOrb: {
+    DisplayName: "Orb of Light"
+    Tooltip: "A severed thread still holds a beam of stage light"
+}
+
+DarkOrb: {
+    DisplayName: "Orb of Darkness"
+    Tooltip: "A star hides in the folds of night"
+}
+
 CinderboneGreatsword: {
     DisplayName: "Maw of Cinderbone"
     Tooltip:

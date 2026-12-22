@@ -3,6 +3,7 @@ using System.IO;
 using FracturedRefrain.Common.Players;
 using FracturedRefrain.Common.Systems.SkyAi;
 using FracturedRefrain.Common.Systems.SkyAi.ChatGPT;
+using FracturedRefrain.Content.Items.Materials;
 using FracturedRefrain.Content.Projectiles.SkyAi.ChatGPT;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -16,6 +17,7 @@ namespace FracturedRefrain.Content.NPCs.Bosses.SkyAi.ChatGPT;
 public sealed class ChatGPTBoss : SkyAiBoss
 {
     public override SkyAiKind Kind => SkyAiKind.ChatGPT;
+    protected override int DropItemType => ModContent.ItemType<LightOrb>();
     protected override int BaseLife => 1600;
     protected override int BaseDefense => 30;
     protected override Point BossHitbox => new(36, 44);

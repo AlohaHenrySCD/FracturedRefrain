@@ -7,5 +7,5 @@ public sealed class DeepSeekCoreTile : SkyAiCoreTile
 {
     public override SkyAiKind Kind => SkyAiKind.DeepSeek;
     protected override Color Tint => new(99, 242, 164);
-    protected override float Brightness => 0.9f;
+    protected override float Brightness => 1f;
 }

@@ -97,6 +97,26 @@ UndyingSoulShard: {
     Tooltip: "三龙骸核崩裂后残留的共鸣晶骸，蕴含炽红、冥翠与幽紫三股魂火"
 }
 
+FireOrb: {
+    DisplayName: "火之宝珠"
+    Tooltip: "折痕里藏着一簇不熄的火"
+}
+
+WaterOrb: {
+    DisplayName: "水之宝珠"
+    Tooltip: "贴近耳边，能听见潮汐井的心跳"
+}
+
+LightOrb: {
+    DisplayName: "光之宝珠"
+    Tooltip: "断开的丝线仍牵着一束舞台灯光"
+}
+
+DarkOrb: {
+    DisplayName: "暗之宝珠"
+    Tooltip: "一颗星星躲进了夜色里"
+}
+
 CinderboneGreatsword: {
     DisplayName: "焚骸之颚"
     Tooltip:

@@ -7,5 +7,5 @@ public sealed class ClaudeCoreTile : SkyAiCoreTile
 {
     public override SkyAiKind Kind => SkyAiKind.Claude;
     protected override Color Tint => new(255, 198, 92);
-    protected override float Brightness => 0.9f;
+    protected override float Brightness => 1f;
 }
