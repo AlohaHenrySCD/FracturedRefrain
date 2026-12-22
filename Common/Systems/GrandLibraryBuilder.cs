@@ -122,6 +122,8 @@ internal static class GrandLibraryBuilder
         foreach (int side in new[] { -1, 1 })
         {
             int door = x + side * 32;
+            Block(door + side, y, TileID.GrayBrick);
+            Block(door + side * 2, y, TileID.GrayBrick);
             for (int j = y - 3; j < y; j++)
                 Main.tile[door, j].ClearTile();
             WorldGen.PlaceDoor(door, y - 2, TileID.ClosedDoor);
@@ -131,7 +133,7 @@ internal static class GrandLibraryBuilder
                 Block(x + side * 20, j, TileID.Rope);
             for (int dx = 0; dx < 3; dx++)
                 for (int level = 0; level < 2; level++)
-                    Furniture(x + side * (24 + dx * 3) - 1, y - 4 - level * 4, 3, 4,
+                    Furniture(x + side * (23 + dx * 3) - 1, y - 4 - level * 4, 3, 4,
                         ModContent.TileType<LibraryLoreShelfTile>());
             Light(x + side * 16, y - 6);
             Light(x + side * 5, y - 6);
@@ -164,7 +166,8 @@ internal static class GrandLibraryBuilder
         }
     }
 
-    private const int Columns = 8, Rows = 4, CellCount = Columns * Rows, Entrance = 3, TreasureCount = 5;
+    internal const int Columns = 8, Rows = 4, CellCount = Columns * Rows, Entrance = 3;
+    private const int TreasureCount = 5;
     private const int CellWidth = 20, CellHeight = 22, RoomWidth = 17, RoomHeight = 19;
     private static int Paper => ModContent.TileType<SketchPaperBlockTile>();
     private static int Eraser => ModContent.TileType<EraserBlockTile>();
@@ -173,7 +176,7 @@ internal static class GrandLibraryBuilder
     private static int Chain => ModContent.TileType<PaperclipChainTile>();
     private static int Lamp => ModContent.TileType<SketchLampTile>();
 
-    private static Rectangle Room(int cell) => new(VaultBounds.Left + 3 + cell % Columns * CellWidth,
+    internal static Rectangle Room(int cell) => new(VaultBounds.Left + 3 + cell % Columns * CellWidth,
         VaultBounds.Top + 3 + cell / Columns * CellHeight, RoomWidth, RoomHeight);
 
     private static IEnumerable<int> Neighbors(int cell)
