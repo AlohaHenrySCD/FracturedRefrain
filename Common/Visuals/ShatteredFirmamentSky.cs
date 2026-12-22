@@ -22,8 +22,7 @@ public sealed class FirmamentScene : ModSceneEffect
     }
 
     public override bool IsSceneEffectActive(Player player) =>
-        ShatteredFirmamentSystem.FirmamentShattered && (ShatteredFirmamentSystem.InFirmament ||
-        ShatteredFirmamentSystem.InMainWorld && (player.ZoneSkyHeight || player.Center.Y < 160 * 16));
+        ShatteredFirmamentSystem.FirmamentShattered && ShatteredFirmamentSystem.InFirmament;
 
     public override void SpecialVisuals(Player player, bool isActive)
     {
@@ -51,19 +50,16 @@ internal sealed class ShatteredFirmamentSky : CustomSky
 
     public override void Draw(SpriteBatch batch, float minDepth, float maxDepth)
     {
-        if (Main.netMode == NetmodeID.Server || minDepth > 2 || maxDepth <= 2)
+        if (Main.netMode == NetmodeID.Server || minDepth > 2 || maxDepth <= 2 || !ShatteredFirmamentSystem.InFirmament)
             return;
         float time = Main.GlobalTimeWrappedHourly;
-        DrawVault(batch, time, ShatteredFirmamentSystem.InFirmament ? 0.95f : 0.72f, false);
-        if (ShatteredFirmamentSystem.InFirmament)
+        DrawVault(batch, time, 0.95f, false);
+        Vector2 origin = new Vector2(FirmamentTerrain.LandingX * 16, FirmamentTerrain.LandingY * 16) - Main.screenPosition;
+        for (int i = -3; i <= 3; i++)
         {
-            Vector2 origin = new Vector2(FirmamentTerrain.LandingX * 16, FirmamentTerrain.LandingY * 16) - Main.screenPosition;
-            for (int i = -3; i <= 3; i++)
-            {
-                Vector2 start = origin + Vector2.UnitX * (i * 7 + MathF.Sin(time + i) * 3);
-                Line(batch, start, start - Vector2.UnitY * 1760, 14, Aqua * 0.1f);
-                Line(batch, start, start - Vector2.UnitY * 1760, 2, Color.White * 0.38f);
-            }
+            Vector2 start = origin + Vector2.UnitX * (i * 7 + MathF.Sin(time + i) * 3);
+            Line(batch, start, start - Vector2.UnitY * 1760, 14, Aqua * 0.1f);
+            Line(batch, start, start - Vector2.UnitY * 1760, 2, Color.White * 0.38f);
         }
     }
 
