@@ -19,6 +19,7 @@ public sealed class ModVfxAssets : ModSystem
     public static Asset<Texture2D> EnergyBeam { get; private set; }
     public static Asset<Texture2D> SkyVanGoghBase { get; private set; }
     public static Asset<Texture2D> SkyVanGoghWind { get; private set; }
+    public static Asset<Texture2D> FerCompanionStarry { get; private set; }
 
     public override void Load()
     {
@@ -36,6 +37,7 @@ public sealed class ModVfxAssets : ModSystem
         EnergyBeam = ModContent.Request<Texture2D>(AssetPrefix + "vfx_energy_beam");
         SkyVanGoghBase = ModContent.Request<Texture2D>(AssetPrefix + "vfx_sky_vangogh_base");
         SkyVanGoghWind = ModContent.Request<Texture2D>(AssetPrefix + "vfx_sky_vangogh_wind");
+        FerCompanionStarry = ModContent.Request<Texture2D>("FracturedRefrain/Assets/UI/FerCompanionStarry");
     }
 
     public override void Unload()
@@ -49,6 +51,7 @@ public sealed class ModVfxAssets : ModSystem
         EnergyBeam = null;
         SkyVanGoghBase = null;
         SkyVanGoghWind = null;
+        FerCompanionStarry = null;
     }
 
     public static bool TryGet(Asset<Texture2D> asset, out Texture2D texture)

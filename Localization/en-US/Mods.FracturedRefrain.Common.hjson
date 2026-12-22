@@ -114,3 +114,42 @@ SkyAi: {
         ChatGPT: "At curtain call, ChatGPT reeled in the strings and the last beat of {0}'s heart."
     }
 }
+
+LucidSnapshot: {
+	Lines: {
+		DragBoss_0: Fer: Gotcha! Which way do we throw?
+		DragBoss_1: Fer: Stay in the frame!
+		DragBoss_2: Fer: Fireworks on three!
+		DragBar_0: Fer: Oh! The red strip peels right off!
+		DragBar_1: Fer: Pull left. The dream gets shorter.
+		DragBar_2: Fer: Try pressing it to your heart.
+		DragTownNPC_0: Fer: Easy. I've got you.
+		DragTownNPC_1: Barnaby: Careful with that hat!
+		DragTownNPC_2: Fer: A little to the left... Smile!
+		DragFerEgg_0: Fer: Hey! How did I get up here?!
+		DragFerEgg_1: Fer: Barnaby! My beret!
+		DragFerEgg_2: Fer: So this is how you see me.
+		RealityShutter_0: Fer: Eight seconds. Even the rain can wait.
+		RealityShutter_1: Fer: Hold still. Someone's on the film.
+		RealityShutter_2: Fer: Click. Can you hear the rain?
+		EraseProj_0: Fer: An ink blot. Let me get that.
+		EraseProj_1: Barnaby: That nearly clipped my feathers!
+		EraseProj_2: Fer: Let's save this corner for clouds.
+	}
+
+	Meta: {
+		Slain: You were slain...
+		Retake: Fer: That one doesn't count! I hadn't said go!
+		Develop: Fer: ...There. Let's go back.
+		Fer: ...You'll come back and play with me, right?
+		Turn: Fer: Turn the page!
+		Grab: Hold {0} to lift the bar
+		Heal: Release to borrow life
+		Tear: Release to tear
+		Throw: Release to throw back
+		Strip: Pull the film left
+		Charge: Hold to turn the page
+		Photo: One more shot
+		Unbound: Unbound
+	}
+}

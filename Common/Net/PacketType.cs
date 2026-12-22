@@ -21,4 +21,12 @@ internal enum PacketType : byte
     SkyAiAck = 15,
     GlitchAltarPlace = 16,
     GlitchKingSync = 17,
+    LucidDragUpdate = 20,
+    LucidEraseProjectiles = 21,
+    LucidRealityShutter = 22,
+    LucidCustomDamagePop = 23,
+    LucidBossBar = 24,
+    LucidPage = 25,
+    LucidMetaResult = 26,
+    LucidRetake = 27,
 }

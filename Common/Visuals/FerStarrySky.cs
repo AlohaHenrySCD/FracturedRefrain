@@ -379,6 +379,8 @@ public sealed class FerStarrySkySystem : ModSystem
         _registered = false;
     }
 
+    internal static void SnapOffForReality() => DeactivateSkyAndFilter(resetSky: true);
+
     private static void DeactivateSkyAndFilter(bool resetSky)
     {
         FerStarrySky.TargetEncoreStrength = 0f;
@@ -494,6 +496,9 @@ public sealed class FerStarrySkySceneEffect : ModSceneEffect
         {
             return;
         }
+
+        // Only one local backdrop may tint the scene. Domain gameplay remains independent.
+        isActive &= !LucidDreamcoreSkySystem.OwnsSky(player);
 
         if (SkyManager.Instance is not null)
         {
