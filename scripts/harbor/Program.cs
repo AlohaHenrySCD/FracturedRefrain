@@ -5,6 +5,7 @@ using System.IO;
 using System.Reflection;
 using FracturedRefrain.Common.Harbor;
 using FracturedRefrain.Common.Net;
+using FracturedRefrain.Common.Subworlds;
 using FracturedRefrain.Common.Systems;
 using FracturedRefrain.Content.Items.Tools;
 using Microsoft.Xna.Framework;
@@ -13,6 +14,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using Terraria.ObjectData;
+using Terraria.WorldBuilding;
 
 static void Require(bool ok, string problem)
 {
@@ -26,7 +28,10 @@ Main.netMode = NetmodeID.SinglePlayer;
 Main.dedServ = true;
 Main.rand = new Terraria.Utilities.UnifiedRandom(373);
 WorldGen.gen = true;
-Main.worldSurface = Main.maxTilesY + 250;
+var starSea = new StarSeaSubworld();
+Main.maxTilesX = starSea.Width;
+Main.maxTilesY = starSea.Height;
+Lang.InitializeLegacyLocalization();
 TileObjectData.Initialize();
 Framing.Initialize();
 Main.SceneMetrics = new SceneMetrics();
@@ -83,9 +88,20 @@ Require(travel.Entries == 0, "Below the rift");
 a.Player.position.Y = 760;
 sky.PostUpdateEverything();
 Require(travel.Entries == 1 && travel.Slot == 0 && HarborMap.Active, "Sky must lead straight to Star Sea");
-HarborMap.Generate();
-HarborMap.BuildLandfalls();
+foreach (GenPass pass in starSea.Tasks)
+    pass.Apply(new GenerationProgress(), null);
 WorldGen.gen = false;
+WorldGen.Hooks.Initialize();
+WorldGen.Hooks.WorldLoaded();
+WorldGen.mysticLogsEvent.StartNight();
+Require(Main.worldSurface >= HarborMap.Floor && Main.worldSurface < Main.rockLayer &&
+    Main.rockLayer < Main.UnderworldLayer, "Star Sea layers must fit inside the world");
+var layers = (Main.worldSurface, Main.rockLayer);
+Main.worldSurface = 2650;
+Main.rockLayer = 2750;
+starSea.PostReadFile();
+Require((Main.worldSurface, Main.rockLayer) == layers, "Invalid saved Star Sea layers");
+WorldGen.Hooks.WorldLoaded();
 WorldGen.RangeFrame(HarborMap.Left - 1, 700, HarborMap.Right + 1, HarborMap.Ground + 1);
 Require(StarTide.Submerged(new Vector2(Main.spawnTileX * 16, (Main.spawnTileY - 1) * 16)), "Stranding");
 Require((Main.spawnTileX, Main.spawnTileY) == (2756, 1052), "Thousand Sails spawn");
@@ -255,7 +271,7 @@ Require(a.Room == 5, "Malformed visit");
 foreach (string lang in new[] { "zh-Hans", "en-US" })
     foreach (string module in new[] { "Harbor", "HarborResidents", "Subworlds" })
         Hjson.HjsonValue.Load($"Localization/{lang}/Mods.FracturedRefrain.{module}.hjson");
-Console.WriteLine("PASS  Sky and prism to Thousand Sails, return gate and cooldown, localization, stairs, star tide, reserved terrain, 14 houses, saved state, two travellers, currents and three routes");
+Console.WriteLine("PASS  Star Sea generation, world load, night scan, saved layers, sky and prism to Thousand Sails, return gate and cooldown, localization, stairs, star tide, reserved terrain, 14 houses, saved state, two travellers, currents and three routes");
 
 sealed class Travel : IHarborTravel, IFirmamentTravel
 {

@@ -24,12 +24,27 @@ public sealed class StarSeaSubworld : Subworld, IHarborTravel
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
         progress.Message = Language.GetTextValue(HarborSystem.Key + "Loading");
-        Main.worldSurface = Main.maxTilesY + 250;
-        Main.rockLayer = Main.maxTilesY + 350;
+        SetWorldLayers();
         HarborMap.Generate();
         HarborMap.BuildLandfalls();
         progress.Set(1);
     })];
+
+    private static void SetWorldLayers()
+    {
+        // Vanilla scans from worldSurface - 10 on arrival and again at night.
+        Main.worldSurface = HarborMap.Floor;
+        Main.rockLayer = Main.maxTilesY * 3 / 4;
+    }
+
+    public override void PostReadFile()
+    {
+        // Earlier Star Sea files stored both depths beyond the bottom of the tile map.
+        if (Main.netMode != NetmodeID.MultiplayerClient &&
+            (Main.worldSurface >= Main.maxTilesY || Main.rockLayer >= Main.maxTilesY))
+            SetWorldLayers();
+        base.PostReadFile();
+    }
 
     public override void Load() => HarborMap.Travel = this;
     public override void Unload() => HarborMap.Travel = null;
