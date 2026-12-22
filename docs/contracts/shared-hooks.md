@@ -54,3 +54,12 @@
 - `GlitchCurseGlobalItem` 按物品实例分配本地 WeaponId，随 Clone 保留。PreDrawInInventory、PreDrawInWorld 和 ModifyTooltips 仅在本机中咒时替换图标和提示文字。CanUseItem 按本机实例锁拦截，背包画红色斜杠。GlitchCurseSystem.PostDrawTiles 画本机投影，不生成物品。
 - `SkyAiGlitchPlayer` 仅给乱码王敌弹加 100% 比例穿甲。召唤或战中入场激活本机诅咒，命中与 MISS 共用判定。禁召时 CanUseItem 拦召唤武器，PreUpdateBuffs / PostUpdateBuffs 清理召唤 Buff，后者再设当帧免疫。GlitchCurseSystem.PostUpdateEverything 调用 FinishTick 清除本人仆从和哨兵、处理一次待弹武器并更新投影拾回。SaveData / LoadData 只保存明确拒付的待退宝珠位图，OnEnterWorld / PostUpdate 重试入包，见[包登记](packets.md)。死亡、离场和胜利保留诅咒，OnEnterWorld、ClearWorld、PreSaveAndQuit、OnWorldUnload 或离开天空清除。
 - 双人对照场内外背包、掉落和详情，检查切武器后子弹命中、同型备用武器、鼠标槽、星尘守卫重生、鞭与药水 Buff、死亡复活及切图恢复。详见[乱码王](../features/sky-ai-sanctums.md#右上角乱码祭坛神殿与乱码王glitch-king)。
+
+## 梦醒留影匣
+
+- [梦醒留影匣](../features/lucid-snapshot-case.md) 由 `LucidSnapshotPlayer` 按玩家维护装备标记、拖拽、840 帧共用冷却、480 帧摄影及 90 帧翻页和拒死演出。功能栏 `UpdateAccessory` 写入装备与隐藏标记，PostUpdateEquips 赋予控制减免、防击退、免摔、呼吸与持续飞行，PreUpdateMovement 仅操作本地无翼起飞和悬停。UpdateDead 清除演出与进行中的手势，卸装不清冷却。远端伴灵只读原生已解锁功能槽 3..9。客户端 `LucidRealityVisualSystem` 在 PostDrawTiles 和 ModifyInterfaceLayers 绘制，配合 `FerStarrySky` 管理天空和滤镜。自定义包 20..27 见[包登记](packets.md)。
+- `LucidSnapshotPlayer` 的 PreKill 只由本机角色拦截非 PvP 的生命归零，DeepSeek 倒血期间禁止拒死、回血和反击，单机与服务端检查本人战局，本机另查 Active。ChatGPT 的致死反噬即使在胜利退场后也须结算。仅本机 `SkyAiChatGPTPlayer.FlushRecoil` 调用 KillMe 期间置位 ResolvingLethalRecoil，PreKill 据此放行反噬，finally 清除标记。普通受击仍可拒死。回满后同步 PlayerLifeMana，设置 120 帧无敌与 1800 帧冷却，单机直接反击。联机仅在原生 HurtInfo 经 OnHurt 记录非 PvP 致命命中后 30 帧内处理一次本人 27 号申请。服务端选定 1400 px 内合法敌人，创建零伤害 `LucidRetakeStar`。纸飞机禁用原生伤害和 PvP，权威端独占施放者与目标引用，逐帧复核装备、目标类型、存活、距离和战局资格，抵达时通过 StrikeNPC 结算一次 192 万，避免原生弹幕伤害 Int16 截断。蓄力、抓条、收弹均为短期交互，不存档，服务端只向本人回执数量、翻页与回血。ProcessTriggers 优先处理血条，普通拖拽保持独立于渲染。
+- `NeonHudSystem.IsMaskingActive` 在客户端检查本机功能栏佩戴状态。佩戴时保留准星并跳过 Gemini 遮罩，摘下后按原战局规则恢复。双人验证佩戴、摘下、ESC、鼠标持物、死亡与重连，不影响旁观者、战局回执和闪避判定。
+- `LucidRealitySilenceGlobalNPC` 按实体挂载于非友好非小动物及初始友好的圣殿 Boss，OnSpawn 清零，SendExtraAI / ReceiveExtraAI 在字节流写 Int16 沉默计时，在位流依次写 noGravity 和 noTileCollide 各一位。仅权威端决定物理标志，沉默开始、脱离实心砖开启碰撞及结束恢复时设置 netUpdate。客户端只在接收沉默及首次恢复包时应用标志，即使本地计时先归零仍接收恢复。ModifyIncomingHit 对沉默目标施加一次 1.8 倍易伤，`InLucidTrueDamageStrike` 仅在匣子计算命中时忽略防御并抵消小于 1 的正 takenDamageMultiplier。再次摄影刷新时长和剩余段数，由最后一次施放者结算，不叠乘易伤。HitEffect 在权威端记录沉默期间命中伤害，包括最后 45 帧内的 12 段显影，累计最多 1200 万。自然结束时对仍合法的目标结算 192 万加记录值两倍，提前失效无终结。
+- `LucidBattleDialogue` 只管理当前客户端的喊话。由 `LucidRealityVisualSystem` 更新，独立界面层将伴灵投影到屏幕坐标后绘制，换世界时清空。喊话与伤害结算相互独立，不发送新网络包。
+- 权威端对翻页、摄影和 `LucidSnapshotBurstSystem` 每段爆裂按 realLife 主体去重。圣殿 Boss 复用 SkyAiBoss.Allows，拖拽目的地也须在场内。所有消弹均核验圣殿弹幕所处战局与施放者成员资格、场区。双人核对普通城镇 NPC、旁观与离场、锁血、重复触发、多人连续摄影、掉线换人和沉默结束后 AI 恢复。

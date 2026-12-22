@@ -18,6 +18,7 @@ public sealed class SkyAiChatGPTPlayer : ModPlayer, ISkyAiPlayerHandler
     private readonly Stack<(NPC Target, int Life, int Solo, int SessionId)> pendingHits = new();
     private int regenDelay, regenSessionId;
     private int pendingLethalRecoil;
+    internal bool ResolvingLethalRecoil { get; private set; }
     private long recoilRemainder;
     private bool syncLife;
     private int soundCooldown;
@@ -140,8 +141,17 @@ public sealed class SkyAiChatGPTPlayer : ModPlayer, ISkyAiPlayerHandler
         {
             ClearRegen();
             Player.statLife = 0;
-            Player.KillMe(PlayerDeathReason.ByCustomReason(
-                NetworkText.FromKey("Mods.FracturedRefrain.Common.SkyAi.Death.ChatGPT", Player.name)), lethalDamage, 0);
+            // The final hit can end the session before this local death reaches PreKill.
+            ResolvingLethalRecoil = true;
+            try
+            {
+                Player.KillMe(PlayerDeathReason.ByCustomReason(
+                    NetworkText.FromKey("Mods.FracturedRefrain.Common.SkyAi.Death.ChatGPT", Player.name)), lethalDamage, 0);
+            }
+            finally
+            {
+                ResolvingLethalRecoil = false;
+            }
             if (!Player.dead)
             {
                 Player.statLife = Math.Max(1, Player.statLife);

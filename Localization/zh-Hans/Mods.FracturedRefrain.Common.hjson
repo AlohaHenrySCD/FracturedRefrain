@@ -110,3 +110,42 @@ SkyAi: {
         ChatGPT: "谢幕时，ChatGPT 收回了丝线，也收走了 {0} 的最后一次心跳。"
     }
 }
+
+LucidSnapshot: {
+	Lines: {
+		DragBoss_0: 菲尔：抓到啦！往哪儿甩？
+		DragBoss_1: 菲尔：别跑出画框呀！
+		DragBoss_2: 菲尔：数到三，放烟花！
+		DragBar_0: 菲尔：咦？这条红线也能揭下来！
+		DragBar_1: 菲尔：往左拉，梦就短一点。
+		DragBar_2: 菲尔：贴到心口试试？
+		DragTownNPC_0: 菲尔：别怕，我托着你呢。
+		DragTownNPC_1: 巴纳比：轻点！人家的帽子！
+		DragTownNPC_2: 菲尔：往左一点……好，笑一个！
+		DragFerEgg_0: 菲尔：欸？！怎么连我也拎起来了！
+		DragFerEgg_1: 菲尔：巴纳比！我的贝雷帽！
+		DragFerEgg_2: 菲尔：原来你平时是这样看我的呀。
+		RealityShutter_0: 菲尔：嘘，借我八秒。雨也别落。
+		RealityShutter_1: 菲尔：别动，底片上有人。
+		RealityShutter_2: 菲尔：咔嚓。听见雨声了吗？
+		EraseProj_0: 菲尔：这里多了一滴墨。
+		EraseProj_1: 巴纳比：差一点就擦到我的羽毛了！
+		EraseProj_2: 菲尔：这一角，留给云吧。
+	}
+
+	Meta: {
+		Slain: 你被击败了……
+		Retake: 菲尔：这张不算！我还没喊开始呢！
+		Develop: 菲尔：……好了，我们回去吧。
+		Fer: ……你还会回来找我玩的，对吧？
+		Turn: 菲尔：把这一页翻过去！
+		Grab: 按住 {0} 拎走血条
+		Heal: 松手 · 借走生命
+		Tear: 松手 · 撕掉
+		Throw: 松手 · 甩回去
+		Strip: 向左拖动胶片
+		Charge: 长按翻页
+		Photo: 再拍一张
+		Unbound: 未绑定
+	}
+}
