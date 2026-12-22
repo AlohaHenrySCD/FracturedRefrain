@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using FracturedRefrain.Common.Subworlds;
 using FracturedRefrain.Common.Systems.SkyAi.GlitchKing;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -184,7 +185,7 @@ public sealed class SkyAiWorldSystem : ModSystem
         int[] traces = new int[4], cores = new int[4];
         Point[] found = new Point[4];
         for (int x = 0; x < Main.maxTilesX; x++)
-        for (int y = 0; y < Main.maxTilesY; y++)
+        for (int y = FirmamentTerrain.SkyTop; y < Main.maxTilesY; y++)
         {
             Tile t = Main.tile[x, y];
             if (!t.HasTile || TileLoader.GetTile(t.TileType) is not SkyAiTile part || (built & Bit(part.Kind)) != 0)

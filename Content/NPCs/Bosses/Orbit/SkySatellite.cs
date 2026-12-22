@@ -16,14 +16,16 @@ namespace FracturedRefrain.Content.NPCs.Bosses.Orbit;
 [AutoloadBossHead]
 public sealed class SkySatellite : ModNPC
 {
-    internal const int OrbitY = 51 * 16;
+    internal static int OrbitY => (FirmamentTerrain.SkyTop + 51) * 16;
     internal const int HullHeight = 208;
-    internal const int EngagementY = 170 * 16;
+    internal static int EngagementY => (FirmamentTerrain.SkyTop + 170) * 16;
+    internal static bool InCombatBand(Player player) =>
+        player.Center.Y >= FirmamentTerrain.SkyTop * 16 && player.Center.Y <= EngagementY;
     private const int Edge = 41 * 16 + 320;
     private enum Phase { Approach, Volley, Sweep, Align, Cannon, Cooldown }
     private Phase State => (Phase)NPC.ai[1];
     private int Tick => (int)NPC.ai[0];
-    // Texture coordinates share the draw origin. At full tilt and +12 px bob the top stays above Y=656.
+    // Texture coordinates share the draw origin.
     private static readonly Vector2 Origin = new(320, 190);
     private Vector2 Mount(float x, float y) => NPC.Center + ((new Vector2(x, y) - Origin) * NPC.scale).RotatedBy(NPC.rotation);
     private const int Blade = 0, Rifle = 1, Cannon = 2, Heavy = 3, Pod = 4;
@@ -242,7 +244,7 @@ public sealed class SkySatellite : ModNPC
         if (NPC.ai[2] != 0)
         {
             Player current = Main.player[(int)NPC.ai[2] - 1];
-            if (Available(current) && current.Center.Y <= EngagementY)
+            if (Available(current) && InCombatBand(current))
                 return;
         }
 
@@ -250,7 +252,7 @@ public sealed class SkySatellite : ModNPC
         float nearest = float.MaxValue;
         foreach (Player player in Main.ActivePlayers)
         {
-            if (!Available(player) || player.Center.Y > EngagementY)
+            if (!Available(player) || !InCombatBand(player))
                 continue;
             float distance = NPC.DistanceSQ(player.Center);
             if (distance < nearest)

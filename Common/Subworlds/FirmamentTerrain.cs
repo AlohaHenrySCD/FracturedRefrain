@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using FracturedRefrain.Common.Systems;
 using FracturedRefrain.Content.Tiles;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -11,7 +12,9 @@ namespace FracturedRefrain.Common.Subworlds;
 
 internal static class FirmamentTerrain
 {
-    internal const int CurrentTerrainVersion = 3;
+    internal const int CurrentTerrainVersion = 4;
+    // Existing worlds retain their original envelope, even when backfilling missing sites.
+    internal static int SkyTop => ShatteredFirmamentSystem.TerrainVersion >= 4 ? 500 : 0;
     internal static int LandingX => Main.maxTilesX / 2;
     internal const int LandingY = 1170;
     private static ushort Glass => (ushort)ModContent.TileType<FirmamentShardTile>();
@@ -108,7 +111,7 @@ internal static class FirmamentTerrain
         Frame(new Rectangle(LandingX - 5, LandingY, 11, 2));
 
         // Skyware platforms interrupt the cloud at regular intervals for two-way flight.
-        const int floor = 98;
+        int floor = SkyTop + 98;
         const int skywareStyle = 22;
         for (int dx = -216; dx <= 216; dx++)
         {

@@ -35,7 +35,7 @@ public sealed class ShatteredFirmamentSystem : ModSystem
     private static readonly Color Glow = new(148, 240, 255);
     private static readonly ISocket[] Departures = new ISocket[Main.maxPlayers];
     private static readonly bool[] LeftMainServer = new bool[Main.maxPlayers];
-    private static int TerrainVersion;
+    internal static int TerrainVersion { get; private set; }
     private static int riftX;
     private static bool prompted;
 
@@ -85,8 +85,8 @@ public sealed class ShatteredFirmamentSystem : ModSystem
         if (existingWorld)
             return;
 
-        FirmamentTerrain.BuildSky();
         TerrainVersion = FirmamentTerrain.CurrentTerrainVersion;
+        FirmamentTerrain.BuildSky();
     }
 
     public override void NetSend(BinaryWriter writer)
@@ -94,6 +94,7 @@ public sealed class ShatteredFirmamentSystem : ModSystem
         writer.Write(FirmamentShattered);
         writer.Write(MainWorldRemnantsGenerated);
         writer.Write(DownedSkySatellite);
+        writer.Write((byte)(InFirmament ? Math.Clamp(TerrainVersion, 0, byte.MaxValue) : 0));
     }
 
     public override void NetReceive(BinaryReader reader)
@@ -101,6 +102,8 @@ public sealed class ShatteredFirmamentSystem : ModSystem
         FirmamentShattered = reader.ReadBoolean();
         MainWorldRemnantsGenerated = reader.ReadBoolean();
         DownedSkySatellite = reader.ReadBoolean();
+        // WorldIO supplies a length-delimited stream for each system. Older frames ended here.
+        TerrainVersion = reader.BaseStream.Position < reader.BaseStream.Length ? reader.ReadByte() : 0;
     }
 
     public override void PostUpdateEverything()

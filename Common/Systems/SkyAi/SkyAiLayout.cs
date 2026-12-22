@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using FracturedRefrain.Common.Subworlds;
 using Microsoft.Xna.Framework;
 using Terraria;
 
@@ -13,7 +14,9 @@ public static class SkyAiLayout
     internal enum Part { Brick, Lamp, Core, Platform, Bezel, Marquee, Speaker, Deck, Trim, Button }
     internal readonly record struct Cell(Part Part, short X, short Y);
     internal static readonly SkyAiKind[] Kinds = Enum.GetValues<SkyAiKind>();
-    private static readonly Point[] Defaults = [new(520, 420), new(1080, 830), new(2120, 830), new(2680, 420)];
+    private static readonly Point[] LegacyCenters = [new(520, 420), new(1080, 830), new(2120, 830), new(2680, 420)];
+    private static readonly Point[] LowerCenters = [new(520, 870), new(1080, 1080), new(2120, 1080), new(2680, 870)];
+    private static Point[] Defaults => FirmamentTerrain.SkyTop == 0 ? LegacyCenters : LowerCenters;
     private static readonly Dictionary<Point, Cell>[] Plans = Kinds.Select(Build).ToArray();
     internal static IReadOnlyDictionary<Point, Cell> Plan(SkyAiKind kind) => Plans[(int)kind];
 
@@ -34,7 +37,8 @@ public static class SkyAiLayout
 
     internal static bool Legal(Point c)
     {
-        if (c.X < 168 || c.X >= Main.maxTilesX - 168 || c.Y < 312 || c.Y > Math.Min(1178, Main.maxTilesY - 137))
+        if (c.X < 168 || c.X >= Main.maxTilesX - 168 ||
+            c.Y < FirmamentTerrain.SkyTop + 312 || c.Y > Math.Min(1178, Main.maxTilesY - 137))
             return false;
         Rectangle area = Protection(c);
         return (area.Right <= 1320 || area.Left > 1880) &&
