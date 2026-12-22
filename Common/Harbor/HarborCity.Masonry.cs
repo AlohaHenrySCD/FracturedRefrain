@@ -123,8 +123,8 @@ internal static partial class HarborCity
         Wall(x - 1, y - 2, Gilt);
         Wall(x + 1, y - 2, Gilt);
         Wall(x, y - 8, Star);
-        Sconce(x - 3, y - 4);
-        Sconce(x + 3, y - 4);
+        Sconce(x - 3, y - 5);
+        Sconce(x + 3, y - 5);
     }
 
     private static void Window(int x, int floor, Finish light)
@@ -186,82 +186,21 @@ internal static partial class HarborCity
         House h = Houses[id];
         int x = h.X, floor = Door(id).Y, eave = floor - h.Floors * 12;
         int left = x - h.Radius, right = x + h.Radius;
-        Finish roof = id switch
-        {
-            1 => Rose, 3 or 6 or 12 => Gilt, 4 => new(WallID.GreenStainedGlass, Lit: true),
-            5 or 8 or 11 => Copper, 7 or 9 or 13 => SeaBlue, _ => Teal
-        };
-        Panel(left, eave, right, floor - 1, id is 0 or 5 or 8 ? WallID.WhiteDynasty : Limestone);
+        // The physical wall remains selectable, including the outline and sill.
+        // Leave the stepped roof dark under the finer slate and terracotta edges.
         for (int dx = -h.Radius; dx <= h.Radius; dx++)
-        {
-            int top = Roof(id, dx);
-            for (int y = top; y < eave; y++)
-            {
-                bool rib = (dx == 0 || (Math.Abs(dx) + (eave - y) / 3) % 9 == 0);
-                Wall(x + dx, y, rib ? roof == Gilt ? Brass : Gilt : roof);
-            }
-        }
-        Spire(x, Roof(id, 0), id is 3 or 6 or 12 ? 14 : 8, roof == Gilt ? SeaBlue : Garnet);
+            Panel(x + dx, Roof(id, dx), x + dx, eave - 1, Slate);
+        Panel(left, eave, right, floor - 1, id is 0 or 5 or 8 ? Timber : Limestone);
         for (int level = 0; level < h.Floors; level++)
         {
             int sill = floor - level * 12;
             Panel(left, sill - 12, right, sill - 11, Slate);
-            Panel(left, sill - 11, right, sill - 11, level == h.Floors - 1 ? Gilt : Chalk);
             for (int dx = -8 * ((h.Radius - 3) / 8); dx <= h.Radius - 3; dx += 8)
-            {
-                if (dx == 0 && level == 0)
-                    continue;
-                Window(x + dx, sill, id == 4 ? WallID.GreenStainedGlass :
-                    (dx / 8 + level + id) % 4 == 0 ? WallID.BlueStarryGlassWall : Amber);
-            }
-            for (int side = -1; side <= 1; side += 2)
-            {
-                int pillar = x + side * (h.Radius - 1);
-                Panel(pillar, sill - 10, pillar, sill - 1, Chalk);
-                Wall(pillar, sill - 10, Gilt);
-                Wall(pillar, sill - 1, Brass);
-            }
+                if (dx != 0 || level != 0)
+                    Window(x + dx, sill, WallID.BlueStainedGlass);
             if (level == 1 && id is 1 or 2 or 7 or 10 or 12)
                 Balcony(left + 2, right - 2, sill);
         }
-        if (id is 3 or 6)
-            Dial(x, eave + 12, id == 3 ? 11 : 9, id == 3);
-        if (id == 13)
-            Helm(x, eave + 13, 9);
-        if (id is 2 or 7 or 12)
-        {
-            Finish cloth = id == 2 ? Garnet : id == 7 ? Teal : SeaBlue;
-            for (int side = -1; side <= 1; side += 2)
-            {
-                int post = x + side * 12;
-                Panel(post - 1, eave + 1, post + 1, eave + 17, cloth);
-                Panel(post - 1, eave + 15, post + 1, eave + 15, Gilt);
-                Wall(post, eave + 18, Gilt);
-                Wall(post, eave + 5, Star);
-            }
-        }
-        if (id == 4)
-        {
-            for (int i = -3; i <= 3; i++)
-            {
-                int stem = x + 8 * i;
-                int end = eave + 3 + i * i % 6;
-                Panel(stem, eave, stem, end, WallID.LivingLeaf);
-                Disc(stem, end, 1, WallID.Flower);
-            }
-        }
-        if (id == 11)
-        {
-            for (int i = 0; i < 3; i++)
-            {
-                int stack = right - 4 - i * 4;
-                int top = eave - 13 - i * 3;
-                Panel(stack - 1, top, stack + 1, Roof(id, stack - x), Copper);
-                Panel(stack - 1, top, stack + 1, top + 1, Brass);
-            }
-        }
-        if (id is 1 or 2 or 10)
-            Awning(x, floor - 9, 11, roof);
         Portico(Door(id));
     }
 }

@@ -14,7 +14,7 @@ namespace FracturedRefrain.Common.Harbor;
 [Autoload(Side = ModSide.Client)]
 public sealed class StarTideSystem : ModSystem
 {
-    private const string Key = "FracturedRefrain:StarTide";
+    internal const string Key = "FracturedRefrain:StarTide";
 
     internal static bool Outdoors => Main.netMode != NetmodeID.Server && !Main.gameMenu
         && HarborMap.InTide(Main.LocalPlayer.Center) && Main.LocalPlayer.GetModPlayer<HarborPlayer>().Room < 0;
@@ -51,7 +51,7 @@ public sealed class StarTideSystem : ModSystem
 // but precedes walls, solid terrain, platforms, NPCs and both player draw passes.
 internal sealed class StarTideBackdrop : Overlay
 {
-    private const int Period = HarborMap.Loop * 16;
+    internal const int Period = HarborMap.Loop * 16;
     private static readonly Rectangle Pixel = new(0, 0, 1, 1);
     private static readonly Color Ice = new(131, 230, 255, 0);
     private static readonly Color Pearl = new(255, 224, 171, 0);
@@ -73,11 +73,16 @@ internal sealed class StarTideBackdrop : Overlay
         Mode = OverlayMode.FadeOut;
     }
 
-    public override void Draw(SpriteBatch batch)
+    internal static Rectangle VisibleArea()
     {
         Vector2 inset = Main.GameViewMatrix.Translation;
         int x = (int)inset.X - 2, y = (int)inset.Y - 2;
-        Rectangle view = new(x, y, Main.screenWidth - x * 2, Main.screenHeight - y * 2);
+        return new Rectangle(x, y, Main.screenWidth - x * 2, Main.screenHeight - y * 2);
+    }
+
+    public override void Draw(SpriteBatch batch)
+    {
+        Rectangle view = VisibleArea();
         int sea = StarTide.Surface - (int)MathF.Round(Main.screenPosition.Y);
         // Each layer advances by a whole number of repeats over one current.
         float turn = (Main.screenPosition.X + view.Center.X) % Period / Period;
@@ -110,16 +115,16 @@ internal sealed class StarTideBackdrop : Overlay
         {
             Repeat(batch, vault.Value, view, top, view.Width * 11 / 10, sky, 0.05f + 0.04f * drift, Color.White);
             int glow = (int)(sky * (0.76f + 0.035f * MathF.Sin(time * 0.17f)));
-            Repeat(batch, veil.Value, view, top, view.Width, glow, turn + time / 180f, Color.White);
-            Repeat(batch, veil.Value, view, top + sky / 5, view.Width * 4 / 5, glow * 3 / 4,
-                turn - time / 240f + 0.3f, new Color(194, 163, 255) * 0.42f);
+            Repeat(batch, veil.Value, view, top, view.Width, glow, turn + time / 180f, Color.White * 0.54f);
+            HarborAurora.DrawCurtains(batch, view, top, sky, turn, time);
             Glints(batch, view, top, sky, drift * 0.09f, time, false);
             int size = h / 3;
             batch.Draw(moon.Value, new Rectangle(moonX - size / 2, top + sky * 2 / 5 - size / 2, size, size), Color.White);
         }
 
         int water = Math.Min(sea - horizon, h * 3 / 4);
-        Repeat(batch, ocean.Value, view, horizon, h * 3 / 2, water, turn * 3 + time / 144f, Color.White);
+        Repeat(batch, ocean.Value, view, horizon, h * 3 / 2, water, turn + time / 144f, Color.White);
+        HarborAurora.DrawReflections(batch, view, horizon, water, time);
         for (int i = 0; i < 88; i++)
         {
             float distance = i / 88f;
@@ -136,7 +141,7 @@ internal sealed class StarTideBackdrop : Overlay
         {
             int width = (int)(h * (0.052f + i * 0.015f));
             int height = width * 4 / 5;
-            float course = i * 0.38197f - turn * 2 - time * (3 + i) / 1800;
+            float course = i * 0.38197f - turn - time * (3 + i) / 1800;
             int x = view.Left + (int)(Wrap(course) * (view.Width + width)) - width;
             int y = horizon + (int)(water * (0.18f + i * 0.091f) + 2 * MathF.Sin(time * 1.4f + i));
             batch.Draw(sail.Value, new Rectangle(x, y - height * 15 / 16, width, height), Color.White);
@@ -163,8 +168,8 @@ internal sealed class StarTideBackdrop : Overlay
                     new Rectangle(0, skip / 2, 1024, 448 - skip / 2), Color.White);
         }
         if (sea + 640 > view.Top)
-            Repeat(batch, beams.Value, view, sea, 1280, 640, turn * 2 + time / 120f, Color.White);
-        Glints(batch, view, sea, view.Height, turn * 2, time, true);
+            Repeat(batch, beams.Value, view, sea, 1280, 640, turn + time / 120f, Color.White);
+        Glints(batch, view, sea, view.Height, turn, time, true);
 
         if (sea + 8 < view.Top)
             return;
@@ -172,11 +177,13 @@ internal sealed class StarTideBackdrop : Overlay
         for (int worldX = (view.Left + offset) / 8 * 8; worldX < view.Right + offset; worldX += 8)
         {
             float phase = worldX % Period * (MathHelper.TwoPi / Period);
-            float swell = MathF.Sin(phase * 41 + time * 1.8f) + 0.58f * MathF.Sin(phase * 97 - time * 2.6f);
+            float swell = MathF.Sin(phase * 21 + time * 1.8f) + 0.58f * MathF.Sin(phase * 49 - time * 2.6f);
             int crest = sea + (int)(swell * 2);
             int x = worldX - offset;
-            batch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(x, crest - 1, 8, 7), Pixel, Ice * 0.26f);
-            batch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(x, crest, 8, 2), Pixel, Ice * (0.71f - swell * 0.16f));
+            Color light = HarborAurora.Light(worldX, time);
+            light.A = 0;
+            batch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(x, crest - 1, 8, 7), Pixel, light * 0.26f);
+            batch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(x, crest, 8, 2), Pixel, light * (0.71f - swell * 0.16f));
         }
     }
 

@@ -41,18 +41,22 @@ internal static class HarborPackets
                 y >= HarborMap.Ceiling * 16 && y < HarborMap.Floor * 16)
                 visitor.Shift(new(x, y));
         }
-        else if (type == PacketType.HarborVisit && size == 5)
+        else if (type == PacketType.HarborVisit && size is 5 or 13)
         {
             int id = reader.ReadByte(), room = reader.ReadByte() - 1;
             byte region = reader.ReadByte(), flags = reader.ReadByte();
-            if (id >= Main.maxPlayers || room >= HarborMap.Count || region > 2 || flags > 3 ||
-                room >= 0 && ((flags & 1) != 0 || region != 0))
+            if (id >= Main.maxPlayers || room >= HarborMap.Count || region > 2)
                 return;
-            HarborPlayer traveler = Main.player[id].GetModPlayer<HarborPlayer>();
-            traveler.Room = room;
-            traveler.Region = region;
-            traveler.Sailing = (flags & 1) != 0;
-            traveler.InHarbor = (flags & 2) != 0;
+            if (size == 13)
+            {
+                float x = reader.ReadSingle(), y = reader.ReadSingle();
+                if (flags == 6 && region == 0 && Main.player[id].active && float.IsFinite(x) && float.IsFinite(y))
+                    Main.player[id].GetModPlayer<HarborPlayer>().ReceiveDoor(room, new(x, y));
+                return;
+            }
+            if (flags > 3 || room >= 0 && ((flags & 1) != 0 || region != 0))
+                return;
+            Main.player[id].GetModPlayer<HarborPlayer>().ReceiveVisit(room, region, flags);
         }
     }
 }

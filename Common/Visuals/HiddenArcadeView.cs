@@ -83,6 +83,10 @@ public sealed class HiddenArcadeView : ModSystem
             return;
         }
 
+        // A street and its cutaway share the same camera relative to the threshold.
+        if (HarborMap.Active && !HarborSystem.LegacyRooms)
+            return;
+
         // Clamp the visible viewport, not the unzoomed render target.
         static float Fit(float position, float inset, int size, int start, int end)
         {
@@ -117,6 +121,11 @@ public sealed class HiddenArcadeView : ModSystem
 
         if (!room.IsEmpty)
         {
+            if (HarborMap.Active && !HarborSystem.LegacyRooms)
+            {
+                ModContent.GetInstance<HarborView>().DrawSurround(batch, Main.LocalPlayer.GetModPlayer<HarborPlayer>().Room);
+                return;
+            }
             room.Offset(-x, -y);
             Cover(new(0, 0, width, room.Top));
             Cover(new(0, room.Bottom, width, height - room.Bottom));

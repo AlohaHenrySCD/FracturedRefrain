@@ -16,8 +16,8 @@ namespace FracturedRefrain.Common.Subworlds;
 public sealed class StarSeaSubworld : Subworld, IHarborTravel
 {
     private const string Key = "FracturedRefrain.StarSea";
-    public override int Width => 8400;
-    public override int Height => 2400;
+    public override int Width => 7200;
+    public override int Height => 1950;
     public override bool ShouldSave => true;
     public override List<GenPass> Tasks => [new PassLegacy("ThousandSails", (progress, _) =>
     {
@@ -41,7 +41,8 @@ public sealed class StarSeaSubworld : Subworld, IHarborTravel
     {
         // Earlier Star Sea files stored both depths beyond the bottom of the tile map.
         if (Main.netMode != NetmodeID.MultiplayerClient &&
-            (Main.worldSurface >= Main.maxTilesY || Main.rockLayer >= Main.maxTilesY))
+            !(Main.worldSurface >= HarborMap.Floor && Main.worldSurface < Main.rockLayer &&
+              Main.rockLayer < Main.UnderworldLayer))
             SetWorldLayers();
         base.PostReadFile();
     }

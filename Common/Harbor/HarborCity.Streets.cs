@@ -119,8 +119,8 @@ internal static partial class HarborCity
             Panel(x + dx, lamp - 11, x + dx, lamp + 13, Gilt);
         for (int dx = -14; dx <= 14; dx++)
         {
-            int roof = lamp - 13 - (int)Math.Sqrt(196 - dx * dx);
-            Panel(x + dx, roof, x + dx, lamp - 12, dx % 6 == 0 ? Brass : Gilt);
+            int roof = lamp - 13 - (14 - Math.Abs(dx)) * 3 / 2;
+            Panel(x + dx, roof, x + dx, lamp - 12, dx % 6 == 0 ? Brass : Teal);
             Wall(x + dx, roof, Halo);
             Wall(x + dx, lamp + 12, Gilt);
         }
@@ -132,7 +132,7 @@ internal static partial class HarborCity
                 Panel(x - half + 1, lamp + dy, x + half - 1, lamp + dy, Star);
         }
         Sconce(x, lamp, TorchID.White);
-        Spire(x, lamp - 26, 16, Teal);
+        Spire(x, lamp - 34, 13, Garnet);
     }
 
     private static void Orrery(int x, int y)

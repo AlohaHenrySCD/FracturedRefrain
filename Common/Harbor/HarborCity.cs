@@ -9,34 +9,71 @@ namespace FracturedRefrain.Common.Harbor;
 
 internal static partial class HarborCity
 {
-    // The index is the persistent address. The two dimensions on the right include the light baffle.
-    private readonly record struct House(int X, int Rise, int Radius, int Floors, int Crown, int Width, int Height);
+    // The index is the persistent address. The final two columns describe version 1 interiors.
+    internal readonly record struct House(int X, int Rise, int Radius, int Floors, int Crown, int Gables, int Width, int Height)
+    {
+        public int Side => (Radius + 2) / 4;
+        public bool SideOnRight => X < 3200;
+        public int Eave => Ground - Rise - Floors * 12;
+        public Rectangle Front => new(X - Radius + (SideOnRight ? 0 : Side), Eave,
+            Radius * 2 + 1 - Side, Floors * 12);
+
+        // Project parallel ridges a short distance toward the quay. The painted
+        // roof and the destructible stair-step edge sample this same outline.
+        public float RoofHeight(float column)
+        {
+            float half = Front.Width * .5f / Gables;
+            float peak = SideOnRight ? half : Side + half;
+            float height = 0;
+            for (int i = 0; i < Gables; i++, peak += half * 2)
+            {
+                float dx = (column - peak) * (SideOnRight ? 1 : -1);
+                float profile = dx < 0 ? 1 + dx / half :
+                    dx < Side ? 1 - .09f * dx / Side : .91f * (1 - (dx - Side) / half);
+                height = Math.Max(height, profile);
+            }
+            return height * Crown;
+        }
+    }
 
     private static readonly House[] Houses =
     [
-        new(2842,   0, 21, 2,  8,  79, 44), // 浅滩
-        new(2890,   0, 25, 2, 11,  85, 45), // 甜品
-        new(2925,  36, 30, 4, 16, 107, 57), // 旅店
-        new(2975,  72, 17, 6, 23,  81, 66), // 钟楼
-        new(3022,  36, 27, 2, 18,  95, 51), // 花房
-        new(3070,   0, 17, 1,  5,  75, 39), // 桥下
-        new(3110, 108, 26, 3, 24, 105, 63), // 天文台
-        new(3280,  72, 30, 4, 21, 115, 61), // 图书室
-        new(3420,   0, 30, 2,  9, 109, 50), // 船匠
-        new(3336,  36, 22, 2, 11,  91, 45), // 绘图
-        new(3364,   0, 24, 2,  9,  91, 48), // 织帆
-        new(3448,  36, 21, 3, 13,  93, 52), // 机械
-        new(3392,  36, 30, 3, 20, 109, 57), // 港务
-        new(3490,   0, 17, 4, 19,  85, 48), // 领航
+        new(2842,   0, 21, 2,  8, 2,  79, 44), // 浅滩
+        new(2890,   0, 25, 2, 11, 2,  85, 45), // 甜品
+        new(2925,  36, 30, 4, 16, 3, 107, 57), // 旅店
+        new(2975,  72, 17, 6, 23, 1,  81, 66), // 钟楼
+        new(3022,  36, 27, 2, 18, 2,  95, 51), // 花房
+        new(3070,   0, 17, 1,  5, 1,  75, 39), // 桥下
+        new(3110, 108, 26, 3, 24, 2, 105, 63), // 天文台
+        new(3280,  72, 30, 4, 21, 3, 115, 61), // 图书室
+        new(3420,   0, 30, 2,  9, 3, 109, 50), // 船匠
+        new(3336,  36, 22, 2, 11, 1,  91, 45), // 绘图
+        new(3364,   0, 24, 2,  9, 2,  91, 48), // 织帆
+        new(3448,  36, 21, 3, 13, 2,  93, 52), // 机械
+        new(3392,  36, 30, 3, 20, 2, 109, 57), // 港务
+        new(3490,   0, 17, 4, 19, 1,  85, 48), // 领航
     ];
 
     internal static Point Berth => new(3562, Ground);
+    internal static House Building(int id) => Houses[id];
     internal static Point Door(int id) => new(Houses[id].X, Ground - Houses[id].Rise);
+
+    // The opening leaves two jambs and the lintel. Its floor coincides with the street.
+    internal static Rectangle Cutaway(int id)
+    {
+        Rectangle front = Houses[id].Front;
+        return new(front.X + 1, front.Y + 1, front.Width - 2, front.Height - 1);
+    }
 
     internal static Rectangle Interior(int id)
     {
         House h = Houses[id];
-        return new(2330 + 290 * (id % 7) - h.Width / 2, 180 + 230 * (id / 7) - h.Height, h.Width, h.Height);
+        int center = 2330 + 290 * (id % 7), bottom = 180 + 230 * (id / 7);
+        if (HarborSystem.LegacyRooms)
+            return new(center - h.Width / 2, bottom - h.Height, h.Width, h.Height);
+        Rectangle room = Cutaway(id);
+        room.Inflate(Shell, Shell);
+        return new(center - room.Width / 2, bottom - room.Height, room.Width, room.Height);
     }
 
     internal static int RoomAt(int x, int y, int margin = 0)
@@ -54,8 +91,39 @@ internal static partial class HarborCity
     }
 
     private const int Shell = 5;
-    internal static Point Entry(int id) => new(Interior(id).Left + 12, Interior(id).Bottom - Shell);
-    internal static Point Resident(int id) => new(Interior(id).Center.X + 4, Entry(id).Y);
+
+    // The inner four courses are mineable. Reveal them as soon as someone
+    // opens a recess, before an occupant or an item can fall behind the mask.
+    internal static Rectangle VisibleInterior(int id, Rectangle occupant)
+    {
+        Rectangle room = Interior(id);
+        Rectangle hall = room;
+        hall.Inflate(-Shell, -Shell);
+        Rectangle pixels = new(hall.X * 16, hall.Y * 16, hall.Width * 16, hall.Height * 16);
+        if (HarborSystem.LegacyRooms || HarborSystem.Broken(id) || !pixels.Contains(occupant))
+            return room;
+        for (int x = hall.Left - 1; x <= hall.Right; x++)
+            if (!WorldGen.SolidTile(x, hall.Top - 1) || !WorldGen.SolidTile(x, hall.Bottom))
+                return room;
+        for (int y = hall.Top; y < hall.Bottom; y++)
+            if (!WorldGen.SolidTile(hall.Left - 1, y) || !WorldGen.SolidTile(hall.Right, y))
+                return room;
+        return hall;
+    }
+
+    internal static Point Entry(int id)
+    {
+        Rectangle room = Interior(id);
+        int offset = HarborSystem.LegacyRooms ? 12 : Shell + Door(id).X - Cutaway(id).Left;
+        return new(room.Left + offset, room.Bottom - Shell);
+    }
+
+    internal static Point Resident(int id)
+    {
+        Point p = Entry(id);
+        return new(HarborSystem.LegacyRooms ? Interior(id).Center.X + 4 :
+            p.X + (Houses[id].SideOnRight ? -6 : 6), p.Y);
+    }
 
     internal static void Generate()
     {
@@ -108,9 +176,11 @@ internal static partial class HarborCity
         }
     }
 
-    private static int Roof(int id, int dx)
+    internal static int Roof(int id, int dx)
     {
         House h = Houses[id];
+        if (!HarborSystem.LegacyRooms)
+            return h.Eave - (int)MathF.Round(h.RoofHeight(dx + h.Radius + .5f));
         double t = Math.Abs(dx) / (double)h.Radius;
         double profile = id is 1 or 4 or 6 or 7 or 12 or 13 ? Math.Sqrt(1 - t * t) : 1 - t;
         return Door(id).Y - h.Floors * 12 - (int)Math.Round(profile * h.Crown);
@@ -124,11 +194,11 @@ internal static partial class HarborCity
         {
             int x = h.X + dx;
             yield return new(x, ground, h.Rise == 0 ? TileID.MarbleBlock : TileID.Platforms);
-            // Fill the vertical steps between columns so a steep dome has no diagonal gaps.
-            int shoulder = dx + (dx < 0 ? -1 : 1);
-            int bottom = Math.Abs(dx) == h.Radius ? ground - 1 : Roof(id, shoulder);
+            int bottom = Math.Abs(dx) == h.Radius ? ground - 1 :
+                Math.Max(Roof(id, dx), Math.Max(Roof(id, dx - 1), Roof(id, dx + 1)));
             for (int y = Roof(id, dx); y <= bottom; y++)
-                yield return new(x, y, y <= ground - h.Floors * 12 ? WallID.GoldBrick : WallID.MarbleBlock, true);
+                yield return new(x, y, y > h.Eave ? WallID.MarbleBlock :
+                    HarborSystem.LegacyRooms ? WallID.GoldBrick : WallID.GraniteBlock, true);
         }
 
         Rectangle r = Interior(id);

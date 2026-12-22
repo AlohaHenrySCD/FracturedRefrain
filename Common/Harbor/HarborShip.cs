@@ -19,7 +19,8 @@ internal static class HarborShip
     internal static float X { get; private set; }
     internal static int Heading { get; private set; }
     internal static int Mooring(int region) => (region == 0 ? HarborMap.Right + 104 : HarborMap.Landing(region).X + 110) * 16;
-    internal static int Marker(int region) => (HarborMap.Limits(region).East - 126) * 16;
+    // Halfway between the swimmer's wrap points, out of view at both ends.
+    internal static int Marker(int region) => (HarborMap.Limits(region).East - 80 - HarborMap.Loop / 2) * 16;
     internal static bool AtMarker => X >= Marker(Region);
     internal static bool Docked => X == Mooring(Region) && Heading == 0;
     internal static float Waterline => HarborMap.Sea * 16;

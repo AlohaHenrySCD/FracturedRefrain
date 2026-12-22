@@ -84,6 +84,14 @@ internal abstract class HarborResident(byte id, short appearance) : ModNPC
         player.GetModPlayer<HarborPlayer>().Room == (HarborSystem.Broken(Id) ? -1 : Id);
 
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) => SameSpace(Main.LocalPlayer);
+    public override Color? GetAlpha(Color drawColor)
+    {
+        if (Main.netMode == NetmodeID.Server || HarborSystem.LegacyRooms || HarborSystem.Broken(Id))
+            return null;
+        float light = ModContent.GetInstance<HarborView>().InteriorLight(Id);
+        return light >= 1 ? null : drawColor * light;
+    }
+
     public override bool PreHoverInteract(bool mouseIntersects) => SameSpace(Main.LocalPlayer);
     public override bool CanChat() => SameSpace(Main.LocalPlayer) && !Main.LocalPlayer.dead && !Main.LocalPlayer.ghost;
 

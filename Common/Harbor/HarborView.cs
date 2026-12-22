@@ -9,7 +9,7 @@ using Terraria.ModLoader;
 namespace FracturedRefrain.Common.Harbor;
 
 [Autoload(Side = ModSide.Client)]
-public sealed class HarborView : ModSystem
+public sealed partial class HarborView : ModSystem
 {
     private static readonly Color Rope = new(82, 61, 75);
     private static readonly Color Gold = new(254, 187, 98);
@@ -52,9 +52,13 @@ public sealed class HarborView : ModSystem
         int pulse = (int)(3 * MathF.Sin(3 * time));
         void Mark(Point tile, Color color) => Star(tile.X * 16 + 8 - sx, tile.Y * 16 - 82 - sy + pulse, color);
         if (visit.Room >= 0)
-            Mark(HarborCity.Entry(visit.Room), Glow);
+        {
+            if (HarborSystem.LegacyRooms || Reveal > .5f)
+                Mark(HarborCity.Entry(visit.Room), Glow);
+        }
         else
         {
+            HarborAurora.DrawMotes(Main.spriteBatch, time);
             if (visit.Region == 0)
             {
                 int gate = HarborMap.ReturnGate.X * 16 + 8 - sx, y = HarborMap.ReturnGate.Y * 16 - sy;

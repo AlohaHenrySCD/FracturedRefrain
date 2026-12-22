@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.GameContent;
+using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
@@ -53,8 +54,29 @@ public sealed class HarborInterface : ModSystem
         if (Main.mouseLeft && Main.mouseLeftRelease)
         {
             Main.mouseLeftRelease = false;
-            HarborSystem.Request(action, (byte)argument);
+            if (action is HarborAction.Door or HarborAction.LeaveRoom)
+                ModContent.GetInstance<HarborView>().UseDoor(action, argument);
+            else
+                HarborSystem.Request(action, (byte)argument);
         }
+    }
+
+    private static void DoorButton(int x, int y, int width, string title, HarborAction action, int id)
+    {
+        Button(x, y, width, title, action, id);
+        if (action == HarborAction.Restore || !Main.mouseRight || !Main.mouseRightRelease ||
+            Main.LocalPlayer.mouseInterface)
+            return;
+        // The mouse is in UI space here. Use the raw game viewport for the world hit test.
+        Vector2 cursor = Vector2.Transform(new Vector2(PlayerInput.MouseX, PlayerInput.MouseY),
+            Matrix.Invert(Main.GameViewMatrix.TransformationMatrix)) + Main.screenPosition;
+        Point door = action == HarborAction.Door ? HarborCity.Door(id) : HarborCity.Entry(id);
+        Vector2 delta = cursor - door.ToWorldCoordinates(8, 0);
+        if (Math.Abs(delta.X) > 52 || delta.Y is < -130 or > 0)
+            return;
+        Main.mouseRightRelease = false;
+        Main.LocalPlayer.mouseInterface = true;
+        ModContent.GetInstance<HarborView>().UseDoor(action, id);
     }
 
     private static bool Draw()
@@ -75,7 +97,7 @@ public sealed class HarborInterface : ModSystem
         {
             int room = visit.Room;
             if (HarborSystem.Broken(room) || HarborSystem.Near(player, HarborCity.Entry(room)))
-                Button(cx, y, width, Text("LeaveRoom"), HarborAction.LeaveRoom, room);
+                DoorButton(cx, y, width, Text("LeaveRoom"), HarborAction.LeaveRoom, room);
             return true;
         }
         if (HarborSystem.Near(player, HarborMap.Landing(visit.Region)))
@@ -98,7 +120,7 @@ public sealed class HarborInterface : ModSystem
                 continue;
             bool closed = HarborSystem.Broken(id);
             string title = Text(closed ? "Restore" : "Visit") + "  " + HarborResident.NameOf(id);
-            Button(cx, y, width, title, closed ? HarborAction.Restore : HarborAction.Door, id);
+            DoorButton(cx, y, width, title, closed ? HarborAction.Restore : HarborAction.Door, id);
             break;
         }
         return true;

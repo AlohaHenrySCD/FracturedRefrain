@@ -17,7 +17,8 @@ internal static class HarborMap
 {
     internal const int Sea = 1050, Ground = 1044;
     internal const int Left = 2820, Right = 3600, Ceiling = 610, Count = 14;
-    internal const int Loop = 320, UpperShore = Left - 64;
+    internal const int Loop = 160, UpperShore = Left - 64;
+    private const int Offshore = 420, IslandRadius = 92;
     internal static readonly Point Arrival = new(UpperShore, Surface(UpperShore));
     internal static readonly Point ReturnGate = new(Left - 10, Ground + 1);
     internal static IHarborTravel Travel;
@@ -27,12 +28,12 @@ internal static class HarborMap
     // player's permitted stretch of sea; swimming or teleporting never unlocks an island.
     internal static (int West, int East) Limits(int region) => region switch
     {
-        1 => (250, 1350),
-        2 => (5050, 6150),
-        _ => (2070, 4350)
+        1 => (800 - IslandRadius - Offshore, 800 + IslandRadius + Offshore),
+        2 => (5600 - IslandRadius - Offshore, 5600 + IslandRadius + Offshore),
+        _ => (Left - Offshore, Right + Offshore)
     };
 
-    internal const int Floor = 1500;
+    internal const int Floor = 1180;
     internal static bool InTide(Vector2 worldPosition)
     {
         Point p = worldPosition.ToTileCoordinates();
@@ -56,14 +57,23 @@ internal static class HarborMap
 
     internal static int Surface(int x)
     {
-        int distance = x < 1540 ? Math.Abs(x - 800) - 92 :
-            x > 4860 ? Math.Abs(x - 5600) - 92 : Math.Max(Left - x, x - Right);
+        int distance = x < Left - Offshore ? Math.Abs(x - 800) - IslandRadius :
+            x >= Right + Offshore ? Math.Abs(x - 5600) - IslandRadius : Math.Max(Left - x, x - Right);
         if (distance <= 0)
             return Ground;
         if (distance <= 96)
             return Ground + distance / 8;
-        double depth = Math.Min(distance - 96, 490) * 0.76;
-        return Ground + 12 + (int)(depth * (1 + 0.07 * Math.Sin(x * 0.04) + 0.04 * Math.Sin(x * 0.13)));
+
+        // Swimmers wrap from 340 to 180 tiles offshore. Match the seabed a
+        // full 64 tiles on either side of the landing, including the camera edges.
+        const int shelf = 116, shelfDepth = 19, deepest = 64;
+        if (distance < shelf)
+        {
+            double t = (distance - 96.0) / (shelf - 96);
+            return Sea + 6 + (int)Math.Round((shelfDepth - 6) * t * t * (3 - 2 * t));
+        }
+        double wave = Math.Tau * ((distance - shelf) % Loop) / Loop;
+        return Sea + shelfDepth + (int)Math.Round((deepest - shelfDepth) * (0.5 - 0.5 * Math.Cos(wave)));
     }
 
     internal static void Generate()
@@ -87,12 +97,13 @@ internal static class HarborMap
         {
             int top = Surface(x);
             bool pier = x >= Left && x <= Right;
-            ushort shore = pier ? TileID.MarbleBlock : x > 4860 ? TileID.SnowBlock : TileID.Sand;
+            bool glacier = x >= Right + Offshore;
+            ushort shore = pier ? TileID.MarbleBlock : glacier ? TileID.SnowBlock : TileID.Sand;
             for (int y = top; y < Floor; y++)
             {
                 int depth = y - top;
                 ushort material = depth < 9 ? shore : depth < 28 ? TileID.Sandstone : TileID.Stone;
-                if (x > 4860 && depth is >= 9 and < 38)
+                if (glacier && depth is >= 9 and < 38)
                     material = TileID.IceBlock;
                 Main.tile[x, y].ResetToType(material);
             }
