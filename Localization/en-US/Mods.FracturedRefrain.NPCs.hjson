@@ -252,11 +252,14 @@ Fer: {
 	}
 
 	MysteryBox: {
-		Button: Airdrop Gacha
+		Button: Airdrop (closed)
+		Closed: The airdrop is closed. No coins taken, no prizes given.
+		RehearseNow: Pick Play Catch to rehearse with me!
+		RehearseAfterEye: Come back after you beat the Eye of Cthulhu to rehearse with me!
 		OpenPrompt:
 			'''
-			Wanna spin 'Captain Fer's Supreme Cosmic Drop-Silver-For-Vibes-Gold-For-Double-Thrills-Platinum-To-Kick-The-Crate-Down Airdrop Surprise Machine'? Dead simple: toss in Silver, Gold, or Platinum coins and a gift crate drops straight from the sky!
-			(Mr. Barnaby: The full title exceeded the dialogue button by forty-one characters, so I took the liberty of shortening it. Also: prize pools and drop crates are still being tallied for Phase 2.)
+			I did name it, though! 'Captain Fer's Supreme Cosmic Drop-Silver-For-Vibes-Gold-For-Double-Thrills-Platinum-To-Kick-The-Crate-Down Airdrop Surprise Machine'!
+			(Mr. Barnaby: Forty-one characters too long, miss. Might we put 'Airdrop' on the button when we open?)
 			'''
 		InsertSilver_1: Just Silver? Eh, better than pocket lint. Watch your head—a small crate's dropping right now, not my fault if it bonks you!
 		InsertSilver_2:
