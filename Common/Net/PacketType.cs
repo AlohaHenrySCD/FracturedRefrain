@@ -1,5 +1,7 @@
 namespace FracturedRefrain.Common.Net;
 
+// 1–146 frozen (including gaps), 147–191 AlohaHenry, 192–239 xj282,
+// 240–255 reserved for shared extensions. Register new IDs via PacketHandler.Register.
 internal enum PacketType : byte
 {
     // Reserve zero so a default value cannot trigger gameplay.

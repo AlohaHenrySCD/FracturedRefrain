@@ -16,6 +16,8 @@ namespace FracturedRefrain.Common.Systems.SkyAi.DeepSeek;
 
 public sealed class DeepSeekLifeSystem : ModSystem
 {
+    public override bool IsLoadingEnabled(Mod mod) => SkyAiWorldSystem.ChallengeEnabled(SkyAiKind.DeepSeek);
+
     internal static bool Ready { get; private set; }
     private static SkyAiDeepSeekPlayer Current => SkyAiDeepSeekPlayer.Current;
 

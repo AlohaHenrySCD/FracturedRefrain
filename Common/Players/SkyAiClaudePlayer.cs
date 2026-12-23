@@ -34,8 +34,18 @@ public sealed class SkyAiClaudePlayer : ModPlayer, ISkyAiPlayerHandler
         return boss;
     }
 
-    public override void Load() => On_Player.FreeUpPetsAndMinions += PreserveMinions;
-    public override void Unload() => On_Player.FreeUpPetsAndMinions -= PreserveMinions;
+    // ClaudeSealGlobalProjectile still references this ModPlayer.
+    public override void Load()
+    {
+        if (SkyAiWorldSystem.ChallengeEnabled(Kind))
+            On_Player.FreeUpPetsAndMinions += PreserveMinions;
+    }
+
+    public override void Unload()
+    {
+        if (SkyAiWorldSystem.ChallengeEnabled(Kind))
+            On_Player.FreeUpPetsAndMinions -= PreserveMinions;
+    }
 
     // ItemCheck frees occupied slots before Shoot, even when the new minion will never spawn.
     private static void PreserveMinions(On_Player.orig_FreeUpPetsAndMinions orig, Player player, Item item)

@@ -22,6 +22,8 @@ public sealed class ChatGPTScaling : GlobalNPC
 
 public sealed class ChatGPTLink : ModSystem
 {
+    public override bool IsLoadingEnabled(Mod mod) => SkyAiWorldSystem.ChallengeEnabled(SkyAiKind.ChatGPT);
+
     internal const int FlashTicks = 21;
 
     public override void PostUpdateEverything()

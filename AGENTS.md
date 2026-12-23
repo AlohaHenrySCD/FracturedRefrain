@@ -11,7 +11,8 @@
 - 难度与数值设计以**大师模式**为主（兼顾传奇，不以经典模式为主要调平基准）；配置 Boss 血量与敌对弹幕伤害时按大师实际倍率校核。
 - 粒子、音效、纯视觉仅在 `Main.netMode != NetmodeID.Server` 时执行。
 - 生成 NPC、改世界、掉落、核心随机仅在 `Main.netMode != NetmodeID.MultiplayerClient` 时执行。
-- 弹幕/NPC 状态用 `ai[]` 或 `SendExtraAI` / `ReceiveExtraAI`，关键变更设 `netUpdate = true`。自定义包统一登记 `PacketType`。
+- 弹幕/NPC 状态用 `ai[]` 或 `SendExtraAI` / `ReceiveExtraAI`，关键变更设 `netUpdate = true`。新增自定义包按[个人号段](docs/contracts/packets.md)在 `PacketType` 登记，由模块通过 `PacketHandler.Register` 独立注册收包。
+- 跨模块联动走公共层的轻量接口或标记，禁止直接访问对方模块的私有字段。公共底座改动单独提小 PR，先合入再接功能。
 - 不改无关文件，不重写他人文档，不维护全局 `CHANGELOG.md`；待办按作者分区记入根目录 `TODO.md`（各自记在自己名下）。
 
 ## 主代理与子代理分工
@@ -22,9 +23,9 @@
 
 ## 按需查阅
 
-- 改功能只读并同步更新对应的 `docs/features/<slug>.md`，新功能单开文件。
+- 改功能只读并同步更新对应的 `docs/features/<slug>.md`，新功能单开文件，包格式和钩子契约随功能维护，不再追加到公共大表。`docs/dormant/` 存放已暂停内容，未明确重启时不读、不照抄。
 - 新版「穹顶之外」顶部 500 格是隐藏区，四间街机房已占用部分区域。其余留给城市按模块布置室内，不预划房间。街道可横穿，室内互不可见。设计城市或修改天穹生成前先读[城市室内规范](docs/features/city-interiors.md)。
 - 改联机发包、公共 Buff、掉落或 `Common/` 时，读 `docs/contracts/`，查活跃 PR 的文件列表。两人共写大类优先按功能拆成 `partial class`。
 - 讨论方案先 `ls board/`，按文件名选读，跳过 `board/archive/`。未拍板的提案绝不能直接当开发需求实现。
-- 贴图与类同名同路径。显示文案写入 `Localization/zh-Hans/` 对应模块的 `.hjson`，同步英文模板。
+- 贴图与类同名同路径。新功能在 `Localization/zh-Hans/` 单开 `Mods.FracturedRefrain.<模块>.hjson`，同步英文模板。
 - 构建、测试、SDK、参考源码和 CT 107 发版按需查 `CONTRIBUTING.md`。

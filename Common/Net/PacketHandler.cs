@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.IO;
 using FracturedRefrain.Content.NPCs.Bosses.BlankNotebook;
 using FracturedRefrain.Common.Players;
@@ -13,6 +15,20 @@ namespace FracturedRefrain.Common.Net;
 
 internal static class PacketHandler
 {
+    private const byte FirstModuleId = 147;
+    private static readonly Dictionary<PacketType, Action<BinaryReader, int, int>> Handlers = new();
+
+    // The reader is past the type byte. Check direction and exact size (including type) before reading.
+    internal static void Register(PacketType type, Action<BinaryReader, int, int> handler)
+    {
+        if ((byte)type < FirstModuleId)
+            throw new ArgumentOutOfRangeException(nameof(type), "Reserved or frozen packet ID.");
+        ArgumentNullException.ThrowIfNull(handler);
+        Handlers.Add(type, handler);
+    }
+
+    internal static void Clear() => Handlers.Clear();
+
     internal static void Request(PacketType type, AzureLoongFate choice = AzureLoongFate.None)
     {
         if (Main.netMode == NetmodeID.SinglePlayer)
@@ -134,17 +150,22 @@ internal static class PacketHandler
         stream.Position -= header;
         int size = reader.ReadUInt16() - header;
         stream.Position = start;
-        if (size == 32)
-        {
-            if (Main.netMode == NetmodeID.MultiplayerClient && start + size <= stream.Length &&
-                (PacketType)reader.ReadByte() == PacketType.TrailState)
-                Hardmode.Outings.TrailRoutes.Receive(reader);
-            return;
-        }
-        if (size is not (1 or 2 or 3 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 13 or 14 or 19) || start + size > stream.Length)
+        if (size < 1 || start + size > stream.Length)
             return;
 
         PacketType type = (PacketType)reader.ReadByte();
+        if ((byte)type >= FirstModuleId)
+        {
+            if (Handlers.TryGetValue(type, out var handler))
+                handler(reader, whoAmI, size);
+            return;
+        }
+        if (type == PacketType.TrailState)
+        {
+            if (size == 32 && Main.netMode == NetmodeID.MultiplayerClient)
+                Hardmode.Outings.TrailRoutes.Receive(reader);
+            return;
+        }
         if (type == PacketType.LibraryReadShelf)
         {
             if (size == 5 && Main.netMode == NetmodeID.Server && Netplay.Clients[whoAmI].State == 10)
