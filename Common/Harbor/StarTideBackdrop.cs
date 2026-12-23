@@ -52,6 +52,11 @@ public sealed class StarTideSystem : ModSystem
 internal sealed class StarTideBackdrop : Overlay
 {
     internal const int Period = HarborMap.Loop * 16;
+    internal static readonly (int X, int Floor, int Width, bool Mirror)[] Hills =
+    [
+        (2802, HarborMap.Ground + 2, 175, false), (2908, HarborMap.Ground - 31, 232, true),
+        (3262, HarborMap.Ground - 31, 194, false), (3376, HarborMap.Ground + 2, 158, true)
+    ];
     private static readonly Rectangle Pixel = new(0, 0, 1, 1);
     private static readonly Color Ice = new(131, 230, 255, 0);
     private static readonly Color Pearl = new(255, 224, 171, 0);
@@ -95,10 +100,8 @@ internal sealed class StarTideBackdrop : Overlay
         {
             // Feet disappear behind the quay or inside a gallery's solid spandrel.
             // Keep this layer in the city, clear of both repeating offshore strips.
-            Hill(batch, view, 2802, HarborMap.Ground + 2, 175, false);
-            Hill(batch, view, 2908, HarborMap.Ground - 31, 232, true);
-            Hill(batch, view, 3262, HarborMap.Ground - 31, 194, false);
-            Hill(batch, view, 3376, HarborMap.Ground + 2, 158, true);
+            foreach (var hill in Hills)
+                Hill(batch, view, hill.X, hill.Floor, hill.Width, hill.Mirror);
         }
     }
 

@@ -8,26 +8,26 @@ namespace FracturedRefrain.Common.Harbor;
 
 internal static partial class HarborCity
 {
-    // Each gallery reaches the wall on the landing side. A change of stair
-    // direction needs the full span below it, so both flights stay connected.
-    private static (int Side, int Open) Gallery(int id, int level) => (id, level) switch
+    // Start is the last flat tile before the first step, measured from the left.
+    // In narrow rooms climb inward over the door to keep the entrance clear.
+    // Gaps leave the window or machinery open through the floor above.
+    private static (int Start, int Direction, int LeftGap, int RightGap) Gallery(int id, int level) => (id, level) switch
     {
-        (0, _) => (1, 18),         // Net loft
-        (1, _) => (-1, 17),        // Tea terrace
-        (2 or 7, 2) => (-1, 0),
-        (3, _) => (1, 26),         // Pendulum shaft
-        (4, 1) => (-1, 22),
-        (4, 2) => (-1, 34),        // Stepped conservatory
-        (5, _) => (-1, 25),
-        (6, 2) => (-1, 38),        // Telescope
-        (7, 3) => (1, 23),
-        (8, 1) => (-1, 51),
-        (8, 2) => (-1, 56),        // Ship hoist
-        (10, _) => (-1, 30),
-        (11, 1) => (1, 30),
-        (12 or 13, 1) => (-1, 0),
-        (13, 2) => (1, 25),
-        _ => (1, 0)
+        (_, 0) => (0, 0, 0, 0),
+        (0, _) => (33, -1, 0, 10),    // Net loft
+        (1, _) => (28, 1, 15, 0),     // Tea terrace
+        (2, 1 or 3) or (7 or 12, 2) => (36, 1, 0, 0),
+        (3, _) => (26, -1, 10, 0),    // Pendulum shaft
+        (4, _) => (31, 1, 15, 0),     // Conservatory
+        (6, 1) => (29, 1, 0, 0),
+        (6, 2) => (29, 1, 21, 0),     // Telescope
+        (7, 3) => (14, -1, 0, 20),
+        (8, _) => (14, -1, 0, 26),    // Ship hoist
+        (10, _) => (14, -1, 0, 16),
+        (11, 1) => (2, 1, 0, 14),
+        (13, 3) => (26, -1, 0, 12),
+        (9 or 11 or 13, _) => (2, 1, 0, 0),
+        _ => (14, -1, 0, 0)
     };
 
     private static void Room(int id)
@@ -62,8 +62,8 @@ internal static partial class HarborCity
         for (int level = 0; level < Storeys(id); level++)
         {
             int floor = hall.Bottom - StoreyHeight * level;
-            var (side, open) = level == 0 ? (0, 0) : Gallery(id, level);
-            int a = left + (side > 0 ? open : 0), b = right - (side < 0 ? open : 0);
+            var (start, direction, leftGap, rightGap) = Gallery(id, level);
+            int a = left + leftGap, b = right - rightGap;
             Panel(a, floor - 2, b, floor - 1, skirt);
             Panel(a, floor - 3, b, floor - 3, beam);
             if (level == 0)
@@ -79,8 +79,7 @@ internal static partial class HarborCity
                 Stroke(post, floor + 5, post - sign * 4, floor + 1, beam);
                 Wall(post, floor + 5, Brass);
             }
-            int landing = side > 0 ? right - 5 : left + 5;
-            Stairs(landing - side * StoreyHeight, floor + StoreyHeight, side, StoreyHeight);
+            Stairs(left + start, floor + StoreyHeight, direction, StoreyHeight);
         }
 
         Furnish(id, hall);
@@ -89,7 +88,7 @@ internal static partial class HarborCity
 
     // Use real glass. Its two tints mark sky and water even after a reload.
     // The client follows each surviving pane, including in the tall atria.
-    private static void SeaWindow(int x, int floor, int radius = 5, int height = 11)
+    private static void SeaWindow(int x, int floor, int radius = 5, int height = 10)
     {
         int sill = floor - 3, horizon = floor - height / 3 - 2;
         int rise = Math.Min(radius, height / 2);
@@ -184,89 +183,76 @@ internal static partial class HarborCity
 
         switch (id)
         {
-            case 0: // Salvaged portholes. A net hangs beside the sorting loft.
-                for (int x = 3; x <= 15; x++)
+            case 0: // The net drops through the open end of the sorting loft.
+                for (int x = 26; x <= 34; x++)
                 {
-                    int drop = (16 - Math.Abs(x - 9)) / 2;
-                    Panel(left + x, roof + 2, left + x, roof + drop, WallID.WroughtIronFence);
+                    int drop = 11 - Math.Abs(x - 30);
+                    Panel(left + x, roof + 1, left + x, roof + drop, WallID.WroughtIronFence);
                     Wall(left + x, roof + drop, x % 3 == 0 ? Amber : Brass);
                 }
-                Porthole(left + 9, y - 10, 5);
-                SeaWindow(left + 23, y);
-                Place(3, y, TileID.SeaweedPlanter);
-                Place(8, y, TileID.Kegs);
-                Place(11, y, TileID.Kegs);
-                Desk(21, y, TileID.ShipInABottle);
-                Place(41, y, TileID.WorkBenches);
-                Place(54, y, TileID.Benches);
-                Place(60, y, TileID.SeaweedPlanter);
+                SeaWindow(left + 7, y);
+                Porthole(left + 29, y - 7, 3);
+                Place(1, y, TileID.SeaweedPlanter);
+                Desk(7, y, TileID.ShipInABottle);
+                Place(12, y, TileID.Lamps);
+                Place(25, y, TileID.Kegs);
+                Place(28, y, TileID.Kegs);
                 for (int i = 0; i < 3; i++)
-                    Porthole(left + 25 + 13 * i, up - 7, i == 1 ? 5 : 4);
-                Place(21, up, TileID.WorkBenches);
-                Place(25, up, TileID.Kegs);
-                Place(28, up, TileID.Kegs);
-                Desk(38, up, TileID.FishBowl);
-                Place(47, up, TileID.SeaweedPlanter);
-                Place(51, up, TileID.Benches);
-                Lights(y, 2, 16, 42, 58);
-                Lights(up, 3, 16, 31, 45, 61);
+                    Porthole(left + 5 + 8 * i, up - 6, i == 1 ? 4 : 3);
+                Place(2, up, TileID.WorkBenches);
+                Place(6, up, TileID.Kegs);
+                Desk(13, up, TileID.FishBowl);
+                Place(18, up, TileID.SeaweedPlanter);
+                Place(22, up, TileID.Benches);
+                Lights(y, 1, 13, 24, 34);
+                Lights(up, 1, 9, 17, 25, 34);
                 break;
-            case 1: // A bakery beneath a piano terrace, open to the bay.
-                SeaWindow(left + 63, y, 7, 25);
-                Vine(left + 56, roof + 1, 8, Rose);
-                Vine(left + 69, roof + 1, 5, Rose);
-                for (int i = -7; i <= 7; i++)
+            case 1: // A striped canopy over the piano terrace, open to the bay.
+                SeaWindow(left + 7, y, 6, 21);
+                Vine(left + 2, roof + 1, 7, Rose);
+                Vine(left + 12, roof + 1, 4, Rose);
+                for (int i = -5; i <= 5; i++)
                 {
-                    int end = y - 7 + (Math.Abs(i) % 3 == 0 ? 0 : 1);
-                    Panel(left + 24 + i, y - 11, left + 24 + i, end, (i + 7) / 3 % 2 == 0 ? Rose : Linen);
+                    int end = up - 6 + (Math.Abs(i) % 3 == 0 ? 0 : 1);
+                    Panel(left + 21 + i, up - 10, left + 21 + i, end, (i + 5) / 2 % 2 == 0 ? Rose : Linen);
                 }
-                Place(3, y, TileID.Sinks);
-                Place(8, y, TileID.CookingPots);
-                Desk(22, y, TileID.SliceOfCake, false);
-                Desk(25, y, TileID.TeaKettle, false);
-                Place(28, y, TileID.Lamps);
-                Desk(50, y, TileID.Bowls);
-                Place(59, y, TileID.PottedPlants1);
-                Place(63, y, TileID.Benches);
-                Place(68, y, TileID.PottedPlants2);
-                SeaWindow(left + 14, up);
-                SeaWindow(left + 29, up);
-                Place(9, up, TileID.Lamps);
-                Desk(14, up, TileID.SliceOfCake);
-                Desk(29, up, TileID.TeaKettle);
-                Place(39, up, TileID.Pianos);
-                Place(44, up, TileID.Benches);
-                Place(51, up, TileID.PottedPlants2);
-                Lights(y, 4, 16, 45, 56, 70);
-                Lights(up, 6, 21, 36, 51, 69);
+                Place(1, y, TileID.Sinks);
+                Desk(8, y, TileID.SliceOfCake);
+                Place(13, y, TileID.CookingPots);
+                Place(16, y, TileID.Lamps);
+                Place(36, y, TileID.Benches);
+                Place(40, y, TileID.PottedPlants1);
+                SeaWindow(left + 32, up, 4);
+                Desk(21, up, TileID.TeaKettle);
+                Desk(32, up, TileID.SliceOfCake);
+                Place(37, up, TileID.Pianos);
+                Lights(y, 1, 14, 29, 41);
+                Lights(up, 14, 27, 38);
                 break;
-            case 2: // The fireplace, guest dining room, curtained beds and a rooftop bath.
-                Panel(left + 7, up + 1, left + 11, y - 3, Slate);
-                Panel(left + 5, y - 3, left + 13, y - 3, Timber);
-                Place(8, y, TileID.Fireplace);
-                Place(14, y, TileID.Benches);
-                Place(21, y, TileID.Sinks);
-                Place(25, y, TileID.CookingPots);
-                Desk(33, y, TileID.Bowls);
-                Place(55, y, TileID.GrandfatherClocks);
-                Desk(63, y, TileID.Books, false);
-                Place(83, y, TileID.Lamps);
-                Place(86, y, TileID.PottedPlants1);
-                for (int i = 0; i < 3; i++)
+            case 2: // Hearth, dining room, curtained beds and a rooftop bath.
+                Panel(left + 2, up + 1, left + 6, y - 3, Slate);
+                Panel(left + 1, y - 3, left + 7, y - 3, Timber);
+                Place(3, y, TileID.Fireplace);
+                Place(8, y, TileID.Benches);
+                SeaWindow(left + 16, y);
+                Desk(16, y, TileID.Bowls);
+                Place(21, y, TileID.Lamps);
+                Place(34, y, TileID.Kegs);
+                Place(44, y, TileID.GrandfatherClocks);
+                Place(48, y, TileID.Sinks);
+                Place(4, up, TileID.CookingPots);
+                Place(16, up, TileID.Sinks);
+                for (int i = 0; i < 2; i++)
                 {
-                    int bay = 28 + 17 * i;
+                    int bay = 24 + 12 * i;
                     SeaWindow(left + bay, up);
-                    Desk(bay, up, i == 1 ? TileID.TeaKettle : TileID.Bowls);
+                    Desk(bay, up, i == 0 ? TileID.TeaKettle : TileID.Bowls);
                 }
-                Place(3, up, TileID.Kegs);
-                Place(8, up, TileID.CookingPots);
-                Place(73, up, TileID.Pianos);
-                Place(78, up, TileID.Benches);
-                Place(82, up, TileID.PottedPlants2);
-                for (int i = 0; i < 3; i++)
+                Place(43, up, TileID.Pianos);
+                for (int i = 0; i < 2; i++)
                 {
-                    int bed = 10 + i * 21, x = left + bed;
-                    Finish curtain = i == 1 ? SeaBlue : Garnet;
+                    int bed = 9 + i * 17, x = left + bed;
+                    Finish curtain = i == 0 ? SeaBlue : Garnet;
                     SeaWindow(x + 1, high, 4);
                     Panel(x - 6, high - 11, x + 8, high - 11, Timber);
                     Panel(x - 6, high - 10, x - 5, high - 4, curtain);
@@ -275,281 +261,223 @@ internal static partial class HarborCity
                     Place(bed, high, TileID.Beds);
                     Place(bed + 5, high, TileID.Benches);
                 }
-                Stacks(82, high, 2);
-                Stacks(4, attic, 3);
-                Desk(24, attic, TileID.Candles);
-                SeaWindow(c, attic, 9, 12);
-                Place(37, attic, TileID.PottedPlants2);
-                Place(44, attic, TileID.Benches);
-                Place(51, attic, TileID.PottedPlants2);
-                for (int i = 0; i < 2; i++)
-                {
-                    int bath = 63 + 13 * i;
-                    SeaWindow(left + bath + 1, attic);
-                    Place(bath, attic, TileID.Bathtubs);
-                    Place(bath + 5, attic, TileID.Sinks);
-                }
-                Lights(y, 4, 18, 32, 55, 68, 84);
-                Lights(up, 4, 20, 36, 54, 70, 85);
-                Lights(high, 4, 19, 40, 61, 69, 85);
-                Lights(attic, 4, 19, 35, 55, 70, 85);
+                Stacks(42, high, 2);
+                Stacks(3, attic, 2);
+                Desk(15, attic, TileID.Candles);
+                SeaWindow(c, attic, 6);
+                Place(20, attic, TileID.PottedPlants2);
+                Place(24, attic, TileID.Benches);
+                Place(29, attic, TileID.PottedPlants2);
+                SeaWindow(left + 40, attic);
+                Place(39, attic, TileID.Bathtubs);
+                Place(45, attic, TileID.Sinks);
+                Lights(y, 1, 10, 22, 35, 48);
+                Lights(up, 3, 17, 30, 43);
+                Lights(high, 2, 18, 35, 48);
+                Lights(attic, 3, 18, 33, 48);
                 break;
-            case 3: // The clock, its weights and a pendulum share a four-storey shaft.
-                int face = left + 13;
-                Panel(face - 10, roof + 1, face + 10, y - 3, WallID.CogWall);
+            case 3: // A pendulum and two weights run down the six-storey clock tower.
+                int face = left + 5, works = attic - StoreyHeight, tower = works - StoreyHeight;
+                Panel(left + 1, roof + 1, left + 9, y - 3, WallID.CogWall);
                 for (int sign = -1; sign <= 1; sign += 2)
                 {
-                    int chain = face + sign * 8, end = sign < 0 ? high - 2 : up - 4;
-                    Panel(chain, roof + 13, chain, end, Brass);
+                    int chain = face + sign * 3, end = sign < 0 ? attic : high;
+                    Panel(chain, roof + 6, chain, end, Brass);
                     Panel(chain - 1, end, chain + 1, end + 4, Copper);
                     Panel(chain - 1, end + 1, chain + 1, end + 1, Gilt);
                 }
-                Stroke(face, roof + 11, face + 2, y - 11, Gilt);
-                Disc(face + 2, y - 11, 4, Brass);
-                Disc(face + 2, y - 11, 3, Amber);
-                Dial(face, roof + 12, 10, true);
-                Place(4, y, TileID.GrandfatherClocks);
-                Place(10, y, TileID.WorkBenches);
-                Place(16, y, TileID.TinkerersWorkbench);
-                Place(22, y, TileID.Lamps);
-                Place(41, y, TileID.Anvils);
-                Place(55, y, TileID.HeavyWorkBench);
-                Place(60, y, TileID.GrandfatherClocks);
-                Dial(left + 36, up - 7, 5, true);
-                Place(28, up, TileID.GrandfatherClocks);
-                Place(34, up, TileID.WorkBenches);
-                Place(40, up, TileID.TinkerersWorkbench);
-                Place(56, up, TileID.GrandfatherClocks);
-                Stacks(28, high, 2);
-                Desk(40, high, TileID.Candelabras);
-                Place(55, high, TileID.Benches);
-                SeaWindow(left + 35, attic, 6);
-                SeaWindow(left + 51, attic, 6);
-                Desk(35, attic, TileID.Books);
-                Place(44, attic, TileID.GrandfatherClocks);
-                Place(50, attic, TileID.Benches);
-                Place(56, attic, TileID.Lamps);
-                Lights(y, 4, 21, 43, 59);
-                Lights(up, 5, 21, 29, 43, 58);
-                Lights(high, 3, 23, 29, 43, 58);
-                Lights(attic, 2, 24, 28, 43, 59);
+                Stroke(face, roof + 6, face + 1, y - 9, Gilt);
+                Disc(face + 1, y - 9, 3, Brass);
+                Disc(face + 1, y - 9, 2, Amber);
+                Dial(face, roof + 6, 5, true);
+                Place(1, y, TileID.GrandfatherClocks);
+                Place(5, y, TileID.WorkBenches);
+                Place(20, y, TileID.Anvils);
+                Place(26, y, TileID.Lamps);
+                Dial(left + 17, up - 6, 4, true);
+                Place(11, up, TileID.GrandfatherClocks);
+                Place(17, up, TileID.TinkerersWorkbench);
+                Place(26, up, TileID.GrandfatherClocks);
+                Place(11, high, TileID.Anvils);
+                Place(16, high, TileID.HeavyWorkBench);
+                Place(26, high, TileID.Lamps);
+                Stacks(11, attic, 1);
+                Place(16, attic, TileID.WorkBenches);
+                Place(26, attic, TileID.GrandfatherClocks);
+                SeaWindow(left + 17, works, 4);
+                Desk(18, works, TileID.Candles);
+                Place(26, works, TileID.Lamps);
+                SeaWindow(left + 20, tower);
+                Place(11, tower, TileID.GrandfatherClocks);
+                Desk(20, tower, TileID.Books);
+                Place(26, tower, TileID.GrandfatherClocks);
+                foreach (int floor in new[] { y, up, high, attic, works, tower })
+                    Lights(floor, 10, 23, 27);
                 break;
-            case 4: // Descending vines mark the two nursery balconies.
-                SeaWindow(left + 65, y, 10, 38);
-                for (int i = 0; i < 6; i++)
-                    Vine(left + 45 + 5 * i, roof + 1, 5 + i * 7 % 12, i % 2 == 0 ? Rose : WallID.Flower);
-                Vine(left + 54, high + 1, 8, WallID.Flower);
-                Vine(left + 54, up + 1, 5, Rose);
-                SeaWindow(left + 26, y);
-                Desk(26, y, TileID.ClayPot);
-                Place(3, y, TileID.PottedPlants1);
-                Place(8, y, TileID.Sinks);
-                Place(47, y, TileID.Benches);
-                Place(58, y, TileID.PottedPlants2);
-                Place(62, y, TileID.PottedPlants1);
-                Place(65, y, TileID.ClayPot);
-                Place(68, y, TileID.PottedCrystalPlants);
-                Place(72, y, TileID.PottedPlants2);
-                SeaWindow(left + 31, up, 8);
-                Place(3, up, TileID.SeaweedPlanter);
-                Place(9, up, TileID.ClayPot);
-                Place(23, up, TileID.PottedPlants2);
-                Place(28, up, TileID.PottedPlants1);
-                Place(34, up, TileID.PottedCrystalPlants);
-                Place(39, up, TileID.Lamps);
-                Place(45, up, TileID.Benches);
-                Place(50, up, TileID.PottedPlants1);
-                SeaWindow(left + 14, high);
-                Place(9, high, TileID.PottedPlants2);
-                Place(14, high, TileID.PottedCrystalPlants);
-                Desk(26, high, TileID.Bottles);
-                Place(35, high, TileID.Sinks);
-                Place(39, high, TileID.PottedPlants1);
-                Lights(y, 4, 18, 49, 55, 75);
-                Lights(up, 4, 21, 40, 56, 75);
-                Lights(high, 4, 21, 38, 53, 74);
+            case 4: // Vines trail over the sea window and the nursery balcony.
+                SeaWindow(left + 7, y, 6, 21);
+                for (int i = 0; i < 3; i++)
+                    Vine(left + 2 + i * 5, roof + 1, i == 1 ? 3 : 7 + i, i == 1 ? Rose : WallID.Flower);
+                Place(2, y, TileID.PottedPlants2);
+                Place(7, y, TileID.ClayPot);
+                Place(11, y, TileID.Benches);
+                Place(16, y, TileID.PottedPlants1);
+                Place(38, y, TileID.SeaweedPlanter);
+                Place(42, y, TileID.PottedCrystalPlants);
+                SeaWindow(left + 23, up);
+                for (int i = 0; i < 3; i++)
+                    Vine(left + 31 + 5 * i, roof + 1, 3 + i % 2 * 2, i == 1 ? WallID.Flower : Rose);
+                Place(16, up, TileID.PottedPlants1);
+                Desk(23, up, TileID.Bottles);
+                Place(29, up, TileID.Sinks);
+                Place(33, up, TileID.PottedCrystalPlants);
+                Place(39, up, TileID.PottedPlants2);
+                Lights(y, 1, 14, 31, 43);
+                Lights(up, 15, 29, 44);
                 break;
-            case 5: // A giant folded homework boat above the toy bench.
-                int mast = left + 52;
-                for (int i = 0; i < 9; i++)
+            case 5: // Folded paper boat above the toy bench.
+                int mast = left + 23;
+                for (int i = 0; i < 4; i++)
                 {
-                    Panel(mast - i, roof + 4 + i, mast, roof + 4 + i, Linen);
-                    Panel(mast + 1, roof + 4 + i, mast + i, roof + 4 + i, SeaBlue);
+                    Panel(mast - i, roof + 1 + i, mast, roof + 1 + i, Linen);
+                    Panel(mast + 1, roof + 1 + i, mast + i, roof + 1 + i, SeaBlue);
                 }
-                for (int i = 0; i < 5; i++)
-                    Panel(mast - 10 + i, roof + 13 + i, mast + 10 - i, roof + 13 + i, i == 0 ? Garnet : Linen);
-                for (int i = 0; i < 6; i++)
-                    Wall(mast - 8 + i * 3, roof + 19 + i % 2, Teal);
-                SeaWindow(left + 22, y, 4);
-                Place(4, y, TileID.Benches);
-                Place(9, y, TileID.Lamps);
-                Place(21, y, TileID.Pianos);
-                Place(43, y, TileID.WorkBenches);
-                Desk(52, y, TileID.ShipInABottle);
-                Place(59, y, TileID.SeaweedPlanter);
-                for (int i = 0; i < 5; i++)
-                {
-                    int x = left + 13 + i * 5, h = roof + 2 + (4 - Math.Abs(i - 2) * 2);
-                    Panel(x - 2, h, x + 2, h, Brass);
-                    Disc(x, h + 1, 1, i % 2 == 0 ? Teal : Garnet);
-                }
-                Stacks(8, up, 2);
-                Desk(22, up, TileID.Books);
-                Place(30, up, TileID.Beds);
-                Place(35, up, TileID.Lamps);
-                Lights(y, 4, 16, 44, 60);
-                Lights(up, 4, 16, 30, 42, 62);
+                for (int i = 0; i < 3; i++)
+                    Panel(mast - 4 + i, roof + 5 + i, mast + 4 - i, roof + 5 + i, i == 0 ? Garnet : Linen);
+                SeaWindow(left + 5, y, 4);
+                Desk(5, y, TileID.ShipInABottle);
+                Place(20, y, TileID.WorkBenches);
+                Place(24, y, TileID.Benches);
+                Lights(y, 1, 11, 28);
                 break;
-            case 6: // Observatory. A two-storey brass-framed window behind the tripod.
-                int pivot = left + 62;
-                for (int dx = -18; dx <= 18; dx++)
+            case 6: // A two-storey brass-framed window behind the telescope.
+                int pivot = left + 10;
+                for (int dx = -9; dx <= 9; dx++)
                 {
-                    int x = pivot + 3 + dx;
-                    int top = roof + 2 + Math.Max(0, Math.Abs(dx) - 15);
+                    int x = pivot + dx;
+                    int top = roof + 1 + Math.Max(0, Math.Abs(dx) - 6);
                     Wall(x, top, Brass);
-                    Panel(x, top + 1, x, up - 1, Math.Abs(dx) is 12 or 18 ? Brass : WallID.BlueStarryGlassWall);
-                    Wall(x, roof + 7, Brass);
+                    Panel(x, top + 1, x, up - 1, Math.Abs(dx) is 6 or 9 ? Brass : WallID.BlueStarryGlassWall);
+                    Wall(x, roof + 6, Brass);
                 }
-                for (int i = 0; i < 6; i++)
-                    Wall(left + 54 + 4 * i, roof + 10 - i * 5 % 7, Star);
-                Stroke(pivot, up - 12, pivot - 6, up - 1, Timber);
-                Stroke(pivot, up - 12, pivot + 6, up - 1, Timber);
-                for (int i = -9; i <= 15; i++)
+                for (int i = 0; i < 5; i++)
+                    Wall(pivot - 7 + 3 * i, roof + 8 - i * 5 % 6, Star);
+                Stroke(pivot, up - 9, pivot - 5, up - 1, Timber);
+                Stroke(pivot, up - 9, pivot + 5, up - 1, Timber);
+                for (int i = -6; i <= 8; i++)
                 {
-                    int h = up - 12 - i / 2, r = i < 0 ? 1 : 2;
-                    Panel(pivot + i, h - r, pivot + i, h + r, i % 7 == 0 ? Gilt : Copper);
+                    int h = up - 10 - i / 2, r = i < 0 ? 1 : 2;
+                    Panel(pivot + i, h - r, pivot + i, h + r, i % 5 == 0 ? Gilt : Copper);
                 }
-                Disc(pivot, up - 11, 2, Brass);
-                Wall(pivot, up - 11, Amber);
-                Porthole(left + 35, y - 8, 4);
-                Stacks(4, y, 3);
-                Desk(24, y, TileID.Books);
-                Desk(56, y, TileID.CrystalBall);
-                Place(77, y, TileID.Benches);
-                Place(82, y, TileID.Lamps);
-                Dial(left + 32, up - 7, 6, false);
-                Place(3, up, TileID.GrandfatherClocks);
-                Place(9, up, TileID.Lamps);
-                Place(24, up, TileID.WorkBenches);
-                Place(30, up, TileID.Benches);
-                Desk(42, up, TileID.Candles);
-                Place(49, up, TileID.Lamps);
-                Place(72, up, TileID.WorkBenches);
-                Stacks(9, high, 3);
-                Porthole(left + 31, high - 7, 5);
-                Desk(31, high, TileID.CrystalBall);
-                Place(40, high, TileID.GrandfatherClocks);
-                Lights(y, 3, 17, 29, 51, 64, 80);
-                Lights(up, 4, 19, 40, 50, 63, 80);
-                Lights(high, 4, 21, 40, 52, 80);
-                Sconce(pivot + 3, high - 7, TorchID.White);
+                Disc(pivot, up - 9, 2, Brass);
+                Wall(pivot, up - 9, Amber);
+                Stacks(2, y, 2);
+                Porthole(left + 14, y - 6, 4);
+                Desk(14, y, TileID.Books);
+                Place(36, y, TileID.Benches);
+                Place(42, y, TileID.Lamps);
+                Place(2, up, TileID.Lamps);
+                Place(16, up, TileID.WorkBenches);
+                Dial(left + 25, up - 6, 5, false);
+                Desk(25, up, TileID.CrystalBall);
+                Place(36, up, TileID.GrandfatherClocks);
+                Stacks(22, high, 2);
+                SeaWindow(left + 35, high);
+                Desk(35, high, TileID.Candles);
+                Place(41, high, TileID.Lamps);
+                Lights(y, 2, 10, 20, 30, 41);
+                Lights(up, 1, 19, 31, 42);
+                Lights(high, 1, 20, 29, 42);
+                Sconce(pivot, high - 7, TorchID.White);
                 break;
-            case 7: // A lending desk and reading galleries beside the tall west window.
-                SeaWindow(left + 11, high, 9, 25);
-                Stacks(4, y, 3);
-                SeaWindow(left + 26, y);
-                Desk(26, y, TileID.Books);
-                Place(33, y, TileID.GrandfatherClocks);
-                Stacks(58, y, 3);
-                Place(84, y, TileID.Benches);
-                Place(89, y, TileID.PottedPlants1);
-                Stacks(23, up, 4);
-                SeaWindow(c, up, 6);
-                Desk(47, up, TileID.Candelabras);
-                Stacks(57, up, 4);
-                Place(78, up, TileID.Benches);
-                Place(83, up, TileID.Pianos);
-                Place(88, up, TileID.Lamps);
-                Place(7, high, TileID.PottedPlants2);
-                Desk(13, high, TileID.Books);
-                Place(19, high, TileID.Lamps);
-                Stacks(26, high, 5);
-                Desk(53, high, TileID.Candles);
-                Stacks(61, high, 3);
-                Place(84, high, TileID.Benches);
-                Porthole(left + 33, attic - 7, 5);
-                Porthole(left + 79, attic - 7, 5);
-                Desk(33, attic, TileID.Books);
-                Place(40, attic, TileID.Lamps);
-                Stacks(45, attic, 5);
-                Place(70, attic, TileID.GrandfatherClocks);
-                Desk(79, attic, TileID.Candelabras);
-                Place(87, attic, TileID.PottedPlants2);
-                Lights(y, 3, 18, 34, 56, 72, 88);
-                Lights(up, 4, 19, 33, 40, 54, 68, 77, 90);
-                Lights(high, 3, 20, 34, 48, 60, 72, 88);
-                Lights(attic, 3, 20, 26, 41, 55, 70, 87);
+            case 7: // A lending desk and two reading galleries beside the tall window.
+                SeaWindow(left + 40, high, 8, 21);
+                Place(4, y, TileID.Benches);
+                Place(16, y, TileID.Lamps);
+                SeaWindow(left + 34, y);
+                Desk(34, y, TileID.Books);
+                Stacks(41, y, 2);
+                Stacks(5, up, 4);
+                SeaWindow(c, up, 4);
+                Desk(25, up, TileID.Candelabras);
+                Stacks(31, up, 1);
+                Place(43, up, TileID.Pianos);
+                Place(48, up, TileID.Lamps);
+                Place(5, high, TileID.Benches);
+                Stacks(16, high, 3);
+                Place(29, high, TileID.GrandfatherClocks);
+                Desk(40, high, TileID.Candles);
+                Place(45, high, TileID.PottedPlants2);
+                Stacks(4, attic, 4);
+                Porthole(left + 24, attic - 6, 4);
+                Desk(24, attic, TileID.Books);
+                Place(29, attic, TileID.Lamps);
+                Lights(y, 2, 15, 28, 40, 49);
+                Lights(up, 3, 19, 31, 46);
+                Lights(high, 3, 15, 31, 49);
+                Lights(attic, 3, 17, 30, 49);
                 break;
-            case 8: // A full hull hangs from two block-and-tackle hoists over the saws.
-                int mid = left + 70;
+            case 8: // A hull hangs from two block-and-tackle hoists over the saws.
+                int mid = left + 37;
                 for (int sign = -1; sign <= 1; sign += 2)
                 {
-                    int x = mid + sign * 14;
-                    Panel(x - 1, roof + 1, x + 1, roof + 3, Copper);
-                    Panel(x, roof + 3, x, up - 10, Brass);
-                    Disc(x, roof + 6, 2, Brass);
-                    Wall(x, roof + 6, Amber);
+                    int x = mid + sign * 7;
+                    Panel(x - 1, roof + 1, x + 1, roof + 2, Copper);
+                    Panel(x, roof + 2, x, y - 13, Brass);
+                    Disc(x, roof + 4, 2, Brass);
+                    Wall(x, roof + 4, Amber);
                 }
-                for (int dx = -23; dx <= 23; dx++)
+                for (int dx = -11; dx <= 11; dx++)
                 {
-                    int deck = up - 10 - dx * dx / 130;
-                    int keel = up - 1 - dx * dx / 41;
-                    Panel(mid + dx, deck, mid + dx, keel, dx % 5 == 0 ? Copper : Timber);
+                    int deck = y - 12 - dx * dx / 55;
+                    int keel = y - 6 - dx * dx / 16;
+                    Panel(mid + dx, deck, mid + dx, keel, dx % 4 == 0 ? Copper : Timber);
                     Wall(mid + dx, deck, Gilt);
                     Wall(mid + dx, deck + 1, Teal);
                     Wall(mid + dx, keel, Slate);
-                    if (dx % 6 == 0 && Math.Abs(dx) < 18)
-                        Disc(mid + dx, deck + 4, 1, Amber);
+                    if (dx % 4 == 0 && Math.Abs(dx) < 8)
+                        Wall(mid + dx, deck + 3, Amber);
                 }
-                SeaWindow(left + 29, y, 7);
-                Place(4, y, TileID.Kegs);
-                Place(8, y, TileID.Kegs);
-                Place(23, y, TileID.Sawmill);
-                Place(30, y, TileID.HeavyWorkBench);
-                Place(36, y, TileID.Anvils);
-                Place(59, y, TileID.Kegs);
-                Place(62, y, TileID.Kegs);
-                Place(69, y, TileID.Sawmill);
-                Place(75, y, TileID.WorkBenches);
-                Place(86, y, TileID.Benches);
-                Place(91, y, TileID.Lamps);
-                Porthole(left + 30, up - 7, 5);
-                Place(8, up, TileID.Benches);
-                Desk(30, up, TileID.ShipInABottle);
-                Place(37, up, TileID.Lamps);
-                Place(41, up, TileID.WorkBenches);
-                Stacks(10, high, 2);
-                Desk(25, high, TileID.Books);
-                Place(33, high, TileID.Benches);
-                Lights(y, 4, 19, 37, 59, 74, 90);
-                Lights(up, 4, 20, 38, 52, 64, 76, 89);
-                Lights(high, 4, 19, 34, 47, 61, 77, 92);
+                SeaWindow(left + 8, y);
+                Place(3, y, TileID.Kegs);
+                Place(7, y, TileID.Kegs);
+                Place(15, y, TileID.Anvils);
+                Place(30, y, TileID.Sawmill);
+                Place(36, y, TileID.HeavyWorkBench);
+                Place(42, y, TileID.Kegs);
+                Place(46, y, TileID.WorkBenches);
+                Porthole(left + 15, up - 6, 4);
+                Place(5, up, TileID.Benches);
+                Desk(15, up, TileID.ShipInABottle);
+                Place(21, up, TileID.Lamps);
+                Lights(y, 1, 14, 26, 49);
+                Lights(up, 3, 10, 23, 37, 49);
                 break;
             case 9: // A set of sail plans below the island chart.
-                for (int i = 0; i < 3; i++)
+                for (int i = 0; i < 2; i++)
                 {
-                    int x = left + 7 + i * 9;
-                    Panel(x - 3, y - 11, x + 3, y - 5, SeaBlue);
-                    Panel(x - 3, y - 12, x + 3, y - 12, Timber);
+                    int x = left + 23 + i * 9;
+                    Panel(x - 3, y - 10, x + 3, y - 5, SeaBlue);
+                    Panel(x - 3, y - 11, x + 3, y - 11, Timber);
                     Panel(x - 2, y - 6, x + 2, y - 6, Linen);
                     Stroke(x - 2, y - 8, x, y - 10, Linen);
                     Panel(x, y - 10, x, y - 7, Linen);
-                    if (i > 0)
+                    if (i == 1)
+                    {
                         Stroke(x + 2, y - 8, x, y - 10, Linen);
-                    if (i == 2)
                         Wall(x + 1, y - 9, Garnet);
+                    }
                 }
-                Desk(9, y, TileID.Books);
-                Desk(24, y, TileID.ShipInABottle);
-                Place(47, y, TileID.WorkBenches);
-                Place(51, y, TileID.Lamps);
-                Stacks(65, y, 2);
-                Panel(left + 4, up - 12, left + 38, up - 3, Brass);
-                Panel(left + 5, up - 11, left + 37, up - 4, Teal);
-                for (int i = 0; i < 29; i++)
+                Place(1, y, TileID.Lamps);
+                Place(7, y, TileID.WorkBenches);
+                Place(24, y, TileID.Bookcases);
+                Desk(31, y, TileID.ShipInABottle);
+                Panel(left + 2, up - 10, left + 20, up - 3, Brass);
+                Panel(left + 3, up - 9, left + 19, up - 4, Teal);
+                for (int i = 0; i < 15; i++)
                 {
-                    int x = left + 7 + i, h = up - 8 + (int)Math.Round(2 * Math.Sin(i * .35));
-                    if (i % 7 == 0)
+                    int x = left + 4 + i, h = up - 7 + (int)Math.Round(2 * Math.Sin(i * .65));
+                    if (i % 4 == 0)
                     {
                         Disc(x, h, 1, Linen);
                         Wall(x, h, i == 0 ? Garnet : Amber);
@@ -557,149 +485,125 @@ internal static partial class HarborCity
                     else if (i % 2 == 0)
                         Wall(x, h, Gilt);
                 }
-                Dial(left + 48, up - 7, 5, false);
-                SeaWindow(left + 63, up, 6);
-                Place(6, up, TileID.Benches);
-                Place(15, up, TileID.Lamps);
-                Place(26, up, TileID.WorkBenches);
-                Place(47, up, TileID.WorkBenches);
-                Place(47, up - 1, TileID.Books);
-                Desk(63, up, TileID.Candles);
-                Lights(y, 2, 20, 30, 47, 57, 70);
-                Lights(up, 3, 16, 30, 41, 55, 71);
+                SeaWindow(left + 28, up);
+                Place(4, up, TileID.Benches);
+                Place(10, up, TileID.Lamps);
+                Place(18, up, TileID.WorkBenches);
+                Place(18, up - 1, TileID.Books);
+                Desk(28, up, TileID.Candles);
+                Lights(y, 2, 11, 19, 28);
+                Lights(up, 1, 21, 35);
                 break;
-            case 10: // The four sails hang unrolled beside the double-height dye floor.
+            case 10: // The four sails hang unrolled beside the dye floor.
                 for (int i = 0; i < 4; i++)
                 {
-                    int x = left + 55 + 7 * i;
+                    int x = left + 26 + 4 * i;
                     Finish cloth = i switch { 0 => Linen, 1 => Garnet, 2 => Teal, _ => SeaBlue };
-                    int hem = y - 7 - i % 3 * 3;
-                    Panel(x - 2, roof + 4, x + 2, hem, cloth);
-                    Panel(x - 2, roof + 3, x + 2, roof + 3, Timber);
-                    Panel(x - 2, hem, x + 2, hem, Gilt);
+                    int hem = y - 6 - i % 3 * 2;
+                    Panel(x - 1, roof + 3, x + 1, hem, cloth);
+                    Panel(x - 1, roof + 2, x + 1, roof + 2, Timber);
+                    Panel(x - 1, hem, x + 1, hem, Gilt);
                     Wall(x, hem - 2, Amber);
                 }
-                SeaWindow(left + 26, y);
                 Place(3, y, TileID.Sinks);
                 Place(7, y, TileID.Kegs);
-                Place(23, y, TileID.Loom);
-                Place(29, y, TileID.Loom);
-                Place(49, y, TileID.PottedPlants2);
-                Place(55, y, TileID.DyeVat);
-                Place(61, y, TileID.Sinks);
-                Place(68, y, TileID.DyeVat);
-                Place(74, y, TileID.WorkBenches);
-                SeaWindow(left + 14, up);
-                SeaWindow(left + 36, up, 7);
-                Place(9, up, TileID.LivingLoom);
-                Place(15, up, TileID.Benches);
-                Place(24, up, TileID.Lamps);
-                Desk(36, up, TileID.Candles);
-                Place(44, up, TileID.Loom);
-                Lights(y, 4, 18, 31, 49, 59, 73);
-                Lights(up, 5, 21, 27, 45, 59, 73);
+                Place(26, y, TileID.Loom);
+                Place(31, y, TileID.DyeVat);
+                Place(36, y, TileID.Lamps);
+                SeaWindow(left + 15, up);
+                Place(5, up, TileID.LivingLoom);
+                Desk(15, up, TileID.Candles);
+                Place(21, up, TileID.Loom);
+                Lights(y, 2, 12, 24, 36);
+                Lights(up, 3, 9, 22, 36);
                 break;
             case 11: // A vertical engine room with a glowing navigation core.
-                Panel(left + 3, high + 1, left + 27, y - 4, WallID.CogWall);
-                Panel(left + 6, high + 3, left + 7, y - 4, Copper);
-                Panel(left + 23, high + 3, left + 24, y - 4, Copper);
-                Panel(left + 7, up, left + 23, up + 1, Brass);
+                Panel(left + 22, high + 1, left + 34, y - 4, WallID.CogWall);
+                Panel(left + 24, high + 2, left + 25, y - 4, Copper);
+                Panel(left + 31, high + 2, left + 32, y - 4, Copper);
+                Panel(left + 23, up, left + 33, up + 1, Brass);
                 for (int i = 0; i < 3; i++)
                 {
-                    int x = left + 8 + 7 * i, h = up - 7 + 7 * i, r = i == 1 ? 6 : 4;
+                    int x = left + 25 + 3 * i, h = up - 7 + 6 * i, r = i == 1 ? 4 : 3;
                     Disc(x, h, r, Brass);
                     Disc(x, h, r - 1, Slate);
                     Disc(x, h, r - 2, i == 1 ? Teal : Amber);
-                    Disc(x, h, 1, i == 1 ? Star : Copper);
+                    Wall(x, h, i == 1 ? Star : Copper);
                     Sconce(x, h, i == 1 ? TorchID.White : TorchID.Torch);
                 }
-                Place(4, y, TileID.SteampunkBoiler);
-                Place(13, y, TileID.HeavyWorkBench);
-                Place(23, y, TileID.Anvils);
-                Place(28, y, TileID.Lamps);
-                Place(49, y, TileID.TinkerersWorkbench);
-                Place(55, y, TileID.WorkBenches);
-                Place(71, y, TileID.SteampunkBoiler);
-                Porthole(left + 46, up - 7, 5);
-                Place(33, up, TileID.GrandfatherClocks);
-                Desk(45, up, TileID.CrystalBall);
-                Place(54, up, TileID.HeavyWorkBench);
-                Place(69, up, TileID.Lamps);
-                Place(74, up, TileID.Benches);
-                SeaWindow(left + 15, high, 7);
-                SeaWindow(left + 59, high, 7);
-                Desk(15, high, TileID.Books);
-                Stacks(28, high, 3);
-                Place(46, high, TileID.TinkerersWorkbench);
-                Place(57, high, TileID.Benches);
-                Place(68, high, TileID.GrandfatherClocks);
-                Lights(y, 6, 32, 48, 58, 72);
-                Lights(up, 23, 36, 55, 71);
-                Lights(high, 4, 22, 35, 49, 65, 75);
+                Place(1, y, TileID.Lamps);
+                Place(7, y, TileID.HeavyWorkBench);
+                Place(24, y, TileID.TinkerersWorkbench);
+                Place(28, y, TileID.Anvils);
+                Place(32, y, TileID.SteampunkBoiler);
+                Porthole(left + 11, up - 6, 4);
+                Place(1, up, TileID.Lamps);
+                Place(9, up, TileID.GrandfatherClocks);
+                Place(17, up, TileID.WorkBenches);
+                SeaWindow(left + 24, high, 6);
+                Stacks(3, high, 2);
+                Place(12, high, TileID.Benches);
+                Desk(24, high, TileID.CrystalBall);
+                Place(31, high, TileID.TinkerersWorkbench);
+                Lights(y, 1, 11, 21);
+                Lights(up, 1, 18, 34);
+                Lights(high, 3, 15, 33);
                 break;
             case 12: // Registry below the archive and a three-banner council hall.
-                SeaWindow(left + 30, y);
-                SeaWindow(left + 61, y);
                 Place(4, y, TileID.GrandfatherClocks);
-                Place(9, y, TileID.Lamps);
-                Desk(30, y, TileID.Books);
-                Desk(61, y, TileID.Candles);
-                Stacks(71, y, 3);
-                Place(85, y, TileID.PottedPlants2);
-                Stacks(7, up, 4);
-                Stacks(28, up, 2);
-                SeaWindow(c, up, 6);
-                Desk(45, up, TileID.Books);
-                Stacks(56, up, 3);
-                Place(81, up, TileID.Benches);
-                Place(86, up, TileID.Lamps);
-                SeaWindow(left + 12, high, 6);
-                SeaWindow(left + 78, high, 6);
+                Place(16, y, TileID.Lamps);
+                Stacks(30, y, 2);
+                SeaWindow(left + 43, y);
+                Desk(43, y, TileID.Books);
+                Place(48, y, TileID.PottedPlants1);
+                Stacks(5, up, 3);
+                SeaWindow(left + 23, up);
+                Desk(23, up, TileID.Candles);
+                Stacks(29, up, 2);
+                Place(42, up, TileID.Benches);
+                Place(48, up, TileID.Lamps);
+                SeaWindow(left + 6, high, 4);
+                SeaWindow(left + 44, high, 4);
                 for (int i = -1; i <= 1; i++)
                 {
-                    int x = c + i * 14;
-                    Panel(x - 4, roof + 2, x + 4, roof + 2, Brass);
-                    Panel(x - 3, roof + 3, x + 3, roof + 9, i == 0 ? Garnet : SeaBlue);
-                    Panel(x - 3, roof + 8, x + 3, roof + 8, Gilt);
-                    Disc(x, roof + 5, 1, Star);
-                    Desk(45 + 8 * i, high, i == 0 ? TileID.ShipInABottle : TileID.Candelabras, false);
+                    int x = c + i * 9;
+                    Panel(x - 4, roof + 1, x + 4, roof + 1, Brass);
+                    Panel(x - 3, roof + 2, x + 3, roof + 7, i == 0 ? Garnet : SeaBlue);
+                    Panel(x - 3, roof + 7, x + 3, roof + 7, Gilt);
+                    Disc(x, roof + 4, 1, Star);
+                    Desk(25 + 9 * i, high, i == 0 ? TileID.ShipInABottle : TileID.Candelabras, false);
                 }
-                Place(8, high, TileID.PottedPlants1);
-                Place(15, high, TileID.Benches);
-                Place(28, high, TileID.Chairs, 1);
-                Place(62, high, TileID.Chairs);
-                Place(73, high, TileID.Benches);
-                Place(81, high, TileID.PottedPlants1);
-                Lights(y, 4, 19, 37, 53, 69, 84);
-                Lights(up, 3, 19, 36, 54, 68, 84);
-                Lights(high, 4, 21, 38, 52, 69, 86);
+                Place(4, high, TileID.PottedPlants1);
+                Place(8, high, TileID.Benches);
+                Place(12, high, TileID.Chairs, 1);
+                Place(38, high, TileID.Chairs);
+                Place(40, high, TileID.Benches);
+                Place(45, high, TileID.PottedPlants1);
+                Lights(y, 2, 15, 29, 37, 49);
+                Lights(up, 3, 16, 30, 46);
+                Lights(high, 1, 11, 20, 30, 39, 49);
                 break;
             case 13: // A ship's wheel silhouetted against the tall lookout window.
-                SeaWindow(left + 12, up, 10, 25);
-                Helm(left + 12, high, 6);
-                Porthole(left + 24, y - 7, 4);
-                Place(5, y, TileID.Benches);
-                Place(9, y, TileID.Lamps);
-                Desk(23, y, TileID.ShipInABottle);
-                Place(44, y, TileID.GrandfatherClocks);
-                Stacks(51, y, 3);
-                Place(7, up, TileID.PottedPlants1);
-                Place(11, up, TileID.Benches);
-                Place(18, up, TileID.Lamps);
-                Dial(left + 36, up - 7, 5, false);
-                Desk(35, up, TileID.Books);
-                Place(43, up, TileID.WorkBenches);
-                Place(59, up, TileID.Benches);
-                Place(64, up, TileID.Lamps);
-                SeaWindow(left + 36, high, 7);
-                SeaWindow(left + 54, high, 7);
-                Desk(36, high, TileID.Candelabras);
-                Place(45, high, TileID.GrandfatherClocks);
-                Place(53, high, TileID.Benches);
-                Place(59, high, TileID.SeaweedPlanter);
-                Lights(y, 4, 17, 45, 57, 66);
-                Lights(up, 3, 22, 29, 43, 51, 65);
-                Lights(high, 3, 22, 28, 45, 62);
+                SeaWindow(left + 22, high, 5, 21);
+                Helm(left + 22, attic, 3);
+                Porthole(left + 24, y - 6, 4);
+                Place(1, y, TileID.Lamps);
+                Desk(24, y, TileID.ShipInABottle);
+                Dial(left + 17, up - 6, 5, false);
+                Place(1, up, TileID.Lamps);
+                Place(9, up, TileID.WorkBenches);
+                Place(18, up, TileID.GrandfatherClocks);
+                Stacks(22, up, 1);
+                Place(1, high, TileID.Lamps);
+                Desk(8, high, TileID.Books);
+                Place(17, high, TileID.Benches);
+                SeaWindow(left + 8, attic);
+                Desk(8, attic, TileID.Candelabras);
+                Place(14, attic, TileID.Lamps);
+                Lights(y, 1, 17);
+                Lights(up, 1, 11, 25);
+                Lights(high, 1, 15, 27);
+                Lights(attic, 2, 15, 27);
                 break;
         }
     }

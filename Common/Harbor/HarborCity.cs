@@ -62,8 +62,9 @@ internal static partial class HarborCity
         new(3490,   0, 17, 4, 19, 1,  85, 48), // 领航
     ];
 
-    internal const int StoreyHeight = 14;
-    private readonly record struct Plan(int FrontLevels, int Parapet, int ClearWidth, int Levels);
+    internal const int StoreyHeight = 12;
+    // Only version 3 used the larger, centre-aligned halls.
+    private readonly record struct Plan(int FrontLevels, int Parapet, int V3Width, int V3Levels);
     private static readonly Plan[] Plans =
     [
         new(1, 6, 65, 2), new(2, 4, 73, 2), new(2, 9, 91, 4), new(3, 4, 65, 4),
@@ -73,7 +74,7 @@ internal static partial class HarborCity
     ];
 
     internal static Point Berth => new(3562, Ground);
-    internal static int Storeys(int id) => Plans[id].Levels;
+    internal static int Storeys(int id) => HarborSystem.ExpandedRooms ? Plans[id].V3Levels : Houses[id].Floors;
     internal static House Building(int id)
     {
         House house = Houses[id];
@@ -88,14 +89,14 @@ internal static partial class HarborCity
     }
     internal static Point Door(int id) => new(Houses[id].X, Ground - Houses[id].Rise);
 
-    // Expand into the hillside behind the street. The door, not the centre
-    // of the projected facade, anchors the full-size room during the fade.
+    // The street and the interior have independent silhouettes. Keep the
+    // version 2 door offset even when the street return or parapet changes.
     internal static Rectangle Cutaway(int id)
     {
-        if (HarborSystem.Terraced)
+        if (HarborSystem.ExpandedRooms)
         {
             Point p = Door(id);
-            int width = Plans[id].ClearWidth, height = Plans[id].Levels * StoreyHeight;
+            int width = Plans[id].V3Width, height = Plans[id].V3Levels * 14;
             return new(p.X - width / 2, p.Y - height, width, height);
         }
         Rectangle front = Houses[id].Front;

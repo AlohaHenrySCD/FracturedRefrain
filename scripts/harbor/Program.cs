@@ -98,8 +98,8 @@ Require((Main.maxTilesX, Main.maxTilesY) == (7200, 1950) && Main.worldSurface ==
     Main.rockLayer == 1462 && Main.rockLayer < Main.UnderworldLayer, "Star Sea dimensions and layers");
 var generated = new TagCompound();
 system.SaveWorldData(generated);
-Require(generated.GetInt("HarborVersion") == 3 && HarborSystem.Terraced && !HarborSystem.LegacyRooms &&
-    HarborMap.Count == 14 && HarborCity.StoreyHeight == 14, "Terraced room layout");
+Require(generated.GetInt("HarborVersion") == 4 && HarborSystem.Terraced && !HarborSystem.ExpandedRooms &&
+    HarborMap.Count == 14 && HarborCity.StoreyHeight == 12, "Compact terraced room layout");
 var layers = (Main.worldSurface, Main.rockLayer);
 Main.worldSurface = 2650;
 Main.rockLayer = 2750;
@@ -108,6 +108,11 @@ Require((Main.worldSurface, Main.rockLayer) == layers, "Invalid saved Star Sea l
 WorldGen.Hooks.WorldLoaded();
 WorldGen.mysticLogsEvent.StartNight();
 WorldGen.RangeFrame(HarborMap.Left - 1, 700, HarborMap.Right + 1, HarborMap.Ground + 1);
+if (args is ["--map", var destination])
+{
+    HarborPreview.Export(destination);
+    return;
+}
 Require(StarTide.Submerged(new Vector2(Main.spawnTileX * 16, (Main.spawnTileY - 1) * 16)), "Stranding");
 Require((Main.spawnTileX, Main.spawnTileY) == (2756, 1052) && HarborCity.Berth == new Point(3562, 1044),
     "Thousand Sails spawn and berth");
@@ -275,9 +280,14 @@ static void CheckHouse(int id, Rectangle room)
     Point entry = HarborCity.Entry(id), resident = HarborCity.Resident(id);
     int storeys = HarborCity.Storeys(id);
     const int rise = HarborCity.StoreyHeight;
-    Require(hall.Width is >= 65 and <= 97 && storeys is >= 2 and <= 4 && hall.Height == storeys * rise,
+    // Clear bounds and threshold offsets from the last pre-expansion generator.
+    ReadOnlySpan<(int Width, int Height, int Entry)> expected = [
+        (36,23,20), (43,23,24), (51,47,29), (29,71,16), (46,23,26), (29,11,16), (44,35,25),
+        (51,47,21), (51,23,21), (37,23,15), (41,23,17), (36,35,15), (51,35,21), (29,47,12)
+    ];
+    Require((hall.Width, hall.Height, entry.X - hall.Left) == expected[id] && hall.Height == storeys * rise - 1,
         $"Room dimensions {id}");
-    Require(entry == new Point(hall.Center.X, hall.Bottom) && resident.Y == entry.Y &&
+    Require(entry.Y == hall.Bottom && resident.Y == entry.Y &&
         Math.Abs(resident.X - entry.X) == 6, $"Entry and resident positions {id}");
     CheckCutaway(id, hall);
     CheckFurniture(id, hall);
@@ -422,7 +432,8 @@ Require(!a.InHarbor && a.Player.position.X == 7000 * 16, "Other district");
 
 static void CheckWorldState(int version, int wear)
 {
-    Require(HarborSystem.LegacyRooms == (version == 1) && HarborSystem.Terraced == (version == 3) &&
+    Require(HarborSystem.LegacyRooms == (version == 1) && HarborSystem.Terraced == (version >= 3) &&
+        HarborSystem.ExpandedRooms == (version == 3) &&
         HarborSystem.Built && HarborSystem.Core && HarborSystem.Broken(10) &&
         HarborSystem.Sail == 2 && HarborSystem.Hull == 2 && HarborSystem.Wear == wear, $"World state v{version}");
     // Fixed addresses on both sides of the quay, one in each hidden row.
@@ -430,10 +441,16 @@ static void CheckWorldState(int version, int wear)
         Require(HarborCity.Interior(0) == new Rectangle(2291, 136, 79, 44) && HarborCity.Entry(0) == new Point(2303, 175) &&
             HarborCity.Interior(7) == new Rectangle(2273, 349, 115, 61) && HarborCity.Entry(7) == new Point(2285, 405) &&
             HarborCity.Roof(0, 0) == 1012 && HarborCity.Roof(7, 9) == 904, "Original rooms and roofs");
-    if (version == 2)
+    if (version is 2 or 4)
         Require(HarborCity.Interior(0) == new Rectangle(2307, 147, 46, 33) && HarborCity.Entry(0) == new Point(2332, 175) &&
-            HarborCity.Interior(7) == new Rectangle(2300, 353, 61, 57) && HarborCity.Entry(7) == new Point(2326, 405) &&
-            HarborCity.Roof(0, 0) == 1018 && HarborCity.Roof(7, 9) == 915, "Gabled rooms and roofs");
+            HarborCity.Interior(7) == new Rectangle(2300, 353, 61, 57) && HarborCity.Entry(7) == new Point(2326, 405),
+            $"Compact rooms v{version}");
+    if (version == 2)
+        Require(HarborCity.Roof(0, 0) == 1018 && HarborCity.Roof(7, 9) == 915, "Gabled roofs");
+    if (version == 3)
+        Require(HarborCity.Interior(0) == new Rectangle(2293, 142, 75, 38) && HarborCity.Entry(0) == new Point(2330, 175) &&
+            HarborCity.Interior(7) == new Rectangle(2278, 344, 105, 66) && HarborCity.Entry(7) == new Point(2330, 405),
+            "Expanded room save compatibility");
     if (version >= 2)
         for (int id = 0; id < HarborMap.Count; id++)
         {
@@ -455,7 +472,7 @@ void CheckWorldData(int version, int wear)
     Require(bytes.Position == bytes.Length, $"Unread WorldData v{version}");
     CheckWorldState(version, wear);
 }
-for (int version = 1; version <= 3; version++)
+for (int version = 1; version <= 4; version++)
 {
     system.ClearWorld();
     system.LoadWorldData(new TagCompound
@@ -504,7 +521,7 @@ foreach (byte dst in new byte[] { 1, 2, 0 })
     Require(a.Region == dst && b.Region == dst && !a.Sailing && !b.Sailing, "Arrival");
 }
 
-CheckWorldData(3, 3);
+CheckWorldData(4, 3);
 Main.netMode = NetmodeID.MultiplayerClient;
 static void Visit(params byte[] payload) =>
     HarborPackets.Handle(new BinaryReader(new MemoryStream(payload)), 0, PacketType.HarborVisit, payload.Length + 1);
@@ -540,7 +557,7 @@ Require(a.Room == 5 && a.Player.Bottom == insideFeet, "Delayed street coordinate
 foreach (string lang in new[] { "zh-Hans", "en-US" })
     foreach (string module in new[] { "Harbor", "HarborResidents", "Subworlds" })
         Hjson.HjsonValue.Load($"Localization/{lang}/Mods.FracturedRefrain.{module}.hjson");
-Console.WriteLine("PASS  Star Sea bounds, world load, night scan, saved layers, sky and prism, return gate and cooldown, localization, street and indoor stairs, star tide, 14 terraces, furnished rooms and cutaways, door camera and packets, three save and WorldData layouts, two travellers, currents and three routes");
+Console.WriteLine("PASS  Star Sea bounds, world load, night scan, saved layers, sky and prism, return gate and cooldown, localization, street and indoor stairs, star tide, 14 terraces, furnished rooms and cutaways, door camera and packets, four save and WorldData layouts, two travellers, currents and three routes");
 
 sealed class Travel : IHarborTravel, IFirmamentTravel
 {

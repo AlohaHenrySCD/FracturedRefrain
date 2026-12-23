@@ -21,10 +21,11 @@ public sealed class HarborSystem : ModSystem
 {
     internal const string Key = "Mods.FracturedRefrain.Harbor.";
     private static bool generated;
-    private const byte CurrentLayout = 3;
+    private const byte CurrentLayout = 4;
     private static byte layout = CurrentLayout;
     internal static bool LegacyRooms => layout == 1;
-    internal static bool Terraced => layout == CurrentLayout;
+    internal static bool Terraced => layout >= 3;
+    internal static bool ExpandedRooms => layout == 3;
     private static ushort damage;
     internal static bool Built { get; private set; }
     internal static bool Core { get; private set; }
@@ -99,7 +100,7 @@ public sealed class HarborSystem : ModSystem
         Sail = reader.ReadByte();
         Wear = reader.ReadByte();
         HarborShip.Read(reader);
-        layout = reader.ReadByte() switch { 0 => 2, 1 => 1, _ => CurrentLayout };
+        layout = reader.ReadByte() switch { 0 => 2, 1 => 1, 3 => 3, _ => CurrentLayout };
     }
 
     private static void Changed()
