@@ -24,7 +24,7 @@ internal static class PassageTests
     {
         byte from = a.Region, wear = HarborSystem.Wear;
         HarborShip.Handle(b, HarborAction.Course, target);
-        HarborShip.Handle(a, HarborAction.Course, 4);
+        HarborShip.Handle(a, HarborAction.Course, (byte)HarborMap.Regions);
         HarborShip.Handle(a, HarborAction.Course, from);
         HarborShip.Handle(a, HarborAction.Sail, 0);
         Check(HarborShip.Docked, "Reject passenger steering, closed routes and old manual helm");
@@ -236,6 +236,7 @@ internal static class PassageTests
         foreach (string key in new[] { huge, "", "", boundary })
             writer.Write(key);
         writer.Write((byte)0x86);
+        writer.Write((byte)0);
         bad.Position = 0;
         system.ClearWorld();
         system.NetReceive(new BinaryReader(bad));

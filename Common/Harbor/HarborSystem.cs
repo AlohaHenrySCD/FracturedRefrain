@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using FracturedRefrain.Common.Net;
 using FracturedRefrain.Common.ShamanGrove;
+using FracturedRefrain.Common.SteelShudder;
 using FracturedRefrain.Content.Items.Tools;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -27,6 +28,7 @@ public sealed class HarborSystem : ModSystem
     private static bool generated;
     private const byte CurrentLayout = 6;
     internal static bool HasArcade => generated && layout >= 6;
+    internal static bool HasSteel { get; private set; }
     internal static bool HasGrove { get; private set; }
     internal static bool LeafPlaced { get; private set; }
     private static byte layout = CurrentLayout;
@@ -45,7 +47,7 @@ public sealed class HarborSystem : ModSystem
     internal static void MarkGenerated(bool arcade)
     {
         layout = arcade ? CurrentLayout : (byte)5;
-        HasGrove = generated = true;
+        HasSteel = HasGrove = generated = true;
     }
 
     // Keep the debug recipe available for testing and older harbors without a grove.
@@ -61,7 +63,8 @@ public sealed class HarborSystem : ModSystem
 
     internal static void ResetWorld()
     {
-        LeafPlaced = HasGrove = generated = Built = Core = false;
+        SteelClock.Reset();
+        HasSteel = LeafPlaced = HasGrove = generated = Built = Core = false;
         layout = CurrentLayout;
         damage = Hull = Sail = Wear = 0;
         HarborShip.Reset();
@@ -93,6 +96,12 @@ public sealed class HarborSystem : ModSystem
             tag["ShamanGrove"] = true;
             tag["ShamanGroveLeafPlaced"] = LeafPlaced;
         }
+        if (HasSteel)
+        {
+            tag["SteelShudder"] = true;
+            tag["SteelLayout"] = (int)SteelMap.Layout;
+            tag["SteelClock"] = SteelClock.Tick;
+        }
         tag["HarborVersion"] = (int)layout;
         tag["Closed"] = (int)damage;
         tag["Built"] = Built;
@@ -110,6 +119,8 @@ public sealed class HarborSystem : ModSystem
             return;
         layout = (byte)version;
         HasGrove = version >= 4 && tag.GetBool("ShamanGrove");
+        HasSteel = HasGrove && tag.GetBool("SteelShudder") && tag.GetInt("SteelLayout") == SteelMap.Layout;
+        SteelClock.Reset(HasSteel ? tag.GetInt("SteelClock") : 0);
         LeafPlaced = HasGrove && tag.GetBool("ShamanGroveLeafPlaced");
         generated = true;
         damage = (ushort)(tag.GetInt("Closed") & ((1 << HarborMap.Count) - 1));
@@ -136,6 +147,7 @@ public sealed class HarborSystem : ModSystem
         ShipModRegistry.Write(writer);
         // Preserve the old one-byte flag values (v1 = true, v2 = false).
         writer.Write((byte)((layout == 2 ? 0 : layout) | (HasGrove ? 0x80 : 0) | (LeafPlaced ? 0x40 : 0)));
+        writer.Write(HasSteel ? SteelMap.Layout : (byte)0);
     }
 
     public override void NetReceive(BinaryReader reader)
@@ -159,6 +171,8 @@ public sealed class HarborSystem : ModSystem
         layout = version switch { 0 => 2, 1 => 1, 3 => 3, 4 => 4, 6 => 6, _ => 5 };
         HasGrove = (encoded & 0x80) != 0 && version is >= 4 and <= CurrentLayout;
         LeafPlaced = HasGrove && (encoded & 0x40) != 0;
+        byte city = reader.ReadByte();
+        HasSteel = HasGrove && city == SteelMap.Layout;
         if (HarborShip.From >= HarborMap.Regions || HarborShip.To >= HarborMap.Regions)
             HarborShip.Reset();
     }
@@ -314,7 +328,9 @@ public sealed class HarborSystem : ModSystem
             return;
         }
         if (!traveler.Sailing && action == HarborAction.Door && argument >= HarborMap.Count &&
-            HarborRooms.Belongs(argument, traveler.Region) && Grove.NearDoor(player, argument))
+            HarborRooms.Belongs(argument, traveler.Region) &&
+            (traveler.Region == SteelMap.Region ? Near(player, SteelRooms.Door(argument)) :
+                Grove.NearDoor(player, argument)))
         {
             traveler.Enter(argument);
             return;

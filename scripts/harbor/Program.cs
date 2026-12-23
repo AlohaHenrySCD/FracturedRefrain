@@ -6,6 +6,7 @@ using System.Reflection;
 using FracturedRefrain.Common.Harbor;
 using FracturedRefrain.Common.Net;
 using FracturedRefrain.Common.ShamanGrove;
+using FracturedRefrain.Common.SteelShudder;
 using FracturedRefrain.Common.Subworlds;
 using FracturedRefrain.Common.Systems;
 using FracturedRefrain.Common.Systems.SkyAi;
@@ -58,6 +59,9 @@ ContentInstance.Register(travelerTemplate);
 var groveTemplate = new GrovePlayer();
 typeof(ModPlayer).GetProperty("Index").SetValue(groveTemplate, (ushort)2);
 ContentInstance.Register(groveTemplate);
+var steelTemplate = new SteelPlayer();
+typeof(ModPlayer).GetProperty("Index").SetValue(steelTemplate, (ushort)3);
+ContentInstance.Register(steelTemplate);
 var prism = new FirmamentDebugPrism();
 typeof(ModType<Item, ModItem>).GetProperty("Entity").SetValue(prism, new Item { type = ItemID.Count });
 ContentInstance.Register(prism);
@@ -68,7 +72,7 @@ static HarborPlayer MakePlayer(int slot)
     var player = new Player { active = true, whoAmI = slot };
     Main.player[slot] = player;
     var visit = new HarborPlayer();
-    ModPlayer[] mods = [visit, new FirmamentTraveler(), new GrovePlayer()];
+    ModPlayer[] mods = [visit, new FirmamentTraveler(), new GrovePlayer(), new SteelPlayer()];
     foreach (ModPlayer mod in mods)
         typeof(ModType<Player, ModPlayer>).GetProperty("Entity").SetValue(mod, player);
     typeof(Player).GetField("modPlayers", BindingFlags.NonPublic | BindingFlags.Instance)
@@ -117,6 +121,12 @@ WorldGen.Hooks.WorldLoaded();
 WorldGen.mysticLogsEvent.StartNight();
 WorldGen.RangeFrame(HarborMap.Left - 1, 700, HarborMap.Right + 1, HarborMap.Ground + 1);
 WorldGen.RangeFrame(Grove.West, 900, Grove.East, 1120);
+WorldGen.RangeFrame(1344, 900, 2368, 1120);
+if (args is ["--steel-map", var steelDestination])
+{
+    SteelPreview.Export(steelDestination);
+    return;
+}
 if (args is ["--grove-map", var groveDestination])
 {
     GrovePreview.Export(groveDestination);
@@ -604,7 +614,7 @@ void CheckWorldData(int version, int wear)
     using var bytes = new MemoryStream();
     using var writer = new BinaryWriter(bytes);
     system.NetSend(writer);
-    Require(bytes.GetBuffer()[bytes.Length - 1] == (version == 2 ? 0 : version), $"WorldData layout byte v{version}");
+    Require(bytes.GetBuffer()[bytes.Length - 1] == 0 && bytes.GetBuffer()[bytes.Length - 2] == (version == 2 ? 0 : version), $"WorldData layout byte v{version}");
     bytes.Position = 0;
     system.ClearWorld();
     system.NetReceive(new BinaryReader(bytes));
@@ -717,8 +727,8 @@ using (var bytes = new MemoryStream())
     system.ClearWorld();
     bytes.Position = 0;
     system.NetReceive(new BinaryReader(bytes));
-    Require(bytes.Position == bytes.Length && bytes.ToArray()[^1] == 0x86 && HarborSystem.HasArcade &&
-        HarborMap.Regions == 4 && HarborRooms.Count == 20 &&
+    Require(bytes.Position == bytes.Length && bytes.ToArray()[^2] == 0x86 && bytes.ToArray()[^1] == 1 && HarborSystem.HasArcade &&
+        HarborMap.Regions == 5 && HarborRooms.Count == 28 &&
         HarborMap.Limits(3) == (4050, 5060), "New grove save and WorldData");
 }
 Require(Main.tile[Grove.Fire.X, Grove.Fire.Y - 1].TileType == TileID.Campfire, "Village campfire");
@@ -782,7 +792,7 @@ Main.netMode = NetmodeID.MultiplayerClient;
 HarborShip.Reset();
 ShipReply(3, 0);
 ShipReply(0, 1);
-ShipReply(4, 0);
+ShipReply(5, 0);
 Require(HarborShip.Region == 3 && HarborShip.Docked, "Ship reply range and region");
 Visit(0, 1, 3, 2);
 Visit(0, 15, 3, 3);
@@ -911,23 +921,28 @@ b.Shore(3);
 Voyage(0);
 Console.WriteLine("PASS  Grove shores, marshes, tide boundary, both stairs and bridge, six interiors, door packets, two players, ship and ferry");
 
+SteelTests.Run(system, generated, a, b, Walk, Voyage);
 PassageTests.Handover(a, b);
 GroveTests.Run(a, b);
+SteelTests.Packets();
 PacketTests.Run();
 PassageTests.ShipyardOrders(system, a, b);
 PassageTests.Landings(system, generated, a, travel);
 NeonTests.Run(a, b, starSea);
 
 foreach (string lang in new[] { "zh-Hans", "en-US" })
-    foreach (string module in new[] { "Harbor", "HarborResidents", "ShamanGrove", "Items", "Subworlds" })
+    foreach (string module in new[] { "Harbor", "HarborResidents", "ShamanGrove", "SteelShudder", "Items", "Subworlds" })
     {
         var root = Hjson.HjsonValue.Load($"Localization/{lang}/Mods.FracturedRefrain.{module}.hjson");
+        if (module == "SteelShudder")
+            for (int id = 20; id <= 27; id++)
+                Require(!string.IsNullOrWhiteSpace(root["Room" + id]), $"Missing {lang} city room {id}");
         if (module == "Harbor")
             foreach (string key in new[] { "Socket", "EnterArcade", "LeaveArcade", "TradeLeaf", "TradeFlame",
-                "LeafSlot", "PlaceLeaf", "EnterNeon", "LeaveNeon" })
+                "LeafSlot", "PlaceLeaf", "EnterNeon", "LeaveNeon", "Route4", "PortInfo4", "SteelLaw" })
                 Require(!string.IsNullOrWhiteSpace(root[key]), $"Missing {lang} Harbor.{key}");
     }
-Console.WriteLine("PASS  Star Sea bounds, world load, night scan, saved layers, sky and prism, return gate and cooldown, localization, street and indoor stairs, star tide, 14 terraces, furnished rooms and cutaways, door camera and packets, six save and WorldData layouts, tavern trades, Claude arcade, pier surfacing, crossing and boarding, two travellers, currents and four routes");
+Console.WriteLine("PASS  Star Sea bounds, world load, night scan, saved layers, sky and prism, return gate and cooldown, localization, street and indoor stairs, star tide, 14 terraces, furnished rooms and cutaways, door camera and packets, six save and WorldData layouts, tavern trades, Claude arcade, pier surfacing, crossing and boarding, two travellers, currents and five ports");
 
 sealed class Travel : IHarborTravel, IFirmamentTravel
 {

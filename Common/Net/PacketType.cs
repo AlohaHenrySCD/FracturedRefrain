@@ -56,4 +56,13 @@ internal enum PacketType : byte
     TrailState = 67,
     SilverJugTransfer = 145,
     SilverJugResult = 146,
+    SteelProfile = 148,
+    SteelStatus = 149,
+    SteelAttack = 150,
+    SteelClock = 151,
+    SteelCapture = 152,
+    SteelHang = 153,
+    SteelHangResult = 154,
+    SteelPhotoRequest = 155,
+    SteelPhotoData = 156,
 }

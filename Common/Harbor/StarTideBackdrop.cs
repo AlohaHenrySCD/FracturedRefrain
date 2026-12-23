@@ -1,5 +1,6 @@
 using System;
 using FracturedRefrain.Common.ShamanGrove;
+using FracturedRefrain.Common.SteelShudder;
 using FracturedRefrain.Common.Visuals;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -45,6 +46,11 @@ public sealed class StarTideSystem : ModSystem
             return;
         float depth = (Main.LocalPlayer.Center.Y - StarTide.Surface) / 640f;
         tileColor = Color.Lerp(new Color(170, 183, 211), new Color(91, 137, 192), Math.Clamp(depth, 0f, 1f));
+        if (SteelView.City > 0)
+        {
+            tileColor = Color.Lerp(tileColor, SteelScene.Light(SteelClock.Display), SteelView.City);
+            backgroundColor = Color.Lerp(backgroundColor, tileColor, SteelView.City);
+        }
         if (GroveView.Mist > 0)
         {
             tileColor = Color.Lerp(tileColor, new Color(154, 130, 166), GroveView.Mist);
@@ -57,7 +63,9 @@ public sealed class StarTideSystem : ModSystem
 // but precedes walls, solid terrain, platforms, NPCs and both player draw passes.
 internal sealed class StarTideBackdrop : Overlay
 {
-    internal static int Period => HarborSystem.HasGrove &&
+    internal static int Period => HarborSystem.HasSteel &&
+        Main.LocalPlayer.Center.X / 16 is >= SteelMap.West and < SteelMap.East ? SteelMap.Current * 16 :
+        HarborSystem.HasGrove &&
         Main.LocalPlayer.Center.X / 16 is >= Grove.West and < Grove.East
         ? Grove.Current * 16 : HarborMap.Loop * 16;
     internal static ReadOnlySpan<(int X, int Floor, int Width, bool Mirror)> Hills =>
@@ -109,11 +117,14 @@ internal sealed class StarTideBackdrop : Overlay
         float turn = (Main.screenPosition.X + view.Center.X) % Period / Period;
         float time = Main.GlobalTimeWrappedHourly;
         float mist = GroveView.Mist;
+        // Keep water visible below the city skyline when the camera straddles either coast.
         if (mist < 1 && sea > view.Top)
             DrawHorizon(batch, view, sea, turn, time);
         if (mist < 1 && sea < view.Bottom + 4)
             DrawDepths(batch, view, sea, turn, time);
-        if (mist > 0)
+        if (SteelView.City > 0)
+            SteelView.Background(view);
+        else if (mist > 0)
             GroveView.Background(batch, view, mist);
         if (HarborSystem.Terraced)
         {

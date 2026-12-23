@@ -1,5 +1,6 @@
 using System;
 using FracturedRefrain.Common.ShamanGrove;
+using FracturedRefrain.Common.SteelShudder;
 using FracturedRefrain.Common.Systems.SkyAi;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -33,17 +34,23 @@ internal static class HarborMap
     {
         1 => (800 - IslandRadius - Offshore, 800 + IslandRadius + Offshore),
         2 => (5600 - IslandRadius - Offshore, 5600 + IslandRadius + Offshore),
+        SteelMap.Region => (SteelMap.West, SteelMap.East),
         Grove.Region => (Grove.West, Grove.East),
         _ => (Left - Offshore, Right + Offshore)
     };
 
     internal const int Floor = 1180;
-    internal static int Regions => HarborSystem.HasGrove ? 4 : 3;
-    internal static int Current(int region) => region == Grove.Region ? Grove.Current : Loop;
-    internal static int FlightLimit(int region) => region == Grove.Region ? 30 : 100;
+    internal static int Regions => HarborSystem.HasSteel ? 5 : HarborSystem.HasGrove ? 4 : 3;
+    internal static int Current(int region) => region switch
+    {
+        SteelMap.Region => SteelMap.Current,
+        Grove.Region => Grove.Current,
+        _ => Loop
+    };
+    internal static int FlightLimit(int region) => region switch { SteelMap.Region => int.MaxValue, Grove.Region => 30, _ => 100 };
 
     internal static bool InTide(Vector2 position) =>
-        InRegion(position) && !Grove.Forest(position.ToTileCoordinates().X);
+        InRegion(position) && !Grove.Forest(position.ToTileCoordinates().X) && !SteelMap.Land(position.ToTileCoordinates().X);
 
     internal static bool InRegion(Vector2 worldPosition)
     {
@@ -64,6 +71,7 @@ internal static class HarborMap
         1 => new(884, Ground),
         2 => new(5684, Ground),
         Grove.Region => Grove.Pier,
+        SteelMap.Region => SteelMap.Pier,
         _ => HarborCity.Berth
     };
 
@@ -77,6 +85,8 @@ internal static class HarborMap
             return Sea + Math.Min(depth, shelfDepth + (Right + shelf - x) / 7);
         }
 
+        if (x is >= SteelMap.West and < SteelMap.East)
+            return SteelMap.Surface(x);
         if (x >= Grove.West && x < Grove.East)
             return Grove.Surface(x);
         int distance = x < Left - Offshore ? Math.Abs(x - 800) - IslandRadius :
@@ -111,6 +121,7 @@ internal static class HarborMap
         }
         HarborCity.Generate();
         Grove.Generate();
+        SteelMap.Generate();
         HarborSystem.MarkGenerated(SkyAiWorldSystem.BuildHarborArcade());
     }
 
