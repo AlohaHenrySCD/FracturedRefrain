@@ -10,8 +10,10 @@ namespace FracturedRefrain.Common.Harbor;
 internal static partial class HarborCity
 {
     // The index is the persistent address. The final two columns describe version 1 interiors.
-    internal readonly record struct House(int X, int Rise, int Radius, int Floors, int Crown, int Gables, int Width, int Height)
+    internal readonly record struct House(int OldX, int QuayX, int Rise, int Radius, int Floors, int Crown,
+        int Gables, int Width, int Height)
     {
+        public int X => HarborSystem.CompactQuay ? QuayX : OldX;
         public int Side => (Radius + 2) / 4;
         public bool SideOnRight => X < 3200;
         public int Eave => Ground - Rise - Floors * 12;
@@ -46,20 +48,20 @@ internal static partial class HarborCity
 
     private static readonly House[] Houses =
     [
-        new(2842,   0, 21, 2,  8, 2,  79, 44), // 浅滩
-        new(2890,   0, 25, 2, 11, 2,  85, 45), // 甜品
-        new(2925,  36, 30, 4, 16, 3, 107, 57), // 旅店
-        new(2975,  72, 17, 6, 23, 1,  81, 66), // 钟楼
-        new(3022,  36, 27, 2, 18, 2,  95, 51), // 花房
-        new(3070,   0, 17, 1,  5, 1,  75, 39), // 桥下
-        new(3110, 108, 26, 3, 24, 2, 105, 63), // 天文台
-        new(3280,  72, 30, 4, 21, 3, 115, 61), // 图书室
-        new(3420,   0, 30, 2,  9, 3, 109, 50), // 船匠
-        new(3336,  36, 22, 2, 11, 1,  91, 45), // 绘图
-        new(3364,   0, 24, 2,  9, 2,  91, 48), // 织帆
-        new(3448,  36, 21, 3, 13, 2,  93, 52), // 机械
-        new(3392,  36, 30, 3, 20, 2, 109, 57), // 港务
-        new(3490,   0, 17, 4, 19, 1,  85, 48), // 领航
+        new(2842, 2962,   0, 21, 2,  8, 2,  79, 44), // 浅滩
+        new(2890, 3010,   0, 25, 2, 11, 2,  85, 45), // 甜品
+        new(2925, 2976,  36, 30, 4, 16, 3, 107, 57), // 旅店
+        new(2975, 3030,  72, 17, 6, 23, 1,  81, 66), // 钟楼
+        new(3022, 3034,  36, 27, 2, 18, 2,  95, 51), // 花房
+        new(3070, 3089,   0, 17, 1,  5, 1,  75, 39), // 桥下
+        new(3110, 3103, 108, 26, 3, 24, 2, 105, 63), // 天文台
+        new(3280, 3274,  72, 30, 4, 21, 3, 115, 61), // 图书室
+        new(3420, 3382,   0, 30, 2,  9, 3, 109, 50), // 船匠
+        new(3336, 3319,  36, 22, 2, 11, 1,  91, 45), // 绘图
+        new(3364, 3228,   0, 24, 2,  9, 2,  91, 48), // 织帆
+        new(3448, 3363,  36, 21, 3, 13, 2,  93, 52), // 机械
+        new(3392, 3232,  36, 30, 3, 20, 2, 109, 57), // 港务
+        new(3490, 3271,   0, 17, 4, 19, 1,  85, 48), // 领航
     ];
 
     internal const int StoreyHeight = 12;
@@ -73,7 +75,7 @@ internal static partial class HarborCity
         new(2, 9, 91, 3), new(2, 4, 69, 3)
     ];
 
-    internal static Point Berth => new(3562, Ground);
+    internal static Point Berth => new(HarborSystem.CompactQuay ? PierEnd - 3 : 3562, Ground);
     internal static int Storeys(int id) => HarborSystem.ExpandedRooms ? Plans[id].V3Levels : Houses[id].Floors;
     internal static House Building(int id)
     {

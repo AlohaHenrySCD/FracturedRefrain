@@ -9,6 +9,8 @@ internal sealed partial class HarborFacade
     private static readonly Color Mauve = new(166, 144, 176), Dusk = new(100, 91, 135);
     private static readonly Color Pine = new(68, 87, 74), Leaf = new(139, 152, 74);
     private static readonly Color Clay = new(198, 100, 61), Pink = new(210, 39, 110);
+    private static readonly Color Blue = new(37, 87, 151), Sky = new(104, 173, 198), Chalk = new(255, 246, 223);
+
     internal static Color Joinery(int id) => id switch
     {
         1 or 5 or 11 => new(168, 54, 61),
@@ -64,8 +66,6 @@ internal sealed partial class HarborFacade
         }
         if (garden)
         {
-            art.ShutterWindow(66, 60, 17, 30, true);
-            art.ShutterWindow(244, 53, 14, 23, false);
             art.LanternGlass(160, 63);
             art.Pot(17, h, false);
             for (int j = 0; j < 8; j++)
@@ -73,8 +73,6 @@ internal sealed partial class HarborFacade
         }
         else
         {
-            art.ShutterWindow(145, 53, 14, 23, false);
-            art.ShutterWindow(174, 53, 14, 23, false);
             art.LanternGlass(44, 106);
             art.LanternGlass(276, 106);
             art.Laundry(70, 53);
@@ -99,7 +97,7 @@ internal sealed partial class HarborFacade
                 art.Rect(x, bottom, 1, 6, Dusk);
             }
         }
-        art.ShutterWindow(222, 127, 17, 27, false);
+        art.Slot(224, 132, 11, 36, true, false);
         art.LanternGlass(170, 175);
         art.Pot(117, size, true);
         return art;
@@ -110,7 +108,7 @@ internal sealed partial class HarborFacade
         int setback = (house.Radius / 3 - house.X % 11) * 8;
         int joint = door + (house.SideOnRight ? setback - 4 : 4 - setback);
         int low = eave - 16, high = eave - house.Crown * 8;
-        Color chalk = Color.Lerp(Lime, id is 1 or 8 or 11 ? new Color(248, 162, 99) : Lip, .32f);
+        Color chalk = Color.Lerp(Lime, id is 1 or 8 or 11 ? new Color(250, 180, 112) : new Color(244, 249, 255), .54f);
         for (int x = 0; x < Width; x++)
         {
             int rise = house.TerraceHeight(x / 8 - house.Radius);
@@ -124,7 +122,7 @@ internal sealed partial class HarborFacade
                 shade = Math.Min(.13f, .15f * x / Width);
             // Ochre light on the parapet, violet reflected light near the quay.
             Plaster(x, y, Height, Color.Lerp(chalk, Mauve, shade),
-                Color.Lerp(new Color(226, 184, 167), Dusk, .1f + shade * .64f));
+                Color.Lerp(new Color(238, 199, 180), Dusk, .1f + shade * .63f));
             // A raking shadow beneath the neighbouring roof return.
             if (rise == 2 && Math.Abs(x - joint) < 2 * (low - high))
             {
@@ -150,36 +148,7 @@ internal sealed partial class HarborFacade
         else
             Pot(patio, low, true);
         Pot(upper - 24, high, false);
-        if (house.Crown >= 6)
-            ShutterWindow(upper, high + 28, 11, 16, false);
-
-        for (int floor = 0; floor < house.Floors; floor++)
-        {
-            int foot = Height - 23 - 96 * floor;
-            foreach (int sign in new[] { -1, 1 })
-            {
-                int space = sign > 0 ? right - door : door - left;
-                int n = space > 165 ? 2 : 1;
-                for (int i = 0; i < n; i++)
-                {
-                    int x = door + sign * (41 + (2 * i + 1) * (space - 42) / (2 * n));
-                    bool stall = floor == 0 && i == 0 && (id is 1 or 4 or 8 or 10) && sign == -1;
-                    if (stall)
-                        Shop(x, Height);
-                    else
-                        ShutterWindow(x, foot - rng.Next(7), rng.Next(15, 24), rng.Next(25, 39), (i + floor + id) % 3 != 0);
-                }
-            }
-            if (floor > 0)
-            {
-                if (floor == house.Floors - 1 && id is 3 or 6 or 13)
-                    Medallion(door, foot - 15, 25);
-                else
-                    ShutterWindow(door, foot, 24, 41, true);
-            }
-            int sx = house.SideOnRight ? (right + Width) / 2 : left / 2;
-            ShutterWindow(sx, foot, house.Side * 2, 27, false);
-        }
+        Openings();
 
         // The portal is cut deep into the continuous wall. Only the moving
         // leaves are drawn at runtime, centred on the physical interaction tile.
@@ -218,40 +187,6 @@ internal sealed partial class HarborFacade
             float t = 1 - MathF.Sqrt(d2) / radius;
             Pixels[k] = Color.Lerp(Pixels[k], new Color(255, 202, 98), t * t * brightness);
         }
-    }
-
-    private void ShutterWindow(int x, int sill, int w, int h, bool shutters)
-    {
-        int y = sill - h, a = x - w / 2;
-        bool lit = rng.Next(4) != 0;
-        if (lit)
-            Spill(x, y + h / 2, h + 18, .53f);
-        Rect(a - 3, y - 3, w + 6, h + 6, Lime);
-        Rect(a - 2, y - 2, w + 4, h + 4, Brass);
-        Rect(a, y, w, h, Deep);
-        Rect(a + 2, y + 3, w - 4, h - 4, lit ? new Color(250, 166, 89) : Iron);
-        if (lit)
-            Rect(a + 3, sill - h / 3, w - 6, h / 3 - 1, Sun);
-        Rect(a + 2, y + 4, 2, h - 6, Sun);
-        if (w > 13)
-        {
-            Rect(x - 1, y, 2, h, Deep);
-            Rect(a, y + h / 3, w, 2, Deep);
-        }
-        if (shutters)
-        {
-            int wing = w / 3;
-            for (int k = 0; k < 2; k++)
-            {
-                int ax = k == 0 ? a - wing - 2 : a + w + 2;
-                Rect(ax, y, wing, h, Deep);
-                Rect(ax + 1, y, wing - 2, h - 1, Joinery(id));
-                for (int j = 3; j < h - 1; j += 4)
-                    Rect(ax + 1, y + j, wing - 2, 1, Iron);
-            }
-        }
-        Rect(a - 4, sill + 3, w + 11, 3, new(171, 129, 127));
-        Rect(a - 5, sill + 2, w + 10, 2, Lip);
     }
 
     private void Shop(int x, int floor)

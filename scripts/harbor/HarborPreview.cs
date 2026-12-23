@@ -13,7 +13,7 @@ using Terraria.Map;
 internal static class HarborPreview
 {
     private const int Left = HarborMap.Left - 122, Top = 724, Width = 1024, Height = 372;
-    private const int Scale = 4, W = Width * Scale, H = Height * Scale;
+    private const int Scale = 8, W = Width * Scale, H = Height * Scale;
     private static int X(int tile) => (tile - Left) * Scale;
     private static int Y(int tile) => (tile - Top) * Scale;
 
@@ -44,7 +44,7 @@ internal static class HarborPreview
         internal readonly Color[] Pixels = new Color[W * H];
 
         private void Draw(Color[] image, int stride, Rectangle dest, bool mirror = false,
-            int rows = 0, float opacity = 1, Color? tint = null)
+            int rows = 0, float opacity = 1, Color? tint = null, bool premultiplied = false)
         {
             int height = rows == 0 ? image.Length / stride : rows;
             var clip = Rectangle.Intersect(dest, new Rectangle(0, 0, W, H));
@@ -58,6 +58,8 @@ internal static class HarborPreview
                     Color c = image[line + (mirror ? stride - u - 1 : u)];
                     if (c.A == 0)
                         continue;
+                    if (premultiplied && c.A < 255)
+                        c = new Color(c.R * 255 / c.A, c.G * 255 / c.A, c.B * 255 / c.A, (int)c.A);
                     Color lit = new(c.R * wash.R / 255, c.G * wash.G / 255, c.B * wash.B / 255);
                     int i = y * W + x;
                     Pixels[i] = Color.Lerp(Pixels[i], lit, c.A * opacity / 255f);
@@ -112,6 +114,13 @@ internal static class HarborPreview
                 Draw(stair.Pixels, stair.Width, new(X(x + (sign > 0 ? 1 : -tier)), Y(floor - tier),
                     tier * Scale, tier * Scale), sign < 0);
 
+            foreach (var scene in HarborFacade.Quay)
+            {
+                var art = scene.Paint();
+                Rectangle bounds = scene.Bounds;
+                Draw(art.Pixels, art.Width, new((bounds.X - Left * 16) / 2, (bounds.Y - Top * 16) / 2,
+                    art.Width, art.Height), premultiplied: true);
+            }
             for (int id = 0; id < HarborMap.Count; id++)
             {
                 var facade = new HarborFacade(id);
@@ -122,12 +131,38 @@ internal static class HarborPreview
                 Draw(facade.Pixels, facade.Width, new(cx - width / 2, y - height, width, height),
                     tint: Color.Lerp(Color.White, light, .15f));
                 Color wood = HarborFacade.Joinery(id);
-                Block(cx - 9, y - 21, 18, 21, wood);
-                Block(cx, y - 21, 1, 21, new Color(30, 38, 66));
-                for (int k = 0; k < 3; k++)
-                    Block(cx - 9, y - 19 + k * 8, 18, 1, new Color(30, 38, 66));
-                Block(cx - 1, y - 9, 3, 2, Color.Gold);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    int x = cx + (side == 1 ? 0 : -18);
+                    Block(x, y - 42, 18, 42, wood);
+                    for (int k = 0; k < 4; k++)
+                        Block(x + k * 4, y - 41, 1, 41, new Color(82, 61, 75));
+                    for (int k = 0; k < 3; k++)
+                        Block(x, y - 39 + k * 17, 18, 2, new Color(30, 38, 66));
+                    Block(x + (side == 1 ? 2 : 14), y - 18, 2, 4, new Color(254, 187, 98));
+                }
             }
+        }
+
+        // Show the first hull tied up, without building it or changing the world.
+        private void MooredShip()
+        {
+            void Fill(int x, int y, int w, int h, Color c) =>
+                Block(x / 2, y / 2, Math.Max(1, w / 2), Math.Max(1, h / 2), c);
+            void Stroke(int x, int y, int a, int b, Color c, int size)
+            {
+                int steps = Math.Max(Math.Abs(a - x), Math.Abs(b - y));
+                for (int i = 0; i <= steps; i++)
+                    Fill(x + (a - x) * i / steps, y + (b - y) * i / steps, size, size, c);
+            }
+            void Star(int x, int y, Color c)
+            {
+                Fill(x - 11, y, 22, 2, c);
+                Fill(x, y - 14, 2, 28, c);
+                Fill(x - 4, y - 4, 8, 8, Color.FloralWhite);
+            }
+            HarborView.DrawShip(HarborShip.Mooring(0) - Left * 16, (HarborMap.Sea - Top) * 16,
+                0, Fill, Stroke, Star);
         }
 
         internal void Render(Color[] map)
@@ -156,8 +191,17 @@ internal static class HarborPreview
                     int u = X(x), v = Y(y);
                     if (foreground && t.TileType == TileID.Platforms)
                     {
-                        Block(u, v, Scale, 2, new Color(255, 233, 186));
-                        Block(u, v + 2, Scale, 1, new Color(126, 108, 144));
+                        if (x is >= HarborMap.PierStart and <= HarborMap.PierEnd)
+                        {
+                            if (y > HarborMap.Ground)
+                            {
+                                Block(u, v, Scale, 6, new Color(107, 60, 48));
+                                Block(u, v, Scale, 2, new Color(234, 167, 91));
+                            }
+                            continue; // The timber cap already follows the top platforms.
+                        }
+                        Block(u, v, Scale, 3, new Color(255, 240, 214));
+                        Block(u, v + 3, Scale, 2, new Color(126, 108, 144));
                     }
                     else if (foreground && y >= HarborMap.Ground)
                     {
@@ -175,22 +219,23 @@ internal static class HarborPreview
             for (int id = 0; id < HarborMap.Count; id++)
                 Mark(HarborCity.Door(id), new(254, 187, 98));
             var blue = new Color(117, 219, 255);
+            MooredShip();
             Mark(HarborCity.Berth, blue);
             Point gate = HarborMap.ReturnGate;
             Mark(gate, blue);
             for (int i = 0; i < 32; i++)
             {
                 float angle = MathHelper.TwoPi * i / 32;
-                Block(X(gate.X) + 2 + (int)(6 * MathF.Sin(angle)),
-                    Y(gate.Y) - 11 + (int)(10 * MathF.Cos(angle)), 1, 1, blue);
+                Block(X(gate.X) + 4 + (int)(12 * MathF.Sin(angle)),
+                    Y(gate.Y) - 22 + (int)(20 * MathF.Cos(angle)), 2, 2, blue);
             }
         }
 
         private void Mark(Point door, Color color)
         {
-            int x = X(door.X) + Scale / 2, y = Y(door.Y) - 21;
-            Block(x - 3, y, 7, 1, color);
-            Block(x, y - 3, 1, 7, color);
+            int x = X(door.X) + Scale / 2, y = Y(door.Y) - 41;
+            Block(x - 6, y, 13, 1, color);
+            Block(x, y - 7, 1, 14, color);
             Block(x - 1, y - 1, 3, 3, Color.FloralWhite);
         }
     }

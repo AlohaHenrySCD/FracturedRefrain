@@ -21,11 +21,12 @@ public sealed class HarborSystem : ModSystem
 {
     internal const string Key = "Mods.FracturedRefrain.Harbor.";
     private static bool generated;
-    private const byte CurrentLayout = 4;
+    private const byte CurrentLayout = 5;
     private static byte layout = CurrentLayout;
     internal static bool LegacyRooms => layout == 1;
     internal static bool Terraced => layout >= 3;
     internal static bool ExpandedRooms => layout == 3;
+    internal static bool CompactQuay => layout >= 5;
     private static ushort damage;
     internal static bool Built { get; private set; }
     internal static bool Core { get; private set; }
@@ -36,7 +37,9 @@ public sealed class HarborSystem : ModSystem
     internal static bool Broken(int id) => (damage & (1 << id)) != 0;
     internal static void MarkGenerated() => generated = true;
 
-    public override void ClearWorld()
+    public override void ClearWorld() => ResetWorld();
+
+    internal static void ResetWorld()
     {
         generated = Built = Core = false;
         layout = CurrentLayout;
@@ -91,8 +94,12 @@ public sealed class HarborSystem : ModSystem
 
     public override void NetReceive(BinaryReader reader)
     {
-        if (!(generated = reader.ReadBoolean()))
+        if (!reader.ReadBoolean())
+        {
+            ResetWorld();
             return;
+        }
+        generated = true;
         damage = reader.ReadUInt16();
         Built = reader.ReadBoolean();
         Core = reader.ReadBoolean();
@@ -100,7 +107,7 @@ public sealed class HarborSystem : ModSystem
         Sail = reader.ReadByte();
         Wear = reader.ReadByte();
         HarborShip.Read(reader);
-        layout = reader.ReadByte() switch { 0 => 2, 1 => 1, 3 => 3, _ => CurrentLayout };
+        layout = reader.ReadByte() switch { 0 => 2, 1 => 1, 3 => 3, 4 => 4, _ => CurrentLayout };
     }
 
     private static void Changed()

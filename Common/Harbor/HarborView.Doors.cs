@@ -13,8 +13,9 @@ namespace FracturedRefrain.Common.Harbor;
 
 public sealed partial class HarborView
 {
-    // A client can visit both saved gable towns and new terraced towns without reloading.
-    private readonly Texture2D[] elevations = new Texture2D[HarborMap.Count * 2];
+    // Parapet shapes depend on street coordinates, which changed in v5.
+    private readonly Texture2D[] elevations = new Texture2D[HarborMap.Count * 3];
+    private readonly Texture2D[] quay = new Texture2D[HarborFacade.Quay.Length];
     private readonly Texture2D[] arcades = new Texture2D[2];
     private Texture2D stairWall;
     private RenderTarget2D street;
@@ -43,6 +44,8 @@ public sealed partial class HarborView
             oldStreet?.Dispose();
             foreach (Texture2D arch in arcades)
                 arch?.Dispose();
+            foreach (Texture2D part in quay)
+                part?.Dispose();
             stairWall?.Dispose();
             foreach (Texture2D face in elevations)
                 face?.Dispose();
@@ -139,7 +142,8 @@ public sealed partial class HarborView
 
     private Texture2D Elevation(int id)
     {
-        int slot = HarborSystem.Terraced ? id + HarborMap.Count : id;
+        int layout = HarborSystem.CompactQuay ? 2 : HarborSystem.Terraced ? 1 : 0;
+        int slot = layout * HarborMap.Count + id;
         if (elevations[slot] is not { IsDisposed: false })
             elevations[slot] = Upload(new(id));
         return elevations[slot];
@@ -176,6 +180,20 @@ public sealed partial class HarborView
         float time = Main.GlobalTimeWrappedHourly;
         if (HarborSystem.Terraced)
             DrawCourts(batch, camera, view);
+        if (HarborSystem.CompactQuay)
+        {
+            for (int i = 0; i < quay.Length; i++)
+            {
+                var scene = HarborFacade.Quay[i];
+                Rectangle target = scene.Bounds;
+                target.Offset(-camera.X, -camera.Y);
+                if (!target.Intersects(view))
+                    continue;
+                if (quay[i] is not { IsDisposed: false })
+                    quay[i] = Upload(scene.Paint());
+                batch.Draw(quay[i], target, Color.White);
+            }
+        }
         for (int id = 0; id < HarborMap.Count; id++)
         {
             Rectangle bounds = Bounds(id, camera);
@@ -188,8 +206,10 @@ public sealed partial class HarborView
             if (ModVfxAssets.TryGet(ModVfxAssets.BloomCircle, out Texture2D bloom))
             {
                 batch.Draw(bloom, new Rectangle(bounds.Left - 30, eave - 128, bounds.Width + 60, 254), light * .21f);
-                for (int y = eave + 96; y < bounds.Bottom; y += 192)
-                    batch.Draw(bloom, new Rectangle(bounds.Left, y - 120, bounds.Width, 240), new Color(255, 162, 68, 0) * .13f);
+                // Terrace glass already contains local lamplight and reflected sky.
+                if (!HarborSystem.Terraced)
+                    for (int y = eave + 96; y < bounds.Bottom; y += 192)
+                        batch.Draw(bloom, new Rectangle(bounds.Left, y - 120, bounds.Width, 240), new Color(255, 162, 68, 0) * .13f);
             }
             if (!HarborSystem.Terraced)
                 Block(bounds.Left, eave, bounds.Width, 3, light * .52f);

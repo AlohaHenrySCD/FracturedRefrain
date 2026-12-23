@@ -98,4 +98,4 @@
 - `31 HarborExit`，服务端 → 当事客户端，1 字节。仅在星海内响应已核准的星门或棱镜回程。触顶与棱镜上行均由主服调用 Subworld Library 进入星海。
 - `32 HarborCurrent`，服务端 → 客户端，10 字节。依次为 byte 玩家、float X、float Y。仅接受所在海区内有限的非乘船、非室内落点，平移人和本机镜头以保持海景连续。
 
-`HarborSystem.NetSend` 先写 bool 已生成，为真再写 ushort 破损位图、bool 已造船、bool 已装核心、byte 船型、byte 帆色、byte 磨损、与 30 号包一致的船状态和一个布局字节。末字节保留原布尔值的编码，1 表示初版，0 表示版本 2，3 表示白墙露台扩建版，4 表示白墙露台搭配版本 2 的室内尺寸、楼层和门位。星海新图存为 `HarborVersion=4`，版本 1–3 沿用各自的原室内坐标和门位，不重建。两端必须同时更新，否则门内落点和外墙检测位置不一致。其余存档字段不变，`Closed` 为 int 位图，`Built/Core` 为 bool，`Hull/Sail/Wear` 为 byte。房号顺序见[千帆港](../features/thousand-sails.md)。所有访问、乘员与掌舵状态不写入角色存档。
+`HarborSystem.NetSend` 先写 bool 已生成，为真再写 ushort 破损位图、bool 已造船、bool 已装核心、byte 船型、byte 帆色、byte 磨损、与 30 号包一致的船状态和一个布局字节。末字节保留原布尔值的编码，1 表示初版，0 表示版本 2，3 表示白墙露台扩建版，4 表示白墙露台搭配版本 2 的室内尺寸、楼层和门位，5 表示紧凑街区和独立的东栈桥。星海新图存为 `HarborVersion=5`，版本 1–4 沿用原室内坐标、街门和泊位，不重建。两端必须同时更新，否则门内落点和外墙检测位置不一致。其余存档字段不变，`Closed` 为 int 位图，`Built/Core` 为 bool，`Hull/Sail/Wear` 为 byte。房号顺序见[千帆港](../features/thousand-sails.md)。所有访问、乘员与掌舵状态不写入角色存档。

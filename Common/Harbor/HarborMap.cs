@@ -17,6 +17,7 @@ internal static class HarborMap
 {
     internal const int Sea = 1050, Ground = 1044;
     internal const int Left = 2820, Right = 3600, Ceiling = 610, Count = 14;
+    internal const int PierStart = 3584, PierEnd = 3696;
     internal const int Loop = 160, UpperShore = Left - 64;
     private const int Offshore = 420, IslandRadius = 92;
     internal static readonly Point Arrival = new(UpperShore, Surface(UpperShore));
@@ -57,6 +58,14 @@ internal static class HarborMap
 
     internal static int Surface(int x)
     {
+        const int shelf = 116, shelfDepth = 19, deepest = 64;
+        if (HarborSystem.CompactQuay && x >= PierStart && x < Right + shelf)
+        {
+            // Drop below the quay, then rise gently to meet the first repeating wave.
+            int depth = Math.Min(24, 15 + (x - PierStart) / 7);
+            return Sea + Math.Min(depth, shelfDepth + (Right + shelf - x) / 7);
+        }
+
         int distance = x < Left - Offshore ? Math.Abs(x - 800) - IslandRadius :
             x >= Right + Offshore ? Math.Abs(x - 5600) - IslandRadius : Math.Max(Left - x, x - Right);
         if (distance <= 0)
@@ -66,7 +75,6 @@ internal static class HarborMap
 
         // Swimmers wrap from 340 to 180 tiles offshore. Match the seabed a
         // full 64 tiles on either side of the landing, including the camera edges.
-        const int shelf = 116, shelfDepth = 19, deepest = 64;
         if (distance < shelf)
         {
             double t = (distance - 96.0) / (shelf - 96);
@@ -80,6 +88,7 @@ internal static class HarborMap
     {
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
+        HarborSystem.ResetWorld();
         Main.spawnTileX = Arrival.X;
         Main.spawnTileY = Arrival.Y;
         for (int region = 0; region <= 2; region++)
@@ -96,9 +105,9 @@ internal static class HarborMap
         for (int x = west; x < east; x++)
         {
             int top = Surface(x);
-            bool pier = x >= Left && x <= Right;
+            bool quay = x >= Left && top == Ground && x <= Right;
             bool glacier = x >= Right + Offshore;
-            ushort shore = pier ? TileID.MarbleBlock : glacier ? TileID.SnowBlock : TileID.Sand;
+            ushort shore = quay ? TileID.MarbleBlock : glacier ? TileID.SnowBlock : TileID.Sand;
             for (int y = top; y < Floor; y++)
             {
                 int depth = y - top;

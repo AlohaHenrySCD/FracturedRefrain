@@ -52,7 +52,15 @@ public sealed class StarTideSystem : ModSystem
 internal sealed class StarTideBackdrop : Overlay
 {
     internal const int Period = HarborMap.Loop * 16;
-    internal static readonly (int X, int Floor, int Width, bool Mirror)[] Hills =
+    internal static ReadOnlySpan<(int X, int Floor, int Width, bool Mirror)> Hills =>
+        HarborSystem.CompactQuay ? QuayHills : OldHills;
+
+    private static readonly (int X, int Floor, int Width, bool Mirror)[] QuayHills =
+    [
+        (2932, 1044, 207, false), (2979, 1010, 234, false), (3036, 974, 226, true),
+        (3158, 989, 146, true), (3264, 1010, 120, true)
+    ];
+    private static readonly (int X, int Floor, int Width, bool Mirror)[] OldHills =
     [
         (2802, HarborMap.Ground + 2, 175, false), (2908, HarborMap.Ground - 31, 232, true),
         (3262, HarborMap.Ground - 31, 194, false), (3376, HarborMap.Ground + 2, 158, true)

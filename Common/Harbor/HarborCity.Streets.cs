@@ -8,12 +8,30 @@ namespace FracturedRefrain.Common.Harbor;
 internal static partial class HarborCity
 {
     internal const int Tier = 36;
-    internal static readonly (int Left, int Right, int Floor, int Bays)[] Galleries =
+
+    internal static ReadOnlySpan<(int Left, int Right, int Floor, int Bays)> Galleries =>
+        HarborSystem.CompactQuay ? QuayGalleries : OldGalleries;
+    internal static ReadOnlySpan<(int X, int Floor, int Direction)> Flights =>
+        HarborSystem.CompactQuay ? QuayFlights : OldFlights;
+
+    private static readonly (int, int, int, int)[] QuayGalleries =
+    [
+        (2946, 3384, Ground - Tier, 11), (3013, 3304, Ground - 2 * Tier, 7),
+        (3077, 3259, Ground - 3 * Tier, 4)
+    ];
+    private static readonly (int, int, int)[] QuayFlights =
+    [
+        (3035, Ground, 1), (3106, Ground, 1), (3203, Ground, -1), (3325, Ground, -1),
+        (3096, Ground - Tier, 1), (3202, Ground - Tier, -1),
+        (3095, Ground - 2 * Tier, 1), (3244, Ground - 2 * Tier, -1)
+    ];
+
+    private static readonly (int, int, int, int)[] OldGalleries =
     [
         (2895, 3470, Ground - Tier, 14), (2958, 3314, Ground - 2 * Tier, 9),
         (3083, 3272, Ground - 3 * Tier, 5)
     ];
-    internal static readonly (int X, int Floor, int Direction)[] Flights =
+    private static readonly (int, int, int)[] OldFlights =
     [
         (2920, Ground, 1), (3088, Ground, 1), (3208, Ground, 1), (3274, Ground, 1),
         (3025, Ground, -1), (3192, Ground, -1), (3461, Ground, -1),
@@ -31,27 +49,25 @@ internal static partial class HarborCity
         Beacon(3244);
         Orrery(3200, 814);
 
-        for (int i = 0; i < 6; i++)
-            Stall(2929 + i * 22, Ground, i);
-        for (int i = 0; i < 4; i++)
-            Stall(3260 + 22 * i, Ground, i + 2);
-        Stall(3101, Ground, 2);
-        Stall(3123, Ground, 1);
-        Stall(2975, Ground - 36, 0);
-        Stall(3065, Ground - 36, 3);
-        Stall(3287, Ground - 36, 1);
-
-        Swag(2853, 2901, Ground - 25);
-        Swag(2953, 2997, Ground - 68);
-        Swag(3047, 3102, Ground - 59);
-        Swag(3156, 3244, Ground - 31);
-        Swag(3156, 3244, Ground - 68);
         Swag(3156, 3244, Ground - 162);
-        Swag(3307, 3345, Ground - 66);
-        Swag(3467, 3512, Ground - 52);
-        Slipway();
+        Swag(3156, 3244, Ground - 126);
+        static void TimberDeck(int x, int y)
+        {
+            Platform(x, y);
+            Main.tile[x, y].TileFrameY = 0;
+        }
+        for (int x = PierStart; x <= PierEnd; x++)
+            TimberDeck(x, Ground);
+        // Swimmers without wings can surface through the lower landing, then
+        // jump back onto the pier at either end without a grappling hook.
+        foreach (int left in new[] { PierStart, PierEnd - 7 })
+        for (int x = left; x < left + 8; x++)
+        {
+            TimberDeck(x, Sea - 1);
+            TimberDeck(x, Ground + 3);
+        }
 
-        foreach (int x in new[] { 2864, 2917, 3052, 3089, 3178, 3222, 3338, 3389, 3452, 3508, 3592 })
+        foreach (int x in new[] { 2845, 2910, 2933 })
         {
             Panel(x, Ground - 8, x, Ground - 1, Brass);
             Lantern(x, Ground - 9);
@@ -183,87 +199,5 @@ internal static partial class HarborCity
                 Panel(left + i, height + 1, left + i, height + (i % 12 == 0 ? 4 : 2),
                     (i + 1) / 12 % 2 == 0 ? Garnet : SeaBlue);
         }
-    }
-
-    private static void Awning(int x, int y, int radius, Finish stripe)
-    {
-        for (int dx = -radius; dx <= radius; dx++)
-        {
-            int fold = (dx + radius) % 4;
-            int sag = 2 - Math.Abs(dx) * 2 / radius;
-            Panel(x + dx, y - 4 + sag, x + dx, y + sag - (fold is 0 or 3 ? 1 : 0),
-                (dx + radius) % 8 < 4 ? stripe : Linen);
-            Wall(x + dx, y - 5 + sag, Gilt);
-        }
-    }
-
-    private static void Stall(int x, int y, int variant)
-    {
-        Finish stripe = (variant % 4) switch { 0 => Teal, 1 => Garnet, 2 => SeaBlue, _ => Rose };
-        Panel(x - 7, y - 12, x - 7, y - 1, Timber);
-        Panel(x + 7, y - 12, x + 7, y - 1, Timber);
-        Panel(x - 6, y - 3, x + 6, y - 1, WallID.Planked);
-        Panel(x - 6, y - 3, x + 6, y - 3, Gilt);
-        for (int i = -1; i <= 1; i++)
-            Disc(x + 3 * i, y - 5, 1, i == 0 ? Amber : stripe);
-        Awning(x, y - 11, 9, stripe);
-        Sconce(x - 7, y - 7);
-        Sconce(x + 7, y - 7);
-    }
-
-    private static void Slipway()
-    {
-        // Working crane with a suspended hook, behind the ribs of the ship.
-        const int x = 3515, y = Ground;
-        Panel(x - 2, y - 63, x + 2, y - 1, Timber);
-        for (int h = 0; h <= 56; h += 8)
-            Stroke(x - 2, y - h - 7, x + 2, y - h - 1, Copper);
-        Panel(x - 6, y - 56, x + 39, y - 54, Copper);
-        Stroke(x, y - 65, x + 39, y - 56, Brass);
-        Stroke(x, y - 65, x - 6, y - 56, Brass);
-        Stroke(x + 2, y - 38, x + 18, y - 54, Timber);
-        Panel(x + 38, y - 54, x + 38, y - 37, Brass);
-        Disc(x + 38, y - 54, 2, Gilt);
-        Disc(x + 38, y - 36, 2, Copper);
-        Panel(x + 36, y - 38, x + 37, y - 36, WallID.None);
-        for (int dx = -39; dx <= 39; dx++)
-        {
-            int col = 3558 + dx;
-            int bottom = y - 3 - dx * dx / 100;
-            int deck = y - 17 - dx * dx / 250;
-            Panel(col, deck, col, bottom, dx % 7 == 0 ? Copper : Timber);
-            Wall(col, bottom, Slate);
-            Wall(col, deck, Gilt);
-            Wall(col, deck + 1, Teal);
-            if (dx % 7 == 0 && Math.Abs(dx) < 34)
-            {
-                Panel(col, bottom + 1, col, y - 1, WallID.Planked);
-                Disc(col, deck + 4, 1, Amber);
-            }
-        }
-        Balcony(3529, 3587, y - 17);
-        Stairs(3512, y, 1, 17);
-        Panel(3570, y - 73, 3571, y - 17, Timber);
-        Stroke(3571, y - 62, 3596, y - 23, Brass);
-        Stroke(3570, y - 47, 3530, y - 20, Brass);
-        for (int i = 0; i <= 25; i++)
-        {
-            int bulge = (int)(6 * Math.Sin(Math.PI * i / 25));
-            Panel(3573 + bulge, y - 57 + i, 3574 + i / 2 + bulge, y - 57 + i, i is 6 or 7 or 8 ? Teal : Linen);
-        }
-        Spire(3570, y - 70, 11, Garnet);
-
-        int berth = Berth.X;
-        for (int side = -1; side <= 1; side += 2)
-        {
-            Panel(berth + side * 5, y - 10, berth + side * 5, y - 1, Gilt);
-            Lantern(berth + side * 5, y - 10);
-        }
-        Panel(berth - 3, y - 9, berth + 3, y - 1, Slate);
-        Stroke(berth, y - 3, berth, y - 8, Star);
-        Stroke(berth - 2, y - 5, berth, y - 3, Star);
-        Stroke(berth + 2, y - 5, berth, y - 3, Star);
-        Wall(berth - 1, y - 7, Halo);
-        Wall(berth + 1, y - 7, Halo);
     }
 }

@@ -98,7 +98,7 @@ Require((Main.maxTilesX, Main.maxTilesY) == (7200, 1950) && Main.worldSurface ==
     Main.rockLayer == 1462 && Main.rockLayer < Main.UnderworldLayer, "Star Sea dimensions and layers");
 var generated = new TagCompound();
 system.SaveWorldData(generated);
-Require(generated.GetInt("HarborVersion") == 4 && HarborSystem.Terraced && !HarborSystem.ExpandedRooms &&
+Require(generated.GetInt("HarborVersion") == 5 && HarborSystem.CompactQuay && HarborSystem.Terraced && !HarborSystem.ExpandedRooms &&
     HarborMap.Count == 14 && HarborCity.StoreyHeight == 12, "Compact terraced room layout");
 var layers = (Main.worldSurface, Main.rockLayer);
 Main.worldSurface = 2650;
@@ -114,7 +114,7 @@ if (args is ["--map", var destination])
     return;
 }
 Require(StarTide.Submerged(new Vector2(Main.spawnTileX * 16, (Main.spawnTileY - 1) * 16)), "Stranding");
-Require((Main.spawnTileX, Main.spawnTileY) == (2756, 1052) && HarborCity.Berth == new Point(3562, 1044),
+Require((Main.spawnTileX, Main.spawnTileY) == (2756, 1052) && HarborCity.Berth == new Point(3693, 1044),
     "Thousand Sails spawn and berth");
 a.OnEnterWorld();
 a.Player.Bottom = HarborCity.Berth.ToWorldCoordinates(8, 0);
@@ -147,9 +147,46 @@ Require(HarborMap.Limits(0) == (2400, 4020) && HarborMap.Limits(1) == (288, 1312
     HarborMap.Limits(2) == (5088, 6112) && HarborMap.Loop == 160 && HarborMap.Floor == 1180, "Coast limits");
 Require((HarborMap.Left, HarborMap.Right, HarborMap.Ground, HarborMap.Sea) == (2820, 3600, 1044, 1050),
     "Street and sea dimensions");
-for (int x = HarborMap.Left; x <= HarborMap.Right; x++)
+for (int x = HarborMap.Left; x < HarborMap.PierStart; x++)
     Require(WorldGen.SolidTile(x, HarborMap.Ground) &&
         !Collision.SolidCollision(new Vector2(x * 16, HarborMap.Ground * 16 - 42), 16, 42), $"Main street at {x}");
+for (int x = HarborMap.PierStart; x <= HarborMap.PierEnd; x++)
+{
+    Tile step = Main.tile[x, HarborMap.Ground];
+    Require(step.HasUnactuatedTile && step.TileType == TileID.Platforms && step.TileFrameY == 0 &&
+        StarTide.Submerged(new Vector2(x * 16, (HarborMap.Sea + 1) * 16)), $"Pier above tide at {x}");
+}
+// Surface using the actual tide controller and vanilla platform collision.
+var swimmer = new StarTidePlayer();
+typeof(ModType<Player, ModPlayer>).GetProperty("Entity").SetValue(swimmer, a.Player);
+foreach (int landing in new[] { HarborMap.PierStart + 3, HarborMap.PierEnd - 3 })
+{
+    Player player = a.Player;
+    player.Bottom = new Vector2(landing * 16 + 8, StarTide.Surface + 60);
+    player.velocity = Vector2.Zero;
+    player.gravity = .4f;
+    player.controlUp = true;
+    for (int tick = 0; tick < 90; tick++)
+    {
+        player.velocity.Y += player.gravity;
+        swimmer.PreUpdateMovement();
+        player.velocity = Collision.TileCollision(player.position, player.velocity, player.width, player.height);
+        player.position += player.velocity;
+    }
+    player.controlUp = false;
+    Require(player.Bottom.Y >= HarborMap.Ground * 16 && player.Bottom.Y < StarTide.Surface &&
+        player.velocity.Y == 0, $"Surfacing by the pier {landing} at {player.Bottom}");
+    for (int y = (int)player.Bottom.Y / 16; y > HarborMap.Ground;)
+    {
+        int next = y - 1;
+        while (next > HarborMap.Ground && !Main.tile[landing, next].HasTile)
+            next--;
+        Require(y - next <= 3 && Main.tile[landing, next].TileType == TileID.Platforms, "Pier jump height");
+        y = next;
+    }
+}
+for (int x = HarborMap.PierStart; x < HarborMap.Right + 116; x++)
+    Require(Math.Abs(HarborMap.Surface(x) - HarborMap.Surface(x + 1)) <= 1, $"Pier seabed {x}");
 for (int region = 0; region <= 2; region++)
 {
     var (west, east) = HarborMap.Limits(region);
@@ -191,14 +228,17 @@ static Vector2 Walk(Vector2 feet, int dir, int frames)
     return position + new Vector2(10, 42);
 }
 
-foreach ((int start, int floor, int dir) in new (int, int, int)[]
-{
-    (2920,1044,1), (3088,1044,1), (3208,1044,1), (3274,1044,1),
-    (3025,1044,-1), (3192,1044,-1), (3461,1044,-1), (2966,1008,1),
-    (3049,1008,1), (3132,1008,1), (3349,1008,-1), (3047,972,1), (3308,972,-1)
-})
+Require(HarborCity.Flights.Length == 8, "Compact street stairs");
+foreach (var (start, floor, dir) in HarborCity.Flights)
     Require(Walk(new(start * 16 + 8 - 40 * dir, floor * 16), dir, 224).Y <= (floor - 36) * 16,
         $"Stair at {start}");
+
+foreach (var scene in HarborFacade.Quay)
+{
+    HarborFacade art = scene.Paint();
+    Require(scene.Bounds.Width == art.Width * 2 && scene.Bounds.Height == art.Height * 2 &&
+        Array.Exists(art.Pixels, p => p.A == 255), $"Quay scenery at {scene.Bounds}");
+}
 
 // These backgrounds are drawn from the same extents as the walkable galleries.
 // Verify that the market arch and stair passage actually have transparent openings.
@@ -335,9 +375,9 @@ static void CheckHouse(int id, Rectangle room)
 }
 
 Point[] doors = [
-    new(2842, 1044), new(2890, 1044), new(2925, 1008), new(2975, 972), new(3022, 1008),
-    new(3070, 1044), new(3110, 936), new(3280, 972), new(3420, 1044), new(3336, 1008),
-    new(3364, 1044), new(3448, 1008), new(3392, 1008), new(3490, 1044)
+    new(2962, 1044), new(3010, 1044), new(2976, 1008), new(3030, 972), new(3034, 1008),
+    new(3089, 1044), new(3103, 936), new(3274, 972), new(3382, 1044), new(3319, 1008),
+    new(3228, 1044), new(3363, 1008), new(3232, 1008), new(3271, 1044)
 ];
 var b = MakePlayer(1);
 var guard = new HarborRoomGuard();
@@ -436,12 +476,18 @@ static void CheckWorldState(int version, int wear)
         HarborSystem.ExpandedRooms == (version == 3) &&
         HarborSystem.Built && HarborSystem.Core && HarborSystem.Broken(10) &&
         HarborSystem.Sail == 2 && HarborSystem.Hull == 2 && HarborSystem.Wear == wear, $"World state v{version}");
+    bool quay = version >= 5;
+    Require(HarborSystem.CompactQuay == quay && HarborCity.Flights.Length == (quay ? 8 : 13) &&
+        HarborCity.Galleries[0].Left == (quay ? 2946 : 2895) &&
+        HarborCity.Door(0).X == (quay ? 2962 : 2842) && HarborCity.Door(8).X == (quay ? 3382 : 3420) &&
+        HarborCity.Berth.X == (quay ? 3693 : 3562) &&
+        HarborMap.Surface(3584) == (quay ? 1065 : 1044), $"Quay coordinates v{version}");
     // Fixed addresses on both sides of the quay, one in each hidden row.
     if (version == 1)
         Require(HarborCity.Interior(0) == new Rectangle(2291, 136, 79, 44) && HarborCity.Entry(0) == new Point(2303, 175) &&
             HarborCity.Interior(7) == new Rectangle(2273, 349, 115, 61) && HarborCity.Entry(7) == new Point(2285, 405) &&
             HarborCity.Roof(0, 0) == 1012 && HarborCity.Roof(7, 9) == 904, "Original rooms and roofs");
-    if (version is 2 or 4)
+    if (version is 2 or 4 or 5)
         Require(HarborCity.Interior(0) == new Rectangle(2307, 147, 46, 33) && HarborCity.Entry(0) == new Point(2332, 175) &&
             HarborCity.Interior(7) == new Rectangle(2300, 353, 61, 57) && HarborCity.Entry(7) == new Point(2326, 405),
             $"Compact rooms v{version}");
@@ -472,7 +518,7 @@ void CheckWorldData(int version, int wear)
     Require(bytes.Position == bytes.Length, $"Unread WorldData v{version}");
     CheckWorldState(version, wear);
 }
-for (int version = 1; version <= 4; version++)
+for (int version = 1; version <= 5; version++)
 {
     system.ClearWorld();
     system.LoadWorldData(new TagCompound
@@ -488,8 +534,19 @@ for (int version = 1; version <= 4; version++)
     CheckWorldState(version, 1);
     CheckWorldData(version, 1);
 }
-a.Shore(0);
+// Walk from Bruno to the blue star, including the stone-to-platform seam.
+Vector2 startFeet = HarborCity.Door(8).ToWorldCoordinates(8, 0);
+Vector2 berth = HarborCity.Berth.ToWorldCoordinates(8, 0);
+Vector2 arrival = Walk(startFeet, 1, (int)(berth.X - startFeet.X) / 3);
+Require(Vector2.Distance(arrival, berth) < 3, $"Walk to pier head {arrival}");
+a.Player.Bottom = arrival;
 b.Shore(0);
+HarborShip.Handle(a, HarborAction.Board, 0);
+HarborShip.Handle(b, HarborAction.Board, 0);
+Require(a.Sailing && b.Sailing && HarborShip.Pilot == 0, "Board together at the pier");
+HarborShip.Handle(b, HarborAction.Land, 0);
+HarborShip.Handle(a, HarborAction.Land, 0);
+Require(!a.Sailing && !b.Sailing && a.Player.Bottom == berth && b.Player.Bottom == berth, "Disembark at the pier");
 foreach (byte dst in new byte[] { 1, 2, 0 })
 {
     var (west, east) = HarborMap.Limits(a.Region);
@@ -521,7 +578,7 @@ foreach (byte dst in new byte[] { 1, 2, 0 })
     Require(a.Region == dst && b.Region == dst && !a.Sailing && !b.Sailing, "Arrival");
 }
 
-CheckWorldData(4, 3);
+CheckWorldData(5, 3);
 Main.netMode = NetmodeID.MultiplayerClient;
 static void Visit(params byte[] payload) =>
     HarborPackets.Handle(new BinaryReader(new MemoryStream(payload)), 0, PacketType.HarborVisit, payload.Length + 1);
@@ -557,7 +614,7 @@ Require(a.Room == 5 && a.Player.Bottom == insideFeet, "Delayed street coordinate
 foreach (string lang in new[] { "zh-Hans", "en-US" })
     foreach (string module in new[] { "Harbor", "HarborResidents", "Subworlds" })
         Hjson.HjsonValue.Load($"Localization/{lang}/Mods.FracturedRefrain.{module}.hjson");
-Console.WriteLine("PASS  Star Sea bounds, world load, night scan, saved layers, sky and prism, return gate and cooldown, localization, street and indoor stairs, star tide, 14 terraces, furnished rooms and cutaways, door camera and packets, four save and WorldData layouts, two travellers, currents and three routes");
+Console.WriteLine("PASS  Star Sea bounds, world load, night scan, saved layers, sky and prism, return gate and cooldown, localization, street and indoor stairs, star tide, 14 terraces, furnished rooms and cutaways, door camera and packets, five save and WorldData layouts, pier surfacing, crossing and boarding, two travellers, currents and three routes");
 
 sealed class Travel : IHarborTravel, IFirmamentTravel
 {
