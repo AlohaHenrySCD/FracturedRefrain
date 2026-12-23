@@ -17,7 +17,7 @@ namespace FracturedRefrain.Content.NPCs.Town;
 [AutoloadHead]
 public sealed class AzureLoongTownNPC : ModNPC
 {
-    private bool appeared;
+    private bool appeared, suggestedMirror;
     private static bool Away => NPC.AnyNPCs(ModContent.NPCType<AzureLoong>());
 
     public override void SetStaticDefaults()
@@ -93,9 +93,43 @@ public sealed class AzureLoongTownNPC : ModNPC
 
     public override bool CanChat() => !Away;
 
-    // TODO: 详细剧情待补充
-    public override string GetChat() =>
-        Language.GetTextValue("Mods.FracturedRefrain.Common.Loong.Chat" + Main.rand.Next(3));
+    public override string GetChat()
+    {
+        const string story = "Mods.FracturedRefrain.LoongStory.";
+        if (!suggestedMirror)
+        {
+            suggestedMirror = true;
+            return Language.GetTextValue(story + "Mirror");
+        }
+
+        bool neighbor = false;
+        if (!NPC.downedMoonlord)
+        {
+            foreach (NPC other in Main.ActiveNPCs)
+            {
+                if (other.ModNPC is Fer { IsRetreating: false } && !other.IsShimmerVariant &&
+                    NPC.WithinRange(other.Center, 1600))
+                {
+                    neighbor = true;
+                    break;
+                }
+            }
+        }
+        // The old third line offers a spar, which closes in Hardmode.
+        int oldLines = Main.hardMode ? 2 : 3;
+        int roll = Main.rand.Next(oldLines + (neighbor ? 5 : 3));
+        if (roll < oldLines)
+            return Language.GetTextValue("Mods.FracturedRefrain.Common.Loong.Chat" + roll);
+        string line = (roll - oldLines) switch
+        {
+            0 => "Mirror",
+            1 => "Lodging",
+            2 => "Road",
+            3 => "Sky",
+            _ => "Bakery",
+        };
+        return Language.GetTextValue(story + line);
+    }
 
     public override void SetChatButtons(ref string button, ref string button2)
     {

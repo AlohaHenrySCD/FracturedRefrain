@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using FracturedRefrain.Common.Net;
+using FracturedRefrain.Common.Systems;
 using FracturedRefrain.Content.NPCs;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -69,6 +71,7 @@ public sealed class FerDialoguePortraitSystem : ModSystem
     private float visibleCharCount;
     private bool leftMouseWasDown;
     private int lastHoveredButton = -1;
+    private bool showRehearsal;
 
     private string cachedWrapSource = string.Empty;
     private float cachedWrapWidth = -1f;
@@ -145,6 +148,7 @@ public sealed class FerDialoguePortraitSystem : ModSystem
         if (talking)
         {
             activeTalkNpcIndex = talkIdx;
+            showRehearsal = RehearsalSystem.Available(Main.npc[talkIdx]);
             lastWasShimmer = Main.npc[talkIdx].IsShimmerVariant;
             openProgress = MathHelper.Clamp(openProgress + 0.11f, 0f, 1f);
 
@@ -246,7 +250,8 @@ public sealed class FerDialoguePortraitSystem : ModSystem
 
         int lineCount = Math.Max(1, cachedWrappedLines.Count);
         int bodyAreaHeight = (int)MathF.Ceiling(lineCount * BodyLineHeight) + 4;
-        int rightNeededHeight = HeaderHeight + HeaderBodyGap + bodyAreaHeight + BodyButtonGap + ButtonHeight;
+        int extraRow = showRehearsal ? ButtonHeight + ButtonGap : 0;
+        int rightNeededHeight = HeaderHeight + HeaderBodyGap + bodyAreaHeight + BodyButtonGap + ButtonHeight + extraRow;
         int minHeight = compactLayout ? Math.Max(194, portraitHeight + PadY * 2) : MinPanelHeight;
         int panelHeight = Math.Max(minHeight, rightNeededHeight + PadY * 2);
 
@@ -265,17 +270,18 @@ public sealed class FerDialoguePortraitSystem : ModSystem
         int headerY = panelRect.Y + PadY;
         int bodyTopY = headerY + HeaderHeight + HeaderBodyGap;
         int buttonY = panelRect.Bottom - PadY - ButtonHeight;
-        int bodyBottomY = buttonY - BodyButtonGap;
+        int bodyBottomY = buttonY - BodyButtonGap - extraRow;
 
         Rectangle bodyInteractRect = new(rightX - 4, bodyTopY - 4, rightContentWidth + 8, Math.Max(20, bodyBottomY - bodyTopY + 8));
 
-        Rectangle[] buttonRects = BuildButtonRects(rightX, buttonY, rightContentWidth);
+        Rectangle[] buttonRects = BuildButtonRects(rightX, buttonY, rightContentWidth, showRehearsal);
         string[] buttonLabels =
         {
             Language.GetTextValue("LegacyInterface.28"),
             Language.GetTextValue("Mods.FracturedRefrain.NPCs.Fer.MysteryBox.Button"),
             Language.GetTextValue("UI.NPCCheckHappiness").Trim(),
-            Language.GetTextValue("LegacyInterface.52")
+            Language.GetTextValue("LegacyInterface.52"),
+            Language.GetTextValue("Mods.FracturedRefrain.Rehearsal.Button")
         };
 
         // Determine hover & click state strictly when actively talking (never during fade-out).
@@ -574,17 +580,25 @@ public sealed class FerDialoguePortraitSystem : ModSystem
                 Main.CloseNPCChatOrSign();
                 SoundEngine.PlaySound(SoundID.MenuClose);
                 break;
+
+            case 4 when RehearsalSystem.Available(npc):
+                RehearsalPackets.Join(npc);
+                Main.CloseNPCChatOrSign();
+                SoundEngine.PlaySound(SoundID.MenuTick);
+                break;
         }
     }
 
-    private static Rectangle[] BuildButtonRects(int startX, int topY, int totalWidth)
+    private static Rectangle[] BuildButtonRects(int startX, int topY, int totalWidth, bool rehearsal)
     {
         const int count = 4;
         int usableWidth = totalWidth - ButtonGap * (count - 1);
         int baseWidth = usableWidth / count;
         int remainder = usableWidth % count;
 
-        Rectangle[] rects = new Rectangle[count];
+        Rectangle[] rects = new Rectangle[rehearsal ? count + 1 : count];
+        if (rehearsal)
+            rects[count] = new Rectangle(startX, topY - ButtonHeight - ButtonGap, totalWidth, ButtonHeight);
         int currentX = startX;
         for (int i = 0; i < count; i++)
         {

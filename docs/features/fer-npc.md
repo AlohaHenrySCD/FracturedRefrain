@@ -20,6 +20,8 @@
 
 ## 微光变体、浮空巴纳比与一体化交互对话面板
 
+近距离见到未退席的微光菲尔会留下[调查 02](prehardmode-clues.md)，旧档已变身也能触发。巴纳比保持沉默，原微光对话池与退席逻辑不变。
+
 - 启用 `NPCID.Sets.ShimmerTownTransform[Type] = true`，通过 `Profiles.StackedNPCProfile` 切换常态（`Fer.png` / `Fer_Head.png`）与微光态（`Fer_Shimmer.png` / `Fer_Shimmer_Head.png`）。
 - 常态：`PostDraw` 仅在非服务端（`Main.netMode != NetmodeID.Server`）于菲尔肩后上方绘制独立贴图 `Fer_Barnaby.png`，随 `NPC.spriteDirection` 翻转并带正弦轻浮与环境光照；通过每实例字段 `barnabyOffsetX` / `barnabyOffsetInitialized` 按 `MathHelper.Lerp(..., 0.14f)` 平滑绕飞跟随转身（避免瞬移 40px），并在绘制 Y 坐标叠加 `NPC.gfxOffY` 对齐半砖与斜坡；退场播报使用 `DeathMessage`。
 - 微光态：不绘制浮空巴纳比（布偶改为被紧抱在怀中）；`GetChat()` 独占返回 M4 微光 5 条池（巴纳比 0 发声）；退场播报由 `ModifyDeathMessage` 切换为 `DeathMessageAlt`。
@@ -33,6 +35,7 @@
     2. **空投惊喜机**（`Mods.FracturedRefrain.NPCs.Fer.MysteryBox.Button`）：调用 `Fer.TriggerSecondaryChatButton()` 更新 `Main.npcChatText` 并重播打字机；
     3. **快乐（幸福度）**（`UI.NPCCheckHappiness`）：调用 `Main.ShopHelper.GetShoppingSettings(Main.LocalPlayer, npc)` 刷新幸福度并显示 `HappinessReport`；
     4. **关闭**（`LegacyInterface.52`）：调用 `Main.CloseNPCChatOrSign()` 关闭对话。
+  - 主世界击败克苏鲁之眼后、击败月亮领主前，常态且未退席的菲尔在四键上方另有「陪我排练一下」。见[菲尔彩排事故与弹跳铃](rehearsal.md)及[联机包登记](../contracts/packets.md)。
 
 ## 多场景台词与月总级清杂战斗/退席保命系统
 
@@ -76,7 +79,7 @@
 - 卡尔顿生成/叠层/耐久扣减/点爆/重生、三技能开关与齐射、打盹定身与惊醒爆裂、领域内击杀触发、伤害转移与退席状态切换均仅在权威端（`Main.netMode != NetmodeID.MultiplayerClient`）结算，并通过 `ModNPC`/`ModProjectile`/`GlobalNPC` 的 `SendExtraAI` + `ReceiveExtraAI` 与 `netUpdate = true` 同步；
 - 星空领域前景界环、后景天穹（`Common/Visuals/FerStarrySky.cs`）、替伤连线、皮箱/棉被外观与魔术过渡特效、浮空巴纳比、客户端 VFX 资源表（`Common/Visuals/ModVfxAssets.cs`）、对话肖像界面（`[Autoload(Side = ModSide.Client)]`）、`CombatText`、粒子与音效严格限制在 `Main.netMode != NetmodeID.Server` 执行；
 - `GetChat()` 初见与连点计数保存于 `ModNPC` 实例字段，仅影响本地客户端对话节奏，不污染其他玩家或专服状态；
-- 本期未触及 `Common/Net/PacketType.cs` 与 `PacketHandler.cs`。
+- 复活和战斗沿用原生同步。彩排和弹跳铃使用[网络包 31～33](../contracts/packets.md)。
 
 ## 手工验收清单
 

@@ -1,0 +1,16 @@
+Items: {
+    PlumbDuck: {
+        DisplayName: 探井鸭
+        Tooltip:
+            '''
+            左键在 12 格内直线可达的空处架起卷线器，右键收回
+            向下量到第一处地面、平台或液面，翻牌显示完整格数
+            54+ 表示放尽了线。读数不能保证落地安全
+            每人一只，留置 12 秒，可重复使用
+            '''
+    }
+}
+
+Projectiles: {
+    DuckPlummet.DisplayName: 探井鸭铅锤
+}

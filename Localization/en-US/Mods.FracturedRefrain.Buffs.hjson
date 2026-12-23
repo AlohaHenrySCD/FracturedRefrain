@@ -1,3 +1,8 @@
+ClockworkPlaneBuff: {
+    DisplayName: Clockwork Plane
+    Description: A toy plane is flying escort for you
+}
+
 ThunderInfusionBuff: {
     DisplayName: "Thunder Infusion"
     Description: "Thunder-infused, increasing all damage by 5%"
@@ -41,4 +46,9 @@ OverdueSlowBuff: {
 FadedDraftBuff: {
     DisplayName: "Faded Draft"
     Description: "Defense reduced by 25 and damage reduction by 10 percentage points"
+}
+
+ClockworkRabbitPetBuff: {
+    DisplayName: Little Clockwork Rabbit
+    Description: It hasn't missed a step
 }

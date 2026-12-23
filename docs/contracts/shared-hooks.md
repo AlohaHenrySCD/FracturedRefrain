@@ -2,12 +2,25 @@
 
 改动 `Common/`、公共 Buff、掉落或发包前，查看活跃 PR 的文件和挂钩点。两人要动同一大类时，约定一个入口，按功能拆 `partial class` 文件。共享 override 依次调用独立方法，避免重复注册或依赖文件顺序。
 
+- [旧借阅卡、微光菲尔和熄灯铃](../features/prehardmode-clues.md)由 `PrehardmodeCluesPlayer` 接收普通架右键，在 `PostUpdate` 检查向导补读、微光见证和地牢实格。仅权威端记录 01、02、05。向导对话与菲尔台词保持原有入口，验证双人各自触发和旧档拆除补查。
+
+- [发条兔先生](../features/clockwork-rabbit.md)由 `LateInvitation.TrySummon` 在权威端校验后生成。战局由独立 Boss AI 维护，换段、转向、易伤和退场沿用原生同步，弹幕按 Boss 槽及战局号清理。`ModifyNPCLoot` 委托 `ClockworkRabbitLoot.Register`，团灭不结算，击杀本身不记调查线索。见[包登记](packets.md)。
+- [发条兔战利品](../features/clockwork-rabbit-loot.md)由普通直掉和专家袋共用固定四件表。`RabbitWatchSystem` 验证背包右键与 `ShimmerShore` 后尝试记录 04，展示只给查看者。`MarbleSodaPlayer` 独立处理蓄力、消气和每波共享生命池的命中上限。`ClockworkRabbitPetBuff` 走原版宠物槽。双人核对袋、照水、换物、同目标散射与宠物显隐。
+
+- [隐藏调查](../features/investigation.md)的进度由 `InvestigationWorldSystem` 统一保存。后续模块在权威端核实触发条件后调用 `TryRecord(InvestigationClue)`，复用 `HasClue`、`CanEnterReality`、`CanReachTrueEnding`。编号固定，雷龙两条路线共用 6。向导闲聊由 `InvestigationGuideGlobalNPC.GetChat` 提供，只读取入口提示，不能按真结局资格改词、改概率或增加演出。
+- [发条小飞机](../features/clockwork-plane.md)的 `ClockworkPlaneBuff` 只检查所属玩家的同型仆从。飞机与[粉笔](../features/truant-chalk.md)由持有者发射，按每次掠过或每笔独立处理多体节命中，不能让一位玩家的命中阻止队友输出。
+
+- [午夜末班车](../features/midnight-train.md)由 `MidnightTrainPlayer.PostUpdate` 在权威端按人核验夜间矿车位移并登记 03。客户端 `MidnightTrainSystem` 本地演出，`SetControls` 只接管停稳后车旁小票上的检票右键及其按住期间。测试双人错峰乘车、未读重连、普通铁轨与镇民交互，详见[包登记](packets.md)。
+
+- [菲尔彩排事故](../features/rehearsal.md)在 `FerDialoguePortraitSystem` 原按钮上方单设一行。权威端 `RehearsalSystem.PostUpdatePlayers` 维护一局、判接球和个人首接奖励。`RehearsalShotTracker.SetDefaults` 仅在局内为新弹重置对应槽的接球记录，覆盖远端首次 SyncProjectile。同发穿透和普通同步不重复计分。踏点由 `BellStep.AI` 调用放铃者的 `BounceBellPlayer.TryStep`，每枚仅触发一次，落地冷却按踩中者共享。双人验证同槽连射、同局重连、满包、同帧踩踏和换物，见[包登记](packets.md)。
+
 - 粒子、音效、纯视觉只在 `Main.netMode != NetmodeID.Server` 执行，视觉随机不得决定玩法。
 - NPC 生成、世界修改、掉落和核心随机只在 `Main.netMode != NetmodeID.MultiplayerClient` 执行。掉落规则只注册一次，不能再在命中逻辑重复发放。
 - 弹幕和 NPC 先明确状态的写入方与 `ai[]` 槽位。额外状态用 `SendExtraAI` 和 `ReceiveExtraAI` 成对读写，关键变更在权威端设置 `netUpdate = true`，避免逐帧强制同步。
 - 新增时在这里标明归属、叠加或互斥规则、触发时机和联机验证方法。发包另查 [包登记](packets.md)。
 - 青霄雷龙的 `ThunderInfusionBuff` 持续 8 分钟，同名药剂刷新时间。由 `AzureLoongPlayer.PostUpdateEquips` 按标记加一次 5% 通用伤害，与其他加法增益叠加。双人分别饮用、续时、取消，核对各自面板和到期恢复。御风踏云靴在同一钩子免疫 WindPushed 并清除当帧风推标记。
 - 青霄雷龙奖励由龙头死亡时按斩杀分支和非切磋状态判定，经典直掉和专家袋共用奖励表。龙鳞鞭标记持续 240 帧，同名刷新，`LoongWhipTagNPC` 按原版召唤标记倍率加 7，可与其他标记叠加。
+- [雷符照水](../features/azure-loong.md)用 `LoongSummonCharm.RightClick` 发起，`ConsumeItem` 返回 false。`ShimmerShore.TryFind` 只找玩家中心 96 像素内最近的可见微光液面格，调用方另查身份、主世界及阶段。`LoongInvestigationSystem` 在权威端尝试记录 06，单独回执后由查看者的 `LoongReflection.PostDrawTiles` 播放倒影或残图。复看替换本机演出，不改雷龙分支。双人核对进度共享、演出独立和换图清理。
 - `AzureLoongPlayer` 按玩家计时，雷电剑冷却 28 帧，雷电荆棘由本机 FreeDodge 抵挡接触伤害后冷却 1800 帧。友方弹幕由持有者本机生成，沿用原生同步。电弧 ai[0..1] 保存起点，ai[2] 为目标索引加一，正值魔法、负值远程。双人核对各自冷却、召唤增伤、反击与掉落，见[青霄雷龙](../features/azure-loong.md)。
 - 中子质由 `NeutroniumTile.Load` 注册 `On_Wiring.DeActive`，卸载时解除。仅拦截仍存在的中子质，其余目标调用下一层。双人分别用电线和致动魔杖测试上方留空、上方有砖的中子质和相邻普通砖，确认只有普通砖虚化，见[中子质](../features/neutronium.md)。
 - [大图书馆](../features/grand-library.md) 在 Tile Cleanup 后尝试生成。世界系统按 600 帧检查向导和老编目员住房，保留玩家分房。刷怪速率按玩家中心计算，怪池同时校验玩家与刷怪落脚格均位于密室内，馆外仅移除六种书库怪。密室与竖井外层采用草稿纸块，密室内常驻禁止生成/放置墓碑。**击败空白笔记本前**限制两种密室纸墙（`LibraryVaultWall`、`LinedNotebookWall`）拆除/替换，草稿本物块及纸艺家具继承 `NotebookTile` 在密室内禁挖、禁炸、禁替换、禁斜坡、防岩浆，且随机传送药水通过 `CanBeTeleportedTo("CheckForGoodTeleportationSpot")` 过滤密室落点、法杖按本机目标格及实际落点检查；**击败空白笔记本后**上述密室纸块、背景纸墙、纸艺家具与传送限制全部解封可拆（密室外始终可自由建造）。接入 `On_Wiring.DeActive` / `ReActive` 先检查 `HasTile`，常驻拦截机关书架并在击败空白笔记本前拦截密室内 `NotebookTile`，其余目标继续调用下一层，须与中子质一起测试。逾期减速经 `BlankNotebookPlayer.PostUpdateRunSpeeds` 按受击玩家生效，避免被加速靴覆写。怪物掉落走 `ModifyNPCLoot`，石墨芯受石巨人进度限制。双人分别在馆内外与击败 Boss 前后核对音乐、刷新、传送、纸墙拆解、空箱拆除、密室外建造和独立减速。

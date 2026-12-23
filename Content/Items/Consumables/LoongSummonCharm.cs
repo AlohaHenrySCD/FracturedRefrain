@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using FracturedRefrain.Common.Systems;
 using Terraria.Localization;
 using FracturedRefrain.Content.NPCs.Bosses.AzureLoong;
@@ -22,6 +23,29 @@ public sealed class LoongSummonCharm : ModItem
     public override bool CanUseItem(Player player) => Main.hardMode ||
         AzureLoongWorldSystem.Fate == AzureLoongFate.Spared ||
         !NPC.AnyNPCs(ModContent.NPCType<AzureLoong>());
+
+    public override void ModifyTooltips(List<TooltipLine> tooltips) =>
+        tooltips.Add(new TooltipLine(Mod, "Inspect", Language.GetTextValue("Mods.FracturedRefrain.LoongStory.Inspect")));
+
+    public override bool CanRightClick() => Main.netMode != NetmodeID.Server &&
+        Main.playerInventory && Main.npcShop == 0 && Main.LocalPlayer.talkNPC < 0 &&
+        Main.LocalPlayer.chest == -1 && Main.mouseItem.IsAir && InventorySlot(Main.LocalPlayer) >= 0;
+
+    private int InventorySlot(Player player)
+    {
+        for (int i = 0; i < 50; i++)
+            if (ReferenceEquals(player.inventory[i], Item))
+                return i;
+        return -1;
+    }
+
+    public override bool ConsumeItem(Player player) => false;
+
+    public override void RightClick(Player player)
+    {
+        if (CanRightClick() && player.whoAmI == Main.myPlayer)
+            LoongInvestigationSystem.Inspect(player, InventorySlot(player));
+    }
 
     public override bool? UseItem(Player player)
     {

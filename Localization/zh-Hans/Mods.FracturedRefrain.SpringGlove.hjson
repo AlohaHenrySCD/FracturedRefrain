@@ -1,0 +1,15 @@
+Items: {
+    SpringGlove: {
+        DisplayName: 弹簧拳套
+        Tooltip:
+            '''
+            按住连续出拳，拳头最远伸出 8 格
+            拳面亮起白星时首次击中敌人，伤害提高 50%，击退更强
+            每拳对同一敌人只打一次，收拳时无伤害
+            '''
+    }
+}
+
+Projectiles: {
+    SpringFist.DisplayName: 弹簧拳
+}

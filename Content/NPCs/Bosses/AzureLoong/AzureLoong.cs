@@ -24,7 +24,7 @@ public sealed class AzureLoong : ModNPC
     private enum Pose { Intro, Coil, GlideFlat, GlideVertical, CloudTransition, Defeated, Dissolving }
 
     private const int CloudBreak = 38, RevealEnd = 82, IntroDuration = 110;
-    private bool thunderPlayed, roarPlayed;
+    private bool thunderPlayed, roarPlayed, cloudsSpoken;
     private float HeadReveal => State == Pose.Intro ? Smooth((Tick - CloudBreak) / 16f) : 1;
 
     private struct SpineNode
@@ -44,6 +44,7 @@ public sealed class AzureLoong : ModNPC
     private Vector2 slamTarget, glideCenter, glideEntry;
     private bool initialized, leavingGlide, nextVerticalGlide, clawBroken, hoverRight;
     private int HoverSide => hoverRight ? 1 : -1;
+    private Vector2 RaisedOffset => new(155 * HoverSide, -132);
     internal bool BodyAttack => State == Pose.Coil;
     internal bool Coiling => State == Pose.Coil;
     private bool isSparring;
@@ -53,8 +54,9 @@ public sealed class AzureLoong : ModNPC
     internal bool ClawBroken => clawBroken;
     internal Vector2 Palm => claws[1].Palm;
     private int Slam => Tick - (Tick < Pace(230) ? Pace(130) : Pace(330));
-    private bool Raising => !clawBroken && State == Pose.Coil && Slam is >= -42 and < 0;
-    internal bool Planted => !clawBroken && NPC.HasValidTarget && State == Pose.Coil && Slam is >= 0 and < 60;
+    private bool Slamming => Coiling && slamTarget != Vector2.Zero && Slam is >= -42 and < 69;
+    private bool Raising => !clawBroken && Slamming && Slam < 0;
+    internal bool Planted => !clawBroken && NPC.HasValidTarget && Slamming && Slam is >= 0 and < 60;
     // Only start waves that have time to reach the tail before the next pose.
     private int WaveTick => Duration - Tick + Tick % 150 >= 20 + (spine.Length - 2) * 2 ? Tick % 150 : -1;
     private int WaveFront => 2 + (WaveTick - 20) / 2;
@@ -71,7 +73,7 @@ public sealed class AzureLoong : ModNPC
         ? Smooth(1 - (NextBreathTick - Tick) / (Charged ? 17f : 24f)) : 0;
     private Vector2 Forward => NPC.rotation.ToRotationVector2();
     private float CloudScale => 1f + 0.58f * Cloud;
-    private float HeadScale => 0.75f * Scale * CloudScale * MathHelper.Lerp(0.62f, 1, HeadReveal);
+    private float HeadScale => 0.95f * Scale * CloudScale * MathHelper.Lerp(0.62f, 1, HeadReveal);
     private Vector2 MouthOffset => HeadOffset(60, 28);
     private Vector2 Mouth => NPC.Center + NPC.velocity + MouthOffset;
     private Vector2 HeadOffset(float x, float y) =>
@@ -102,8 +104,7 @@ public sealed class AzureLoong : ModNPC
 
     public override void SetDefaults()
     {
-        NPC.width = 110;
-        NPC.height = 80;
+        SetHeadSize();
         NPC.lifeMax = 5000;
         NPC.value = Item.buyPrice(gold: 5);
         NPC.damage = 30;
@@ -114,6 +115,23 @@ public sealed class AzureLoong : ModNPC
         NPC.aiStyle = -1;
         NPC.HitSound = SoundID.NPCHit5;
         NPC.DeathSound = SoundID.NPCDeath14;
+    }
+
+    private void SetHeadSize(bool keepCenter = false)
+    {
+        Vector2 center = NPC.Center;
+        NPC.width = Charged ? 170 : 144;
+        NPC.height = Charged ? 122 : 104;
+        if (keepCenter)
+            NPC.Center = center;
+    }
+
+    public override bool ModifyCollisionData(Rectangle victimHitbox, ref int immunityCooldownSlot,
+        ref MultipliableFloat damageMultiplier, ref Rectangle npcHitbox)
+    {
+        // Only incoming attacks use the larger silhouette. Keep the original contact box.
+        npcHitbox = Utils.CenteredRectangle(NPC.Hitbox.Center.ToVector2(), Charged ? new Vector2(130, 94) : new Vector2(110, 80));
+        return false;
     }
 
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
@@ -144,6 +162,8 @@ public sealed class AzureLoong : ModNPC
         clawBroken = reader.ReadBoolean();
         hoverRight = reader.ReadBoolean();
         isSparring = reader.ReadBoolean();
+        // SyncNPC sent the top left of the already resized head, even for a late join.
+        SetHeadSize();
     }
 
     internal void BreakClaw()
@@ -155,6 +175,8 @@ public sealed class AzureLoong : ModNPC
     private void Enter(Pose next)
     {
         leavingGlide = Gliding || State == Pose.CloudTransition;
+        if (next is not (Pose.GlideFlat or Pose.GlideVertical))
+            slamTarget = Vector2.Zero;
         if (next == Pose.Coil)
         {
             NPC.TargetClosest(false);
@@ -199,6 +221,7 @@ public sealed class AzureLoong : ModNPC
         {
             Enter(Pose.Defeated);
             NPC.ai[2] = 0;
+            SetHeadSize(keepCenter: true);
             leavingGlide = false;
         }
         return false;
@@ -308,12 +331,14 @@ public sealed class AzureLoong : ModNPC
             NPC.TargetClosest(false);
             if (NPC.HasValidTarget)
             {
-                hoverRight = NPC.Center.X >= Main.player[NPC.target].Center.X;
+                if (slamTarget == Vector2.Zero)
+                    hoverRight = NPC.Center.X >= Main.player[NPC.target].Center.X;
                 NPC.netUpdate = true;
             }
         }
         if (!NPC.HasValidTarget)
         {
+            NPC.damage = 0;
             NPC.velocity.Y -= 0.4f;
             NPC.EncourageDespawn(60);
             return;
@@ -339,7 +364,10 @@ public sealed class AzureLoong : ModNPC
             else if (Tick >= Duration)
             {
                 if (State == Pose.CloudTransition)
+                {
                     NPC.ai[2] = 1;
+                    SetHeadSize(keepCenter: true);
+                }
                 if (State == Pose.Coil)
                 {
                     Pose nextGlide = nextVerticalGlide ? Pose.GlideVertical : Pose.GlideFlat;
@@ -357,23 +385,20 @@ public sealed class AzureLoong : ModNPC
                 glideEntry = NPC.Center - glideCenter - FigureEight(0, State == Pose.GlideVertical, HoverSide);
                 NPC.netUpdate = true;
             }
-            if (!clawBroken && State == Pose.Coil && Slam == -42)
+            // Breaking the claw removes the strike but keeps both melee openings.
+            if (State == Pose.Coil && Slam == -42)
             {
                 slamTarget = player.Bottom - new Vector2(0, 18 * Scale);
+                // A distant respawn or teleport must not stretch the arm across the map.
+                // Limit the lock itself so the warning, palm and waves still agree.
+                Vector2 reach = slamTarget + RaisedOffset - NPC.Center;
+                if (reach.LengthSquared() > 420 * 420)
+                    slamTarget = NPC.Center - RaisedOffset + reach.SafeNormalize(Vector2.UnitY) * 420;
                 NPC.netUpdate = true;
             }
         }
 
-        if (Charged && NPC.width == 110)
-        {
-            Vector2 center = NPC.Center;
-            NPC.width = 130;
-            NPC.height = 94;
-            NPC.Center = center;
-        }
         NPC.dontTakeDamage = State is Pose.Intro or Pose.CloudTransition;
-        float impact = Gliding ? 1.25f : 1;
-        NPC.damage = NPC.dontTakeDamage ? 0 : (int)Round(NPC.defDamage * impact * (Charged ? 0.87f : 1));
 
         if (State == Pose.Intro)
         {
@@ -410,19 +435,32 @@ public sealed class AzureLoong : ModNPC
         }
         else
         {
-            bool slamming = !clawBroken && State == Pose.Coil && Slam is >= -16 and < 68;
-            Vector2 target = slamming ? slamTarget : player.Center;
-            Vector2 offset = slamming
-                ? new(155 * HoverSide, -132)
-                : new(205 * HoverSide, -142 + 12 * Sin(Clock));
+            Vector2 target = Slamming ? slamTarget : player.Center;
+            // Let the first breath clear the mouth, then bow and hold over the fixed landing site.
+            float bow = Smooth((Slam - 12) / 12f) * (1 - Smooth((Slam - 56) / 12f));
+            // Both head sizes leave about 32 px beside the independent claw hitbox.
+            Vector2 offset = Slamming
+                ? Vector2.Lerp(RaisedOffset, new((Charged ? 116 : 104) * HoverSide, -72), bow)
+                : new(160 * HoverSide, -108 + 10 * Sin(Clock));
             Vector2 delta = target + offset - NPC.Center;
-            float speed = slamming ? (Slam >= 0 ? 6f : 18f) : (Charged ? 21 : 15);
-            NPC.velocity = Vector2.Lerp(NPC.velocity, delta * (speed / Max(180, delta.Length())), slamming && Slam >= 0 ? 0.22f : 0.16f);
+            float speed = Slamming ? 18 : (Charged ? 21 : 15);
+            NPC.velocity = Slamming && Slam >= 0
+                ? delta * (speed / Max(45, delta.Length()))
+                : Vector2.Lerp(NPC.velocity, delta * (speed / Max(180, delta.Length())), 0.16f);
             float baseAngle = hoverRight ? PI : 0f;
             float relAim = MathHelper.WrapAngle((target - NPC.Center).ToRotation() - baseAngle);
             float aim = baseAngle + Math.Clamp(relAim, -0.78f, 0.78f);
             NPC.rotation = NPC.rotation.AngleLerp(aim, 0.12f);
         }
+        // Keep the synchronized lock until the raised head is clear of every player.
+        if (authority && slamTarget != Vector2.Zero && !Slamming && HeadIsClear())
+        {
+            slamTarget = Vector2.Zero;
+            NPC.netUpdate = true;
+        }
+        float impact = Gliding ? 1.25f : 1;
+        NPC.damage = NPC.dontTakeDamage || slamTarget != Vector2.Zero
+            ? 0 : (int)Round(NPC.defDamage * impact * (Charged ? 0.87f : 1));
         NPC.spriteDirection = Cos(NPC.rotation) < 0 ? -1 : 1;
         BuildPose(NPC.Center + NPC.velocity);
 
@@ -430,6 +468,12 @@ public sealed class AzureLoong : ModNPC
         {
             if (State == Pose.Intro)
                 IntroEffects();
+            if (State == Pose.CloudTransition && Tick < 60 && !cloudsSpoken && !isSparring &&
+                AzureLoongWorldSystem.Fate == AzureLoongFate.None)
+            {
+                cloudsSpoken = true;
+                SpeakNearby("Clouds");
+            }
             if (Charged)
             {
                 Vector2 spark = spine[Tick * 7 % spine.Length].Position;
@@ -515,6 +559,21 @@ public sealed class AzureLoong : ModNPC
         }
     }
 
+    private bool HeadIsClear()
+    {
+        Rectangle clearance = Utils.CenteredRectangle(NPC.Center + NPC.velocity, NPC.Size + new Vector2(32));
+        foreach (Player player in Main.ActivePlayers)
+            if (!player.dead && !player.ghost && clearance.Intersects(player.Hitbox))
+                return false;
+        return true;
+    }
+
+    private void SpeakNearby(string line)
+    {
+        if (Main.LocalPlayer.WithinRange(NPC.Center, 1600))
+            Main.NewText(Language.GetTextValue("Mods.FracturedRefrain.LoongStory." + line), Color.Aquamarine);
+    }
+
     private void IntroEffects()
     {
         if (!thunderPlayed && Tick < CloudBreak)
@@ -525,6 +584,7 @@ public sealed class AzureLoong : ModNPC
         if (!roarPlayed && Tick >= CloudBreak && Tick < RevealEnd)
         {
             SoundEngine.PlaySound(SoundID.Roar, NPC.Center);
+            SpeakNearby(isSparring ? "Spar" : AzureLoongWorldSystem.Fate == AzureLoongFate.Slain ? "Echo" : "Arrival");
             roarPlayed = true;
         }
         if (Tick < RevealEnd && Tick % 3 == 0)
@@ -654,15 +714,13 @@ public sealed class AzureLoong : ModNPC
                 elbow = root + (fwd * (8 * pairSide) + down * 30 + back * (22 * glide)) * reach;
                 palm = elbow + (fwd * (18 + 10 * pairSide) + down * (24 + sway) + back * (28 * glide)) * reach;
             }
-            if (!clawBroken && i == 1 && State == Pose.Coil && Slam is >= -42 and < 80)
+            if (!clawBroken && i == 1 && Slamming)
             {
-                float weight = Smooth((Slam + 42) / 32f) * (1 - Smooth((Slam - 60) / 20f));
+                float weight = Smooth((Slam + 42) / 32f) * (1 - Smooth((Slam - 60) / 9f));
                 Vector2 raised = slamTarget - new Vector2(75 * facing, 206);
                 palm = Vector2.Lerp(palm, Vector2.Lerp(raised, slamTarget, Smooth((Slam + 10) / 10f)), weight);
-                float maxReach = 165f * Scale;
-                Vector2 toPalm = palm - root;
-                if (toPalm.LengthSquared() > maxReach * maxReach)
-                    palm = root + toPalm.SafeNormalize(Vector2.UnitY) * maxReach;
+                // The chest sits well behind the snout. Keep the planted palm and both waves
+                // on the telegraphed spot even as the neck bends toward it.
                 elbow = Vector2.Lerp(elbow, Vector2.Lerp(root, palm, 0.55f) - new Vector2(24 * facing, 64), weight);
             }
             if (Defeated)

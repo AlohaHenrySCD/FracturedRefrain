@@ -1,3 +1,34 @@
+BounceBell: {
+    DisplayName: Bounce Bell
+    Tooltip:
+        '''
+        Places one spring pad per player up to 3 tiles above the ground for 4 seconds
+        Land on it to bounce about 5 tiles up. An ally can take the bounce instead
+        After bouncing, touch the ground and wait 12 seconds before using another pad
+        Does not restore extra jumps or prevent fall damage
+        “That's your cue!”
+        '''
+}
+
+TruantChalk: {
+    DisplayName: Truant Chalk
+    Tooltip:
+        '''
+        Hold to draw, then release or finish the stroke to fire it toward the cursor. Tap for a short line
+        Draw for up to 10 tiles or 0.7 seconds. Each stroke travels 18 tiles and hits each enemy once
+        “No drawing on the walls.”
+        '''
+}
+
+ClockworkPlane: {
+    DisplayName: Clockwork Plane
+    Tooltip:
+        '''
+        Summons a toy plane to dive in formation. Right-click to designate a target
+        “Check for ceiling fans before takeoff.”
+        '''
+}
+
 RefrainBlade: {
     DisplayName: Refrain Blade
     Tooltip: A sliver of frost hums along the edge
@@ -322,4 +353,38 @@ LucidSnapshotCase: {
 		Hold [C] for 0.75 seconds to turn the page and tear through nearby foes and shots (shared 14s cooldown)
 		"If you remember me when you wake up, that means I've been to your world, too."
 		'''
+}
+
+ClockworkRabbitBag: {
+    DisplayName: Treasure Bag (Mr. Clockwork Rabbit)
+    Tooltip: Right click to open
+}
+
+ClockworkRabbitEars: {
+    DisplayName: Clockwork Rabbit Ears
+    Tooltip: Straighten the left ear every evening
+}
+
+RabbitWindingKey: {
+    DisplayName: Rabbit Winding Key
+    Tooltip: Summons a little clockwork rabbit to follow you
+}
+
+StoppedPocketWatch: {
+    DisplayName: Stopped Pocket Watch
+    Tooltip:
+        '''
+        The chain is intact
+        Right click the watch in your inventory beside Shimmer to try opening it
+        '''
+}
+
+MarbleSoda: {
+    DisplayName: Marble Soda
+    Tooltip:
+        '''
+        Uses no ammo. Marbles bounce once off solid tiles and deal 40% more damage after bouncing
+        Hold right click for 0.9 seconds and release after the chime to fire 5 marbles at 55% damage each
+        Each burst hits an enemy at most twice. The bottle vents for 1 second after a burst
+        '''
 }
