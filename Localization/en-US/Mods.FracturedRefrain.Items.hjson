@@ -340,18 +340,16 @@ StarryEncoreValise: {
 }
 
 LucidSnapshotCase: {
-	DisplayName: Lucid Snapshot Case
+	DisplayName: Reality Is Merely a Suggestion
 	Tooltip:
 		'''
-		Increases all damage by 35%, critical strike chance by 20% and attack speed by 20%
-		Fly and breathe indefinitely. Hold Up to hover. Resists knockback, falls, several debuffs and Gemini's HUD interference
-		Fer stays by your side. Hide the accessory to put away the daylight dream
-		On a lethal hit, Fer tears up the photo, restoring all life and granting 2 seconds of immunity (30s cooldown)
-		Erases hostile shots within 220 pixels of your cursor. Hold [V] to collect shots and lift foes, townsfolk or items
-		Hold [V] over a boss bar. Pull left or shake it, then drop it on a screen edge, your life meter or the boss
-		Tap [C] to freeze nearby foes for 8 seconds. They take 1.8x team damage, then suffer twice the recorded damage
-		Hold [C] for 0.75 seconds to turn the page and tear through nearby foes and shots (shared 14s cooldown)
-		"If you remember me when you wake up, that means I've been to your world, too."
+		If reality disagrees with the dream, go with the dream.
+		You now have partial editing rights to this world.
+		Partial rights include, but are not limited to, all rights.
+		Hold [V] to pick up an object. Boss health bars count.
+		Tap [C] to freeze reality for eight seconds.
+		Hold [C] to skip the scene. Cast included.
+		Every 30 seconds, you can die by mistake.
 		'''
 }
 

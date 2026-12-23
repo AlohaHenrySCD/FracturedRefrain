@@ -142,7 +142,7 @@ public sealed class GlitchCurseSystem : ModSystem
             i => i.MatchLdcI4(0),
             i => i.MatchCallvirt<NPC>(nameof(NPC.GetIncomingStrikeModifiers)),
             i => i.MatchStloc(out modifiers));
-        var proceed = c.Next;
+        ILLabel proceed = c.DefineLabel();
         c.EmitLdloc(target);
         c.EmitLdarg(0);
         c.EmitLdarg(1);
@@ -152,5 +152,7 @@ public sealed class GlitchCurseSystem : ModSystem
             npc.ModNPC is not GlitchKingBoss boss || boss.AllowCollision(player, item, damage, mods));
         c.EmitBrtrue(proceed);
         c.EmitRet();
+        // Bind after emitting the return so the branch cannot target itself.
+        c.MarkLabel(proceed);
     }
 }

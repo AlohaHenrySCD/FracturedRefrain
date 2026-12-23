@@ -14,7 +14,7 @@ namespace FracturedRefrain.Common.Projectiles;
 internal readonly record struct GlitchWeaponSource(int ItemType, int UseTime, int UseAnimation,
     bool IsSummonWeapon, long WeaponId)
 {
-    internal static GlitchWeaponSource From(Item item) => item.IsAir ? default :
+    internal static GlitchWeaponSource From(Item item) => item.IsAir || !GlitchCurseGlobalItem.CanBeCursed(item) ? default :
         new(item.type, item.useTime, item.useAnimation, GlitchCurseSystem.IsSummonWeapon(item),
             item.GetGlobalItem<GlitchCurseGlobalItem>().WeaponId);
 

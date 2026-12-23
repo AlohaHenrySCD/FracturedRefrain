@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using FracturedRefrain.Common.Players;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -68,9 +69,12 @@ public sealed class LucidDreamcoreSkySystem : ModSystem
 
     public override void Unload()
     {
-        _sky?.Reset();
-        _sky?.Dispose();
-        _sky = null;
+        if (Interlocked.Exchange(ref _sky, null) is { } sky)
+        {
+            sky.Reset();
+            // Reload can run on a worker. Release this sky's star and city textures on the main thread.
+            Main.QueueMainThreadAction(sky.Dispose);
+        }
     }
 }
 
