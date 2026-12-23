@@ -22,6 +22,15 @@ HarborAda: {
 	Closed: The guests are safe, but the kitchen's shut. Fix the inn at the door and I'll save you a bowl.
 }
 
+HarborStranger: {
+	DisplayName: Shifty Guest
+	Greeting: Shh, keep your voice down. I'd like a closer look at that Emerald Leaf. I want to count the veins. You can hold my Ruby Flame and trade it back whenever you like.
+	TradeLeaf: Leaf for Flame
+	TradeFlame: Flame for Leaf
+	Ask: What's the Flame for?
+	Hint: Go around to the back of the western lighthouse. There's a hidden door at the base. Fit the Ruby Flame into it to enter Claude's arcade. The moment you step through, the Flame jumps right back into your hand.
+}
+
 HarborRoy: {
 	DisplayName: Roy the Clockmaker
 	Greeting: Watch running slow? Hold off on winding it. Let me listen... Ah. You're walking too fast.

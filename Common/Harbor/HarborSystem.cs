@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using FracturedRefrain.Common.Net;
+using FracturedRefrain.Content.Items.Tools;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Chat;
@@ -14,14 +15,16 @@ namespace FracturedRefrain.Common.Harbor;
 internal enum HarborAction : byte
 {
     // Action 0 was the retired manual entry button. Keep the other wire IDs stable.
-    Return = 1, Door, LeaveRoom, Restore, Service, Board, Sail, Turn, Land, Course, Ferry
+    Return = 1, Door, LeaveRoom, Restore, Service, Board, Sail, Turn, Land, Course, Ferry,
+    TradeLeaf, TradeFlame, Socket, EnterArcade, LeaveArcade
 }
 
 public sealed class HarborSystem : ModSystem
 {
     internal const string Key = "Mods.FracturedRefrain.Harbor.";
     private static bool generated;
-    private const byte CurrentLayout = 5;
+    private const byte CurrentLayout = 6;
+    internal static bool HasArcade => generated && layout >= 6;
     private static byte layout = CurrentLayout;
     internal static bool LegacyRooms => layout == 1;
     internal static bool Terraced => layout >= 3;
@@ -35,7 +38,18 @@ public sealed class HarborSystem : ModSystem
     internal static byte Wear { get; private set; }
 
     internal static bool Broken(int id) => (damage & (1 << id)) != 0;
-    internal static void MarkGenerated() => generated = true;
+    internal static void MarkGenerated(bool arcade)
+    {
+        layout = arcade ? CurrentLayout : (byte)5;
+        generated = true;
+    }
+
+    // Development access while the grove quest is on its own branch.
+    public override void AddRecipes() => Recipe.Create(HarborArcade.LeafType)
+        .AddIngredient(ItemID.Emerald).AddIngredient(ItemID.Waterleaf)
+        .AddCondition(new Condition(Key + "PrismRecipe", () => Main.LocalPlayer.HasItem(
+            ModContent.ItemType<FirmamentDebugPrism>())))
+        .Register();
 
     public override void ClearWorld() => ResetWorld();
 
@@ -107,7 +121,7 @@ public sealed class HarborSystem : ModSystem
         Sail = reader.ReadByte();
         Wear = reader.ReadByte();
         HarborShip.Read(reader);
-        layout = reader.ReadByte() switch { 0 => 2, 1 => 1, 3 => 3, 4 => 4, _ => CurrentLayout };
+        layout = reader.ReadByte() switch { 0 => 2, 1 => 1, 3 => 3, 4 => 4, 6 => 6, _ => 5 };
     }
 
     private static void Changed()
@@ -181,14 +195,26 @@ public sealed class HarborSystem : ModSystem
             player.CCed || (Main.netMode == NetmodeID.Server && Netplay.Clients[player.whoAmI].State != 10))
             return;
         HarborPlayer traveler = player.GetModPlayer<HarborPlayer>();
-        if (traveler.Delay > 0 || !HarborMap.Active || !generated || action is < HarborAction.Return or > HarborAction.Ferry)
+        if (traveler.Delay > 0 || !HarborMap.Active || !generated || action is < HarborAction.Return or > HarborAction.LeaveArcade)
             return;
         traveler.Delay = 10;
+        if (traveler.InArcade)
+        {
+            if (action == HarborAction.LeaveArcade && argument == 0 && Near(player, HarborArcade.Entry))
+                traveler.Leave();
+            return;
+        }
         if (traveler.Room >= 0)
         {
             int id = traveler.Room;
             if (argument != id)
                 return;
+            if (id == HarborStranger.Inn && action is HarborAction.TradeLeaf or HarborAction.TradeFlame)
+            {
+                Inspect(id);
+                HarborArcade.Trade(player, action);
+                return;
+            }
             if (action == HarborAction.LeaveRoom && (Broken(id) || Near(player, HarborCity.Entry(id))))
                 traveler.Leave();
             if (action == HarborAction.Service && id >= 8 && Near(player, HarborCity.Resident(id), 10))
@@ -207,6 +233,12 @@ public sealed class HarborSystem : ModSystem
         }
         if (traveler.Sailing || traveler.Region != 0)
             return;
+        if (action is HarborAction.Socket or HarborAction.EnterArcade)
+        {
+            if (argument == 0 && HasArcade && traveler.CanLight)
+                traveler.UseSocket(action);
+            return;
+        }
         if (action == HarborAction.Return && argument == 0 && Near(player, HarborMap.ReturnGate))
         {
             ReturnToMain(player);

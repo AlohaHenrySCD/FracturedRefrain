@@ -35,6 +35,11 @@ internal static class HarborPreview
         var preview = new Panorama();
         preview.Render(map);
         Save(preview.Pixels, W, H, Path.Combine(folder, "port.png"));
+        foreach (bool open in new[] { false, true })
+        {
+            var door = HarborFacade.BeaconDoor(open);
+            Save(door.Pixels, door.Width, door.Height, Path.Combine(folder, open ? "beacon-open.png" : "beacon.png"));
+        }
     }
 
     // One fixed camera, no parallax. The sky and glass are separate from the

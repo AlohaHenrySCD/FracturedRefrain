@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using FracturedRefrain.Common.Harbor;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -145,19 +146,24 @@ public sealed partial class SkyAiArcadeSystem : ModSystem
 
     public override void PostDrawTiles()
     {
-        if (Main.netMode == NetmodeID.Server || Main.gameMenu || !SkyAiWorldSystem.InSky || !SkyAiWorldSystem.ChallengesOpen)
+        if (Main.netMode == NetmodeID.Server || Main.gameMenu)
             return;
-        foreach (SkyAiKind k in SkyAiLayout.Kinds)
+        if (HarborMap.Active && HarborSystem.HasArcade && Main.LocalPlayer.GetModPlayer<HarborPlayer>().InArcade)
+            Marquee(SkyAiKind.Claude, HarborArcade.Center);
+        else if (SkyAiWorldSystem.InSky && SkyAiWorldSystem.ChallengesOpen)
+            foreach (SkyAiKind k in SkyAiLayout.Kinds)
+                if (SkyAiWorldSystem.TryGetCenter(k, out Point c))
+                    Marquee(k, c);
+
+        static void Marquee(SkyAiKind k, Point c)
         {
-            if (!SkyAiWorldSystem.TryGetCenter(k, out Point c))
-                continue;
             // The four marquee rows run from -46 through -43, centered on a tile boundary.
             Vector2 center = SkyAiLayout.World(c, 0, -45) + new Vector2(0, 8) - Main.screenPosition;
             if (center.X < -560 || center.X > Main.screenWidth + 560 || center.Y < -32 || center.Y > Main.screenHeight + 32)
-                continue;
+                return;
             Tile tile = Main.tile[c.X, c.Y - 45];
             if (!tile.HasTile || tile.TileType != SkyAiStructureTile.TypeFor(k, SkyAiLayout.Part.Marquee))
-                continue;
+                return;
             string title = k switch
             {
                 SkyAiKind.Neon => "<<< GEMINI >>>",

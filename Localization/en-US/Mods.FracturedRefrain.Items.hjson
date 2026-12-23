@@ -323,3 +323,8 @@ LucidSnapshotCase: {
 		"If you remember me when you wake up, that means I've been to your world, too."
 		'''
 }
+
+RubyFlame: {
+    DisplayName: Ruby Flame
+    Tooltip: Fits a hollow behind the western beacon. It returns to your palm as you pass through.
+}

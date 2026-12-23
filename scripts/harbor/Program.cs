@@ -7,6 +7,7 @@ using FracturedRefrain.Common.Harbor;
 using FracturedRefrain.Common.Net;
 using FracturedRefrain.Common.Subworlds;
 using FracturedRefrain.Common.Systems;
+using FracturedRefrain.Common.Systems.SkyAi;
 using FracturedRefrain.Content.Items.Tools;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -56,6 +57,7 @@ ContentInstance.Register(travelerTemplate);
 var prism = new FirmamentDebugPrism();
 typeof(ModType<Item, ModItem>).GetProperty("Entity").SetValue(prism, new Item { type = ItemID.Count });
 ContentInstance.Register(prism);
+HarborFixtures.Register();
 
 static HarborPlayer MakePlayer(int slot)
 {
@@ -98,7 +100,7 @@ Require((Main.maxTilesX, Main.maxTilesY) == (7200, 1950) && Main.worldSurface ==
     Main.rockLayer == 1462 && Main.rockLayer < Main.UnderworldLayer, "Star Sea dimensions and layers");
 var generated = new TagCompound();
 system.SaveWorldData(generated);
-Require(generated.GetInt("HarborVersion") == 5 && HarborSystem.CompactQuay && HarborSystem.Terraced && !HarborSystem.ExpandedRooms &&
+Require(generated.GetInt("HarborVersion") == 6 && HarborSystem.HasArcade && HarborSystem.CompactQuay && HarborSystem.Terraced && !HarborSystem.ExpandedRooms &&
     HarborMap.Count == 14 && HarborCity.StoreyHeight == 12, "Compact terraced room layout");
 var layers = (Main.worldSurface, Main.rockLayer);
 Main.worldSurface = 2650;
@@ -431,6 +433,84 @@ for (byte i = 0; i < HarborMap.Count; i++)
     Require(b.Room == other, "Independent return");
     b.Leave();
 }
+void Act(HarborPlayer visitor, HarborAction action, byte argument = 0)
+{
+    visitor.Delay = 0;
+    HarborSystem.Handle(visitor.Player, action, argument);
+}
+const byte inn = HarborStranger.Inn;
+const int offered = 49;
+for (int i = 0; i < 50; i++)
+    a.Player.inventory[i] = new Item(ItemID.StoneBlock);
+a.Player.inventory[offered] = new Item(HarborArcade.LeafType) { favorited = true };
+a.Player.Bottom = HarborCity.Door(inn).ToWorldCoordinates(8, 0);
+Act(a, HarborAction.Door, inn);
+a.Player.Bottom = HarborStranger.Feet;
+Act(a, HarborAction.TradeLeaf, inn);
+Require(a.Player.HasItem(HarborArcade.LeafType), "No trade without the guest");
+Main.npc[0] = new NPC { active = true, type = NPCID.SkeletonMerchant, Bottom = HarborStranger.Feet };
+Act(a, HarborAction.TradeLeaf, inn);
+Act(a, HarborAction.TradeLeaf, inn);
+Require(a.Player.inventory[offered].type == HarborArcade.FlameType && a.Player.inventory[offered].favorited &&
+    !a.Player.HasItem(HarborArcade.LeafType) && a.Player.inventory[0].type == ItemID.StoneBlock, "Full bag exchange");
+HarborArcade.Exchange(a.Player, HarborAction.TradeFlame, 0);
+Require(a.Player.inventory[0].type == ItemID.StoneBlock, "Stale trade confirmation preserves unrelated items");
+Act(a, HarborAction.TradeFlame, inn);
+Require(a.Player.inventory[offered].type == HarborArcade.LeafType && !a.Player.HasItem(HarborArcade.FlameType), "Return leaf");
+Act(a, HarborAction.TradeLeaf, inn);
+a.Leave();
+Main.npc[0].active = false;
+Point center = HarborArcade.Center;
+Vector2 gate = HarborArcade.Door.ToWorldCoordinates(8, 0);
+Vector2 portal = HarborArcade.Entry.ToWorldCoordinates(8, 0);
+Require(SkyAiWorldSystem.TryGetSite(center.X, center.Y, out var kind, out _) && kind == SkyAiKind.Claude &&
+    !SkyAiWorldSystem.TryGetCenter(kind, out _) && !guard.CanPlace(center.X, center.Y, TileID.Containers) &&
+    !a.CanBeTeleportedTo(portal, "Test"), "Display cabinet isolation");
+a.Player.Bottom = b.Player.Bottom = gate;
+Act(b, HarborAction.Socket);
+Act(b, HarborAction.EnterArcade);
+Act(a, HarborAction.EnterArcade);
+Require(!b.Lit && !b.InArcade && !a.InArcade, "No entering without a lit socket");
+Act(a, HarborAction.Socket);
+Require(a.Lit && !b.Lit && a.Player.Bottom == gate, "Door lights before entry");
+a.Player.Bottom += new Vector2(128, 0);
+a.Constrain();
+Require(!a.Lit && a.Player.HasItem(HarborArcade.FlameType), "Walk away from the socket");
+a.Player.Bottom = gate;
+Act(a, HarborAction.Socket);
+Act(a, HarborAction.EnterArcade);
+a.Constrain();
+Require(a.InArcade && !a.Lit && a.Room < 0 && a.Player.Bottom == portal &&
+    a.Player.HasItem(HarborArcade.FlameType), "Arrive on Claude floor with the ruby");
+b.Player.inventory[0] = new Item(HarborArcade.FlameType);
+Act(b, HarborAction.Socket);
+Act(b, HarborAction.EnterArcade);
+Require(b.InArcade && b.Player.Bottom == portal, "Second guest");
+b.Player.inventory[0].TurnToAir();
+Act(b, HarborAction.LeaveArcade);
+Require(a.InArcade && !b.InArcade && b.Player.Bottom == gate, "Return independently without a key");
+a.Player.Center = center.ToWorldCoordinates();
+Act(a, HarborAction.LeaveArcade);
+Require(a.InArcade, "No remote exit");
+a.Player.Bottom = portal;
+Act(a, HarborAction.LeaveArcade);
+Require(!a.InArcade && a.Player.Bottom == gate && a.Player.HasItem(HarborArcade.FlameType), "Return to beacon");
+Act(a, HarborAction.Socket);
+a.Player.inventory[offered].TurnToAir();
+Act(a, HarborAction.EnterArcade);
+a.Constrain();
+Require(!a.InArcade && !a.Lit, "Flame must still be present at entry");
+a.Player.inventory[offered] = new Item(HarborArcade.FlameType);
+Act(a, HarborAction.Socket);
+Act(a, HarborAction.EnterArcade);
+Require(a.InArcade, "Second visit");
+a.Player.dead = true;
+a.Constrain();
+a.Player.dead = false;
+Require(!a.InArcade && !a.Lit && a.Player.HasItem(HarborArcade.FlameType), "Death clears only visit state");
+a.Player.Bottom = portal;
+a.Constrain();
+Require(!a.InArcade && HarborSystem.Near(a.Player, HarborCity.Berth), "Unregistered arcade arrival");
 Main.myPlayer = 254;
 for (byte i = 0; i < HarborMap.Count; i++)
 {
@@ -476,6 +556,7 @@ static void CheckWorldState(int version, int wear)
         HarborSystem.ExpandedRooms == (version == 3) &&
         HarborSystem.Built && HarborSystem.Core && HarborSystem.Broken(10) &&
         HarborSystem.Sail == 2 && HarborSystem.Hull == 2 && HarborSystem.Wear == wear, $"World state v{version}");
+    Require(HarborSystem.HasArcade == (version == 6), $"Arcade availability v{version}");
     bool quay = version >= 5;
     Require(HarborSystem.CompactQuay == quay && HarborCity.Flights.Length == (quay ? 8 : 13) &&
         HarborCity.Galleries[0].Left == (quay ? 2946 : 2895) &&
@@ -487,7 +568,7 @@ static void CheckWorldState(int version, int wear)
         Require(HarborCity.Interior(0) == new Rectangle(2291, 136, 79, 44) && HarborCity.Entry(0) == new Point(2303, 175) &&
             HarborCity.Interior(7) == new Rectangle(2273, 349, 115, 61) && HarborCity.Entry(7) == new Point(2285, 405) &&
             HarborCity.Roof(0, 0) == 1012 && HarborCity.Roof(7, 9) == 904, "Original rooms and roofs");
-    if (version is 2 or 4 or 5)
+    if (version is 2 or 4 or 5 or 6)
         Require(HarborCity.Interior(0) == new Rectangle(2307, 147, 46, 33) && HarborCity.Entry(0) == new Point(2332, 175) &&
             HarborCity.Interior(7) == new Rectangle(2300, 353, 61, 57) && HarborCity.Entry(7) == new Point(2326, 405),
             $"Compact rooms v{version}");
@@ -518,7 +599,7 @@ void CheckWorldData(int version, int wear)
     Require(bytes.Position == bytes.Length, $"Unread WorldData v{version}");
     CheckWorldState(version, wear);
 }
-for (int version = 1; version <= 5; version++)
+for (int version = 1; version <= 6; version++)
 {
     system.ClearWorld();
     system.LoadWorldData(new TagCompound
@@ -578,12 +659,22 @@ foreach (byte dst in new byte[] { 1, 2, 0 })
     Require(a.Region == dst && b.Region == dst && !a.Sailing && !b.Sailing, "Arrival");
 }
 
-CheckWorldData(5, 3);
+CheckWorldData(6, 3);
 Main.netMode = NetmodeID.MultiplayerClient;
 static void Visit(params byte[] payload) =>
     HarborPackets.Handle(new BinaryReader(new MemoryStream(payload)), 0, PacketType.HarborVisit, payload.Length + 1);
 static void DoorVisit(byte encodedRoom, Vector2 feet, byte flags = 6, byte region = 0) =>
     Visit([0, encodedRoom, region, flags, .. BitConverter.GetBytes(feet.X), .. BitConverter.GetBytes(feet.Y)]);
+Visit(0, 0, 0, 18);
+Require(a.Lit && !a.InArcade, "Socket sync");
+DoorVisit(0, portal, 14);
+Require(!a.Lit && a.InArcade && a.Player.Bottom == portal, "Arcade transfer");
+Visit(0, 1, 0, 10);
+Visit(0, 0, 1, 10);
+Visit(0, 0, 0, 26);
+Require(a.InArcade && a.Room < 0 && a.Region == 0, "Reject mixed arcade flags");
+DoorVisit(0, gate);
+Require(!a.InArcade && a.Player.Bottom == gate, "Arcade exit sync");
 Visit(0, 6, 0, 2);
 Require(a.Room == 5, "Visit reply");
 Visit(0, 12, 2, 3);
@@ -612,9 +703,9 @@ a.Player.Bottom = outsideFeet;
 a.Constrain();
 Require(a.Room == 5 && a.Player.Bottom == insideFeet, "Delayed street coordinates after door reply");
 foreach (string lang in new[] { "zh-Hans", "en-US" })
-    foreach (string module in new[] { "Harbor", "HarborResidents", "Subworlds" })
+    foreach (string module in new[] { "Harbor", "HarborResidents", "ShamanGrove", "Items", "Subworlds" })
         Hjson.HjsonValue.Load($"Localization/{lang}/Mods.FracturedRefrain.{module}.hjson");
-Console.WriteLine("PASS  Star Sea bounds, world load, night scan, saved layers, sky and prism, return gate and cooldown, localization, street and indoor stairs, star tide, 14 terraces, furnished rooms and cutaways, door camera and packets, five save and WorldData layouts, pier surfacing, crossing and boarding, two travellers, currents and three routes");
+Console.WriteLine("PASS  Star Sea bounds, world load, night scan, saved layers, sky and prism, return gate and cooldown, localization, street and indoor stairs, star tide, 14 terraces, furnished rooms and cutaways, door camera and packets, six save and WorldData layouts, tavern trades, Claude arcade, pier surfacing, crossing and boarding, two travellers, currents and three routes");
 
 sealed class Travel : IHarborTravel, IFirmamentTravel
 {

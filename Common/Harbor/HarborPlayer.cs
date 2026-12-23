@@ -10,6 +10,9 @@ namespace FracturedRefrain.Common.Harbor;
 public sealed class HarborPlayer : ModPlayer
 {
     internal int Room = -1;
+    internal bool InArcade { get; private set; }
+    internal bool Lit { get; private set; }
+    internal bool CanLight => HarborSystem.Near(Player, HarborArcade.Door) && Player.HasItem(HarborArcade.FlameType);
     internal byte Region;
     internal bool Sailing;
     internal int Delay;
@@ -49,7 +52,7 @@ public sealed class HarborPlayer : ModPlayer
     {
         Room = -1;
         Region = 0;
-        Sailing = InHarbor = false;
+        InArcade = Lit = Sailing = InHarbor = false;
         Delay = airborne = transferTicks = 0;
     }
 
@@ -74,7 +77,8 @@ public sealed class HarborPlayer : ModPlayer
         packet.Write((byte)Player.whoAmI);
         packet.Write((byte)(Room + 1));
         packet.Write(Region);
-        packet.Write((byte)((Sailing ? 1 : 0) | (InHarbor ? 2 : 0) | (doorFeet.HasValue ? 4 : 0)));
+        packet.Write((byte)((Sailing ? 1 : 0) | (InHarbor ? 2 : 0) | (doorFeet.HasValue ? 4 : 0) |
+            (InArcade ? 8 : 0) | (Lit ? 16 : 0)));
         if (doorFeet is Vector2 feet)
         {
             packet.Write(feet.X);
@@ -96,16 +100,18 @@ public sealed class HarborPlayer : ModPlayer
         if (!HarborMap.Active)
             return true;
         Point tile = position.ToTileCoordinates();
-        if (Room < 0 && HarborCity.RoomAt(tile.X, tile.Y) >= 0)
+        if (Room < 0 && !InArcade && (HarborCity.RoomAt(tile.X, tile.Y) >= 0 || HarborArcade.Protected(tile)))
             return false;
         return !LocalZone || !Sailing && WithinBounds(position);
     }
 
-    private bool LocalZone => InHarbor || Room >= 0 || Sailing || HarborMap.InTide(Player.Center);
+    private bool LocalZone => InHarbor || InArcade || Room >= 0 || Sailing || HarborMap.InTide(Player.Center);
 
     private bool WithinBounds(Vector2 position)
     {
         Point tile = position.ToTileCoordinates();
+        if (InArcade)
+            return HarborArcade.Interior.Contains(tile);
         if (Room >= 0)
             return HarborCity.Interior(Room).Contains(tile);
         var (west, east) = HarborMap.Limits(Region);
@@ -114,7 +120,7 @@ public sealed class HarborPlayer : ModPlayer
 
     public override void PostUpdateEquips()
     {
-        if (!HarborMap.Active || !LocalZone || Room >= 0 || Sailing)
+        if (!HarborMap.Active || !LocalZone || InArcade || Room >= 0 || Sailing)
             return;
         Player.wingTimeMax = Math.Min(Player.wingTimeMax, Flight);
         Player.wingTime = Math.Min(Player.wingTime, Math.Max(0, Flight - airborne));
@@ -122,7 +128,7 @@ public sealed class HarborPlayer : ModPlayer
 
     public override void PreUpdateMovement()
     {
-        if (!HarborMap.Active || !LocalZone || Player.dead || Player.ghost || Room >= 0 || Sailing)
+        if (!HarborMap.Active || !LocalZone || Player.dead || Player.ghost || InArcade || Room >= 0 || Sailing)
             return;
         bool grounded = Player.velocity.Y >= 0 && Collision.SolidCollision(Player.BottomLeft, Player.width, 3, true);
         if (grounded || StarTide.Submerged(Player.Bottom - Vector2.UnitY))
@@ -145,7 +151,7 @@ public sealed class HarborPlayer : ModPlayer
     {
         if (Player.dead || Player.ghost)
         {
-            if (Room >= 0 || Sailing || Region != 0)
+            if (InArcade || Lit || Room >= 0 || Sailing || Region != 0)
             {
                 ResetVisit();
                 Sync();
@@ -165,7 +171,13 @@ public sealed class HarborPlayer : ModPlayer
             }
         }
         Point current = Player.Center.ToTileCoordinates();
-        if (Room < 0 && Main.netMode != NetmodeID.MultiplayerClient && HarborCity.RoomAt(current.X, current.Y) >= 0)
+        if (Lit && Main.netMode != NetmodeID.MultiplayerClient && !CanLight)
+        {
+            Lit = false;
+            Sync();
+        }
+        if (!InArcade && Room < 0 && Main.netMode != NetmodeID.MultiplayerClient &&
+            (HarborCity.RoomAt(current.X, current.Y) >= 0 || HarborArcade.Protected(current)))
         {
             // A bed, mirror or another mod can place someone in an unregistered interior.
             Shore(0);
@@ -182,9 +194,9 @@ public sealed class HarborPlayer : ModPlayer
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
-        if (Room >= 0)
+        if (InArcade || Room >= 0)
         {
-            Rectangle room = HarborCity.Interior(Room);
+            Rectangle room = InArcade ? HarborArcade.Interior : HarborCity.Interior(Room);
             Rectangle box = new(room.X * 16, room.Y * 16, room.Width * 16, room.Height * 16);
             if (!box.Contains(Player.Hitbox))
                 Leave();
@@ -305,11 +317,32 @@ public sealed class HarborPlayer : ModPlayer
         CrossDoor(id, feet);
     }
 
+    internal void UseSocket(HarborAction action)
+    {
+        // Project the flame from the inventory. No world item to lose or duplicate
+        // if the player backs away, dies or disconnects before the second click.
+        if (action == HarborAction.Socket)
+        {
+            Lit = true;
+            InHarbor = true;
+            Sync();
+        }
+        else if (Lit)
+        {
+            if (FindDoorLanding(HarborArcade.Door, HarborArcade.Entry, out Vector2 feet))
+                CrossDoor(-1, feet, arcade: true);
+            else
+                HarborSystem.Tell(Player, "Blocked");
+        }
+    }
+
     internal void Leave()
     {
-        if (Main.netMode == NetmodeID.MultiplayerClient || (uint)Room >= HarborMap.Count)
+        if (Main.netMode == NetmodeID.MultiplayerClient || !InArcade && (uint)Room >= HarborMap.Count)
             return;
-        if (FindDoorLanding(HarborCity.Entry(Room), HarborCity.Door(Room), out Vector2 feet))
+        Point from = InArcade ? HarborArcade.Entry : HarborCity.Entry(Room);
+        Point to = InArcade ? HarborArcade.Door : HarborCity.Door(Room);
+        if (FindDoorLanding(from, to, out Vector2 feet))
             CrossDoor(-1, feet);
         else
             Shore(0);
@@ -322,19 +355,22 @@ public sealed class HarborPlayer : ModPlayer
         Region = region;
         Sailing = (flags & 1) != 0;
         InHarbor = (flags & 2) != 0;
+        InArcade = (flags & 8) != 0;
+        Lit = (flags & 16) != 0;
     }
 
-    internal void ReceiveDoor(int room, Vector2 feet)
+    internal void ReceiveDoor(int room, Vector2 feet, bool arcade)
     {
-        if (Player.dead || Player.ghost || Sailing || Region != 0 || (Room < 0) == (room < 0))
+        if (Player.dead || Player.ghost || Sailing || Region != 0 || (Room >= 0 || InArcade) == (room >= 0 || arcade))
             return;
         // Only the visitor has the destination section. Observers validate the same geometry.
-        Point door = room < 0 ? HarborCity.Door(Room) : HarborCity.Entry(room);
+        Point door = arcade ? HarborArcade.Entry : InArcade ? HarborArcade.Door :
+            room < 0 ? HarborCity.Door(Room) : HarborCity.Entry(room);
         if (ByDoor(door, feet))
-            CrossDoor(room, feet);
+            CrossDoor(room, feet, arcade);
     }
 
-    private void CrossDoor(int room, Vector2 feet)
+    private void CrossDoor(int room, Vector2 feet, bool arcade = false)
     {
         if (Player.mount.Active)
             Player.mount.Dismount(Player);
@@ -347,6 +383,8 @@ public sealed class HarborPlayer : ModPlayer
         if (Main.netMode != NetmodeID.SinglePlayer)
             RememberTransfer(spot);
         Room = room;
+        Lit = false;
+        InArcade = arcade;
         InHarbor = true;
         Shift(spot);
         Player.fallStart2 = Player.fallStart;
@@ -370,7 +408,7 @@ public sealed class HarborPlayer : ModPlayer
                 return;
             }
         }
-        Sailing = false;
+        InArcade = Lit = Sailing = false;
         Room = -1;
         Region = destination;
         Sync();

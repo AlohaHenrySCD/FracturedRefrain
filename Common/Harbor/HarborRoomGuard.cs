@@ -16,6 +16,8 @@ public sealed class HarborRoomGuard : GlobalTile
     {
         if (WorldGen.gen || y >= 500 || !HarborMap.Active)
             return true;
+        if (HarborArcade.Protected(new Point(x, y)))
+            return false;
         int id = HarborCity.RoomAt(x, y, 5);
         if (id < 0)
             return true;

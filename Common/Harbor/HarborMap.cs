@@ -1,4 +1,5 @@
 using System;
+using FracturedRefrain.Common.Systems.SkyAi;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -97,7 +98,7 @@ internal static class HarborMap
             BuildCoast(west, east);
         }
         HarborCity.Generate();
-        HarborSystem.MarkGenerated();
+        HarborSystem.MarkGenerated(SkyAiWorldSystem.BuildHarborArcade());
     }
 
     private static void BuildCoast(int west, int east)

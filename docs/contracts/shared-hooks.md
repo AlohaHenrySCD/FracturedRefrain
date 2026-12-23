@@ -81,7 +81,7 @@
 
 ## 星海 · 千帆港
 
-- `HarborPlayer` 在 PostUpdateEquips 和 PreUpdateMovement 限制本海区飞行，`StarTidePlayer` 处理浮潜。`HarborSystem.PostUpdatePlayers` 校正船、乘员、边界和进出屋状态，并在权威端巡检房屋。星海其他区域通过 ReleaseToStarSea 接收玩家。`HarborRoomGuard` 仅限制港区室内门口和外圈置物。
-- `HiddenArcadeView` 复用地图采样、镜头和 ScreenDarkness 绘制钩子，在星海只遮挡实际港区室内，原天穹仍按原有街机规则。`StarTideSystem` 在本地海区激活 Background 层，`HarborView` 和 `HarborInterface` 分别绘制世界标记、船和交互界面。画面效果不决定登船与传送结果。
+- `HarborPlayer` 在 PostUpdateEquips 和 PreUpdateMovement 限制本海区飞行，`StarTidePlayer` 处理浮潜。`HarborSystem.PostUpdatePlayers` 校正船、乘员、边界和进出屋状态，并在权威端巡检房屋。星海其他区域通过 ReleaseToStarSea 接收玩家。`HarborRoomGuard` 限制港区室内门口、外圈及 Claude 机台保护区置物。
+- `HiddenArcadeView` 复用地图采样、镜头和 ScreenDarkness 绘制钩子，在星海遮挡实际港区室内和西灯塔后的 Claude 机台，原天穹仍按原有街机规则。`StarTideSystem` 在本地海区激活 Background 层，`HarborView` 和 `HarborInterface` 分别绘制世界标记、船和交互界面。画面效果不决定登船与传送结果。
 - 千帆港立面、拱廊和室内海景玻璃挂在 `On_Main.DoDraw_WallsAndBlacks` 的原版墙面之后，室内只按当前房间的玻璃墙绘制。推门时，`HarborView` 在 `Main.OnPreDraw` 缓存一次街景，在 `On_Main.DrawPlayers_BehindNPCs` 的原版绘制之前淡出外墙，复用 `HiddenArcadeView` 的最终遮挡隔开其他房间。三处仅本机生效。过门由权威端校验后通过 29 号包同时下发房号和落点，联机双方须一起更新。
-- `HarborResidentSystem` 权威端补生、去重，居民按房号固定，停业时移到街口。`HarborResidentTrade` 仅拦截这些居民的无效交易。双人进不同房间、破墙、搭船和断线验证见[千帆港](../features/thousand-sails.md)及[包登记](packets.md)。
+- `HarborResidentSystem` 权威端补生、去重，居民按房号固定，停业时移到街口。旅店客人由 `HarborStrangerSystem` 另行维护，停业时离开。`HarborResidentTrade` 仅拦截这些居民的无效交易。双人进不同房间、破墙、搭船和断线验证见[千帆港](../features/thousand-sails.md)及[包登记](packets.md)。

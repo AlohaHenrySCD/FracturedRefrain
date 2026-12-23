@@ -323,3 +323,8 @@ LucidSnapshotCase: {
 		“要是醒来以后你还记得我，那就算我也去过你的世界了。”
 		'''
 }
+
+RubyFlame: {
+    DisplayName: 红宝石火焰
+    Tooltip: 西灯塔背后有一道火焰形的凹槽。过门后，火焰会飞回掌心。
+}

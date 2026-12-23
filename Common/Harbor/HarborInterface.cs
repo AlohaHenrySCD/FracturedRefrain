@@ -70,13 +70,22 @@ public sealed class HarborInterface : ModSystem
         // The mouse is in UI space here. Use the raw game viewport for the world hit test.
         Vector2 cursor = Vector2.Transform(new Vector2(PlayerInput.MouseX, PlayerInput.MouseY),
             Matrix.Invert(Main.GameViewMatrix.TransformationMatrix)) + Main.screenPosition;
-        Point door = action == HarborAction.Door ? HarborCity.Door(id) : HarborCity.Entry(id);
+        Point door = action switch
+        {
+            HarborAction.Socket or HarborAction.EnterArcade => HarborArcade.Door,
+            HarborAction.LeaveArcade => HarborArcade.Entry,
+            HarborAction.Door => HarborCity.Door(id),
+            _ => HarborCity.Entry(id)
+        };
         Vector2 delta = cursor - door.ToWorldCoordinates(8, 0);
         if (Math.Abs(delta.X) > 52 || delta.Y is < -130 or > 0)
             return;
         Main.mouseRightRelease = false;
         Main.LocalPlayer.mouseInterface = true;
-        ModContent.GetInstance<HarborView>().UseDoor(action, id);
+        if (action is HarborAction.Door or HarborAction.LeaveRoom)
+            ModContent.GetInstance<HarborView>().UseDoor(action, id);
+        else
+            HarborSystem.Request(action);
     }
 
     private static bool Draw()
@@ -91,6 +100,12 @@ public sealed class HarborInterface : ModSystem
         if (visit.Sailing)
         {
             Helm(visit, cx, y, width);
+            return true;
+        }
+        if (visit.InArcade)
+        {
+            if (HarborSystem.Near(player, HarborArcade.Entry))
+                DoorButton(cx, y, width, Text("LeaveArcade"), HarborAction.LeaveArcade, 0);
             return true;
         }
         if (visit.Room >= 0)
@@ -109,6 +124,12 @@ public sealed class HarborInterface : ModSystem
         }
         if (visit.Region != 0)
             return true;
+        if (HarborSystem.HasArcade && visit.CanLight)
+        {
+            HarborAction action = visit.Lit ? HarborAction.EnterArcade : HarborAction.Socket;
+            DoorButton(cx, y, width, Text(action.ToString()), action, 0);
+            return true;
+        }
         if (HarborSystem.Near(player, HarborMap.ReturnGate))
         {
             Button(cx, y, width, Text("Return"), HarborAction.Return);

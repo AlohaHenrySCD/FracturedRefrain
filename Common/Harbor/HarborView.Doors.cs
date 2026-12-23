@@ -17,6 +17,7 @@ public sealed partial class HarborView
     private readonly Texture2D[] elevations = new Texture2D[HarborMap.Count * 3];
     private readonly Texture2D[] quay = new Texture2D[HarborFacade.Quay.Length];
     private readonly Texture2D[] arcades = new Texture2D[2];
+    private readonly Texture2D[] beacon = new Texture2D[2];
     private Texture2D stairWall;
     private RenderTarget2D street;
     private Point streetOrigin;
@@ -46,6 +47,8 @@ public sealed partial class HarborView
                 arch?.Dispose();
             foreach (Texture2D part in quay)
                 part?.Dispose();
+            foreach (Texture2D panel in beacon)
+                panel?.Dispose();
             stairWall?.Dispose();
             foreach (Texture2D face in elevations)
                 face?.Dispose();
@@ -180,6 +183,14 @@ public sealed partial class HarborView
         float time = Main.GlobalTimeWrappedHourly;
         if (HarborSystem.Terraced)
             DrawCourts(batch, camera, view);
+        Vector2 threshold = HarborArcade.Door.ToWorldCoordinates(8, 0);
+        float reveal = 0;
+        if (HarborSystem.HasArcade && HarborSystem.Near(Main.LocalPlayer, HarborArcade.Door, 12) &&
+            Main.LocalPlayer.HasItem(HarborArcade.FlameType))
+        {
+            float distance = Vector2.Distance(Main.LocalPlayer.Bottom, threshold) / 16;
+            reveal = MathHelper.SmoothStep(1, 0, (distance - 6) / 6);
+        }
         if (HarborSystem.CompactQuay)
         {
             for (int i = 0; i < quay.Length; i++)
@@ -191,7 +202,8 @@ public sealed partial class HarborView
                     continue;
                 if (quay[i] is not { IsDisposed: false })
                     quay[i] = Upload(scene.Paint());
-                batch.Draw(quay[i], target, Color.White);
+                bool stall = scene.Bounds.Contains(threshold.ToPoint() - new Point(0, 1));
+                batch.Draw(quay[i], target, Color.White * (stall ? 1 - reveal : 1));
             }
         }
         for (int id = 0; id < HarborMap.Count; id++)
@@ -215,6 +227,25 @@ public sealed partial class HarborView
                 Block(bounds.Left, eave, bounds.Width, 3, light * .52f);
             Shutters(id, bounds.Center.X, bounds.Bottom, 0, 1);
         }
+        if (reveal > 0)
+            DrawBeacon(batch, camera, HarborArcade.Door, Main.LocalPlayer.GetModPlayer<HarborPlayer>().Lit, reveal);
+    }
+
+    private void DrawBeacon(SpriteBatch batch, Point camera, Point door, bool lit, float reveal = 1)
+    {
+        int index = lit ? 1 : 0;
+        if (beacon[index] is not { IsDisposed: false })
+            beacon[index] = Upload(HarborFacade.BeaconDoor(lit));
+        Texture2D panel = beacon[index];
+        int x = door.X * 16 + 8 - camera.X, y = door.Y * 16 - camera.Y;
+        batch.Draw(panel, new Rectangle(x - panel.Width, y - panel.Height * 2, panel.Width * 2, panel.Height * 2), Color.White * reveal);
+        if (!lit)
+            return;
+        int socket = y - 85;
+        float pulse = MathF.Sin(Main.GlobalTimeWrappedHourly * 4);
+        if (ModVfxAssets.TryGet(ModVfxAssets.BloomCircle, out Texture2D bloom))
+            batch.Draw(bloom, new Rectangle(x - 55, socket - 55, 110, 110), new Color(255, 73, 63, 0) * (.56f + .1f * pulse));
+        batch.Draw(TextureAssets.Item[HarborArcade.FlameType].Value, new Vector2(x - 16, socket - 16 + (int)(2 * pulse)), Color.White);
     }
 
     private void DrawCourts(SpriteBatch batch, Point camera, Rectangle view)

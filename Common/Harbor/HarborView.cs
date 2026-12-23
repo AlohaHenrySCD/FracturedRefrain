@@ -42,7 +42,7 @@ public sealed partial class HarborView : ModSystem
         if (!HarborMap.Active || Main.gameMenu || Main.netMode == NetmodeID.Server)
             return;
         HarborPlayer visit = Main.LocalPlayer.GetModPlayer<HarborPlayer>();
-        if (visit.Room < 0 && !HarborMap.InTide(Main.LocalPlayer.Center))
+        if (!visit.InArcade && visit.Room < 0 && !HarborMap.InTide(Main.LocalPlayer.Center))
             return;
         Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
             DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
@@ -51,7 +51,11 @@ public sealed partial class HarborView : ModSystem
         float time = Main.GlobalTimeWrappedHourly;
         int pulse = (int)(3 * MathF.Sin(3 * time));
         void Mark(Point tile, Color color) => Star(tile.X * 16 + 8 - sx, tile.Y * 16 - 82 - sy + pulse, color);
-        if (visit.Room >= 0)
+        if (visit.InArcade)
+        {
+            DrawBeacon(Main.spriteBatch, new Point(sx, sy), HarborArcade.Entry, true);
+        }
+        else if (visit.Room >= 0)
         {
             if (HarborSystem.LegacyRooms || Reveal > .5f)
                 Mark(HarborCity.Entry(visit.Room), Glow);

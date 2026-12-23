@@ -22,6 +22,15 @@ HarborAda: {
 	Closed: 客人都安顿好了，厨房还开不了火。帮我去门口修好旅店，留你一碗热的。
 }
 
+HarborStranger: {
+	DisplayName: 鬼鬼祟祟的客人
+	Greeting: 嘘，别让艾达听见。我想借那片绿宝石叶子看看，数数叶脉。拿我的红宝石火焰作抵押，想换回来，随时来找我。
+	TradeLeaf: 用叶子换火焰
+	TradeFlame: 用火焰换回叶子
+	Ask: 火焰有什么用？
+	Hint: 绕到西灯塔背后，塔脚有扇暗门。把红宝石火焰嵌进去，门后就是 Claude 的街机厅。放心，你一跨过门槛，火焰就回到你手里了。
+}
+
 HarborRoy: {
 	DisplayName: 洛伊 · 钟楼修表匠
 	Greeting: 表慢了？先别拧。放我耳边听听……嗯，是你走得太急。

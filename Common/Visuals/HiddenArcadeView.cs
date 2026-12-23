@@ -33,7 +33,8 @@ public sealed class HiddenArcadeView : ModSystem
     // Lighting workers can sample off-screen, even before the first player update.
     // Skip new samples and tile refreshes without clearing previously explored cells.
     private static bool Hidden(int x, int y) => y < FirmamentTerrain.SkyTop && SkyAiWorldSystem.HiddenArcades ||
-        y < 500 && HarborMap.Active && HarborCity.RoomAt(x, y) >= 0;
+        y < 500 && HarborMap.Active && (HarborCity.RoomAt(x, y) >= 0 ||
+            HarborSystem.HasArcade && SkyAiLayout.Protection(HarborArcade.Center).Contains(x, y));
 
     private static bool UpdateLighting(On_WorldMap.orig_UpdateLighting orig, WorldMap map, int x, int y, byte light) =>
         !Hidden(x, y) && orig(map, x, y, light);
@@ -47,13 +48,19 @@ public sealed class HiddenArcadeView : ModSystem
         return new(area.X * 16, area.Y * 16, area.Width * 16, area.Height * 16);
     }
 
-    private static Rectangle LocalRoom()
+    private static Rectangle LocalRoom(out int cutaway)
     {
+        cutaway = -1;
         if (HarborMap.Active)
         {
-            int id = Main.LocalPlayer.GetModPlayer<HarborPlayer>().Room;
+            HarborPlayer visit = Main.LocalPlayer.GetModPlayer<HarborPlayer>();
+            if (visit.InArcade && HarborSystem.HasArcade)
+                return RoomBounds(HarborArcade.Center);
+            int id = visit.Room;
             if (id < 0)
                 return Rectangle.Empty;
+            if (!HarborSystem.LegacyRooms)
+                cutaway = id;
             Rectangle room = HarborCity.Interior(id);
             return new(room.X * 16, room.Y * 16, room.Width * 16, room.Height * 16);
         }
@@ -74,7 +81,7 @@ public sealed class HiddenArcadeView : ModSystem
         if (Main.gameMenu || !(SkyAiWorldSystem.HiddenArcades || HarborMap.Active))
             return;
 
-        Rectangle room = LocalRoom();
+        Rectangle room = LocalRoom(out int cutaway);
         Vector2 inset = Main.GameViewMatrix.Translation;
         if (room.IsEmpty)
         {
@@ -84,7 +91,7 @@ public sealed class HiddenArcadeView : ModSystem
         }
 
         // A street and its cutaway share the same camera relative to the threshold.
-        if (HarborMap.Active && !HarborSystem.LegacyRooms)
+        if (cutaway >= 0)
             return;
 
         // Clamp the visible viewport, not the unzoomed render target.
@@ -102,12 +109,13 @@ public sealed class HiddenArcadeView : ModSystem
     private static void DrawFront(On_ScreenDarkness.orig_DrawFront orig, SpriteBatch batch)
     {
         if (!Main.gameMenu && (SkyAiWorldSystem.HiddenArcades || HarborMap.Active))
-            ClipView(batch, LocalRoom());
+            ClipView(batch);
         orig(batch);
     }
 
-    private static void ClipView(SpriteBatch batch, Rectangle room)
+    private static void ClipView(SpriteBatch batch)
     {
+        Rectangle room = LocalRoom(out int cutaway);
         int x = (int)Main.screenPosition.X, y = (int)Main.screenPosition.Y;
         int width = Main.screenWidth, height = Main.screenHeight;
         void Cover(Rectangle area)
@@ -121,9 +129,9 @@ public sealed class HiddenArcadeView : ModSystem
 
         if (!room.IsEmpty)
         {
-            if (HarborMap.Active && !HarborSystem.LegacyRooms)
+            if (cutaway >= 0)
             {
-                ModContent.GetInstance<HarborView>().DrawSurround(batch, Main.LocalPlayer.GetModPlayer<HarborPlayer>().Room);
+                ModContent.GetInstance<HarborView>().DrawSurround(batch, cutaway);
                 return;
             }
             room.Offset(-x, -y);
@@ -137,11 +145,19 @@ public sealed class HiddenArcadeView : ModSystem
         if (HarborMap.Active)
         {
             if (Main.Camera.ScaledPosition.Y < 500 * 16)
+            {
+                if (HarborSystem.HasArcade)
+                {
+                    Rectangle arcade = RoomBounds(HarborArcade.Center);
+                    arcade.Offset(-x, -y);
+                    Cover(arcade);
+                }
                 for (int id = 0; id < HarborMap.Count; id++)
                 {
                     Rectangle r = HarborCity.Interior(id);
                     Cover(new(r.X * 16 - x, r.Y * 16 - y, r.Width * 16, r.Height * 16));
                 }
+            }
             return;
         }
 
