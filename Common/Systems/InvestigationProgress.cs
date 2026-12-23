@@ -11,18 +11,18 @@ public enum InvestigationClue
     ClockworkRabbitWatch = 4,
     DungeonBell = 5,
     AzureLoongFate = 6,
-    ReservedPast3 = 7,
-    ReservedFer3 = 8,
-    ReservedAnomaly3 = 9,
-    ReservedPast4 = 10,
-    ReservedFer4 = 11,
-    ReservedAnomaly4 = 12,
-    ReservedPast5 = 13,
-    ReservedFer5 = 14,
-    ReservedAnomaly5 = 15,
-    ReservedPast6 = 16,
-    ReservedFer6 = 17,
-    ReservedAnomaly6 = 18
+    ArchiveGap = 7,
+    WindowLatches = 8,
+    CoastReadings = 9,
+    OldAdmission = 10,
+    ChildReader = 11,
+    PoweredSeam = 12,
+    TicketCipher = 13,
+    DollCommission = 14,
+    LastPatrol = 15,
+    MendingNeedle = 16,
+    CottonPatch = 17,
+    SealedOrder = 18
 }
 
 internal enum InvestigationHint
