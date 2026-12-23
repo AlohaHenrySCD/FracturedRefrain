@@ -11,6 +11,7 @@ using FracturedRefrain.Content.Items.ShamanGrove;
 using FracturedRefrain.Content.NPCs.ShamanGrove;
 using FracturedRefrain.Content.Projectiles.ShamanGrove;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
@@ -221,13 +222,16 @@ internal static class GroveTests
         typeof(ModType<Projectile, ModProjectile>).GetProperty("Entity").SetValue(bolt, projectile);
         bolt.SetDefaults();
         var master = GameModeData.MasterMode;
-        Check(projectile.hostile && !projectile.friendly && WraithBolt.RawDamage * 2 * master.EnemyDamageMultiplier == 120,
+        Check(projectile.hostile && !projectile.friendly && WraithBolt.RawDamage * 2 * master.EnemyDamageMultiplier == 138,
             "Hostile projectile Master damage");
         foreach (SwampEnemy enemy in new SwampEnemy[] { arm, wraith })
         {
             NPC npc = enemy.NPC;
+            Check(enemy == arm ? npc.defense == 44 && npc.knockBackResist == .32f :
+                npc.defense == 34 && npc.knockBackResist == .24f, "Base defense and knockback");
+            npc.scale = 1;
             npc.ScaleStats(2, master, null);
-            Check((npc.lifeMax, npc.damage) == (enemy == arm ? (1920, 126) : (1470, 114)), "Master stats");
+            Check((npc.lifeMax, npc.damage) == (enemy == arm ? (4500, 150) : (3150, 138)), "Master stats");
             foreach (int side in new[] { -1, 1 })
             {
                 int edge = (side < 0 ? 4405 : 4706) * 16;
@@ -252,7 +256,7 @@ internal static class GroveTests
                 Check(!enemy.Repelled() && npc.ai[3] == side, "Resume pursuit");
                 projectile.active = true;
                 projectile.ai[1] = side;
-                projectile.Center = player.Center;
+                projectile.Center = player.Center + new Vector2(side * 16, 0);
                 Check(bolt.CanHitPlayer(player) && !bolt.CanHitPlayer(b.Player), "Bolt target");
                 projectile.velocity.X = -side * 5.6f;
                 Main.netMode = NetmodeID.SinglePlayer;
@@ -262,29 +266,131 @@ internal static class GroveTests
             }
         }
         Weapons(arm, player, b.Player);
-        for (int element = 0; element < 4; element++)
-        {
-            NPC ghost = wraith.NPC;
-            ghost.ai[0] = element;
-            ghost.ai[1] = 88;
-            ghost.ai[3] = -1;
-            ghost.Center = player.Center - new Vector2(250, 0);
-            ghost.velocity = Vector2.Zero;
-            wraith.AI();
-            wraith.AI();
-            float initial = ghost.velocity.Length();
-            Check(ghost.noGravity && ghost.noTileCollide &&
-                Math.Abs(initial - (element == 0 ? 6 : element == 1 ? 15 : 11)) < .01f, "Wraith rush");
-            float startY = ghost.velocity.Y;
-            for (int i = 0; i < 35; i++)
-                wraith.AI();
-            Check(startY * ghost.velocity.Y < 0 && ghost.ai[0] == element, "Curved pass and element");
-            for (int i = 0; i < 51; i++)
-                wraith.AI();
-            Check(ghost.ai[1] == 0, "Wraith recovery");
-        }
+        WraithAttacks(wraith, bolt, player);
+        ArmGeometry();
         Check(Enumerable.Range(0, 4).Select(WraithElement.Tint).Distinct().Count() == 4, "Four elements");
         Main.netMode = NetmodeID.SinglePlayer;
+    }
+
+    private static byte[] Extra(ModNPC source)
+    {
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        source.SendExtraAI(writer);
+        return stream.ToArray();
+    }
+
+    private static void CopyState(ModNPC source, ModNPC receiver)
+    {
+        NPC npc = source.NPC;
+        var clone = new NPC { position = npc.position, velocity = npc.velocity, scale = npc.scale,
+            width = npc.width, height = npc.height, target = npc.target, gfxOffY = npc.gfxOffY };
+        npc.ai.CopyTo(clone.ai, 0);
+        typeof(ModType<NPC, ModNPC>).GetProperty("Entity").SetValue(receiver, clone);
+        byte[] state = Extra(source);
+        using var reader = new BinaryReader(new MemoryStream(state));
+        receiver.ReceiveExtraAI(reader);
+        Check(reader.BaseStream.Position == state.Length && Extra(receiver).SequenceEqual(state), "ExtraAI round trip");
+    }
+
+    private static void ArmGeometry()
+    {
+        Check(ArmPose.StringPixel == new Rectangle(0, 0, 1, 1) && ArmPose.StringOrigin == new Vector2(0, .5f),
+            "Sample a single MagicPixel texel");
+        Check(WraithBolt.FrameOrigin == new Vector2(14), "Centered bolt");
+        foreach (int facing in new[] { -1, 1 })
+        foreach (float scale in new[] { .8f, 1f, 1.25f })
+        foreach (ArmWeapon weapon in Enum.GetValues<ArmWeapon>())
+        for (int frame = 0; frame <= 10; frame++)
+        {
+            var pose = new ArmPose(new Vector2(0, 40), 3, scale, facing, weapon, frame / 10f,
+                0, 1, Vector2.UnitX * facing);
+            float Foot(int x, int y) => pose.Pivot.Y +
+                new Vector2((28 - x) * facing, y - 32).RotatedBy(pose.Tilt).Y * scale;
+            float bottom = Math.Max(Foot(36, 32), Math.Max(Foot(42, 28), Math.Max(Foot(50, 26), Foot(52, 24))));
+            Check(Math.Abs(bottom - 43) < .001f, "Crawling and raised poses stay grounded");
+            Check(pose.ArrowCenter == pose.Nock + pose.Aim * 20, "Arrow tail continuity");
+        }
+        foreach (int x in new[] { -760, -620, -300, 300, 620, 760 })
+        foreach (int y in new[] { -150, 0, 100 })
+        {
+            Vector2 aim = CursedBoneArrow.Aim(new Vector2(x, y), 8, Math.Sign(x));
+            Vector2 v = aim * CursedBoneArrow.Speed, p = -aim * 8;
+            for (int tick = 0; tick < 100; tick++)
+            {
+                v.Y += CursedBoneArrow.Gravity;
+                if (Math.Abs(p.X + v.X) >= Math.Abs(x))
+                    break;
+                p += v;
+            }
+            float t = (x - p.X) / v.X;
+            Check(t is >= 0 and <= 1 && Math.Abs(p.Y + t * v.Y - y) < .1f, $"Discrete arrow at {x},{y}");
+        }
+    }
+
+    private static void WraithAttacks(CursedWraith wraith, WraithBolt bolt, Player player)
+    {
+        var mist = new FrostMist();
+        var entity = typeof(ModType<Projectile, ModProjectile>).GetProperty("Entity");
+        entity.SetValue(mist, new Projectile { type = ProjectileID.IceBolt });
+        ContentInstance.Register(mist);
+        ContentInstance.Register(bolt);
+        NPC ghost = wraith.NPC;
+        for (int element = 0; element < 4; element++)
+        {
+            for (int i = 0; i < 10; i++)
+                Main.projectile[i].active = false;
+            ghost.ai[0] = element;
+            ghost.ai[1] = 45;
+            ghost.ai[3] = -1;
+            ghost.Center = player.Center - new Vector2(180, 0);
+            ghost.velocity = Vector2.Zero;
+            ghost.netUpdate = false;
+            player.velocity = new(0, 3);
+            wraith.AI();
+            Check(ghost.netUpdate && ghost.noGravity && ghost.noTileCollide, "Wraith warning sync");
+            var other = new CursedWraith();
+            CopyState(wraith, other);
+            using var path = new BinaryReader(new MemoryStream(Extra(other)));
+            Vector2 first = path.ReadVector2(), second = path.ReadVector2();
+            player.velocity = Vector2.Zero;
+            player.position.Y += 60;
+            for (int tick = 47; tick <= 124; tick++)
+            {
+                ghost.netUpdate = false;
+                wraith.AI();
+                ghost.position += ghost.velocity;
+                if (tick < 64)
+                    Check(ghost.velocity == Vector2.Zero && !Main.projectile[0].active, "18-tick warning");
+                if (tick is 64 or 124 || tick == (element == 0 ? 77 : 90))
+                    Check(ghost.netUpdate, "Wraith stage update");
+                if (element == 0 && tick is 64 or 76)
+                    Check(Math.Abs(ghost.velocity.Length() - (tick == 64 ? 8 : 19)) < .01f, "Frost acceleration");
+                if (element == 1 && tick == 76)
+                    Check(Projectile.GetNextSlot() == 2 && Main.projectile[0].velocity.X < 0 &&
+                        Main.projectile[1].velocity.X > 0, "Slow poison bubbles on both sides");
+                if (element == 2 && tick is 64 or 79 or 80)
+                    Check(Projectile.GetNextSlot() == (tick < 80 ? 3 : 6) && Main.projectile[1].velocity.Y > 0 &&
+                        (tick < 80 || Math.Abs(Main.projectile[4].velocity.Y) < .01f), "Predicted and delayed fans");
+                if (element == 3 && tick is 76 or 89)
+                    Check(first != second && Vector2.Distance(ghost.Center, tick == 76 ? first : second) < .02f,
+                        "Lightning follows both telegraphed points");
+            }
+            player.position.Y -= 60;
+            Check(ghost.ai[1] == 0 && ghost.ai[0] == element, "Wraith cycle");
+            if (element == 0)
+            {
+                Projectile area = Main.projectile[0];
+                Check(area.type == mist.Type && area.damage == 23 && area.velocity == Vector2.Zero &&
+                    Vector2.Distance(area.Center, first) < 7, "Frost trail endpoint");
+                entity.SetValue(mist, area);
+                mist.SetDefaults();
+                Check(area.timeLeft == 80 && !mist.ShouldUpdatePosition() && area.penetrate == -1, "Lingering mist");
+                area.Center = new(Grove.VillageEdge(-1) - 55, player.Center.Y);
+                mist.AI();
+                Check(!area.active, "Frost area cannot overlap village");
+            }
+        }
     }
 
     private static void Weapons(CursedZombieArm arm, Player player, Player village)
@@ -334,7 +440,7 @@ internal static class GroveTests
             attack.SetDefaults();
             p.Center = center;
             float master = p.damage * 2 * GameModeData.MasterMode.EnemyDamageMultiplier;
-            Check(p.hostile && !p.friendly && master == expected && master is >= 105 and <= 138 &&
+            Check(p.hostile && !p.friendly && master == expected && master is >= 132 and <= 162 &&
                 attack.CanHitPlayer(player) && !attack.CanHitPlayer(village), $"Master and ward {index}");
             return p;
         }
@@ -351,32 +457,71 @@ internal static class GroveTests
             npc.ai[0] = (int)weapon;
             npc.ai[1] = 0;
             npc.velocity = Vector2.Zero;
-            int range = weapon switch { ArmWeapon.Sword => 100, ArmWeapon.SummoningStaff => 180, _ => 360 };
+            int range = weapon switch { ArmWeapon.Sword => 100, ArmWeapon.SummoningStaff => 360, _ => 360 };
             npc.Center = player.Center + new Vector2(range, 0);
             arm.AI();
-            int windup = weapon switch { ArmWeapon.Sword => 28, ArmWeapon.Bow => 42, _ => 48 };
+            int windup = weapon switch { ArmWeapon.Sword => 20, ArmWeapon.Bow => 28, _ => 32 };
             Check(npc.ai[1] == windup && npc.velocity == Vector2.Zero, $"Windup {weapon}");
-            Tick(windup - 1);
+            Tick(windup - 7);
+            npc.netUpdate = false;
+            arm.AI();
+            Check(npc.netUpdate && arm.Pose.Aim.X < 0, "Late lock");
+            var other = new CursedZombieArm();
+            CopyState(arm, other);
+            Vector2 before = player.Center;
+            player.Center = npc.Center + new Vector2(110, 0);
+            Tick(5);
+            Check(arm.Pose.Facing == -1 && arm.Pose.Aim == other.Pose.Aim, "Synced lock survives crossover");
+            ArmPose release = arm.Pose;
             Check(!Main.projectile[0].active, $"Telegraph {weapon}");
             arm.AI();
+            player.Center = before;
             int kind = (int)weapon;
-            var shot = Shot(0, kind, new[] { 132, 120, 108, 108 }[kind]);
+            var shot = Shot(0, kind, new[] { 162, 150, 132, 132 }[kind]);
             var attack = attacks[kind];
             Check(Projectile.GetNextSlot() == (weapon == ArmWeapon.CrystalStaff ? 3 : 1), "Volley size");
+            if (weapon is ArmWeapon.Sword or ArmWeapon.Bow)
+                Check(attack.Effects == SpriteEffects.None && attack.DrawRotation == shot.velocity.ToRotation(),
+                    "No double flip for leftward arrows and slashes");
             if (weapon == ArmWeapon.Sword)
-                Check(npc.velocity == new Vector2(-6.6f, -5.3f) && npc.ai[1] == -80 &&
+            {
+                Check(npc.velocity == new Vector2(-10.5f, -4.5f) && npc.ai[1] == -52 &&
                     shot.velocity.X < 0 && shot.timeLeft == 22, "Sword lunge and short wave");
+                Tick(16);
+                Check(npc.ai[1] == 16 && !Main.projectile[1].active, "Missed lunge follow-up warning");
+                Tick(16);
+                Shot(1, kind, 162);
+                entity.SetValue(attack, shot);
+                Tick(16);
+                Check(npc.ai[1] == -36, "No third lunge");
+            }
             if (weapon == ArmWeapon.Bow)
             {
+                Check(Vector2.Distance(shot.Center, release.ArrowCenter) < .02f &&
+                    Vector2.Distance(shot.velocity, release.Aim * 14) < .01f, "Arrow starts on full-draw shaft");
+                player.velocity.Y = 4;
+                Tick(11);
+                Check(!Main.projectile[1].active, "Second arrow warning");
+                arm.AI();
+                player.velocity.Y = 0;
+                var next = Shot(1, kind, 150);
+                Check(next.velocity.Y > shot.velocity.Y && npc.ai[1] == -58, "Second arrow leads moving target");
+                entity.SetValue(attack, shot);
+                player.Center = npc.Center + new Vector2(180, 0);
+                arm.AI();
+                Check(arm.Pose.Facing == 1 && arm.Pose.Aim.X > 0 && npc.velocity.X < 0, "Unlock and retreat");
+                player.Center = before;
                 float rise = shot.velocity.Y;
                 attack.AI();
                 Check(rise < 0 && shot.velocity.Y > rise && shot.velocity.X < 0, "Arrow trajectory");
             }
             if (weapon == ArmWeapon.CrystalStaff)
             {
-                var middle = Shot(1, kind, 108);
-                var last = Shot(2, kind, 108);
-                Check(shot.velocity.Y > middle.velocity.Y && middle.velocity.Y > last.velocity.Y, "Orb fan");
+                var middle = Shot(1, kind, 132);
+                var last = Shot(2, kind, 132);
+                Check(shot.velocity.Y > middle.velocity.Y && middle.velocity.Y > last.velocity.Y &&
+                    Vector2.Distance(middle.Center, release.StaffTip) < .02f &&
+                    Vector2.Distance(middle.velocity, release.Aim * 8.5f) < .01f && npc.ai[1] == -76, "Orb fan");
                 entity.SetValue(attack, shot);
             }
             if (weapon == ArmWeapon.SummoningStaff)
@@ -385,13 +530,31 @@ internal static class GroveTests
                     shot.timeLeft == 150, "One short-lived familiar per arm");
                 for (int i = 0; i < 70; i++)
                 {
+                    shot.netUpdate = false;
                     attack.AI();
+                    Check(attack.Effects == (shot.velocity.X >= 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None),
+                        "Familiar art faces left");
+                    if (i is 19 or 20)
+                        Check(shot.netUpdate == (i == 20), "Sync transition from orbit to pursuit");
                     shot.position += shot.velocity;
                     shot.timeLeft--;
                 }
                 Check(shot.active && shot.velocity.X < 0, "Orbit then seek");
-                Tick(62);
-                var lash = Shot(1, 4, 126);
+                using var age = new MemoryStream();
+                attack.SendExtraAI(new BinaryWriter(age));
+                shot.timeLeft = 150;
+                age.Position = 0;
+                attack.ReceiveExtraAI(new BinaryReader(age));
+                Check(shot.timeLeft == 80, "Late-join familiar age");
+                Tick(37);
+                Check(!arm.Whipping && npc.ai[1] == -73, "Out of whip range");
+                npc.Center = player.Center + new Vector2(180, 0);
+                arm.AI();
+                Check(arm.Whipping && npc.ai[1] == 18, "Whip triggered by proximity");
+                Tick(17);
+                Check(!Main.projectile[1].active, "Whip warning");
+                arm.AI();
+                var lash = Shot(1, 4, 156);
                 lash.timeLeft = CursedLash.Duration / 2;
                 attacks[4].AI();
                 Check(lash.active && attacks[4].Colliding(lash.Hitbox, player.Hitbox) == true &&
@@ -400,6 +563,13 @@ internal static class GroveTests
                 lash.velocity = Vector2.UnitX;
                 attacks[4].AI();
                 Check(!lash.active, "Lash tip crosses village edge");
+                npc.Center = player.Center + new Vector2(180, 0);
+                Tick(74);
+                Check(arm.Whipping && npc.ai[1] == 18, "Another whip without a new summon");
+                npc.Center = new(Grove.VillageEdge(-1) - 90, player.Center.Y);
+                arm.AI();
+                Check(!arm.Whipping && npc.ai[1] == 0, "Ward interrupts whip warning");
+                npc.ai[3] = -1;
                 npc.life = 0;
                 attack.AI();
                 Check(!shot.active, "Dead parent");
@@ -652,6 +822,7 @@ internal static class GroveTests
         Sheet("CursedZombieArm", 56, 36, 6);
         Sheet("CursedWraith", 64, 56, 4);
         Sheet("WraithBolt", 28, 28, 4);
+        Sheet("FrostMist", 28, 28, 4);
         Sheet("CursedSlash", 32, 58, 1);
         Sheet("CursedBoneArrow", 40, 12, 1);
         Sheet("CursedOrb", 24, 24, 1);

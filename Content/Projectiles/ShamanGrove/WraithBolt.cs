@@ -1,45 +1,36 @@
 using FracturedRefrain.Common.ShamanGrove;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.GameContent;
 using Terraria.ID;
-using Terraria.ModLoader;
 
 namespace FracturedRefrain.Content.Projectiles.ShamanGrove;
 
-internal sealed class WraithBolt : ModProjectile
+internal sealed class WraithBolt : ArmAttack
 {
-    internal const int RawDamage = 20; // Hostile projectile x2, Master x3.
+    internal const int RawDamage = 23;
+    internal static readonly Vector2 FrameOrigin = new(14);
     private int Element => (int)Projectile.ai[0];
-    private bool InSwamp => Grove.Active && Projectile.ai[1] is -1 or 1 &&
-        Grove.Swamp(Projectile.Center.ToTileCoordinates()) == Projectile.ai[1];
-    public override string LocalizationCategory => "ShamanGrove";
+    protected override int WardRadius => 20;
     public override void SetStaticDefaults() => Main.projFrames[Type] = 4;
+    public override void SetDefaults() => Configure(14, 135);
 
-    public override void SetDefaults()
+    protected override void Trail()
     {
-        Projectile.width = Projectile.height = 14;
-        Projectile.hostile = true;
-        Projectile.timeLeft = 135;
-        Projectile.ignoreWater = true;
-    }
-
-    public override void AI()
-    {
-        int side = (int)Projectile.ai[1];
-        float gap = (Projectile.Center.X - Grove.VillageEdge(side)) * side - Projectile.width / 2f;
-        if (!InSwamp || gap < 0 || gap + Projectile.velocity.X * side < 0)
-        {
-            Projectile.Kill();
-            return;
-        }
-        if (Main.netMode == NetmodeID.Server)
-            return;
         Projectile.rotation += .12f;
         Projectile.frame = ++Projectile.frameCounter / 5 % 4;
         WraithElement.Trail(Projectile.Center, Projectile.velocity, Element, 2);
     }
 
-    public override bool CanHitPlayer(Player target) => InSwamp && Grove.Swamp(target) == Projectile.ai[1];
+    public override bool PreDraw(ref Color lightColor)
+    {
+        if (Main.netMode != NetmodeID.Server)
+            Main.spriteBatch.Draw(TextureAssets.Projectile[Type].Value, Projectile.Center - Main.screenPosition,
+                new Rectangle(0, Projectile.frame * 28, 28, 28), lightColor.MultiplyRGB(WraithElement.Tint(Element)),
+                Projectile.rotation, FrameOrigin, Projectile.scale, SpriteEffects.None, 0);
+        return false;
+    }
+
     public override void OnHitPlayer(Player target, Player.HurtInfo info) => WraithElement.Inflict(target, Element);
-    public override Color? GetAlpha(Color lightColor) => WraithElement.Tint(Element);
 }
