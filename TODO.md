@@ -10,6 +10,7 @@
   - 地下草稿本迷宫：穿插加入少量可读书架，放碎片化剧情与世界观剧透。
 - [ ] **[穹顶之外](docs/features/shattered-firmament.md) · 重新接入巨型轨道狙击卫星**
   - 当前已在 `ShatteredFirmamentSystem.PostUpdateEverything` 注释掉入场自动生成（保留 NPC、弹幕、贴图、`/satellite` 命令与存盘字段），待天穹世界整体改版完成后按新布局重新启用并调整定位。
+- 星海钓鱼
 
 ## xj282
 
