@@ -131,7 +131,7 @@ internal static class NeonTests
         Act(b, HarborAction.LeaveNeon);
         Act(a, HarborAction.LeaveArcade);
         Check(b.InArcade && !b.InNeonArcade && a.InNeonArcade && !a.InArcade &&
-            b.Player.wingTimeMax == 300 && !b.GroveOutdoors && !SkyAiWorldSystem.Admitted(b.Player, Neon) &&
+            b.Player.wingTimeMax == 300 && !b.FlightRestricted && !SkyAiWorldSystem.Admitted(b.Player, Neon) &&
             !SkyAiArcadeSceneEffect.InRange(b.Player) && SkyAiWorldSystem.Admitted(a.Player, Neon) &&
             !a.CanBeTeleportedTo(b.Player.position, "test") && !b.CanBeTeleportedTo(a.Player.position, "test"),
             "Independent Claude and Neon visits");

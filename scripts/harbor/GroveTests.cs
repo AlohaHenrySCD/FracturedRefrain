@@ -442,6 +442,7 @@ internal static class GroveTests
         var player = visit.Player;
         int capacity = player.rocketTimeMax;
         player.Center = new Point(4340, 940).ToWorldCoordinates();
+        player.grappling[0] = -1;
         void Equip()
         {
             player.wingTime = player.wingTimeMax = 300;
@@ -452,44 +453,64 @@ internal static class GroveTests
             player.carpetTime = 100;
             player.carpet = player.canCarpet = player.empressBrooch = true;
         }
-        void Grounded() => Check(player.wingTime == 0 && player.wingTimeMax == 0 && player.wings == 0 &&
+        void Grounded(string label) => Check(player.wingTime == 0 && player.wingTimeMax == 0 && player.wings == 0 &&
             player.wingsLogic == 0 && player.rocketTime == 0 && player.rocketTimeMax == 0 &&
             player.rocketBoots == 0 && player.rocketDelay == 0 && player.carpetTime == 0 &&
-            !player.carpet && !player.empressBrooch && !player.mount.Active, "Grove flight ban");
-        Equip();
-        player.mount.SetMount(MountID.UFO, player);
-        Check(player.mount.Active, "Mounted");
-        visit.PostUpdateEquips();
-        Grounded();
-        Equip();
-        player.mount.SetMount(MountID.Bunny, player);
-        player.velocity = new(2, -5);
-        visit.PreUpdateMovement();
-        Grounded();
-        Check(player.velocity == new Vector2(2, -5), "Keep regular jump");
-        player.mount.SetMount(MountID.Minecart, player);
-        visit.PreUpdateMovement();
-        Check(player.mount.Cart, "Keep minecart");
-        player.mount.Dismount(player);
+            !player.carpet && !player.empressBrooch && !player.mount.Active && visit.FlightExhausted, label);
+
+        // Unified Star Sea flight limiter: 30 frames in Grove, 100 frames in Harbor and islands.
+        foreach (byte region in new byte[] { Grove.Region, 0, 1, 2 })
+        {
+            int limit = HarborMap.FlightLimit(region);
+            Check(limit == (region == Grove.Region ? 30 : 100), $"Flight limit for region {region}");
+            visit.ReceiveVisit(-1, region, 2);
+            visit.Room = Grove.Secret;
+            visit.PostUpdateEquips();
+            visit.Room = -1;
+            visit.ResetEffects();
+            Equip();
+            player.mount.SetMount(MountID.UFO, player);
+            player.velocity = new(2, -5);
+            visit.PostUpdateEquips();
+            Check(visit.FlightRestricted && !visit.FlightExhausted && !player.empressBrooch &&
+                player.wingTimeMax == limit && player.wingTime == limit && player.carpetTime == Math.Min(100, limit) &&
+                player.mount.Active, $"Region {region} initial flight budget");
+            for (int i = 0; i < limit - 1; i++)
+                visit.PreUpdateMovement();
+            visit.PostUpdateEquips();
+            Check(!visit.FlightExhausted && player.wingTime == 1 && player.velocity == new Vector2(2, -5),
+                $"Region {region} frame {limit - 1}");
+            visit.PreUpdateMovement();
+            Grounded($"Region {region} exhausted at frame {limit}");
+            Check(player.velocity.Y == 1.5f, $"Region {region} descent");
+            player.mount.SetMount(MountID.Minecart, player);
+            visit.PreUpdateMovement();
+            Check(player.mount.Cart, $"Region {region} keeps minecart");
+            player.mount.Dismount(player);
+        }
+
+        // Exemptions restore full flight and rocket capacity.
         visit.ReceiveVisit(-1, Grove.Region, 34);
         visit.ResetEffects();
         Equip();
         player.mount.SetMount(MountID.UFO, player);
         visit.PostUpdateEquips();
         visit.PreUpdateMovement();
-        Check(visit.InNeonArcade && player.mount.Active && player.wings == 22 && player.wingsLogic == 22 &&
-            player.wingTimeMax == 300 && player.wingTime == 300 && player.rocketTimeMax == capacity &&
-            capacity > 0 && player.rocketTime == capacity && player.rocketBoots == 3 && player.carpet &&
-            player.carpetTime == 100 && player.empressBrooch, "Neon restores full flight");
+        Check(visit.InNeonArcade && !visit.FlightRestricted && player.mount.Active && player.wings == 22 &&
+            player.wingsLogic == 22 && player.wingTimeMax == 300 && player.wingTime == 300 &&
+            player.rocketTimeMax == capacity && capacity > 0 && player.rocketTime == capacity &&
+            player.rocketBoots == 3 && player.carpet && player.carpetTime == 100 && player.empressBrooch,
+            "Neon restores full flight");
         player.mount.Dismount(player);
         visit.ReceiveVisit(-1, Grove.Region, 2);
         void Exempt()
         {
+            visit.ResetEffects();
             Equip();
             visit.PostUpdateEquips();
             visit.PreUpdateMovement();
-            Check(player.wingTimeMax == 300 && player.rocketTimeMax == capacity && player.carpet &&
-                player.empressBrooch, "Grove flight exemptions");
+            Check(!visit.FlightRestricted && player.wingTimeMax == 300 && player.rocketTimeMax == capacity &&
+                player.carpet && player.empressBrooch, "Grove flight exemptions");
         }
         visit.Room = Grove.Secret;
         Exempt();
@@ -503,26 +524,7 @@ internal static class GroveTests
         player.ghost = true;
         Exempt();
         player.ghost = false;
-        player.grappling[0] = -1;
-        for (byte region = 0; region < 3; region++)
-        {
-            visit.Region = Grove.Region;
-            visit.PostUpdateEquips();
-            visit.ResetEffects();
-            visit.Region = region;
-            Equip();
-            player.velocity.Y = -2;
-            visit.PostUpdateEquips();
-            Check(player.wingTimeMax == 100 && player.wingTime == 100, "Harbor 100 frames");
-            for (int i = 0; i < 99; i++)
-                visit.PreUpdateMovement();
-            visit.PostUpdateEquips();
-            Check(player.wingTime == 1 && player.velocity.Y == -2, "Harbor 99th frame");
-            visit.PreUpdateMovement();
-            Check(player.wingTime == 0 && player.rocketTime == 0 && player.velocity.Y == 1.5f, "Harbor descent");
-        }
-        visit.Region = Grove.Region;
-        visit.PostUpdateEquips();
+        visit.ReceiveVisit(-1, Grove.Region, 2);
         visit.ResetEffects();
         Main.netMode = NetmodeID.SinglePlayer;
     }
