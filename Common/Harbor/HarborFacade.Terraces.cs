@@ -64,13 +64,22 @@ internal sealed partial class HarborFacade
                 art.Rect(x, bottom + 7, 1, 4, Mauve);
             }
         }
+        if (!HarborSystem.CompactQuay)
+        {
+            // The real torch hangs below the crown. Cover its backing walls
+            // with a keystone, allowing for mirrored and unevenly scaled bays.
+            for (int y = 71; y < 116; y++)
+            {
+                int half = 28 - (y - 71) / 8;
+                art.Rect(160 - half, y, half * 2, 1, Dusk);
+                art.Rect(162 - half, y, half * 2 - 4, 1, y < 76 ? Lime : y < 113 ? Mauve : Dusk);
+            }
+            art.LanternGlass(160, 94);
+        }
         if (garden)
         {
             if (!HarborSystem.CompactQuay)
-            {
-                art.LanternGlass(160, 63);
                 art.Pot(17, h, false);
-            }
             for (int j = 0; j < 8; j++)
                 art.Blossom(248 + 7 * j, 7 + j * j, 8, j > 1);
         }

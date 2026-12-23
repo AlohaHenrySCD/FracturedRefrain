@@ -40,12 +40,12 @@ internal sealed partial class HarborCity
 
     private void Wall(int x, int y, Finish finish)
     {
-        Tile t = Main.tile[x, y];
         if (wallPlan != null)
         {
             wallPlan[new Point(x, y)] = finish;
             return;
         }
+        Tile t = Main.tile[x, y];
         t.WallType = finish.Wall;
         t.WallColor = finish.Paint;
         t.IsWallFullbright = finish.Lit;
@@ -101,12 +101,16 @@ internal sealed partial class HarborCity
     {
         // The last slope must meet the gallery at the same Y. Otherwise a player
         // walking without holding Up falls through the last step.
+        // The first course bleeds across a painted diagonal on both axes.
+        int inset = rise == Tier && HarborSystem.Terraced && !originalOutline ? 1 : 0;
         for (int i = 1; i <= rise; i++)
         {
             int col = x + direction * i;
             Platform(col, y - i, direction > 0 ? SlopeType.SlopeDownRight : SlopeType.SlopeDownLeft);
-            Panel(col, y - i + 1, col, Math.Min(y - i + 2, y - 1), Limestone);
-            if (i > 3)
+            if (i > rise - inset)
+                continue;
+            Panel(col, y - i + 1 + inset, col, Math.Min(y - i + 2, y - 1 - inset), Limestone);
+            if (i > 3 + inset)
                 Wall(col, y - i + 3, Brass);
         }
     }
@@ -125,13 +129,13 @@ internal sealed partial class HarborCity
         Wall(x, y + 2, Gilt);
     }
 
-    private void Portico(Point p)
+    private void Portico(Point p, int inset = 0)
     {
         int x = p.X, y = p.Y;
         for (int i = -3; i <= 3; i++)
         {
             int top = y - 7 + Math.Abs(i) / 2;
-            Panel(x + i, top, x + i, y - 1, Math.Abs(i) == 3 ? Chalk : i == 0 ? Slate : Timber);
+            Panel(x + i, top, x + i, y - 1 - inset, Math.Abs(i) == 3 ? Chalk : i == 0 ? Slate : Timber);
             Wall(x + i, top, Gilt);
             if (Math.Abs(i) < 3)
                 Wall(x + i, top + 1, Amber);
@@ -200,23 +204,27 @@ internal sealed partial class HarborCity
     private void Facade(int id)
     {
         House h = Building(id);
-        int x = h.X, floor = Door(id).Y, eave = floor - h.Floors * 12;
-        int left = x - h.Radius, right = x + h.Radius;
-        // The physical wall remains selectable, including the outline and sill.
-        // The contour follows the visible plaster parapet, including its step.
-        for (int dx = -h.Radius; dx <= h.Radius; dx++)
-            Panel(x + dx, Roof(id, dx), x + dx, eave - 1, Slate);
-        Panel(left, eave, right, floor - 1, id is 0 or 5 or 8 ? Timber : Limestone);
+        int floor = Door(id).Y, x = h.X;
+        int inset = WallInset(originalOutline);
+        int radius = h.Radius - inset;
+        // Leave the gallery underneath intact, including its torch anchors.
+        for (int dx = -radius; dx <= radius; dx++)
+        {
+            int top = WallTop(id, dx, inset);
+            Panel(x + dx, top, x + dx, h.Eave + 1, Slate);
+            Panel(x + dx, h.Eave + 2, x + dx, floor - 1 - inset, id is 0 or 5 or 8 ? Timber : Limestone);
+        }
         for (int level = 0; level < h.Floors; level++)
         {
             int sill = floor - level * 12;
-            Panel(left, sill - 12, right, sill - 11, Slate);
+            if (level < h.Floors - 1)
+                Panel(x - radius, sill - 12, x + radius, sill - 11, Slate);
             for (int dx = -8 * ((h.Radius - 3) / 8); dx <= h.Radius - 3; dx += 8)
                 if (dx != 0 || level != 0)
                     Window(x + dx, sill, WallID.BlueStainedGlass);
             if (level == 1 && id is 1 or 2 or 7 or 10 or 12)
-                Balcony(left + 2, right - 2, sill);
+                Balcony(x - h.Radius + 2, x + h.Radius - 2, sill);
         }
-        Portico(Door(id));
+        Portico(Door(id), inset);
     }
 }

@@ -25,7 +25,7 @@ public sealed class HarborSystem : ModSystem
 {
     internal const string Key = "Mods.FracturedRefrain.Harbor.";
     private static bool generated;
-    private static bool refreshFinishes, refreshFurnishings;
+    private static bool refreshFinishes, refreshFurnishings, insetWalls;
     private const byte CurrentLayout = 6;
     internal static bool HasArcade => generated && layout >= 6;
     internal static bool HasGrove { get; private set; }
@@ -62,7 +62,7 @@ public sealed class HarborSystem : ModSystem
 
     internal static void ResetWorld()
     {
-        refreshFurnishings = refreshFinishes = LeafPlaced = HasGrove = generated = Built = Core = false;
+        insetWalls = refreshFurnishings = refreshFinishes = LeafPlaced = HasGrove = generated = Built = Core = false;
         layout = CurrentLayout;
         damage = Hull = Sail = Wear = 0;
         HarborShip.Reset();
@@ -99,6 +99,8 @@ public sealed class HarborSystem : ModSystem
             tag["HarborFinishes"] = true;
         if (!refreshFurnishings)
             tag["HarborFurnishings"] = true;
+        if (!insetWalls)
+            tag["HarborInsetWalls"] = true;
         tag["Closed"] = (int)damage;
         tag["Built"] = Built;
         tag["Core"] = Core;
@@ -116,6 +118,7 @@ public sealed class HarborSystem : ModSystem
         layout = (byte)version;
         refreshFinishes = !tag.GetBool("HarborFinishes");
         refreshFurnishings = !tag.GetBool("HarborFurnishings");
+        insetWalls = !LegacyRooms && !tag.GetBool("HarborInsetWalls");
         HasGrove = version >= 4 && tag.GetBool("ShamanGrove");
         LeafPlaced = HasGrove && tag.GetBool("ShamanGroveLeafPlaced");
         generated = true;
@@ -133,10 +136,10 @@ public sealed class HarborSystem : ModSystem
     {
         if (!generated || Main.netMode == NetmodeID.MultiplayerClient)
             return;
-        if (refreshFinishes)
+        if (refreshFinishes || insetWalls)
         {
-            HarborCity.RefreshFinishes(oldLamps: refreshFurnishings || !CompactQuay);
-            refreshFinishes = false;
+            HarborCity.RefreshFinishes(refreshFinishes, insetWalls, oldLamps: refreshFurnishings || !CompactQuay);
+            insetWalls = refreshFinishes = false;
         }
         if (refreshFurnishings)
         {

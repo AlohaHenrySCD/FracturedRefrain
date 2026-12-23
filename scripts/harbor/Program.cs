@@ -106,6 +106,7 @@ Require((Main.maxTilesX, Main.maxTilesY) == (7200, 1950) && Main.worldSurface ==
     Main.rockLayer == 1462 && Main.rockLayer < Main.UnderworldLayer, "Star Sea dimensions and layers");
 var generated = new TagCompound();
 system.SaveWorldData(generated);
+Require(generated.GetBool("HarborInsetWalls"), "New harbor lacks inset marker");
 Require(generated.GetInt("HarborVersion") == 6 && HarborSystem.HasArcade && HarborSystem.CompactQuay && HarborSystem.Terraced && !HarborSystem.ExpandedRooms &&
     HarborMap.Count == 14 && HarborCity.StoreyHeight == 12, "Compact terraced room layout");
 var layers = (Main.worldSurface, Main.rockLayer);
@@ -429,7 +430,8 @@ static void CheckFacade(int id)
         art.Pixels.Length == art.Width * art.Height && Array.Exists(art.Pixels, p => p.A == 0) &&
         Array.FindIndex(art.Pixels, (art.Height - house.Front.Height * 8) * art.Width, p => p.A != 255) < 0,
         $"Facade {id}");
-    Main.tile[house.X, HarborCity.Roof(id, 0)].WallType = WallID.None;
+    int top = 1 + Math.Max(HarborCity.Roof(id, 0), Math.Max(HarborCity.Roof(id, -1), HarborCity.Roof(id, 1)));
+    Main.tile[house.X, top].WallType = WallID.None;
     Require(!HarborCity.Intact(id), $"Missing parapet undetected {id}");
     HarborCity.Repair(id);
     Require(HarborCity.Intact(id), $"Parapet repair {id}");
@@ -729,6 +731,8 @@ for (int version = 1; version <= 6; version++)
     system.ClearWorld();
     system.LoadWorldData(new TagCompound
     {
+        // This mast fixture reuses the v6 street. Exercise the actual old streets separately.
+        ["HarborInsetWalls"] = true,
         ["HarborVersion"] = version, ["Closed"] = 1024, ["Built"] = true, ["Core"] = true,
         ["Sail"] = (byte)2, ["Hull"] = (byte)2, ["Wear"] = (byte)1
     });
@@ -1035,6 +1039,9 @@ GroveTests.Run(a, b);
 PacketTests.Run();
 PassageTests.ShipyardOrders(system, a, b);
 PassageTests.Landings(system, generated, a, travel);
+HarborCity.CheckStreetWalls(system, starSea, a);
+system.ClearWorld();
+system.LoadWorldData(generated);
 NeonTests.Run(a, b, starSea);
 
 foreach (string lang in new[] { "zh-Hans", "en-US" })

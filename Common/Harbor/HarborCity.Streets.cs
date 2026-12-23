@@ -87,16 +87,19 @@ internal sealed partial class HarborCity
 
     private void Bridge(int left, int right, int y, int bays)
     {
+        bool inset = HarborSystem.Terraced && !originalOutline;
         for (int span = 0; span < bays; span++)
         {
             int a = left + (right - left) * span / bays;
             int b = left + (right - left) * (span + 1) / bays;
             for (int x = a; x <= b; x++)
             {
+                if (inset && (x == left || x == right))
+                    continue;
                 double t = (x - a) * 2.0 / (b - a) - 1;
                 int rise = (int)(16 * Math.Sqrt(1 - t * t));
                 bool support = x - a < 3 || b - x < 3;
-                int end = support ? y + 35 : y + 22 - rise;
+                int end = support ? y + (inset ? Tier - 2 : Tier - 1) : y + 22 - rise;
                 Panel(x, y + 1, x, end, Limestone);
                 Wall(x, y + 1, Chalk);
                 Wall(x, y + 2, Brass);
@@ -117,7 +120,14 @@ internal sealed partial class HarborCity
             else
                 HangStar(middle, y + 4, y + 11);
         }
-        Balcony(left, right, y);
+        // The arcade starts below the railing. Keep the walkable deck.
+        if (inset)
+        {
+            for (int x = left; x <= right; x++)
+                Platform(x, y);
+        }
+        else
+            Balcony(left, right, y);
     }
 
     private void Beacon(int x)

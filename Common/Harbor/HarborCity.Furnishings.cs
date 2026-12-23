@@ -74,9 +74,9 @@ internal sealed partial class HarborCity
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
         Dictionary<Point, Finish> original = new();
-        new HarborCity(original, oldLamps: true).PaintCity(outsideOnly: true);
+        new HarborCity(original, oldLamps: true).PaintCity(rooms: false);
         HarborCity modern = new(new());
-        modern.PaintCity(outsideOnly: true);
+        modern.PaintCity(rooms: false);
         modern.DressStreet(original);
     }
 
