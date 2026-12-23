@@ -2,7 +2,9 @@
 
 开发规格，基线 `t3/sky-satellite-rework` @ `513c20fbf19b1aec34dd7d9c9a4146975fe18b12`，本机 SDK 和反编译源码均按 tML `v2026.10.3.1` 核对。以下新坐标、招式数值、包号和资源名是本功能的实现约定，尚未完成实机试打。每秒 60 个游戏更新帧，坐标向右、向下为正，1 格 = 16 世界像素。所有区间含两端，程序转 Rectangle 时宽高加一。
 
-**天穹挑战当前未开放。** [千帆港](thousand-sails.md)的西灯塔另有一台可参观的 Claude 机柜，使用相同灯牌与结构，不登记为挑战场地。 地形版本 5 起，四间街机房位于[天穹隐藏区](city-interiors.md)，不设入口。保留建筑、内部平台和战斗实现，关闭驻守、核心交互、挑战请求、灯牌与浮标。乱码祭坛不再生成，乱码王、专属弹幕及诅咒钩子停止加载。下文的战斗流程、奖励和调试用例供日后重新接入时参考。
+**星海可参观 Claude、挑战 Gemini。** [千帆港](thousand-sails.md)西灯塔通往 Claude 机台，中心 (6000,220)，保护区 X=5896..6104、Y=148..292。沿用机柜、灯牌与结构保护，不登记战局。带林泽的星海另建夜明 Neon 机台，中心 (6400,220)，保护区 X=6296..6504、Y=148..292。星海不生成 DeepSeek 和 ChatGPT。入口、回程与联机授权见[叶座与 Gemini 街机厅](shaman-grove.md#叶座与-gemini-街机厅)。复用下文 Gemini 的战局、数值、计分和奖励。
+
+**旧天穹仍未开放。** 地形版本 5 起，四间街机房位于[天穹隐藏区](city-interiors.md)，不设入口。保留建筑、内部平台和战斗实现，关闭驻守、核心交互、挑战请求、灯牌与浮标。乱码祭坛不再生成，乱码王、专属弹幕及诅咒钩子停止加载。其他三座的战斗流程、奖励和调试用例留作参考。
 
 ## 世界基线与蓝图
 
@@ -71,16 +73,16 @@
 
 ### 世界状态
 
-独立 `SkyAiWorldSystem : ModSystem`。ClearWorld 清位、中心和局内缓存，类型注册表保留到 Unload。SaveWorldData 用本地加载/生成时置位的“持有天空数据”标志，不能在单人切图保存源世界时只看 Current。LoadWorldData 只在目标天空读入，主世界不接收这些键。碎穹系统先同步原有三个 bool 和一字节地形版本。新系统 `NetSend / NetReceive` 在所有世界走同一固定布局，非天空发零。
+独立 `SkyAiWorldSystem : ModSystem`。ClearWorld 清位、中心和局内缓存，类型注册表保留到 Unload。SaveWorldData 用本地加载/生成时置位的“持有天空数据”标志，不能在单人切图保存源世界时只看 Current。旧天穹与星海各存自己的记录。星海只读写位 0、布局版本、Neon 中心与击杀键，主世界不接收这些键。碎穹系统先同步原有三个 bool 和一字节地形版本。新系统 `NetSend / NetReceive` 在所有世界走同一固定布局，其他世界发零。
 
 |TagCompound 键 / 类型|语义|
 |---|---|
 |`SkyAiBuiltMask` / byte|低 4 位各座已落成，缺键 0。高位保留不解释。|
-|`SkyAiLayoutVersion` / byte|仅保存于天空。缺键视为 1，旧机台为 2，夜明机台为 3，不追加 WorldData。|
+|`SkyAiLayoutVersion` / byte|缺键视为 1，旧机台为 2，夜明机台为 3，不追加 WorldData。|
 |`SkyAi{N}X`、`SkyAi{N}Y` / int|每座中心的格坐标，缺键 0。已建但缺坐标按坏记录处理，保留原记录，不拿默认位置覆盖。|
 |`DownedSkyAiNeon`、`DownedSkyAiDeepSeek`、`DownedSkyAiClaude`、`DownedSkyAiChatGPT` / bool|各自缺键 false，胜利置 true，只读出战后对话，不阻止复战。|
 
-网络依次为 `byte builtMask, byte downedMask`，随后 K=0..3 各 `Int16 x, Int16 y`，共 18 B。不合法中心在网络中按不可用发送（对应 built 位清、中心 0,0），存盘原值保留。每次落成、首次击杀广播 `MessageID.WorldData`，重连由世界数据和原生实体同步恢复。战局、反噬、治疗、UI 和成员绝不写世界或角色自定义存档。沿用 `FracturedRefrain.Firmament` 主世界单向复制，不回写击杀。
+网络依次为 `byte builtMask, byte downedMask`，随后 K=0..3 各 `Int16 x, Int16 y`，共 18 B。不合法中心在网络中按不可用发送（对应 built 位清、中心 0,0），存盘原值保留。每次落成、首次击杀广播 `MessageID.WorldData`，重连由世界数据和原生实体同步恢复。战局、反噬、治疗、UI 和成员绝不写世界或角色自定义存档。旧天穹和星海分别由 `FracturedRefrain.Firmament` 和 `FracturedRefrain.StarSea` 从主世界单向复制难度，不回写击杀。
 
 **传奇校核。** CopyMainWorldData 除 MoonLord、Mode、Hardmode、Shattered 外单向复制 bool `SkyAiGoodWorld`，仅缓存为本功能主世界难度提示。不要改全局种子旗标。若主世界为大师 FTW、子图 `Main.getGoodWorld=false`，仅本组战斗 NPC 在缩放回调按基础×4 代替已乘 3 的数再乘 balance，严禁二次乘 4。子图旗标已真走原倍率。普通大师无补偿。检查复制读取先于开战，客户端以原生同步的战斗 lifeMax 校对，详见下节。
 
@@ -97,7 +99,7 @@
 |15 SkyAiAck|C→S|byte K, Int32 E, Int32 Q, byte result（0 已执行且活、1 已死、2 无法进入、3 异常退场）|11 B|
 
 - 保留 [PacketHandler](../../Common/Net/PacketHandler.cs) 从当前位置回看 `3+(ModNet.NetModCount<256?1:2)` 字节、恢复 Position、验证帧长与流边界的做法。总白名单扩为 `1,2,5,7,10,11,19`。读 type 后在现有客户端提前返回及旧 Dispatch 之前分流，按号再核方向和精确长度。未知值、尾随、截断、错世界、越界、旧连接、旧战局、非成员一律无副作用。单人走同一验证和本机处理，不写包。
-- 13 检查已建、在线（服务端 State=10）、active、非 dead/ghost、非 CCed/noItems、无其他参战、距对应驻守者或核心中心 ≤128 px、物块或 NPC 类型及坐标正确。每连接 20 帧限频。仅 `observedE=0` 可从空闲创建，招募期第二人右键核心提交当前 E 加入。重复点击不重置、不开第二只。服务端用本场私有的 RefusedOrLeftMask 记录拒入或离场的玩家槽，同一 E 不再接受该槽，下一场重新开放。近旁玩家不被自动卷入。
+- 13 检查当前世界开放该座、本人获准入场、已建、在线（服务端 State=10）、active、非 dead/ghost、非 CCed/noItems、无其他参战、距对应驻守者或核心中心 ≤128 px、物块或 NPC 类型及坐标正确。每连接 20 帧限频。仅 `observedE=0` 可从空闲创建，招募期第二人右键核心提交当前 E 加入。重复点击不重置、不开第二只。服务端用本场私有的 RefusedOrLeftMask 记录拒入或离场的玩家槽，同一 E 不再接受该槽，下一场重新开放。近旁玩家不被自动卷入。
 - 14 的 op 依次为 0 准备（a=Boss 槽，b=招募剩余帧 0..120），1 入战（a=Boss 槽，b=0），2 DeepSeek 治疗（a=0 水滴、1 波、2 井心，b=本场递增碰撞号），3 停用，4 退场（a=0 败退、1 胜利、2 单人离场或被移出名单，b=0）。同一事件只执行一次。按 K、E、槽、状态、参数校验，实体未到时暂存准备包最多 120 帧，入场先核本机活着且世界正确。退场只需匹配已绑定 E，不依赖仍存在的 NPC。已结束 E 保留终止记录至换图。收到 E 不大于终止记录的准备或入战包立即回 result=2。
 - 15 的 result 0..2 只确认准备和入战，result 3 表示异常退场。每 60 帧重发未确认原 Q，240 帧超时移除该成员。治疗和退场不等回执，死亡按原生同步处理。
 

@@ -143,7 +143,7 @@ public abstract class SkyAiCoreTile : SkyAiTile
     public override bool RightClick(int i, int j)
     {
         Tile tile = Main.tile[i, j];
-        if (!SkyAiWorldSystem.ChallengesOpen || Main.netMode == NetmodeID.Server ||
+        if (!SkyAiWorldSystem.IsSiteOpen(Kind) || Main.netMode == NetmodeID.Server ||
             !SkyAiWorldSystem.TryGetCenter(Kind, out Point c) ||
             i - tile.TileFrameX / 18 != c.X - 1 || j - tile.TileFrameY / 18 != c.Y + 37 ||
             !SkyAiWorldSystem.IntactCore(Kind, c))

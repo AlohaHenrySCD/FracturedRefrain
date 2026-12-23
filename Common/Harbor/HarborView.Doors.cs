@@ -1,5 +1,6 @@
 using System;
 using FracturedRefrain.Common.Visuals;
+using FracturedRefrain.Common.ShamanGrove;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -83,7 +84,8 @@ public sealed partial class HarborView
 
     public override void PostUpdateEverything()
     {
-        if (!HarborMap.Active || Main.gameMenu || HarborSystem.LegacyRooms || Main.LocalPlayer.dead)
+        if (!HarborMap.Active || Main.gameMenu || HarborSystem.LegacyRooms || Main.LocalPlayer.dead ||
+            Main.LocalPlayer.GetModPlayer<HarborPlayer>().InAnyArcade)
         {
             ClearWorld();
             return;
@@ -99,7 +101,7 @@ public sealed partial class HarborView
             else
             {
                 SoundEngine.PlaySound(SoundID.DoorClosed, player.Center);
-                if (captured == current && HarborSystem.Near(player, HarborCity.Door(current)))
+                if (captured == current && HarborSystem.Near(player, HarborRooms.Door(current)))
                     streetFade = 6;
             }
             current = room;
@@ -122,7 +124,7 @@ public sealed partial class HarborView
         }
         if (closing > 0)
         {
-            if (closing == 1 && !HarborSystem.Near(player, HarborCity.Entry(room)))
+            if (closing == 1 && !HarborSystem.Near(player, HarborRooms.Entry(room)))
                 closing = 0;
             else if (closing == 1 && progress <= 0)
             {
@@ -157,6 +159,11 @@ public sealed partial class HarborView
 
     private static Rectangle Bounds(int id, Point camera)
     {
+        if (id == Grove.Secret)
+        {
+            Point p = Grove.Door(id);
+            return Screen(new(p.X - 19, p.Y - 30, 39, 30), camera);
+        }
         HarborCity.House h = HarborCity.Building(id);
         int top = h.Eave - h.Crown - 4;
         return Screen(new(h.X - h.Radius, top, h.Radius * 2 + 1, HarborCity.Door(id).Y - top), camera);
@@ -170,13 +177,20 @@ public sealed partial class HarborView
         else if (HarborSystem.Terraced && !Main.gameMenu && HarborMap.Active)
         {
             int id = Main.LocalPlayer.GetModPlayer<HarborPlayer>().Room;
-            if (id >= 0 && Overlays.Scene[StarTideSystem.Key] is StarTideBackdrop sea)
+            if (Grove.Treehouse(id))
+                GroveView.Wall(id, StreetCamera(id));
+            else if ((uint)id < HarborMap.Count && Overlays.Scene[StarTideSystem.Key] is StarTideBackdrop sea)
                 sea.DrawWindows(Main.spriteBatch, HarborCity.Interior(id));
         }
     }
 
     private void DrawStreet(SpriteBatch batch)
     {
+        if (Main.LocalPlayer.GetModPlayer<HarborPlayer>().Region == Grove.Region)
+        {
+            GroveView.Street();
+            return;
+        }
         // Above the real wall, below stairs, lamps, characters and dropped items.
         Point camera = Main.screenPosition.ToPoint();
         Rectangle view = new(0, 0, Main.screenWidth, Main.screenHeight);
@@ -289,7 +303,7 @@ public sealed partial class HarborView
         for (int sign = -1; sign <= 1; sign += 2)
         {
             int x = center + (sign == 1 ? 36 - width : -36);
-            Color wood = HarborSystem.Terraced ? HarborFacade.Joinery(id) : new Color(103, 58, 54);
+            Color wood = id < HarborMap.Count && HarborSystem.Terraced ? HarborFacade.Joinery(id) : new Color(103, 58, 54);
             Block(x, bottom - 83, width, 83, wood * alpha);
             for (int j = 0; j < 4; j++)
                 Block(x + j * width / 4, bottom - 82, 2, 82, Rope * alpha);
@@ -312,6 +326,14 @@ public sealed partial class HarborView
         if (requested < 0 || captured == requested || Main.gameMenu || !HarborMap.Active)
             return;
         captured = requested;
+        // A treehouse has its own layers and can reconstruct its neighbours
+        // as the camera moves. Never bake the active wall into the street.
+        if (Grove.Treehouse(requested))
+        {
+            street?.Dispose();
+            street = null;
+            return;
+        }
         streetOrigin = Main.screenPosition.ToPoint();
         Main game = Main.instance;
         GraphicsDevice device = game.GraphicsDevice;
@@ -347,11 +369,12 @@ public sealed partial class HarborView
 
     // The room is real terrain. The two coordinate systems differ only by translation.
     private static Point StreetCamera(int id) =>
-        Main.screenPosition.ToPoint() + (HarborCity.Door(id) - HarborCity.Entry(id)) * new Point(16, 16);
+        Main.screenPosition.ToPoint() + (HarborRooms.Door(id) - HarborRooms.Entry(id)) * new Point(16, 16);
 
     private void Opening(On_Main.orig_DrawPlayers_BehindNPCs orig, Main main)
     {
-        if (!Main.gameMenu && HarborMap.Active && !HarborSystem.LegacyRooms)
+        if (!Main.gameMenu && HarborMap.Active && !HarborSystem.LegacyRooms &&
+            !Main.LocalPlayer.GetModPlayer<HarborPlayer>().InAnyArcade)
         {
             int id = Main.LocalPlayer.GetModPlayer<HarborPlayer>().Room;
             // Keep the street visible while Terraria rebuilds the destination light map.
@@ -370,25 +393,32 @@ public sealed partial class HarborView
             if (id >= 0 && !HarborSystem.Broken(id) && (id != current || progress < 1))
             {
                 Point camera = StreetCamera(id);
-                Rectangle bounds = Bounds(id, camera);
                 float t = id == current ? Reveal : 0;
                 SpriteBatch batch = Main.spriteBatch;
                 batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
                     DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
                 try
                 {
-                    // The cutaway can extend well beyond the frontage. Dissolve
-                    // the *whole* street there, not just the narrow door building.
-                    if (HarborSystem.Terraced && id == captured && street is { IsDisposed: false })
+                    if (Grove.Treehouse(id))
                     {
-                        batch.Draw(street, (streetOrigin - camera).ToVector2(), Color.White * (1 - t));
-                        Block(bounds.Center.X - 36, bounds.Bottom - 83, 72, 83, Dark * (1 - t));
+                        GroveView.Opening(id, camera, t);
                     }
                     else
-                        batch.Draw(Elevation(id), bounds, Color.White * (1 - t));
-                    float swing = Math.Min(1, t * 4);
-                    Block(bounds.Center.X - 36, bounds.Bottom - 83, 72, 83, new Color(255, 192, 98) * (swing * (1 - t)));
-                    Shutters(id, bounds.Center.X, bounds.Bottom, swing, 1 - t);
+                    {
+                        Rectangle bounds = Bounds(id, camera);
+                        // The cutaway can extend well beyond the frontage. Dissolve
+                        // the *whole* street there, not just the narrow door building.
+                        if (HarborSystem.Terraced && id == captured && street is { IsDisposed: false })
+                        {
+                            batch.Draw(street, (streetOrigin - camera).ToVector2(), Color.White * (1 - t));
+                            Block(bounds.Center.X - 36, bounds.Bottom - 83, 72, 83, Dark * (1 - t));
+                        }
+                        else if (id < HarborMap.Count)
+                            batch.Draw(Elevation(id), bounds, Color.White * (1 - t));
+                        float swing = Math.Min(1, t * 4);
+                        Block(bounds.Center.X - 36, bounds.Bottom - 83, 72, 83, new Color(255, 192, 98) * (swing * (1 - t)));
+                        Shutters(id, bounds.Center.X, bounds.Bottom, swing, 1 - t);
+                    }
                 }
                 finally { batch.End(); }
             }
@@ -401,6 +431,11 @@ public sealed partial class HarborView
     internal void DrawSurround(SpriteBatch batch, int id)
     {
         Point camera = StreetCamera(id);
+        if (Grove.Treehouse(id))
+        {
+            GroveView.Surround(batch, id, camera, InteriorLight(id));
+            return;
+        }
         Rectangle visible = HarborCity.VisibleInterior(id, Main.LocalPlayer.Hitbox);
         Rectangle hall = Screen(visible, Main.screenPosition.ToPoint());
         Rectangle frame = Bounds(id, camera);
@@ -417,7 +452,7 @@ public sealed partial class HarborView
             Rectangle piece = Rectangle.Intersect(clip, frame);
             // The old gables framed a narrower opening. The stepped terraces
             // belong entirely to the street and must vanish with the capture.
-            if (!HarborSystem.Terraced && !piece.IsEmpty && !HarborSystem.Broken(id))
+            if (id < HarborMap.Count && !HarborSystem.Terraced && !piece.IsEmpty && !HarborSystem.Broken(id))
             {
                 Rectangle sample = new((piece.X - frame.X) / 2, (piece.Y - frame.Y) / 2,
                     (piece.Width + 1) / 2, (piece.Height + 1) / 2);

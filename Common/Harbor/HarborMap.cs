@@ -1,4 +1,5 @@
 using System;
+using FracturedRefrain.Common.ShamanGrove;
 using FracturedRefrain.Common.Systems.SkyAi;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -32,16 +33,23 @@ internal static class HarborMap
     {
         1 => (800 - IslandRadius - Offshore, 800 + IslandRadius + Offshore),
         2 => (5600 - IslandRadius - Offshore, 5600 + IslandRadius + Offshore),
+        Grove.Region => (Grove.West, Grove.East),
         _ => (Left - Offshore, Right + Offshore)
     };
 
     internal const int Floor = 1180;
-    internal static bool InTide(Vector2 worldPosition)
+    internal static int Regions => HarborSystem.HasGrove ? 4 : 3;
+    internal static int Current(int region) => region == Grove.Region ? Grove.Current : Loop;
+
+    internal static bool InTide(Vector2 position) =>
+        InRegion(position) && !Grove.Forest(position.ToTileCoordinates().X);
+
+    internal static bool InRegion(Vector2 worldPosition)
     {
         Point p = worldPosition.ToTileCoordinates();
         if (!Active || p.Y < Ceiling || p.Y >= Floor)
             return false;
-        for (int region = 0; region <= 2; region++)
+        for (int region = 0; region < Regions; region++)
         {
             var (west, east) = Limits(region);
             if (p.X >= west && p.X < east)
@@ -54,6 +62,7 @@ internal static class HarborMap
     {
         1 => new(884, Ground),
         2 => new(5684, Ground),
+        Grove.Region => Grove.Pier,
         _ => HarborCity.Berth
     };
 
@@ -67,6 +76,8 @@ internal static class HarborMap
             return Sea + Math.Min(depth, shelfDepth + (Right + shelf - x) / 7);
         }
 
+        if (x >= Grove.West && x < Grove.East)
+            return Grove.Surface(x);
         int distance = x < Left - Offshore ? Math.Abs(x - 800) - IslandRadius :
             x >= Right + Offshore ? Math.Abs(x - 5600) - IslandRadius : Math.Max(Left - x, x - Right);
         if (distance <= 0)
@@ -98,6 +109,7 @@ internal static class HarborMap
             BuildCoast(west, east);
         }
         HarborCity.Generate();
+        Grove.Generate();
         HarborSystem.MarkGenerated(SkyAiWorldSystem.BuildHarborArcade());
     }
 

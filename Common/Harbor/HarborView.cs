@@ -1,4 +1,5 @@
 using System;
+using FracturedRefrain.Common.ShamanGrove;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -42,7 +43,7 @@ public sealed partial class HarborView : ModSystem
         if (!HarborMap.Active || Main.gameMenu || Main.netMode == NetmodeID.Server)
             return;
         HarborPlayer visit = Main.LocalPlayer.GetModPlayer<HarborPlayer>();
-        if (!visit.InArcade && visit.Room < 0 && !HarborMap.InTide(Main.LocalPlayer.Center))
+        if (!visit.InAnyArcade && visit.Room < 0 && !HarborMap.InRegion(Main.LocalPlayer.Center))
             return;
         Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
             DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
@@ -55,14 +56,21 @@ public sealed partial class HarborView : ModSystem
         {
             DrawBeacon(Main.spriteBatch, new Point(sx, sy), HarborArcade.Entry, true);
         }
+        else if (visit.InNeonArcade)
+            Mark(Grove.NeonExit, Glow);
         else if (visit.Room >= 0)
         {
+            if (visit.Room == Grove.Secret && HarborSystem.LeafPlaced)
+                GroveView.DrawLeaf();
             if (HarborSystem.LegacyRooms || Reveal > .5f)
-                Mark(HarborCity.Entry(visit.Room), Glow);
+                Mark(HarborRooms.Entry(visit.Room), Glow);
         }
         else
         {
-            HarborAurora.DrawMotes(Main.spriteBatch, time);
+            if (visit.Region == Grove.Region)
+                GroveView.Pools(Main.spriteBatch, new(sx, sy), time);
+            else
+                HarborAurora.DrawMotes(Main.spriteBatch, time);
             if (visit.Region == 0)
             {
                 int gate = HarborMap.ReturnGate.X * 16 + 8 - sx, y = HarborMap.ReturnGate.Y * 16 - sy;

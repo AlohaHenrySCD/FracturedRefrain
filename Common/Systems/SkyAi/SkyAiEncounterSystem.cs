@@ -29,6 +29,7 @@ public sealed class SkyAiEncounterSystem : ModSystem
     {
         SkyAiSession s = Get(kind);
         return s != null && s.Id == encounterId && s.Valid && s.Contains(index) && Alive(Main.player[index]) &&
+            Admitted(Main.player[index], kind) &&
             (Main.netMode == NetmodeID.MultiplayerClient ? index != Main.myPlayer || local == s :
                 s.Players[index].Connected(index));
     }
@@ -47,7 +48,7 @@ public sealed class SkyAiEncounterSystem : ModSystem
 
     internal static SkyAiSession Snapshot(SkyAiBoss boss, int id)
     {
-        if (!ChallengesOpen || Main.netMode != NetmodeID.MultiplayerClient || id <= 0 || !TryGetCenter(boss.Kind, out Point c))
+        if (!IsSiteOpen(boss.Kind) || Main.netMode != NetmodeID.MultiplayerClient || id <= 0 || !TryGetCenter(boss.Kind, out Point c))
             return null;
         SkyAiSession s = Get(boss.Kind);
         if (s != null && s.Id > id)
@@ -59,7 +60,7 @@ public sealed class SkyAiEncounterSystem : ModSystem
 
     public static bool TryChallenge(Player player, SkyAiKind kind, byte source, int observedId)
     {
-        if (!ChallengesOpen || source > 1 || observedId < 0 || !TryGetCenter(kind, out Point c) || !Alive(player) ||
+        if (!Admitted(player, kind) || source > 1 || observedId < 0 || !TryGetCenter(kind, out Point c) || !Alive(player) ||
             player.CCed || player.noItems || player.creativeGodMode || TryGetSession(player, out _))
             return false;
         int index = player.whoAmI;
@@ -237,7 +238,7 @@ public sealed class SkyAiEncounterSystem : ModSystem
             return;
         }
         m.Outside = s.Inside(p.Center) ? 0 : m.Outside + 1;
-        if (!Alive(p) || p.creativeGodMode || m.Outside >= 90 || !SkyAiLayout.Protection(s.Center).Contains(p.Center.ToTileCoordinates()))
+        if (!Alive(p) || !Admitted(p, s.Kind) || p.creativeGodMode || m.Outside >= 90 || !SkyAiLayout.Protection(s.Center).Contains(p.Center.ToTileCoordinates()))
         {
             Drop(s, i);
             return;
@@ -307,7 +308,7 @@ public sealed class SkyAiEncounterSystem : ModSystem
 
     public override bool HijackGetData(ref byte messageType, ref BinaryReader reader, int playerNumber)
     {
-        if (messageType != MessageID.DamageNPC || Main.netMode != NetmodeID.Server || !InSky)
+        if (messageType != MessageID.DamageNPC || Main.netMode != NetmodeID.Server || !IsSkyAiWorld)
             return false;
         Stream stream = reader.BaseStream;
         long start = stream.Position;
@@ -389,7 +390,7 @@ public sealed class SkyAiEncounterSystem : ModSystem
 
     internal static void Receive(SkyAiEvent e)
     {
-        if (Main.netMode == NetmodeID.Server || !InSky || !e.Valid)
+        if (Main.netMode == NetmodeID.Server || !e.Valid || !IsSiteOpen(e.Kind))
             return;
         if (e.Id <= Ended[(int)e.Kind])
         {
@@ -509,7 +510,7 @@ public sealed class SkyAiEncounterSystem : ModSystem
         if (local == null)
             return;
         Player p = Main.LocalPlayer;
-        if (!local.Valid || !local.Contains(Main.myPlayer) || !Alive(p) || p.creativeGodMode)
+        if (!local.Valid || !local.Contains(Main.myPlayer) || !Alive(p) || !Admitted(p, local.Kind) || p.creativeGodMode)
         {
             AbortLocal();
             return;

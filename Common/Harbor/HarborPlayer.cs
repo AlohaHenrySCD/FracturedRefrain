@@ -1,5 +1,8 @@
 using System;
 using FracturedRefrain.Common.Net;
+using FracturedRefrain.Common.ShamanGrove;
+using FracturedRefrain.Common.Systems.SkyAi;
+using FracturedRefrain.Content.Items.ShamanGrove;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -13,10 +16,13 @@ public sealed class HarborPlayer : ModPlayer
     internal bool InArcade { get; private set; }
     internal bool Lit { get; private set; }
     internal bool CanLight => HarborSystem.Near(Player, HarborArcade.Door) && Player.HasItem(HarborArcade.FlameType);
+    internal bool InNeonArcade { get; private set; }
+    internal bool InAnyArcade => InArcade || InNeonArcade;
     internal byte Region;
     internal bool Sailing;
     internal int Delay;
     private int airborne;
+    private int? savedRocketTimeMax;
     private const int Flight = 100;
     private const int DoorRange = 6;
     internal bool InHarbor { get; set; }
@@ -28,7 +34,7 @@ public sealed class HarborPlayer : ModPlayer
     public override void PlayerDisconnect() => BeginVisit();
     public override void OnRespawn() => ResetVisit();
 
-    private void BeginVisit()
+    internal void BeginVisit()
     {
         ResetVisit();
         pendingArrival = true;
@@ -50,6 +56,7 @@ public sealed class HarborPlayer : ModPlayer
 
     private void ResetVisit()
     {
+        RevokeNeon();
         Room = -1;
         Region = 0;
         InArcade = Lit = Sailing = InHarbor = false;
@@ -78,7 +85,7 @@ public sealed class HarborPlayer : ModPlayer
         packet.Write((byte)(Room + 1));
         packet.Write(Region);
         packet.Write((byte)((Sailing ? 1 : 0) | (InHarbor ? 2 : 0) | (doorFeet.HasValue ? 4 : 0) |
-            (InArcade ? 8 : 0) | (Lit ? 16 : 0)));
+            (InArcade ? 8 : 0) | (Lit ? 16 : 0) | (InNeonArcade ? 32 : 0)));
         if (doorFeet is Vector2 feet)
         {
             packet.Write(feet.X);
@@ -100,12 +107,15 @@ public sealed class HarborPlayer : ModPlayer
         if (!HarborMap.Active)
             return true;
         Point tile = position.ToTileCoordinates();
-        if (Room < 0 && !InArcade && (HarborCity.RoomAt(tile.X, tile.Y) >= 0 || HarborArcade.Protected(tile)))
+        if (InNeonArcade)
+            return Grove.NeonRoom.Contains(tile);
+        if (Room < 0 && !InArcade && (HarborRooms.RoomAt(tile.X, tile.Y) >= 0 || HarborArcade.Protected(tile) ||
+            Grove.Active && Grove.NeonRoom.Contains(tile)))
             return false;
         return !LocalZone || !Sailing && WithinBounds(position);
     }
 
-    private bool LocalZone => InHarbor || InArcade || Room >= 0 || Sailing || HarborMap.InTide(Player.Center);
+    private bool LocalZone => InHarbor || InAnyArcade || Room >= 0 || Sailing || HarborMap.InRegion(Player.Center);
 
     private bool WithinBounds(Vector2 position)
     {
@@ -113,14 +123,46 @@ public sealed class HarborPlayer : ModPlayer
         if (InArcade)
             return HarborArcade.Interior.Contains(tile);
         if (Room >= 0)
-            return HarborCity.Interior(Room).Contains(tile);
+            return HarborRooms.Interior(Room).Contains(tile);
         var (west, east) = HarborMap.Limits(Region);
         return tile.X >= west && tile.X < east && tile.Y is >= HarborMap.Ceiling and < HarborMap.Floor;
     }
 
+    internal bool GroveOutdoors => Region == Grove.Region && HarborMap.Active && LocalZone &&
+        !InAnyArcade && Room < 0 && !Sailing && !Player.dead && !Player.ghost;
+
+    public override void ResetEffects()
+    {
+        // Unlike wings and accessory flags, vanilla initializes this only once.
+        if (savedRocketTimeMax is int capacity)
+        {
+            Player.rocketTimeMax = capacity;
+            savedRocketTimeMax = null;
+        }
+    }
+
+    private void GroundInGrove()
+    {
+        airborne = 0;
+        if (Player.mount.Active && !Player.mount.Cart)
+            Player.mount.Dismount(Player);
+        savedRocketTimeMax ??= Player.rocketTimeMax;
+        Player.wingTime = Player.wingTimeMax = Player.wings = Player.wingsLogic = 0;
+        Player.rocketTime = Player.rocketTimeMax = Player.rocketBoots = Player.rocketDelay = 0;
+        Player.carpet = Player.canCarpet = Player.empressBrooch = false;
+        Player.carpetTime = 0;
+        Player.carpetFrame = -1;
+    }
+
     public override void PostUpdateEquips()
     {
-        if (!HarborMap.Active || !LocalZone || InArcade || Room >= 0 || Sailing)
+        if (Region == Grove.Region)
+        {
+            if (GroveOutdoors)
+                GroundInGrove();
+            return;
+        }
+        if (!HarborMap.Active || !LocalZone || InAnyArcade || Room >= 0 || Sailing)
             return;
         Player.wingTimeMax = Math.Min(Player.wingTimeMax, Flight);
         Player.wingTime = Math.Min(Player.wingTime, Math.Max(0, Flight - airborne));
@@ -128,8 +170,18 @@ public sealed class HarborPlayer : ModPlayer
 
     public override void PreUpdateMovement()
     {
-        if (!HarborMap.Active || !LocalZone || Player.dead || Player.ghost || InArcade || Room >= 0 || Sailing)
+        if (!HarborMap.Active || !LocalZone || Player.dead || Player.ghost || InAnyArcade || Room >= 0 || Sailing)
             return;
+        if (Region == Grove.Region)
+            GroundInGrove();
+        else
+            LimitFlight();
+        if (Player.position.Y >= HarborMap.Ceiling * 16)
+            Player.velocity.Y = Math.Max(Player.velocity.Y, HarborMap.Ceiling * 16 - Player.position.Y);
+    }
+
+    private void LimitFlight()
+    {
         bool grounded = Player.velocity.Y >= 0 && Collision.SolidCollision(Player.BottomLeft, Player.width, 3, true);
         if (grounded || StarTide.Submerged(Player.Bottom - Vector2.UnitY))
             airborne = 0;
@@ -143,15 +195,13 @@ public sealed class HarborPlayer : ModPlayer
             if (Player.grappling[0] < 0 && !Player.pulley)
                 Player.velocity.Y = Math.Max(1.5f, Player.velocity.Y);
         }
-        if (Player.position.Y >= HarborMap.Ceiling * 16)
-            Player.velocity.Y = Math.Max(Player.velocity.Y, HarborMap.Ceiling * 16 - Player.position.Y);
     }
 
     internal void Constrain()
     {
         if (Player.dead || Player.ghost)
         {
-            if (InArcade || Lit || Room >= 0 || Sailing || Region != 0)
+            if (InAnyArcade || Lit || Room >= 0 || Sailing || Region != 0)
             {
                 ResetVisit();
                 Sync();
@@ -176,8 +226,22 @@ public sealed class HarborPlayer : ModPlayer
             Lit = false;
             Sync();
         }
+        if (InNeonArcade)
+        {
+            if (Main.netMode != NetmodeID.MultiplayerClient &&
+                (!SkyAiWorldSystem.IsSiteOpen(SkyAiKind.Neon) || !Grove.NeonRoom.Contains(current)))
+            {
+                // Mirrors and recalls use the world spawn, not the tree's door.
+                if (current.Y >= 500)
+                    Shore(0);
+                else
+                    ReturnToGrove();
+            }
+            return;
+        }
         if (!InArcade && Room < 0 && Main.netMode != NetmodeID.MultiplayerClient &&
-            (HarborCity.RoomAt(current.X, current.Y) >= 0 || HarborArcade.Protected(current)))
+            (HarborRooms.RoomAt(current.X, current.Y) >= 0 || HarborArcade.Protected(current) ||
+             Grove.Active && Grove.NeonRoom.Contains(current)))
         {
             // A bed, mirror or another mod can place someone in an unregistered interior.
             Shore(0);
@@ -196,7 +260,7 @@ public sealed class HarborPlayer : ModPlayer
 
         if (InArcade || Room >= 0)
         {
-            Rectangle room = InArcade ? HarborArcade.Interior : HarborCity.Interior(Room);
+            Rectangle room = InArcade ? HarborArcade.Interior : HarborRooms.Interior(Room);
             Rectangle box = new(room.X * 16, room.Y * 16, room.Width * 16, room.Height * 16);
             if (!box.Contains(Player.Hitbox))
                 Leave();
@@ -209,11 +273,11 @@ public sealed class HarborPlayer : ModPlayer
         if (x < west + 80 || x > east - 80)
         {
             int direction = x < west + 80 ? 1 : -1;
-            float next = x + direction * HarborMap.Loop;
+            float next = x + direction * HarborMap.Current(Region);
             if (next >= west + 80 && next <= east - 80 && Player.position.Y >= HarborMap.Ceiling * 16 &&
                 Player.Bottom.Y < HarborMap.Floor * 16)
             {
-                Vector2 target = Player.position + new Vector2(direction * HarborMap.Loop * 16, 0);
+                Vector2 target = Player.position + new Vector2(direction * HarborMap.Current(Region) * 16, 0);
                 // The floor can rise between matching waves. Keep a diver in the
                 // current rather than dropping them on the city pier.
                 while (target.Y > HarborMap.Sea * 16 - Player.height && !Safe(target, Player))
@@ -293,6 +357,12 @@ public sealed class HarborPlayer : ModPlayer
         if (HarborSystem.Near(Player, from) && CanStand(to, feet))
             return true;
 
+        return FindLanding(to, out feet);
+    }
+
+    private bool FindLanding(Point to, out Vector2 feet)
+    {
+        feet = default;
         for (int dy = 0; dy <= DoorRange; dy++)
             for (int i = 0; i <= DoorRange * 2; i++)
             {
@@ -304,12 +374,84 @@ public sealed class HarborPlayer : ModPlayer
         return false;
     }
 
+    private bool FindNeonLanding(out Vector2 feet)
+    {
+        foreach (Point spot in Grove.NeonLandings)
+            if (FindLanding(spot, out feet))
+                return true;
+        feet = default;
+        return false;
+    }
+
+    internal void UseAltar()
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient || !Grove.Active || Room != Grove.Secret ||
+            Region != Grove.Region || Sailing || InAnyArcade || !HarborSystem.Near(Player, Grove.Altar))
+            return;
+        if (!HarborSystem.LeafPlaced && !Player.HasItem(ModContent.ItemType<EmeraldLeaf>()))
+        {
+            HarborSystem.Tell(Player, "LeafSlot");
+            return;
+        }
+        if (!SkyAiWorldSystem.IsSiteOpen(SkyAiKind.Neon) ||
+            !SkyAiWorldSystem.IntactCore(SkyAiKind.Neon, Grove.NeonCenter) ||
+            !FindNeonLanding(out Vector2 feet))
+        {
+            HarborSystem.Tell(Player, "Blocked");
+            return;
+        }
+        HarborSystem.PlaceLeaf();
+        Room = -1;
+        InNeonArcade = InHarbor = true;
+        Transfer(feet);
+    }
+
+    internal void ReturnToGrove()
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient || !InNeonArcade)
+            return;
+        if (!Grove.Active || !FindLanding(Grove.Entry(Grove.Secret), out Vector2 feet))
+        {
+            Shore(Grove.Active ? Grove.Region : (byte)0);
+            return;
+        }
+        RevokeNeon();
+        Room = Grove.Secret;
+        Transfer(feet);
+    }
+
+    private void Transfer(Vector2 feet)
+    {
+        StopForTransfer();
+        Move(feet - new Vector2(Player.width / 2, Player.height));
+        Sync();
+    }
+
+    // Vanilla TeleportEntity preserves the client's mount and momentum.
+    private void StopForTransfer()
+    {
+        if (Player.mount.Active)
+            Player.mount.Dismount(Player);
+        Player.pulley = false;
+        Player.velocity = Vector2.Zero;
+    }
+
+    private void RevokeNeon()
+    {
+        if (!InNeonArcade)
+            return;
+        SkyAiEncounterSystem.Leave(Player);
+        if (Main.netMode != NetmodeID.Server && Main.myPlayer == Player.whoAmI)
+            SkyAiEncounterSystem.AbortLocal();
+        InNeonArcade = false;
+    }
+
     internal void Enter(int id)
     {
-        if (Main.netMode == NetmodeID.MultiplayerClient || (uint)id >= HarborMap.Count ||
-            Room >= 0 || Sailing || Region != 0)
+        if (Main.netMode == NetmodeID.MultiplayerClient || !HarborRooms.Belongs(id, Region) ||
+            Room >= 0 || InAnyArcade || Sailing)
             return;
-        if (!FindDoorLanding(HarborCity.Door(id), HarborCity.Entry(id), out Vector2 feet))
+        if (!FindDoorLanding(HarborRooms.Door(id), HarborRooms.Entry(id), out Vector2 feet))
         {
             HarborSystem.Tell(Player, "Blocked");
             return;
@@ -338,19 +480,25 @@ public sealed class HarborPlayer : ModPlayer
 
     internal void Leave()
     {
-        if (Main.netMode == NetmodeID.MultiplayerClient || !InArcade && (uint)Room >= HarborMap.Count)
+        if (Main.netMode == NetmodeID.MultiplayerClient || !InArcade && !HarborRooms.Belongs(Room, Region))
             return;
-        Point from = InArcade ? HarborArcade.Entry : HarborCity.Entry(Room);
-        Point to = InArcade ? HarborArcade.Door : HarborCity.Door(Room);
+        Point from = InArcade ? HarborArcade.Entry : HarborRooms.Entry(Room);
+        Point to = InArcade ? HarborArcade.Door : HarborRooms.Door(Room);
         if (FindDoorLanding(from, to, out Vector2 feet))
             CrossDoor(-1, feet);
         else
-            Shore(0);
+            Shore(Region);
     }
 
     internal void ReceiveVisit(int room, byte region, byte flags)
     {
         transferTicks = 0;
+        bool neon = (flags & 32) != 0;
+        if (neon != InNeonArcade && Player.whoAmI == Main.myPlayer)
+            StopForTransfer();
+        if (!neon)
+            RevokeNeon();
+        InNeonArcade = neon;
         Room = room;
         Region = region;
         Sailing = (flags & 1) != 0;
@@ -361,11 +509,13 @@ public sealed class HarborPlayer : ModPlayer
 
     internal void ReceiveDoor(int room, Vector2 feet, bool arcade)
     {
-        if (Player.dead || Player.ghost || Sailing || Region != 0 || (Room >= 0 || InArcade) == (room >= 0 || arcade))
+        if (Player.dead || Player.ghost || Sailing || InNeonArcade ||
+            (Room >= 0 || InArcade) == (room >= 0 || arcade) ||
+            (InArcade || arcade ? Region != 0 : !HarborRooms.Belongs(room < 0 ? Room : room, Region)))
             return;
         // Only the visitor has the destination section. Observers validate the same geometry.
         Point door = arcade ? HarborArcade.Entry : InArcade ? HarborArcade.Door :
-            room < 0 ? HarborCity.Door(Room) : HarborCity.Entry(room);
+            room < 0 ? HarborRooms.Door(Room) : HarborRooms.Entry(room);
         if (ByDoor(door, feet))
             CrossDoor(room, feet, arcade);
     }
@@ -408,6 +558,7 @@ public sealed class HarborPlayer : ModPlayer
                 return;
             }
         }
+        RevokeNeon();
         InArcade = Lit = Sailing = false;
         Room = -1;
         Region = destination;

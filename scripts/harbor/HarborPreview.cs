@@ -20,17 +20,7 @@ internal static class HarborPreview
     internal static void Export(string folder)
     {
         Directory.CreateDirectory(folder);
-        MapHelper.Initialize();
-        Main.Map = new WorldMap(Main.maxTilesX, Main.maxTilesY);
-        var map = new Color[Width * Height];
-        for (int row = 0; row < Height; row++)
-        for (int col = 0; col < Width; col++)
-        {
-            int x = Left + col, y = Top + row;
-            Main.Map.Update(x, y, 255);
-            MapTile tile = Main.Map[x, y];
-            map[row * Width + col] = MapHelper.GetMapTileXnaColor(ref tile);
-        }
+        var map = MapColors(Left, Top, Width, Height);
         Save(map, Width, Height, Path.Combine(folder, "map.png"));
         var preview = new Panorama();
         preview.Render(map);
@@ -40,6 +30,22 @@ internal static class HarborPreview
             var door = HarborFacade.BeaconDoor(open);
             Save(door.Pixels, door.Width, door.Height, Path.Combine(folder, open ? "beacon-open.png" : "beacon.png"));
         }
+    }
+
+    internal static Color[] MapColors(int left, int top, int width, int height)
+    {
+        MapHelper.Initialize();
+        Main.Map = new WorldMap(Main.maxTilesX, Main.maxTilesY);
+        var map = new Color[width * height];
+        for (int row = 0; row < height; row++)
+        for (int col = 0; col < width; col++)
+        {
+            int x = left + col, y = top + row;
+            Main.Map.Update(x, y, 255);
+            MapTile tile = Main.Map[x, y];
+            map[row * width + col] = MapHelper.GetMapTileXnaColor(ref tile);
+        }
+        return map;
     }
 
     // One fixed camera, no parallax. The sky and glass are separate from the
@@ -265,7 +271,7 @@ internal static class HarborPreview
     }
 
     // ImageMagick only handles the PNG codec. No graphics device or local save needed.
-    private static void Save(Color[] pixels, int width, int height, string path)
+    internal static void Save(Color[] pixels, int width, int height, string path)
     {
         var info = new ProcessStartInfo("magick") { UseShellExecute = false, RedirectStandardInput = true };
         info.ArgumentList.Add("-size");

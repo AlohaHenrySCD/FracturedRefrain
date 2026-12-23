@@ -1,0 +1,128 @@
+using System;
+using FracturedRefrain.Common.Harbor;
+using Microsoft.Xna.Framework;
+
+namespace FracturedRefrain.Common.ShamanGrove;
+
+// The client and the headless preview submit these same world-pixel rectangles.
+// All clipping planes are tile boundaries, including along the roof stairs.
+internal abstract class GroveScene
+{
+    internal enum Plate { Sky, Village, Soil, Outside, Inside, Leaves }
+
+    internal readonly record struct Image(Plate Plate, int Id = 0)
+    {
+        internal int Width => Plate <= Plate.Soil ? GroveArt.Width : GroveFacade.Width;
+        internal int Height => Plate switch
+        {
+            Plate.Sky or Plate.Village => GroveArt.Height,
+            Plate.Soil => GroveArt.Depth * GroveArt.Scale,
+            _ => GroveFacade.Height
+        };
+        internal Color[] Render() => Plate switch
+        {
+            Plate.Sky or Plate.Village => new GroveArt(Plate == Plate.Sky).Pixels,
+            Plate.Soil => new GroveSoil().Pixels,
+            _ => new GroveFacade(Id, Plate).Pixels
+        };
+    }
+
+    protected abstract void Draw(Image image, Rectangle dest, Rectangle source, Color tint);
+
+    internal static Rectangle Landscape(Point camera) => new(
+        (Grove.Center - GroveArt.Half) * 16 - camera.X, (HarborMap.Ground - GroveArt.Top) * 16 - camera.Y,
+        GroveArt.Half * 32, (GroveArt.Top + GroveArt.Depth) * 16);
+
+    private void Part(Image image, Rectangle bounds, Rectangle clip, Color tint)
+    {
+        Rectangle dest = Rectangle.Intersect(bounds, clip);
+        if (dest.IsEmpty || tint.A == 0)
+            return;
+        Rectangle src = new((dest.X - bounds.X) * image.Width / bounds.Width,
+            (dest.Y - bounds.Y) * image.Height / bounds.Height,
+            dest.Width * image.Width / bounds.Width, dest.Height * image.Height / bounds.Height);
+        Draw(image, dest, src, tint);
+    }
+
+    private void Facade(int id, Point camera, Rectangle clip, float reveal, Color tint)
+    {
+        Rectangle bounds = GroveFacade.Bounds(id, camera);
+        if (!bounds.Intersects(clip) || reveal >= 1)
+            return;
+        tint *= 1 - reveal;
+        Part(new(Plate.Outside, id), bounds, clip, tint);
+        for (int s = -1; s <= 1; s += 2)
+        {
+            Rectangle leaf = GroveFacade.Leaf(s, reveal);
+            leaf.Offset(bounds.Center.X, bounds.Top + GroveFacade.Top * 16);
+            if (leaf.Width == 0 || !leaf.Intersects(clip))
+                continue;
+            // Only a closed neighbour can cross a margin.
+            Image doors = new(Plate.Leaves, HarborMap.Count);
+            if (reveal == 0)
+                Part(doors, bounds, Rectangle.Intersect(leaf, clip), tint);
+            else
+            {
+                Rectangle source = GroveFacade.Leaf(s, 0);
+                source.Offset(bounds.Center.X - bounds.Left, GroveFacade.Top * 16);
+                Draw(doors, leaf, new(source.X / 2, source.Y / 2, source.Width / 2, source.Height / 2), tint);
+            }
+        }
+    }
+
+    internal void Street(Point camera, Rectangle view)
+    {
+        Rectangle area = Landscape(camera);
+        if (!area.Intersects(view))
+            return;
+        Part(new(Plate.Village), area, area, Color.White);
+        for (int id = HarborMap.Count; id < Grove.Secret; id++)
+            if (GroveFacade.Bounds(id, camera).Intersects(view))
+                Facade(id, camera, area, 0, Color.White);
+    }
+
+    internal void Wall(int id, Point camera)
+    {
+        Rectangle bounds = GroveFacade.Bounds(id, camera);
+        Part(new(Plate.Inside, id), bounds, bounds, Color.White);
+    }
+
+    internal void Opening(int id, Point camera, float reveal) =>
+        Facade(id, camera, GroveFacade.Bounds(id, camera), reveal, Color.White);
+
+    internal void Surround(int id, Point camera, Rectangle view, float reveal)
+    {
+        Grove.House h = Grove.Building(id);
+        int left = (h.Door.X - h.Span / 2) * 16 - camera.X;
+        int right = left + h.Span * 16, floor = h.Floor * 16 - camera.Y;
+        Rectangle area = Landscape(camera), bounds = GroveFacade.Bounds(id, camera);
+        Rectangle soil = new(area.X, HarborMap.Ground * 16 - camera.Y, area.Width, GroveArt.Depth * 16);
+        Color tint = GroveFacade.SurroundTint(reveal);
+        void Margin(Rectangle clip)
+        {
+            if (!clip.Intersects(view))
+                return;
+            Part(new(Plate.Sky), area, clip, tint);
+            Part(new(Plate.Village), area, clip, tint);
+            Part(new(Plate.Soil), soil, clip, tint);
+            for (int other = HarborMap.Count; other < Grove.Secret; other++)
+                if (other != id)
+                    Facade(other, camera, clip, 0, tint);
+            Part(new(Plate.Inside, id), bounds, clip, Color.White * reveal);
+            Facade(id, camera, clip, reveal, Color.White);
+        }
+
+        Margin(new(area.Left, area.Top, left - area.Left, area.Height));
+        Margin(new(right, area.Top, area.Right - right, area.Height));
+        Margin(new(left, floor, right - left, area.Bottom - floor));
+        int ridge = floor - h.Ridge * 16;
+        Margin(new(left, area.Top, right - left, ridge - area.Top));
+        for (int col = 0; col < h.Span;)
+        {
+            int start = col, ceiling = h.Ceiling(col - h.Span / 2);
+            while (++col < h.Span && h.Ceiling(col - h.Span / 2) == ceiling) { }
+            if (ceiling < h.Ridge)
+                Margin(new(left + start * 16, ridge, (col - start) * 16, (h.Ridge - ceiling) * 16));
+        }
+    }
+}
