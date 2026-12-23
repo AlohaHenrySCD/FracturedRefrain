@@ -39,7 +39,7 @@
     2. **空投惊喜机**（`Mods.FracturedRefrain.NPCs.Fer.MysteryBox.Button`）：调用 `Fer.TriggerSecondaryChatButton()` 更新 `Main.npcChatText` 并重播打字机；
     3. **快乐（幸福度）**（`UI.NPCCheckHappiness`）：调用 `Main.ShopHelper.GetShoppingSettings(Main.LocalPlayer, npc)` 刷新幸福度并显示 `HappinessReport`；
     4. **关闭**（`LegacyInterface.52`）：调用 `Main.CloseNPCChatOrSign()` 关闭对话。
-  - 主世界击败克苏鲁之眼后、击败月亮领主前，常态且未退席的菲尔在四键上方另有「陪我排练一下」。见[菲尔彩排事故与弹跳铃](rehearsal.md)及[联机包登记](../contracts/packets.md)。
+  - 主世界击败克苏鲁之眼后、击败月亮领主前，常态且未退席的菲尔在四键上方另有「接球彩排」入口，按钮提示个人首次接球时缺铃可获赠弹跳铃。见[菲尔彩排事故与弹跳铃](rehearsal.md)及[联机包登记](../contracts/packets.md)。
 
 ## 多场景台词与月总级清杂战斗/退席保命系统
 
