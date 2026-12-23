@@ -22,205 +22,205 @@ Projectiles: {
 Items: {
     StormscaleHelm: {
         DisplayName: "雷鳞战铠头盔"
-        Tooltip: "5% 伤害，5% 暴击率"
-        SetBonus: "移动充能，满能后双击左右冲刺并向敌人释放三道闪电"
+        Tooltip: "+7% 近战暴击率"
+        SetBonus: "+6% 近战伤害，+20 最大生命\n移动充能，充满后双击左或右冲刺并释放三道闪电"
     }
     StormscaleCoat: {
         DisplayName: "雷鳞战铠胸甲"
-        Tooltip: "5% 伤害，20 最大生命"
+        Tooltip: "+10% 近战伤害"
     }
     StormscaleBoots: {
         DisplayName: "雷鳞战铠胫甲"
-        Tooltip: "5% 伤害，10% 移动速度"
+        Tooltip: "+12% 移动速度，+6% 近战攻速"
     }
     StormcallerHelm: {
         DisplayName: "御雷道冠"
-        Tooltip: "5% 伤害，5% 暴击率"
-        SetBonus: "三枚雷珠在身边轮流电击 25 格内的敌人，额外获得 60 魔力和 1 个仆从栏"
+        Tooltip: "+6% 魔法暴击率"
+        SetBonus: "+6% 魔法和召唤伤害，+60 最大魔力，+1 仆从栏\n三枚雷珠轮流电击 25 格内的敌人"
     }
     StormcallerCoat: {
         DisplayName: "御雷道袍"
-        Tooltip: "5% 伤害，20 最大生命"
+        Tooltip: "+10% 魔法伤害，+6% 召唤伤害"
     }
     StormcallerBoots: {
         DisplayName: "御雷云履"
-        Tooltip: "5% 伤害，10% 移动速度"
+        Tooltip: "-8% 魔力消耗，+6% 移动速度"
     }
     DeepDiverHelm: {
         DisplayName: "深潜者头盔"
-        Tooltip: "5% 伤害，5% 暴击率"
-        SetBonus: "水下呼吸并自由活动，双击左右发动水压冲刺，入水后冲刺恢复加快"
+        Tooltip: "+4% 暴击率"
+        SetBonus: "+6% 所有伤害，+4 护甲穿透\n水下呼吸并自由活动，双击左或右发动水压冲刺，入水后冲刺恢复加快"
     }
     DeepDiverCoat: {
         DisplayName: "深潜者胸甲"
-        Tooltip: "5% 伤害，20 最大生命"
+        Tooltip: "+8% 所有伤害"
     }
     DeepDiverBoots: {
         DisplayName: "深潜者胫甲"
-        Tooltip: "5% 伤害，10% 移动速度"
+        Tooltip: "+15% 移动速度"
     }
     SirenHelm: {
         DisplayName: "海妖祭司头盔"
-        Tooltip: "5% 伤害，5% 暴击率"
-        SetBonus: "增加 2 个仆从栏，每 4 秒积累一颗珍珠，上限 3 颗。受击消耗一颗减伤 25%，随后增伤 20% 持续 4 秒"
+        Tooltip: "+6% 召唤伤害"
+        SetBonus: "+4% 召唤伤害，+4 召唤护甲穿透，+2 仆从栏\n每 4 秒积累一颗珍珠，最多 3 颗\n受击消耗一颗，使本次伤害降低 25%，随后增伤 20% 持续 4 秒"
     }
     SirenCoat: {
         DisplayName: "海妖祭司胸甲"
-        Tooltip: "5% 伤害，20 最大生命"
+        Tooltip: "+8% 召唤伤害"
     }
     SirenBoots: {
         DisplayName: "海妖祭司胫甲"
-        Tooltip: "5% 伤害，10% 移动速度"
+        Tooltip: "+10% 移动速度"
     }
     DoomworksHelm: {
         DisplayName: "末日重工头盔"
-        Tooltip: "7% 伤害，5% 暴击率"
-        SetBonus: "免疫击退。承受累计 120 点伤害自动开炉 8 秒，获得 15% 减伤并持续发射熔弹"
+        Tooltip: "+8 近战护甲穿透"
+        SetBonus: "+8% 近战伤害，+30 最大生命，免疫击退\n累计承受 120 点伤害后自动开炉 8 秒，获得 15% 减伤并持续发射熔弹"
     }
     DoomworksCoat: {
         DisplayName: "末日重工胸甲"
-        Tooltip: "7% 伤害，20 最大生命"
+        Tooltip: "+14% 近战伤害"
     }
     DoomworksBoots: {
         DisplayName: "末日重工胫甲"
-        Tooltip: "7% 伤害，10% 移动速度"
+        Tooltip: "+6% 近战攻速和移动速度"
     }
     MagneticHelm: {
         DisplayName: "电磁统御头盔"
-        Tooltip: "7% 伤害，5% 暴击率"
-        SetBonus: "三个弹幕命中为磁轨充能，向目标释放双重电弧。每 0.2 秒最多记录一次"
+        Tooltip: "+8% 远程暴击率"
+        SetBonus: "+10% 远程伤害，+6 远程护甲穿透\n每 3 次弹幕命中向目标释放双重电弧，每 0.2 秒最多记录一次命中"
     }
     MagneticCoat: {
         DisplayName: "电磁统御胸甲"
-        Tooltip: "7% 伤害，20 最大生命"
+        Tooltip: "+14% 远程伤害"
     }
     MagneticBoots: {
         DisplayName: "电磁统御胫甲"
-        Tooltip: "7% 伤害，10% 移动速度"
+        Tooltip: "+10% 移动速度"
     }
     SymbioticHelm: {
         DisplayName: "万物共生头盔"
-        Tooltip: "7% 伤害，5% 暴击率"
-        SetBonus: "增加 2 个仆从栏。命中可植入寄生芽，5 秒内反复刺伤目标，至多共生 3 株并提高生命再生"
+        Tooltip: "+6 召唤护甲穿透"
+        SetBonus: "+8% 召唤伤害，+1 哨兵栏，+2 仆从栏\n命中可植入寄生芽，5 秒内反复刺伤目标，至多共生 3 株并提高生命再生"
     }
     SymbioticCoat: {
         DisplayName: "万物共生胸甲"
-        Tooltip: "7% 伤害，20 最大生命"
+        Tooltip: "+14% 召唤伤害"
     }
     SymbioticBoots: {
         DisplayName: "万物共生胫甲"
-        Tooltip: "7% 伤害，10% 移动速度"
+        Tooltip: "+8% 移动速度"
     }
     SunPriestHelm: {
         DisplayName: "太阳神官头盔"
-        Tooltip: "7% 伤害，5% 暴击率"
-        SetBonus: "白昼增伤 15%，夜晚增加 12 防御和生命再生，日食期间兼得并发射日芒"
+        Tooltip: "+7% 魔法暴击率"
+        SetBonus: "+8% 魔法伤害，-10% 魔力消耗\n白昼增伤 15%，夜晚增加 12 防御和生命再生，日食期间兼得并发射日芒"
     }
     SunPriestCoat: {
         DisplayName: "太阳神官胸甲"
-        Tooltip: "7% 伤害，20 最大生命"
+        Tooltip: "+14% 魔法伤害"
     }
     SunPriestBoots: {
         DisplayName: "太阳神官胫甲"
-        Tooltip: "7% 伤害，10% 移动速度"
+        Tooltip: "+40 最大魔力，+6% 移动速度"
     }
     UndertakerHelm: {
         DisplayName: "送葬人追魂礼帽"
-        Tooltip: "8% 伤害，5% 暴击率"
-        SetBonus: "命中积魂，每秒至多一枚。集齐 3 枚魂灵追击敌人"
+        Tooltip: "+8% 暴击率"
+        SetBonus: "+10% 所有伤害\n命中积魂，每秒至多一枚。集齐 3 枚魂灵追击敌人"
     }
     UndertakerCoat: {
         DisplayName: "送葬人胸甲"
-        Tooltip: "8% 伤害，20 最大生命"
+        Tooltip: "+14% 所有伤害"
     }
     UndertakerBoots: {
         DisplayName: "送葬人胫甲"
-        Tooltip: "8% 伤害，10% 移动速度"
+        Tooltip: "+8% 移动速度，+4 护甲穿透"
     }
     UndertakerMourningVeil: {
         DisplayName: "送葬人守灵面纱"
-        Tooltip: "8% 伤害，5% 暴击率"
-        SetBonus: "命中积魂，每秒至多一枚，最多 3 枚。每次受击消耗一枚减伤 30%"
+        Tooltip: "+6 护甲穿透，+6% 移动速度"
+        SetBonus: "+6% 所有伤害\n命中积魂，每秒至多一枚，最多 3 枚。每次受击消耗一枚减伤 30%"
     }
     MasqueradeHelm: {
         DisplayName: "假面舞会狼人面具"
-        Tooltip: "8% 伤害，5% 暴击率"
-        SetBonus: "狼人面具提高 20% 近战伤害和 12% 近战攻速"
+        Tooltip: "+6% 近战暴击率"
+        SetBonus: "+20% 近战伤害，+12% 近战攻速，+20 最大生命"
     }
     MasqueradeCoat: {
         DisplayName: "假面舞会胸甲"
-        Tooltip: "8% 伤害，20 最大生命"
+        Tooltip: "+12% 所有伤害"
     }
     MasqueradeBoots: {
         DisplayName: "假面舞会胫甲"
-        Tooltip: "8% 伤害，10% 移动速度"
+        Tooltip: "+10% 移动速度，+6% 所有伤害"
     }
     MasqueradeWitchMask: {
         DisplayName: "假面舞会女巫面具"
-        Tooltip: "8% 伤害，5% 暴击率"
-        SetBonus: "女巫面具提高 20% 魔法伤害，降低 18% 魔力消耗"
+        Tooltip: "+6% 魔法暴击率，+40 最大魔力"
+        SetBonus: "+26% 魔法伤害，-18% 魔力消耗"
     }
     MasqueradeScarecrowMask: {
         DisplayName: "假面舞会稻草人面具"
-        Tooltip: "8% 伤害，5% 暴击率"
-        SetBonus: "稻草人面具提高 20% 远程伤害和 10% 远程暴击率"
+        Tooltip: "+8 远程护甲穿透"
+        SetBonus: "+26% 远程伤害，+10% 远程暴击率"
     }
     MasqueradePumpkingMask: {
         DisplayName: "假面舞会南瓜王面具"
-        Tooltip: "8% 伤害，5% 暴击率"
-        SetBonus: "南瓜王面具提高 20% 召唤伤害并增加 3 个仆从栏"
+        Tooltip: "+1 哨兵栏"
+        SetBonus: "+26% 召唤伤害，+3 仆从栏"
     }
     MasterpieceHelm: {
         DisplayName: "未完成的杰作头盔"
-        Tooltip: "8% 伤害，5% 暴击率"
-        SetBonus: "浮现素描分身，模仿你命中的攻击，以墨迹重现其 35% 伤害，每 0.4 秒至多一次，单次上限 240"
+        Tooltip: "+7% 暴击率"
+        SetBonus: "+8% 所有伤害\n素描分身以墨迹重现命中伤害的 35%，每 0.4 秒至多一次，单次上限 240"
     }
     MasterpieceCoat: {
         DisplayName: "未完成的杰作胸甲"
-        Tooltip: "8% 伤害，20 最大生命"
+        Tooltip: "+14% 所有伤害"
     }
     MasterpieceBoots: {
         DisplayName: "未完成的杰作胫甲"
-        Tooltip: "8% 伤害，10% 移动速度"
+        Tooltip: "+8% 移动速度，+6 护甲穿透"
     }
     ProofreaderHelm: {
         DisplayName: "初版校对员头盔"
-        Tooltip: "8% 伤害，5% 暴击率"
-        SetBonus: "双击{0}回到约 3 秒前的安全位置，并恢复这段时间损失的至多 80 点生命。冷却 30 秒"
+        Tooltip: "+4% 暴击率，+4 护甲穿透"
+        SetBonus: "+8% 所有伤害，+4 防御\n双击{0}回到约 3 秒前的安全位置，并恢复这段时间损失的至多 80 点生命。冷却 30 秒"
     }
     ProofreaderCoat: {
         DisplayName: "初版校对员胸甲"
-        Tooltip: "8% 伤害，20 最大生命"
+        Tooltip: "+12% 所有伤害"
     }
     ProofreaderBoots: {
         DisplayName: "初版校对员胫甲"
-        Tooltip: "8% 伤害，10% 移动速度"
+        Tooltip: "+12% 移动速度"
     }
     InfernalPlateHelm: {
         DisplayName: "炼狱铸甲头盔"
-        Tooltip: "6% 伤害，5% 暴击率"
-        SetBonus: "双击{0}开炉 10 秒，增加 30% 伤害，降低 16 防御，攻击点燃敌人。冷却 24 秒"
+        Tooltip: "+8% 近战暴击率"
+        SetBonus: "+8% 近战伤害，+25 最大生命\n双击{0}开炉 10 秒，增加 30% 伤害，降低 16 防御，攻击点燃敌人。冷却 24 秒"
     }
     InfernalPlateCoat: {
         DisplayName: "炼狱铸甲胸甲"
-        Tooltip: "6% 伤害，20 最大生命"
+        Tooltip: "+12% 近战伤害"
     }
     InfernalPlateBoots: {
         DisplayName: "炼狱铸甲胫甲"
-        Tooltip: "6% 伤害，10% 移动速度"
+        Tooltip: "+8% 近战攻速"
     }
     DemonPactHelm: {
         DisplayName: "恶魔契约头盔"
-        Tooltip: "6% 伤害，5% 暴击率"
-        SetBonus: "双击{0}切换契约。贪婪增加 12% 暴击和拾取范围，傲慢增伤 25% 但降低 12 防御，暴食提高生命再生和 8% 减伤"
+        Tooltip: "+5% 暴击率"
+        SetBonus: "+6% 所有伤害，+3% 暴击率。双击{0}切换契约\n贪婪增加 12% 暴击率并扩大拾取范围\n傲慢增伤 25% 但降低 12 防御\n暴食提高生命再生并获得 8% 减伤"
     }
     DemonPactCoat: {
         DisplayName: "恶魔契约胸甲"
-        Tooltip: "6% 伤害，20 最大生命"
+        Tooltip: "+10% 所有伤害"
     }
     DemonPactBoots: {
         DisplayName: "恶魔契约胫甲"
-        Tooltip: "6% 伤害，10% 移动速度"
+        Tooltip: "+8% 移动速度，-6% 魔力消耗"
     }
     SpringShoes: {
         DisplayName: "弹簧鞋"

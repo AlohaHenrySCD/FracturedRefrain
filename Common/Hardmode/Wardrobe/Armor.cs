@@ -33,13 +33,104 @@ public abstract class WardrobeArmor(Suit suit, EquipType piece, int defense, int
 
     public override void UpdateEquip(Player player)
     {
-        player.GetDamage(DamageClass.Generic) += tier * .01f;
-        if (piece == EquipType.Head)
-            player.GetCritChance(DamageClass.Generic) += 5;
-        else if (piece == EquipType.Body)
-            player.statLifeMax2 += 20;
-        else
-            player.moveSpeed += .1f;
+        switch ((suit, piece, variant))
+        {
+            case (Suit.Scale, EquipType.Head, _): player.GetCritChance(DamageClass.Melee) += 7; break;
+            case (Suit.Scale, EquipType.Body, _): player.GetDamage(DamageClass.Melee) += .10f; break;
+            case (Suit.Scale, EquipType.Legs, _):
+                player.moveSpeed += .12f;
+                player.GetAttackSpeed(DamageClass.Melee) += .06f;
+                break;
+
+            case (Suit.Tao, EquipType.Head, _): player.GetCritChance(DamageClass.Magic) += 6; break;
+            case (Suit.Tao, EquipType.Body, _):
+                player.GetDamage(DamageClass.Magic) += .10f;
+                player.GetDamage(DamageClass.Summon) += .06f;
+                break;
+            case (Suit.Tao, EquipType.Legs, _):
+                player.manaCost -= .08f;
+                player.moveSpeed += .06f;
+                break;
+
+            case (Suit.Diver, EquipType.Head, _): player.GetCritChance(DamageClass.Generic) += 4; break;
+            case (Suit.Diver, EquipType.Body, _): player.GetDamage(DamageClass.Generic) += .08f; break;
+            case (Suit.Diver, EquipType.Legs, _): player.moveSpeed += .15f; break;
+
+            case (Suit.Siren, EquipType.Head, _): player.GetDamage(DamageClass.Summon) += .06f; break;
+            case (Suit.Siren, EquipType.Body, _): player.GetDamage(DamageClass.Summon) += .08f; break;
+            case (Suit.Siren, EquipType.Legs, _): player.moveSpeed += .10f; break;
+
+            case (Suit.Heavy, EquipType.Head, _): player.GetArmorPenetration(DamageClass.Melee) += 8; break;
+            case (Suit.Heavy, EquipType.Body, _): player.GetDamage(DamageClass.Melee) += .14f; break;
+            case (Suit.Heavy, EquipType.Legs, _):
+                player.GetAttackSpeed(DamageClass.Melee) += .06f;
+                player.moveSpeed += .06f;
+                break;
+
+            case (Suit.Magnet, EquipType.Head, _): player.GetCritChance(DamageClass.Ranged) += 8; break;
+            case (Suit.Magnet, EquipType.Body, _): player.GetDamage(DamageClass.Ranged) += .14f; break;
+            case (Suit.Magnet, EquipType.Legs, _): player.moveSpeed += .10f; break;
+
+            case (Suit.Grove, EquipType.Head, _): player.GetArmorPenetration(DamageClass.Summon) += 6; break;
+            case (Suit.Grove, EquipType.Body, _): player.GetDamage(DamageClass.Summon) += .14f; break;
+            case (Suit.Grove, EquipType.Legs, _): player.moveSpeed += .08f; break;
+
+            case (Suit.Sun, EquipType.Head, _): player.GetCritChance(DamageClass.Magic) += 7; break;
+            case (Suit.Sun, EquipType.Body, _): player.GetDamage(DamageClass.Magic) += .14f; break;
+            case (Suit.Sun, EquipType.Legs, _):
+                player.statManaMax2 += 40;
+                player.moveSpeed += .06f;
+                break;
+
+            case (Suit.Wake, EquipType.Head, 0): player.GetCritChance(DamageClass.Generic) += 8; break;
+            case (Suit.Wake, EquipType.Head, 1):
+                player.GetArmorPenetration(DamageClass.Generic) += 6;
+                player.moveSpeed += .06f;
+                break;
+            case (Suit.Wake, EquipType.Body, _): player.GetDamage(DamageClass.Generic) += .14f; break;
+            case (Suit.Wake, EquipType.Legs, _):
+                player.moveSpeed += .08f;
+                player.GetArmorPenetration(DamageClass.Generic) += 4;
+                break;
+
+            case (Suit.Masque, EquipType.Head, 0): player.GetCritChance(DamageClass.Melee) += 6; break;
+            case (Suit.Masque, EquipType.Head, 1):
+                player.GetCritChance(DamageClass.Magic) += 6;
+                player.statManaMax2 += 40;
+                break;
+            case (Suit.Masque, EquipType.Head, 2): player.GetArmorPenetration(DamageClass.Ranged) += 8; break;
+            case (Suit.Masque, EquipType.Head, 3): player.maxTurrets++; break;
+            case (Suit.Masque, EquipType.Body, _): player.GetDamage(DamageClass.Generic) += .12f; break;
+            case (Suit.Masque, EquipType.Legs, _):
+                player.moveSpeed += .10f;
+                player.GetDamage(DamageClass.Generic) += .06f;
+                break;
+
+            case (Suit.Art, EquipType.Head, _): player.GetCritChance(DamageClass.Generic) += 7; break;
+            case (Suit.Art, EquipType.Body, _): player.GetDamage(DamageClass.Generic) += .14f; break;
+            case (Suit.Art, EquipType.Legs, _):
+                player.moveSpeed += .08f;
+                player.GetArmorPenetration(DamageClass.Generic) += 6;
+                break;
+
+            case (Suit.Proof, EquipType.Head, _):
+                player.GetCritChance(DamageClass.Generic) += 4;
+                player.GetArmorPenetration(DamageClass.Generic) += 4;
+                break;
+            case (Suit.Proof, EquipType.Body, _): player.GetDamage(DamageClass.Generic) += .12f; break;
+            case (Suit.Proof, EquipType.Legs, _): player.moveSpeed += .12f; break;
+
+            case (Suit.Kiln, EquipType.Head, _): player.GetCritChance(DamageClass.Melee) += 8; break;
+            case (Suit.Kiln, EquipType.Body, _): player.GetDamage(DamageClass.Melee) += .12f; break;
+            case (Suit.Kiln, EquipType.Legs, _): player.GetAttackSpeed(DamageClass.Melee) += .08f; break;
+
+            case (Suit.Pact, EquipType.Head, _): player.GetCritChance(DamageClass.Generic) += 5; break;
+            case (Suit.Pact, EquipType.Body, _): player.GetDamage(DamageClass.Generic) += .10f; break;
+            case (Suit.Pact, EquipType.Legs, _):
+                player.moveSpeed += .08f;
+                player.manaCost -= .06f;
+                break;
+        }
     }
 
     public override bool IsArmorSet(Item head, Item body, Item legs) => piece == EquipType.Head &&
@@ -51,6 +142,70 @@ public abstract class WardrobeArmor(Suit suit, EquipType piece, int defense, int
         var wearer = player.GetModPlayer<WardrobePlayer>();
         wearer.Set = suit;
         wearer.Variant = variant;
+        // Keep maximum life on complete melee sets, including only the werewolf mask.
+        switch (suit)
+        {
+            case Suit.Scale:
+                player.statLifeMax2 += 20;
+                player.GetDamage(DamageClass.Melee) += .06f;
+                break;
+            case Suit.Tao:
+                player.GetDamage(DamageClass.Magic) += .06f;
+                player.GetDamage(DamageClass.Summon) += .06f;
+                break;
+            case Suit.Diver:
+                player.GetDamage(DamageClass.Generic) += .06f;
+                player.GetArmorPenetration(DamageClass.Generic) += 4;
+                break;
+            case Suit.Pact:
+                player.GetDamage(DamageClass.Generic) += .06f;
+                player.GetCritChance(DamageClass.Generic) += 3;
+                break;
+            case Suit.Siren:
+                player.GetDamage(DamageClass.Summon) += .04f;
+                player.GetArmorPenetration(DamageClass.Summon) += 4;
+                break;
+            case Suit.Heavy:
+                player.statLifeMax2 += 30;
+                player.GetDamage(DamageClass.Melee) += .08f;
+                break;
+            case Suit.Magnet:
+                player.GetDamage(DamageClass.Ranged) += .10f;
+                player.GetArmorPenetration(DamageClass.Ranged) += 6;
+                break;
+            case Suit.Grove:
+                player.GetDamage(DamageClass.Summon) += .08f;
+                player.maxTurrets++;
+                break;
+            case Suit.Sun:
+                player.GetDamage(DamageClass.Magic) += .08f;
+                player.manaCost -= .10f;
+                break;
+            case Suit.Wake:
+                player.GetDamage(DamageClass.Generic) += variant == 0 ? .10f : .06f;
+                break;
+            case Suit.Masque:
+                switch (variant)
+                {
+                    case 0: player.statLifeMax2 += 20; break;
+                    case 1: player.GetDamage(DamageClass.Magic) += .06f; break;
+                    case 2: player.GetDamage(DamageClass.Ranged) += .06f; break;
+                    case 3: player.GetDamage(DamageClass.Summon) += .06f; break;
+                }
+                break;
+            case Suit.Art:
+                player.GetDamage(DamageClass.Generic) += .08f;
+                break;
+            case Suit.Proof:
+                player.GetDamage(DamageClass.Generic) += .08f;
+                player.statDefense += 4;
+                break;
+            case Suit.Kiln:
+                player.statLifeMax2 += 25;
+                player.GetDamage(DamageClass.Melee) += .08f;
+                break;
+        }
+
         player.setBonus = this.GetLocalization("SetBonus").Format(
             Language.GetTextValue(Main.ReversedUpDownArmorSetBonuses ? "Key.UP" : "Key.DOWN"));
     }
