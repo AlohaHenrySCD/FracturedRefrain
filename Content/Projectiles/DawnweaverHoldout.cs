@@ -12,11 +12,12 @@ namespace FracturedRefrain.Content.Projectiles;
 
 public sealed partial class DawnweaverHoldout : ModProjectile
 {
-    internal const int CutDuration = 18;
-    private const int SewDuration = 12;
-    private const int CutFrame = 6;
-    private const float Reach = 176f;
-    private const float HalfAngle = 0.48f;
+    internal const int CutDuration = 30;
+    private const int SewDuration = 16;
+    internal const int CutFrame = 16;
+    private const float Reach = 16 * 16f;
+    private const float PrecisionStart = Reach - 4 * 16f;
+    private const float HalfAngle = 0.72f;
     private const int Capacity = 3;
 
     // ai[0] aim angle, ai[1] signed one-based frame (+cut, -sew), ai[2] thread lifetime.
@@ -27,6 +28,9 @@ public sealed partial class DawnweaverHoldout : ModProjectile
     private bool Sewing => Projectile.ai[1] < 0;
     private int ActionFrame => (int)MathF.Abs(Projectile.ai[1]) - 1;
     private int ReturnAge => returnCount > 0 && Cutting ? ActionFrame - CutFrame : -1;
+    // Remote clients may advance to impact just before the frozen path arrives.
+    internal int DawnAge => Cutting && (returnCount == 0 ? stitchCount == Capacity : returnCount == Capacity + 1)
+        ? ActionFrame : -1;
     private bool Precision => (stitchCount >= 1 && IsPrecision(0)) ||
         (stitchCount >= 2 && IsPrecision(1)) || (stitchCount >= 3 && IsPrecision(2));
 
@@ -34,7 +38,7 @@ public sealed partial class DawnweaverHoldout : ModProjectile
     private readonly Stitch[] stitches = new Stitch[Capacity];
     private readonly Vector2[] returnPath = new Vector2[Capacity + 1];
     private int stitchCount, returnCount;
-    private bool queuedCut, stitchesChanged, playedCut;
+    private bool queuedCut, stitchesChanged, playedCut, playedBurst;
     private uint lastStitchTick;
     private float sentAngle;
     private int aimTimer;
@@ -113,15 +117,34 @@ public sealed partial class DawnweaverHoldout : ModProjectile
         if (Main.netMode != NetmodeID.Server)
         {
             Owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full,
-                Aim.ToRotation() - MathHelper.PiOver2);
-            if (!Cutting || ActionFrame < CutFrame)
-                playedCut = false;
-            else if (!playedCut)
-            {
-                SoundEngine.PlaySound(SoundID.Item71 with { Pitch = returnCount > 0 ? 0.12f : -0.18f, Volume = 0.65f }, Mouth);
-                playedCut = true;
-            }
+                BladeDirection.ToRotation() - MathHelper.PiOver2);
+            PlayCutSounds(mine ? 1f : 0.5f);
         }
+    }
+
+    private void PlayCutSounds(float volume)
+    {
+        if (!Cutting || ActionFrame < CutFrame)
+        {
+            playedCut = playedBurst = false;
+            if (DawnAge == 4)
+                SoundEngine.PlaySound(SoundID.Item29 with { Pitch = -0.25f, Volume = 0.28f * volume }, Mouth);
+            if (Cutting && ActionFrame == CutFrame - 6)
+                SoundEngine.PlaySound(SoundID.Item71 with { Pitch = -0.32f, Volume = 0.42f * volume }, Mouth);
+            return;
+        }
+        if (!playedCut)
+        {
+            SoundEngine.PlaySound(SoundID.Tink with { Pitch = -0.5f, Volume = 0.56f * volume }, Mouth);
+            playedCut = true;
+        }
+        if (!playedBurst && returnCount == Capacity + 1)
+        {
+            SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.42f, Volume = 0.38f * volume }, Mouth);
+            playedBurst = true;
+        }
+        if (ReturnAge == 5 && returnCount == Capacity + 1)
+            SoundEngine.PlaySound(SoundID.Item4 with { Pitch = 0.23f, Volume = 0.28f * volume }, Mouth);
     }
 
     private void UpdateInput()
