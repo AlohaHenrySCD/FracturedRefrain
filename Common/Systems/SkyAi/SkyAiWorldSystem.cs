@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using FracturedRefrain.Common.Harbor;
+using FracturedRefrain.Common.ShamanGrove;
 using FracturedRefrain.Common.Subworlds;
 using FracturedRefrain.Common.Systems.SkyAi.GlitchKing;
 using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.Chat;
 using Terraria.DataStructures;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using Terraria.ObjectData;
@@ -23,12 +23,16 @@ public sealed class SkyAiWorldSystem : ModSystem
     private static readonly int[] BossTypes = new int[4];
     private const byte CabinetVersion = 2, IlluminatedVersion = 3;
     private static byte built, usable, downed, layoutVersion;
-    private static bool ownsData, reported;
+    private static bool ownsData, starSeaData;
     public static bool SkyAiGoodWorld { get; internal set; }
     internal static bool InSky => ShatteredFirmamentSystem.InFirmament && Main.maxTilesX == 3200 && Main.maxTilesY == 1400;
     internal static bool HiddenArcades => InSky && FirmamentTerrain.HasHiddenInteriors;
-    // Keep site ownership and save data live while there is no public entrance.
-    internal static bool ChallengesOpen => false;
+    internal static bool IsSkyAiWorld => InSky || Grove.Active;
+    // The old Firmament owns its buildings but has no open challenges.
+    internal static bool IsSiteOpen(SkyAiKind kind) =>
+        kind == SkyAiKind.Neon && Grove.Active && TryGetCenter(kind, out _);
+    internal static bool Admitted(Player player, SkyAiKind kind) =>
+        IsSiteOpen(kind) && player.GetModPlayer<HarborPlayer>().InNeonArcade;
     internal static byte Bit(SkyAiKind kind) => (byte)(1 << (int)kind);
     internal static void Register(SkyAiKind kind, int type) => BossTypes[(int)kind] = type;
     internal static int BossType(SkyAiKind kind) => BossTypes[(int)kind];
@@ -38,22 +42,33 @@ public sealed class SkyAiWorldSystem : ModSystem
     {
         built = usable = downed = 0;
         layoutVersion = 1;
-        ownsData = reported = SkyAiGoodWorld = false;
+        ownsData = starSeaData = SkyAiGoodWorld = false;
         Array.Clear(Centers);
     }
 
     public static bool TryGetCenter(SkyAiKind kind, out Point center)
     {
         center = default;
-        if (!InSky || (byte)kind >= 4 || (usable & Bit(kind)) == 0)
+        if (!IsSkyAiWorld || (byte)kind >= 4 || (usable & Bit(kind)) == 0)
             return false;
         center = Centers[(int)kind];
         return true;
     }
 
+    // The harbor owns this display cabinet. Only materials and structure protection
+    // use its coordinates. It never becomes a registered encounter or a sky save entry.
+    internal static bool BuildHarborArcade() =>
+        Main.netMode != NetmodeID.MultiplayerClient && HarborMap.Active && BuildSite(SkyAiKind.Claude, HarborArcade.Center);
+
     internal static bool TryGetSite(int x, int y, out SkyAiKind kind, out Point offset)
     {
-        if (usable != 0 && InSky)
+        if (HarborSystem.HasArcade && HarborMap.Active && Building(HarborArcade.Center).Contains(x, y))
+        {
+            kind = SkyAiKind.Claude;
+            offset = new Point(x, y) - HarborArcade.Center;
+            return true;
+        }
+        if (usable != 0 && IsSkyAiWorld)
             foreach (SkyAiKind k in Kinds)
             {
                 Point c = Centers[(int)k];
@@ -80,13 +95,19 @@ public sealed class SkyAiWorldSystem : ModSystem
 
     public override void LoadWorldData(TagCompound tag)
     {
-        if (!ShatteredFirmamentSystem.InFirmament)
+        // HarborSystem may not have read its own tag yet. PostReadFile checks the grove.
+        starSeaData = HarborMap.Active;
+        if (!starSeaData && !ShatteredFirmamentSystem.InFirmament)
             return;
-        ownsData = true;
+        ownsData = !starSeaData || tag.ContainsKey("SkyAiBuiltMask");
         built = tag.GetByte("SkyAiBuiltMask");
+        if (starSeaData)
+            built &= Bit(SkyAiKind.Neon);
         layoutVersion = tag.ContainsKey("SkyAiLayoutVersion") ? tag.GetByte("SkyAiLayoutVersion") : (byte)1;
         foreach (SkyAiKind k in Kinds)
         {
+            if (starSeaData && k != SkyAiKind.Neon)
+                continue;
             Centers[(int)k] = new(tag.GetInt($"SkyAi{k}X"), tag.GetInt($"SkyAi{k}Y"));
             if (tag.GetBool($"DownedSkyAi{k}"))
                 downed |= Bit(k);
@@ -102,6 +123,8 @@ public sealed class SkyAiWorldSystem : ModSystem
         tag["SkyAiLayoutVersion"] = layoutVersion;
         foreach (SkyAiKind k in Kinds)
         {
+            if (starSeaData && k != SkyAiKind.Neon)
+                continue;
             tag[$"SkyAi{k}X"] = Centers[(int)k].X;
             tag[$"SkyAi{k}Y"] = Centers[(int)k].Y;
             tag[$"DownedSkyAi{k}"] = IsDowned(k);
@@ -110,9 +133,9 @@ public sealed class SkyAiWorldSystem : ModSystem
 
     public override void NetSend(BinaryWriter writer)
     {
-        byte mask = InSky ? usable : (byte)0;
+        byte mask = IsSkyAiWorld ? usable : (byte)0;
         writer.Write(mask);
-        writer.Write(InSky ? downed : (byte)0);
+        writer.Write(IsSkyAiWorld ? downed : (byte)0);
         foreach (SkyAiKind k in Kinds)
         {
             Point c = (mask & Bit(k)) != 0 ? Centers[(int)k] : default;
@@ -123,14 +146,17 @@ public sealed class SkyAiWorldSystem : ModSystem
 
     public override void NetReceive(BinaryReader reader)
     {
-        built = (byte)(reader.ReadByte() & 15);
-        downed = (byte)(reader.ReadByte() & 15);
+        // WorldData hooks have no guaranteed order relative to HarborSystem.
+        bool sea = HarborMap.Active;
+        int allowed = sea ? Bit(SkyAiKind.Neon) : InSky ? 15 : 0;
+        built = (byte)(reader.ReadByte() & allowed);
+        downed = (byte)(reader.ReadByte() & allowed);
         usable = 0;
         foreach (SkyAiKind k in Kinds)
         {
             Point c = new(reader.ReadInt16(), reader.ReadInt16());
             Centers[(int)k] = c;
-            if ((built & Bit(k)) != 0 && Legal(c) && Separated(c))
+            if ((built & Bit(k)) != 0 && (sea ? c == Grove.NeonCenter : Legal(c) && Separated(c)))
                 usable |= Bit(k);
         }
     }
@@ -141,6 +167,30 @@ public sealed class SkyAiWorldSystem : ModSystem
             if ((usable & Bit(k)) != 0 && Protection(Centers[(int)k]).Intersects(Protection(c)))
                 return false;
         return true;
+    }
+
+    internal static void EnsureNeon()
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient || !Grove.Active)
+            return;
+        ownsData = starSeaData = true;
+        const SkyAiKind kind = SkyAiKind.Neon;
+        Point c = Grove.NeonCenter;
+        usable = 0;
+        if ((built & Bit(kind)) != 0)
+        {
+            // Never move a recorded cabinet or overwrite a damaged one on load.
+            if (Centers[(int)kind] == c && IntactCore(kind, c))
+                usable = Bit(kind);
+            return;
+        }
+        // A full blueprint at the reserved site can recover its missing record.
+        // A partial footprint fails both the fingerprint and BuildSite's vacancy test.
+        if (Plan(kind).All(pair => Matches(kind, c + pair.Key, pair.Value)) || BuildSite(kind, c))
+        {
+            layoutVersion = IlluminatedVersion;
+            Commit(kind, c);
+        }
     }
 
     public static void EnsureSites()
@@ -515,26 +565,16 @@ public sealed class SkyAiWorldSystem : ModSystem
 
     public override void PostUpdateEverything()
     {
-        if (!ChallengesOpen || !InSky || Main.netMode == NetmodeID.MultiplayerClient || Main.gameMenu && Main.netMode != NetmodeID.Server)
+        const SkyAiKind kind = SkyAiKind.Neon;
+        if (Main.netMode == NetmodeID.MultiplayerClient || Main.gameMenu && Main.netMode != NetmodeID.Server ||
+            !IsSiteOpen(kind) || BossType(kind) <= 0)
             return;
         foreach (Player p in Main.ActivePlayers)
-        {
-            if (!SkyAiEncounterSystem.Online(p))
-                continue;
-            if (!reported && usable != 15)
+            if (SkyAiEncounterSystem.Alive(p) && Admitted(p, kind))
             {
-                const string key = "Mods.FracturedRefrain.Common.SkyAi.SiteUnavailable";
-                if (Main.netMode == NetmodeID.Server)
-                    ChatHelper.BroadcastChatMessage(NetworkText.FromKey(key), Color.Gold);
-                else
-                    Main.NewText(Language.GetTextValue(key), Color.Gold);
+                EnsureGuard(kind, Centers[(int)kind]);
+                break;
             }
-            reported = true;
-            foreach (SkyAiKind k in Kinds)
-                if (BossType(k) > 0 && TryGetCenter(k, out Point c))
-                    EnsureGuard(k, c);
-            break;
-        }
     }
 
     private static void EnsureGuard(SkyAiKind k, Point c)
@@ -559,7 +599,7 @@ public sealed class SkyAiWorldSystem : ModSystem
     internal static SkyAiBoss Spawn(SkyAiKind k, Point c, bool challenge)
     {
         int type = BossType(k);
-        if (!ChallengesOpen || type <= 0 || Main.netMode == NetmodeID.MultiplayerClient)
+        if (!IsSiteOpen(k) || type <= 0 || Main.netMode == NetmodeID.MultiplayerClient)
             return null;
         Vector2 pos = World(c, -5, 37);
         int slot = NPC.NewNPC(new EntitySource_Misc("SkyAiSanctum"), (int)pos.X,

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using FracturedRefrain.Common.Harbor;
 using FracturedRefrain.Common.Net;
 using FracturedRefrain.Common.Projectiles;
 using FracturedRefrain.Common.Systems;
@@ -35,8 +36,11 @@ public sealed partial class LucidSnapshotPlayer
         Player.noFallDmg = true;
         Player.gills = true;
         Player.breath = Player.breathMax;
-        Player.wingTimeMax = Math.Max(2, (int)(Player.wingTimeMax * 1.4f));
-        Player.wingTime = Player.wingTimeMax;
+        if (!Player.GetModPlayer<HarborPlayer>().GroveOutdoors)
+        {
+            Player.wingTimeMax = Math.Max(2, (int)(Player.wingTimeMax * 1.4f));
+            Player.wingTime = Player.wingTimeMax;
+        }
         Player.buffImmune[BuffID.Confused] = true;
         Player.buffImmune[BuffID.Silenced] = true;
         Player.buffImmune[BuffID.Frozen] = true;
@@ -53,7 +57,8 @@ public sealed partial class LucidSnapshotPlayer
     public override void PreUpdateMovement()
     {
         if (Player.whoAmI != Main.myPlayer || !IsEquippedAuthoritative(Player) || Player.CCed ||
-            Player.mount.Active || Player.pulley || Player.grappling[0] >= 0)
+            Player.mount.Active || Player.pulley || Player.grappling[0] >= 0 ||
+            Player.GetModPlayer<HarborPlayer>().GroveOutdoors)
             return;
 
         if (Player.controlJump && Player.wingsLogic == 0)

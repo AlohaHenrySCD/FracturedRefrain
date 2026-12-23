@@ -1,0 +1,46 @@
+Loading: 星汐涌入千帆港
+Return: 随潮汐返回主世界
+Visit: 推门进入
+Restore: 修复
+LeaveRoom: 回到街上
+Occupied: 屋里还有人，等他们出来再修吧。
+Obstructed: 破口有东西挡着。请先挪开家具和箱子。
+Restored: 补好了！现在可以重新进门了。
+Blocked: 出入口被堵住了，先腾出一点空间吧。
+NeedHull: 去东边的干船坞找船匠布鲁诺，他正愁那条旧船没人要。
+NeedCore: 上船前，记得找楼上的机械师莫里装好航行核心。
+Directions: 到东码头的蓝星处登船。扬帆驶到金色航标，就能在航海图上选择目的地。
+Away: 船不在港内。等船上无人时，可以请港务官奥德召回。
+Built: 修好啦。这条船归你们了！再让莫里装上航行核心就能出海。
+Repaired: 船底的裂缝已经填平。又能跑满帆了！
+ChangedHull: 已换装另一套船身，吃水和航速也随之改变。
+ChangedSail: 已换上另一色的船帆。
+Equipped: 航行核心已装好，去东码头的蓝星处登船吧。
+Recalled: 船已系在东码头。
+Board: 登上共用帆船
+Sail: 扬帆，驶向航标
+Turn: 掉头，驶回泊位
+Land: 下船
+Passenger: 船长正在掌舵
+Ferry: 搭回港渡船返回千帆港
+Chart: 选择下一处停泊地
+Route0: 千帆港 · 东码头
+Route1: 赤陶屿 · 残拱
+Route2: 霜礁 · 冰岸
+Socket: 将红宝石火焰嵌入暗门
+EnterArcade: 进入 Claude 街机厅
+LeaveArcade: 返回西灯塔
+TradeLeaf: 他将叶子举到烛光前，把红宝石火焰悄悄塞给了你。
+TradeFlame: “一片叶脉也没碰坏。喏，还你。”
+PrismRecipe: 随身携带碎穹调试棱镜
+Route3: 诅咒林泽 · 萨满部落
+Grove14: 草药棚
+Grove15: 长老议事屋
+Grove16: 木雕坊
+Grove17: 织染屋
+Grove18: 萨满祭屋
+Grove19: 树皮后的暗门
+LeafSlot: 石坛中央有一道叶形凹槽。
+PlaceLeaf: 摆上绿宝石叶子
+EnterNeon: 触碰发光的叶子，进入街机厅
+LeaveNeon: 返回树后隐藏室

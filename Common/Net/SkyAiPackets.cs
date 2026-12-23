@@ -11,7 +11,8 @@ internal static class SkyAiPackets
 {
     internal static void Handle(BinaryReader reader, int sender, PacketType type, int size)
     {
-        if (!SkyAiWorldSystem.InSky)
+        if (!SkyAiWorldSystem.IsSkyAiWorld ||
+            (type is PacketType.GlitchAltarPlace or PacketType.GlitchKingSync) && !SkyAiWorldSystem.InSky)
             return;
         if (Main.netMode == NetmodeID.MultiplayerClient)
         {

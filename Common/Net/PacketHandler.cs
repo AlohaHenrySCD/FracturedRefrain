@@ -141,7 +141,7 @@ internal static class PacketHandler
                 Hardmode.Outings.TrailRoutes.Receive(reader);
             return;
         }
-        if (size is not (1 or 2 or 5 or 6 or 7 or 9 or 10 or 11 or 13 or 14 or 19) || start + size > stream.Length)
+        if (size is not (1 or 2 or 3 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 13 or 14 or 19) || start + size > stream.Length)
             return;
 
         PacketType type = (PacketType)reader.ReadByte();
@@ -195,6 +195,17 @@ internal static class PacketHandler
         {
             if (size == 2 && Main.netMode == NetmodeID.Server && Netplay.Clients[whoAmI].State == 10)
                 Hardmode.UnderworldTransit.Use(Main.player[whoAmI], reader.ReadByte());
+            return;
+        }
+        if (type is PacketType.GroveTalk or PacketType.GroveResult or PacketType.GroveLoad)
+        {
+            GrovePackets.Handle(reader, whoAmI, type, size);
+            return;
+        }
+        if (type is PacketType.HarborRequest or PacketType.HarborVisit or
+            PacketType.HarborShip or PacketType.HarborExit or PacketType.HarborCurrent)
+        {
+            HarborPackets.Handle(reader, whoAmI, type, size);
             return;
         }
         if (type is PacketType.LucidBossBar or PacketType.LucidPage or PacketType.LucidMetaResult or PacketType.LucidRetake)

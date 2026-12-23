@@ -82,7 +82,7 @@
 
 调查由单机或服务端核验。玩家中心与液面格中心相距不超过 96 像素，视线可达，微光量至少 32/255，液面格及其上方无实心遮挡，上方一格无液体。无天然微光的旧档可在月总后用无底微光桶自铺一池再来，不需重开。普通水面不生效。
 
-符合条件时只记录[隐藏调查](investigation.md)第 06 条 `AzureLoongFate`，与原世界分支分开保存。处决、放过、击杀或切磋本身不会写入调查。玩家均可独立重看约 6 秒的水面演出，不占用输入，不出现进度提示。联机只向本人回复，见[包 28、29](../contracts/packets.md)。双语文本见 `Mods.FracturedRefrain.LoongStory.hjson`，原抉择框沿用 `Common.Loong.Plea`。
+符合条件时只记录[隐藏调查](investigation.md)第 06 条 `AzureLoongFate`，与原世界分支分开保存。处决、放过、击杀或切磋本身不会写入调查。玩家均可独立重看约 6 秒的水面演出，不占用输入，不出现进度提示。联机只向本人回复，见[包 41、42](../contracts/packets.md)。双语文本见 `Mods.FracturedRefrain.LoongStory.hjson`，原抉择框沿用 `Common.Loong.Plea`。
 
 ### 调查验收
 

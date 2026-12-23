@@ -83,7 +83,7 @@
 - 卡尔顿生成/叠层/耐久扣减/点爆/重生、三技能开关与齐射、打盹定身与惊醒爆裂、领域内击杀触发、伤害转移与退席状态切换均仅在权威端（`Main.netMode != NetmodeID.MultiplayerClient`）结算，并通过 `ModNPC`/`ModProjectile`/`GlobalNPC` 的 `SendExtraAI` + `ReceiveExtraAI` 与 `netUpdate = true` 同步；
 - 星空领域前景界环、后景天穹（`Common/Visuals/FerStarrySky.cs`）、替伤连线、皮箱/棉被外观与魔术过渡特效、浮空巴纳比、客户端 VFX 资源表（`Common/Visuals/ModVfxAssets.cs`）、对话肖像界面（`[Autoload(Side = ModSide.Client)]`）、`CombatText`、粒子与音效严格限制在 `Main.netMode != NetmodeID.Server` 执行；
 - `GetChat()` 初见与连点计数保存于 `ModNPC` 实例字段，仅影响本地客户端对话节奏，不污染其他玩家或专服状态；
-- 复活和战斗沿用原生同步。彩排和弹跳铃使用[网络包 31～33](../contracts/packets.md)。
+- 复活和战斗沿用原生同步。彩排和弹跳铃使用[网络包 44～46](../contracts/packets.md)。
 
 ## 手工验收清单
 

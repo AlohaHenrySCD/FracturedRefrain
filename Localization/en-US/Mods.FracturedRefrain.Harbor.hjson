@@ -1,0 +1,46 @@
+Loading: The star tide rolls into Thousand Sails
+Return: Ride the tide back home
+Visit: Open door
+Restore: Repair
+LeaveRoom: Back to the street
+Occupied: Someone is still inside. Wait for them to leave before repairing the house.
+Obstructed: Move any furniture or chests blocking the breach first.
+Restored: Good as new! The door is open again.
+Blocked: The doorway is blocked. Clear a little space first.
+NeedHull: Bruno at the eastern dry dock needs a new owner for an old boat.
+NeedCore: Visit Mori upstairs to fit a navigation core before boarding.
+Directions: Board at the blue star on the east quay. Sail to the golden buoy to choose your destination.
+Away: The ship is away. Ode can recall it once everyone is ashore.
+Built: She's yours! Have Mori fit a navigation core before you set sail.
+Repaired: Hull patched. She'll make full speed again!
+ChangedHull: Fitted a new hull with a different draft and sailing speed.
+ChangedSail: Changed the sails to another color.
+Equipped: Navigation core fitted. Board at the blue star on the east quay.
+Recalled: Your ship is moored at the east quay.
+Board: Board the shared ship
+Sail: Set sail for the buoy
+Turn: Turn back to the mooring
+Land: Step ashore
+Passenger: The captain is at the helm
+Ferry: Take the ferry to Thousand Sails
+Chart: Choose your next port of call
+Route0: Thousand Sails · East Quay
+Route1: Ochre Isle · Broken Arches
+Route2: Frost Reef · Ice Shelf
+Socket: Set the Ruby Flame in the hidden door
+EnterArcade: Enter Claude’s Arcade
+LeaveArcade: Return to the western beacon
+TradeLeaf: He holds the leaf up to the candle and slips you the Ruby Flame.
+TradeFlame: “Every vein intact. Here, take it back.”
+PrismRecipe: Carry a Firmament Debug Prism
+Route3: Cursed Marsh · Shaman Grove
+Grove14: Herb Lodge
+Grove15: Elders' Hall
+Grove16: Woodcarver's Workshop
+Grove17: Weaving Loft
+Grove18: Shaman's Shrine
+Grove19: A door beneath the bark
+LeafSlot: A leaf-shaped hollow marks the stone.
+PlaceLeaf: Place the Emerald Leaf
+EnterNeon: Touch the glowing leaf to enter the arcade
+LeaveNeon: Return to the hidden chamber
