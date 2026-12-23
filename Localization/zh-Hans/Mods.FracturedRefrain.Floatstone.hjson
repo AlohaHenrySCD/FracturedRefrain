@@ -1,0 +1,15 @@
+Items: {
+    FloatstoneSlingshot: {
+        DisplayName: 飘飘石弹弓
+        Tooltip:
+            '''
+            按住连续发射飘飘石，不消耗弹药
+            石子飞出一小段后会往上飘，打远处的目标时压低准星
+            “小石头一直以为自己是气球。”
+            '''
+    }
+}
+
+Projectiles: {
+    FloatstonePebble.DisplayName: 飘飘石
+}

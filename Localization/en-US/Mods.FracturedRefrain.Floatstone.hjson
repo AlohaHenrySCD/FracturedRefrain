@@ -1,0 +1,15 @@
+Items: {
+    FloatstoneSlingshot: {
+        DisplayName: Floatstone Slingshot
+        Tooltip:
+            '''
+            Hold to fire a steady stream of pebbles without using ammo
+            Pebbles drift upward after a short distance, so aim low at distant targets
+            “This little pebble has always thought it was a balloon.”
+            '''
+    }
+}
+
+Projectiles: {
+    FloatstonePebble.DisplayName: Floatstone Pebble
+}
