@@ -1,90 +1,50 @@
+using FracturedRefrain.Common.Players;
 using FracturedRefrain.Content.Projectiles;
 using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace FracturedRefrain.Content.Items.Weapons;
 
-public sealed class StitchedStarlightValise : ModItem
+public sealed class StitchedStarlightValise : StarryEncoreValise
 {
+    protected override int EncoreCooldownTicks => 720;
+    protected override int AutoKaltonCooldownTicks => 15;
+    protected override int MaxKaltonsNormal => 3;
+    protected override int MaxKaltonsEncore => 3;
+    protected override float AimRange => 960f;
+    protected override float CursorRange => 288f;
+    protected override StarryEncorePlayer State(Player player) => player.GetModPlayer<StitchedStarlightPlayer>();
+    protected override Vector2 KaltonLeap(int count) => new((count - 1) * 6f, -6.5f);
+
     public override void SetDefaults()
     {
-        Item.width = 56;
-        Item.height = 46;
-        Item.DamageType = DamageClass.Magic;
-        Item.damage = 420;
+        base.SetDefaults();
+        Item.damage = 64;
         Item.crit = 8;
-        Item.knockBack = 2.5f;
         Item.mana = 10;
         Item.useTime = Item.useAnimation = 15;
-        Item.useStyle = ItemUseStyleID.Shoot;
-        Item.noMelee = true;
-        Item.autoReuse = true;
-        Item.shootSpeed = 19f;
-        Item.shoot = ModContent.ProjectileType<StitchedStarlightStream>();
         Item.rare = ItemRarityID.Red;
-        Item.UseSound = SoundID.Item117 with { Volume = 0.42f, Pitch = 0.1f, PitchVariance = 0.12f };
+        Item.value = 0;
+        Item.shoot = ModContent.ProjectileType<StitchedStarlightStream>();
     }
 
-    public override Vector2? HoldoutOffset() => new Vector2(-4f, 4f);
-
-    public override void ModifyWeaponDamage(Player player, ref StatModifier damage)
-    {
-        // The incoming magic modifier already includes Generic.
+    // The magic modifier already contains Generic. Add only the summon-specific modifier.
+    public override void ModifyWeaponDamage(Player player, ref StatModifier damage) =>
         damage = damage.CombineWith(player.GetDamage(DamageClass.Summon));
-    }
 
-    public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position,
-        Vector2 velocity, int type, int damage, float knockback)
+    public override bool CanUseItem(Player player)
     {
-        if (player.whoAmI != Main.myPlayer)
+        bool encore = player.altFunctionUse == 2;
+        if (encore && State(player).EncoreCooldown > 0)
             return false;
 
-        NPC target = FindTarget(position, Main.MouseWorld);
-        Vector2 aim = velocity.SafeNormalize(Vector2.UnitX * player.direction);
-        // A lock permits limited steering after launch. Always start along the player's aim.
-        for (int side = -1; side <= 1; side += 2)
-        {
-            Vector2 muzzle = position + new Vector2(-aim.Y, aim.X) * (9f * side);
-            if (!Collision.CanHitLine(position, 1, 1, muzzle, 1, 1))
-                muzzle = position;
-            Projectile.NewProjectile(source, muzzle, velocity, type, damage, knockback,
-                player.whoAmI, side, target == null ? 0 : target.whoAmI + 1);
-        }
-
-        int occupied = 0;
-        foreach (Projectile p in Main.ActiveProjectiles)
-            if (p.owner == player.whoAmI && p.ModProjectile is StitchedKalton kalton)
-                occupied |= 1 << kalton.Slot;
-
-        for (int slot = 0; slot < StitchedKalton.Count; slot++)
-        {
-            if ((occupied & (1 << slot)) != 0)
-                continue;
-
-            Vector2 leap = new((slot - 1) * 6f, -8f);
-            Projectile.NewProjectile(source, position, leap, ModContent.ProjectileType<StitchedKalton>(),
-                damage, knockback, player.whoAmI, slot);
-        }
-        return false;
+        Item.UseSound = encore ? null : SoundID.Item117 with { Volume = 0.55f, Pitch = -0.15f, PitchVariance = 0.2f };
+        return true;
     }
 
-    private static NPC FindTarget(Vector2 origin, Vector2 cursor)
-    {
-        NPC best = null;
-        float nearest = 96f * 96f;
-        foreach (NPC npc in Main.ActiveNPCs)
-        {
-            float distance = npc.DistanceSQ(cursor);
-            if (distance > nearest || !npc.CanBeChasedBy() ||
-                !Collision.CanHitLine(origin, 1, 1, npc.Center, 1, 1))
-                continue;
-
-            best = npc;
-            nearest = distance;
-        }
-        return best;
-    }
+    // Keep the prefixed mana cost and normal cast speed intact between uses.
+    public override float UseTimeMultiplier(Player player) => player.altFunctionUse == 2 ? 18f / Item.useTime : 1f;
+    public override float UseAnimationMultiplier(Player player) => player.altFunctionUse == 2 ? 18f / Item.useAnimation : 1f;
 }

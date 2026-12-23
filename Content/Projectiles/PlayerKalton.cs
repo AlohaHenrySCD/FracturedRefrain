@@ -19,11 +19,12 @@ namespace FracturedRefrain.Content.Projectiles;
 /// ai[1] = remaining durability (max 1000f)
 /// ai[2] = high-speed spin visual timer
 /// </summary>
-public sealed class PlayerKalton : ModProjectile
+public class PlayerKalton : ModProjectile
 {
     public const float MaxDurability = 1000f;
     private const int WaltzTriggerHits = 12;
-    private const float DetectRange = 1600f;
+    protected virtual float DetectRange => 1600f;
+    protected virtual StarryEncorePlayer State(Player owner) => owner.GetModPlayer<StarryEncorePlayer>();
 
     public override void SetStaticDefaults()
     {
@@ -60,10 +61,11 @@ public sealed class PlayerKalton : ModProjectile
         modifiers.ArmorPenetration += 99999;
         modifiers.DefenseEffectiveness *= 0f;
 
-        if ((uint)Projectile.owner < Main.maxPlayers
-            && Main.player[Projectile.owner].GetModPlayer<StarryEncorePlayer>().HasActiveDomain())
+        if ((uint)Projectile.owner < Main.maxPlayers)
         {
-            modifiers.SourceDamage *= 1.65f;
+            StarryEncorePlayer state = State(Main.player[Projectile.owner]);
+            if (state.HasActiveDomain())
+                modifiers.SourceDamage *= state.EncoreMultiplier;
         }
     }
 
@@ -79,14 +81,14 @@ public sealed class PlayerKalton : ModProjectile
         {
             Projectile.ai[0] = 0f;
             Projectile.ai[2] = 24f;
-            bool encore = Main.player[Projectile.owner].GetModPlayer<StarryEncorePlayer>().HasActiveDomain();
-            float encoreMult = encore ? 1.65f : 1f;
+            StarryEncorePlayer state = State(Main.player[Projectile.owner]);
+            float encoreMult = state.HasActiveDomain() ? state.EncoreMultiplier : 1f;
             int blastDamage = Math.Max(1, (int)MathF.Round(Projectile.damage * 1.35f * encoreMult));
             Projectile.NewProjectile(
                 Projectile.GetSource_FromThis(),
                 Projectile.Center,
                 Vector2.Zero,
-                ModContent.ProjectileType<PlayerStarryBlast>(),
+                state.BlastType,
                 blastDamage,
                 6.5f,
                 Projectile.owner,
@@ -118,11 +120,11 @@ public sealed class PlayerKalton : ModProjectile
             return;
         }
 
-        StarryEncorePlayer modPlayer = owner.GetModPlayer<StarryEncorePlayer>();
+        StarryEncorePlayer modPlayer = State(owner);
         bool encore = modPlayer.HasActiveDomain();
         bool holdingValise = owner.HeldItem is not null
             && !owner.HeldItem.IsAir
-            && owner.HeldItem.type == ModContent.ItemType<StarryEncoreValise>();
+            && owner.HeldItem.type == modPlayer.ValiseType;
 
         if (encore || holdingValise)
         {
@@ -199,7 +201,7 @@ public sealed class PlayerKalton : ModProjectile
         }
     }
 
-    private NPC FindBestTarget(Vector2 ownerCenter)
+    protected virtual NPC FindBestTarget(Vector2 ownerCenter)
     {
         float maxRangeSq = DetectRange * DetectRange;
         NPC best = null;
@@ -328,7 +330,7 @@ public sealed class PlayerKalton : ModProjectile
 
         bool spinning = Projectile.ai[2] > 0f;
         bool encore = (uint)Projectile.owner < Main.maxPlayers
-            && Main.player[Projectile.owner].GetModPlayer<StarryEncorePlayer>().HasActiveDomain();
+            && State(Main.player[Projectile.owner]).HasActiveDomain();
 
         Color tealGlow = new Color(62, 218, 206, 0);
         Color goldGlow = new Color(248, 214, 126, 0);

@@ -15,12 +15,18 @@ namespace FracturedRefrain.Content.Projectiles;
 /// activates <see cref="FerStarrySky"/>, rains wall-piercing homing starlight meteors every 14 frames,
 /// renders the zero-haze silky gold-cyan boundary ring, and draws the 0.35s damage-transfer helix beam.
 /// </summary>
-public sealed class PlayerStarryDomain : ModProjectile
+public class PlayerStarryDomain : ModProjectile
 {
     public const int DurationTicks = 900;
     public const float DomainRadius = 560f;
-    private const int MeteorRainInterval = 14;
-    private const float MeteorDetectRange = 1400f;
+    protected virtual int Lifetime => DurationTicks;
+    protected virtual float Radius => DomainRadius;
+    protected virtual int MeteorRainInterval => 14;
+    protected virtual float MeteorDetectRange => 1400f;
+    protected virtual int MeteorType => ModContent.ProjectileType<PlayerStarryStream>();
+    protected virtual Vector2 MeteorOffset() => new(Main.rand.NextFloat(-240f, 240f), Main.rand.NextFloat(-540f, -380f));
+
+    protected virtual StarryEncorePlayer State(Player owner) => owner.GetModPlayer<StarryEncorePlayer>();
 
     public override void SetDefaults()
     {
@@ -31,7 +37,7 @@ public sealed class PlayerStarryDomain : ModProjectile
         Projectile.tileCollide = false;
         Projectile.ignoreWater = true;
         Projectile.penetrate = -1;
-        Projectile.timeLeft = DurationTicks;
+        Projectile.timeLeft = Lifetime;
         Projectile.netImportant = true;
     }
 
@@ -62,7 +68,7 @@ public sealed class PlayerStarryDomain : ModProjectile
 
         Projectile.Center = owner.Center;
 
-        float fadeIn = MathHelper.Clamp((DurationTicks - Projectile.timeLeft) / 20f, 0f, 1f);
+        float fadeIn = MathHelper.Clamp((Lifetime - Projectile.timeLeft) / 20f, 0f, 1f);
         float fadeOut = MathHelper.Clamp(Projectile.timeLeft / 25f, 0f, 1f);
         Projectile.localAI[0] = MathF.Min(fadeIn, fadeOut);
         Projectile.localAI[1] = MathF.Min(1f, Projectile.localAI[1] + 0.032f);
@@ -79,7 +85,7 @@ public sealed class PlayerStarryDomain : ModProjectile
 
         if (Main.netMode != NetmodeID.Server && Projectile.localAI[0] > 0.25f && Main.rand.NextBool(3))
         {
-            float r = DomainRadius * MathF.Sqrt(Main.rand.NextFloat());
+            float r = Radius * MathF.Sqrt(Main.rand.NextFloat());
             float angle = Main.rand.NextFloat(MathHelper.TwoPi);
             Vector2 pos = Projectile.Center + angle.ToRotationVector2() * r;
             int dustType = Main.rand.NextBool() ? DustID.Enchanted_Gold : DustID.DungeonSpirit;
@@ -119,7 +125,7 @@ public sealed class PlayerStarryDomain : ModProjectile
             return;
         }
 
-        Vector2 spawnPos = target.Center + new Vector2(Main.rand.NextFloat(-240f, 240f), Main.rand.NextFloat(-540f, -380f));
+        Vector2 spawnPos = target.Center + MeteorOffset();
         Vector2 velocity = (target.Center - spawnPos).SafeNormalize(Vector2.UnitY) * 21f;
         int meteorDamage = Math.Max(1, Projectile.damage);
 
@@ -127,7 +133,7 @@ public sealed class PlayerStarryDomain : ModProjectile
             Projectile.GetSource_FromThis(),
             spawnPos,
             velocity,
-            ModContent.ProjectileType<PlayerStarryStream>(),
+            MeteorType,
             meteorDamage,
             2.5f,
             Projectile.owner,
@@ -154,7 +160,7 @@ public sealed class PlayerStarryDomain : ModProjectile
         alpha *= teammateMult;
 
         float expandT = Projectile.localAI[1];
-        float easedRadius = DomainRadius * MathHelper.Lerp(0.75f, 1f, MathF.Min(1f, EaseOutBack(MathF.Min(1f, expandT * 1.4f))));
+        float easedRadius = Radius * MathHelper.Lerp(0.75f, 1f, MathF.Min(1f, EaseOutBack(MathF.Min(1f, expandT * 1.4f))));
 
         Vector2 center = Projectile.Center - Main.screenPosition;
         float time = (float)Main.GameUpdateCount;
@@ -173,7 +179,7 @@ public sealed class PlayerStarryDomain : ModProjectile
         {
             Vector2 shockOrigin = shockTex.Size() * 0.5f;
             float ease = 1f - MathF.Pow(1f - expandT, 3f);
-            float maxScale = (DomainRadius * 2f) / shockTex.Width;
+            float maxScale = (Radius * 2f) / shockTex.Width;
             float waveScale = MathHelper.Lerp(0.18f, maxScale, ease);
             float fade = (1f - expandT) * (1f - expandT * 0.3f) * teammateMult;
 
@@ -184,7 +190,7 @@ public sealed class PlayerStarryDomain : ModProjectile
         if (Projectile.owner == Main.myPlayer)
         {
             Player owner = Main.player[Projectile.owner];
-            StarryEncorePlayer modPlayer = owner.GetModPlayer<StarryEncorePlayer>();
+            StarryEncorePlayer modPlayer = State(owner);
             if (modPlayer.TransferLineTimer > 0)
             {
                 DrawTransferHelixBeam(owner.Center - Main.screenPosition, modPlayer.TransferLineTargetPos - Main.screenPosition, modPlayer.TransferLineTimer / 22f);

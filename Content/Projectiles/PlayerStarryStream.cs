@@ -16,9 +16,10 @@ namespace FracturedRefrain.Content.Projectiles;
 /// ai[1] >= 1 marks Grand Encore empowerment (250px splash radius vs 190px normal).
 /// ai[2] stores preferred NPC.whoAmI + 1 (0 = auto-acquire closest target).
 /// </summary>
-public sealed class PlayerStarryStream : ModProjectile
+public class PlayerStarryStream : ModProjectile
 {
-    private const float HomingRange = 1400f;
+    protected virtual float HomingRange => 1400f;
+    protected virtual float TurnRate => Projectile.localAI[0] < 8f ? 0.14f : 0.30f;
     private const int SplashUpdates = 16;
 
     private bool IsSplashPhase => Projectile.ai[0] >= 1f;
@@ -98,8 +99,7 @@ public sealed class PlayerStarryStream : ModProjectile
         {
             Vector2 desired = (target.Center - Projectile.Center).SafeNormalize(Vector2.UnitX) * targetSpeed;
             // Start with a gentle turn for a graceful curved arc, then tighten rapidly for reliable lock-on.
-            float turnRate = Projectile.localAI[0] < 8f ? 0.14f : 0.30f;
-            Projectile.velocity = Vector2.Lerp(Projectile.velocity, desired, turnRate);
+            Projectile.velocity = Vector2.Lerp(Projectile.velocity, desired, TurnRate);
             if (Projectile.velocity.LengthSquared() > 0.01f)
             {
                 Projectile.velocity = Projectile.velocity.SafeNormalize(Vector2.UnitX) *
@@ -175,7 +175,7 @@ public sealed class PlayerStarryStream : ModProjectile
         Lighting.AddLight(Projectile.Center, 0.36f, 0.78f, 0.74f);
     }
 
-    private NPC FindHomingTarget()
+    protected virtual NPC FindHomingTarget()
     {
         float maxDistSq = HomingRange * HomingRange;
         int preferredIdx = (int)Projectile.ai[2] - 1;

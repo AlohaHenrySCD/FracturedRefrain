@@ -17,12 +17,16 @@ namespace FracturedRefrain.Content.Items.Weapons;
 /// Right click unleashes Grand Encore: opens <see cref="PlayerStarryDomain"/>, triggers full-durability waltz blasts on all Kaltons,
 /// and fills the field to 8 Kaltons.
 /// </summary>
-public sealed class StarryEncoreValise : ModItem
+public class StarryEncoreValise : ModItem
 {
-    private const int EncoreCooldownTicks = 1200;
-    private const int AutoKaltonCooldownTicks = 18;
-    private const int MaxKaltonsNormal = 5;
-    private const int MaxKaltonsEncore = 8;
+    protected virtual int EncoreCooldownTicks => 1200;
+    protected virtual int AutoKaltonCooldownTicks => 18;
+    protected virtual int MaxKaltonsNormal => 5;
+    protected virtual int MaxKaltonsEncore => 8;
+    protected virtual float AimRange => 1800f;
+    protected virtual float CursorRange => float.PositiveInfinity;
+    protected virtual StarryEncorePlayer State(Player player) => player.GetModPlayer<StarryEncorePlayer>();
+    protected virtual Vector2 KaltonLeap(int count) => new(Main.rand.NextFloat(-6.5f, 6.5f), -6.5f);
 
     public override void SetDefaults()
     {
@@ -59,7 +63,7 @@ public sealed class StarryEncoreValise : ModItem
 
     public override bool CanUseItem(Player player)
     {
-        StarryEncorePlayer modPlayer = player.GetModPlayer<StarryEncorePlayer>();
+        StarryEncorePlayer modPlayer = State(player);
         if (player.altFunctionUse == 2)
         {
             if (modPlayer.EncoreCooldown > 0)
@@ -95,7 +99,7 @@ public sealed class StarryEncoreValise : ModItem
             return false;
         }
 
-        StarryEncorePlayer modPlayer = player.GetModPlayer<StarryEncorePlayer>();
+        StarryEncorePlayer modPlayer = State(player);
         if (player.altFunctionUse == 2)
         {
             TriggerGrandEncore(player, modPlayer, source, damage, knockback);
@@ -106,7 +110,7 @@ public sealed class StarryEncoreValise : ModItem
         return false;
     }
 
-    private static void TriggerGrandEncore(
+    private void TriggerGrandEncore(
         Player player,
         StarryEncorePlayer modPlayer,
         EntitySource_ItemUse_WithAmmo source,
@@ -116,10 +120,10 @@ public sealed class StarryEncoreValise : ModItem
         modPlayer.EncoreCooldown = EncoreCooldownTicks;
         modPlayer.KaltonSustainTimer = 300;
 
-        int encoreDamage = Math.Max(1, (int)MathF.Round(damage * 1.65f));
-        int domainType = ModContent.ProjectileType<PlayerStarryDomain>();
-        int kaltonType = ModContent.ProjectileType<PlayerKalton>();
-        int blastType = ModContent.ProjectileType<PlayerStarryBlast>();
+        int encoreDamage = Math.Max(1, (int)MathF.Round(damage * modPlayer.EncoreMultiplier));
+        int domainType = modPlayer.DomainType;
+        int kaltonType = modPlayer.KaltonType;
+        int blastType = modPlayer.BlastType;
 
         int existingKaltons = 0;
         foreach (Projectile proj in Main.ActiveProjectiles)
@@ -146,7 +150,7 @@ public sealed class StarryEncoreValise : ModItem
                     player.whoAmI,
                     ai0: PlayerStarryBlast.DefaultRadius);
 
-                proj.ai[1] = PlayerKalton.MaxDurability;
+                proj.ai[1] = modPlayer.Durability;
                 proj.ai[2] = 24f;
                 proj.timeLeft = 1800;
                 proj.netUpdate = true;
@@ -176,7 +180,7 @@ public sealed class StarryEncoreValise : ModItem
                 4.5f,
                 player.whoAmI,
                 ai0: 0f,
-                ai1: PlayerKalton.MaxDurability,
+                ai1: modPlayer.Durability,
                 ai2: 18f);
         }
 
@@ -203,7 +207,7 @@ public sealed class StarryEncoreValise : ModItem
         }
     }
 
-    private static void FireLeftClickStreams(
+    private void FireLeftClickStreams(
         Player player,
         StarryEncorePlayer modPlayer,
         EntitySource_ItemUse_WithAmmo source,
@@ -212,9 +216,9 @@ public sealed class StarryEncoreValise : ModItem
         float knockback)
     {
         bool encore = modPlayer.HasActiveDomain();
-        int shotDamage = encore ? Math.Max(1, (int)MathF.Round(damage * 1.65f)) : damage;
+        int shotDamage = encore ? Math.Max(1, (int)MathF.Round(damage * modPlayer.EncoreMultiplier)) : damage;
         int streamCount = encore ? 3 : 2;
-        int streamType = ModContent.ProjectileType<PlayerStarryStream>();
+        int streamType = Item.shoot;
 
         List<NPC> targets = FindNearestTargetsToCursor(player, Main.MouseWorld, streamCount);
         Vector2 baseDir = velocity.SafeNormalize(Vector2.UnitX * player.direction);
@@ -242,7 +246,7 @@ public sealed class StarryEncoreValise : ModItem
                 ai2: target is not null ? target.whoAmI + 1 : 0f);
         }
 
-        int kaltonType = ModContent.ProjectileType<PlayerKalton>();
+        int kaltonType = modPlayer.KaltonType;
         int kaltonCount = 0;
         foreach (Projectile proj in Main.ActiveProjectiles)
         {
@@ -256,7 +260,7 @@ public sealed class StarryEncoreValise : ModItem
         if (modPlayer.AutoKaltonCooldown <= 0 && kaltonCount < maxKaltons)
         {
             modPlayer.AutoKaltonCooldown = AutoKaltonCooldownTicks;
-            Vector2 hopVel = new Vector2(Main.rand.NextFloat(-6.5f, 6.5f), -6.5f);
+            Vector2 hopVel = KaltonLeap(kaltonCount);
             Projectile.NewProjectile(
                 source,
                 player.Center,
@@ -266,14 +270,14 @@ public sealed class StarryEncoreValise : ModItem
                 4f,
                 player.whoAmI,
                 ai0: 0f,
-                ai1: PlayerKalton.MaxDurability,
+                ai1: modPlayer.Durability,
                 ai2: 0f);
         }
     }
 
-    private static List<NPC> FindNearestTargetsToCursor(Player player, Vector2 cursorWorld, int maxCount)
+    private List<NPC> FindNearestTargetsToCursor(Player player, Vector2 cursorWorld, int maxCount)
     {
-        const float maxPlayerRangeSq = 1800f * 1800f;
+        float maxPlayerRangeSq = AimRange * AimRange;
         List<(NPC Npc, float DistSq)> candidates = new();
 
         foreach (NPC npc in Main.ActiveNPCs)
@@ -289,7 +293,8 @@ public sealed class StarryEncoreValise : ModItem
             }
 
             float cursorDistSq = Vector2.DistanceSquared(cursorWorld, npc.Center);
-            candidates.Add((npc, cursorDistSq));
+            if (cursorDistSq <= CursorRange * CursorRange)
+                candidates.Add((npc, cursorDistSq));
         }
 
         candidates.Sort(static (a, b) => a.DistSq.CompareTo(b.DistSq));
