@@ -142,3 +142,9 @@
 - TrailRoutes 临时状态不存盘。WorldData 先写 byte 活跃位图，再按沙、冰、林顺序各写一份对应的活跃线路快照，格式为包 67 除类型外的 31 B。局中只在变化时发单条。寻址不改图格，沙堆答案仅在权威端。
 - PierLantern 由权威端生成友方投影，ai[0..2] 是难度、局号和帧龄，ExtraAI 依序为雾位图 byte、6 个方向 byte、6 个 UInt16 修订号、3 个曝光 byte，共 22 B。无掉落。午夜大检修、泡芙船长和高炉失控均检查灯塔占用。
 - TrailRoute 在 PostUpdatePlayers 记录本机短期轨迹，TrailGuide 与 TrailSign 是持有者生成的无伤弹幕，原生同步。指引 ai[0] 表示探测标识或引路剩余帧，ai[1..2] 为第二段终点，路牌 ai[0] 为八方朝向。手册页、纪念灯箱小车及读票提示只在本机显示。
+
+## 浮光矿与空岛饰品
+
+- [浮光矿](../features/aetherglint.md)由单机或服务端的 `AetherglintSystem.PostUpdateWorld` 在困难模式主世界首次生成，后续黎明余量低于目标一半时最多补 3 簇。协作者请留意新增世界键 `AetherglintSeeded`，仅首次成功后存 true，缺键的旧档可补生。每簇走原生 7×7 图格同步，首次提示走本地化聊天。采矿由 tML 放置物映射掉落单件，无新增自定义包或 WorldData 字段。
+- 巡空徽章在 `UpdateAccessory` 加一次通用伤害，常驻 12%，竖直速度绝对值超过 0.5 时改为 20%。云城探针用 `UpdateInfoAccessory` 保留金属探测，在 `UpdateAccessory` 开启全深度原版探宝、`pickSpeed` 减 0.25，并置 `equippedAnyTileRangeAcc`，与加长握爪及其升级品共用 3 格距离加成。
+- 折风舵由 `WindturnRudderPlayer.ResetEffects` 每帧清空装备标记，`UpdateAccessory` 重设后在 `PostUpdateRunSpeeds` 按当前重力判断升降。竖直速度非零时 `runAcceleration` 乘 1.35，仅下落时 `runSlowdown` 乘 1.45，不改水平速度上限。骑乘、攀绳或抓钩固定时，徽章保留 12%，折风舵无效。双人核对首次提示、黎明补矿、重连、独立装备和反重力方向判定。

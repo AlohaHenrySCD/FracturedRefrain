@@ -1,0 +1,44 @@
+Arrival: 空岛附近的云层间，浮光矿正熠熠生辉……
+
+Tiles: {
+    AetherglintOreTile: {
+        MapEntry: 浮光矿
+    }
+}
+
+Items: {
+    AetherglintOre: {
+        DisplayName: 浮光矿
+        Tooltip: 在熔炉旁将 4 块浮光矿熔成 1 块浮光锭
+    }
+    AetherglintBar: {
+        DisplayName: 浮光锭
+        Tooltip: 可在秘银砧或山铜砧旁制作巡空徽章、云城探针和折风舵
+    }
+    SkywatchBadge: {
+        DisplayName: 巡空徽章
+        Tooltip:
+            '''
+            所有伤害提高 12%，上升或下落时加成提升至 20%
+            骑乘、攀绳或用抓钩钩住物块时保留 12% 加成
+            '''
+    }
+    CloudcityProbe: {
+        DisplayName: 云城探针
+        Tooltip:
+            '''
+            显示附近最有价值的物品，放在背包中也能生效
+            装备后在任何深度获得洞穴探险效果，采矿速度提高 25%
+            挖掘和放置距离增加 3 格，与加长握爪及其升级品不叠加
+            '''
+    }
+    WindturnRudder: {
+        DisplayName: 折风舵
+        Tooltip:
+            '''
+            上升或下落时水平加速度提高 35%
+            下落时水平减速能力提高 45%
+            骑乘、攀绳或用抓钩钩住物块时无效
+            '''
+    }
+}
