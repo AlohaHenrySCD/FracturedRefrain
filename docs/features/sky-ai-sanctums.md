@@ -49,7 +49,7 @@
 |公共集成|现有 `Common/Subworlds/ShatteredFirmamentSubworld.cs`、`Common/Systems/ShatteredFirmamentSystem.cs`|只接新旧入口、消除已有图清空、处理下述难度信息。保留可选库隔离，不改 FirmamentTerrain、SkySatellite、Fer、图书馆。|
 |公共集成|`Common/Systems/SkyAi/SkyAiWorldSystem.cs`、`SkyAiLayout.cs`、`SkyAiTile.cs`（后两者同目录）|存档、选址、施工、保护和驻守。定义 `enum SkyAiKind : byte`、`TryGetCenter(SkyAiKind, out Point)`、`IsDowned(SkyAiKind)`、`EnsureSites()`。SkyAiTile 为抽象 ModTile。|
 |公共集成|`Common/Systems/SkyAi/SkyAiEncounterSystem.cs`、`SkyAiBoss.cs`、`SkyAiProjectile.cs`、`SkyAiSession.cs`（同目录）|每 K 一场，战局号、成员、发包、阶段时钟、瞄准快照、命中准入、清场与结算。其中 SkyAiBoss、SkyAiProjectile 分别继承 ModNPC、ModProjectile，均抽象。|
-|公共集成|`Common/Net/PacketType.cs`、`Common/Net/PacketHandler.cs`、新 `Common/Net/SkyAiPackets.cs`|唯一收发入口，复用现有 Mod.HandlePacket，统一长度校验。|
+|公共集成|`Common/Net/PacketType.cs`、`Common/Net/PacketHandler.cs`、新 `Common/Net/SkyAiPackets.cs`|唯一收发入口，复用现有 Mod.HandlePacket，统一核验帧边界，再按包号校验长度。|
 |公共集成|`Content/Tiles/SkyAi/{N}/{N}BrickTile.cs`、同目录 `{N}LampTile.cs`、`{N}CoreTile.cs`|12 个主题物块，另有 Tiles 和 Walls 下的 SkyAi/Arcade 共用件，生成和保护由同一负责人实现。|
 |公共集成|`Localization/{zh-Hans,en-US}/Mods.FracturedRefrain.{Common,NPCs,Projectiles,Tiles}.hjson`、`docs/contracts/{packets,shared-hooks}.md`、`docs/features/{shattered-firmament,sky-ai-sanctums}.md`|合并文案及契约，中文与英文模板同键。通知协作者包号、存盘和共享挂钩。|
 
@@ -98,7 +98,7 @@
 |14 SkyAiEvent|S→指定成员|byte K, Int32 E, Int32 Q, byte op, Int32 a, Int32 b|19 B|
 |15 SkyAiAck|C→S|byte K, Int32 E, Int32 Q, byte result（0 已执行且活、1 已死、2 无法进入、3 异常退场）|11 B|
 
-- 保留 [PacketHandler](../../Common/Net/PacketHandler.cs) 从当前位置回看 `3+(ModNet.NetModCount<256?1:2)` 字节、恢复 Position、验证帧长与流边界的做法。总白名单扩为 `1,2,5,7,10,11,19`。读 type 后在现有客户端提前返回及旧 Dispatch 之前分流，按号再核方向和精确长度。未知值、尾随、截断、错世界、越界、旧连接、旧战局、非成员一律无副作用。单人走同一验证和本机处理，不写包。
+- 保留 [PacketHandler](../../Common/Net/PacketHandler.cs) 从当前位置回看 `3+(ModNet.NetModCount<256?1:2)` 字节、恢复 Position、验证帧长与流边界的做法。读 type 后将 13..15 交给 `SkyAiPackets.Handle`，按号核对方向和精确长度。未知值、尾随、截断、错世界、越界、旧连接、旧战局、非成员一律无副作用。单人走同一验证和本机处理，不写包。
 - 13 检查当前世界开放该座、本人获准入场、已建、在线（服务端 State=10）、active、非 dead/ghost、非 CCed/noItems、无其他参战、距对应驻守者或核心中心 ≤128 px、物块或 NPC 类型及坐标正确。每连接 20 帧限频。仅 `observedE=0` 可从空闲创建，招募期第二人右键核心提交当前 E 加入。重复点击不重置、不开第二只。服务端用本场私有的 RefusedOrLeftMask 记录拒入或离场的玩家槽，同一 E 不再接受该槽，下一场重新开放。近旁玩家不被自动卷入。
 - 14 的 op 依次为 0 准备（a=Boss 槽，b=招募剩余帧 0..120），1 入战（a=Boss 槽，b=0），2 DeepSeek 治疗（a=0 水滴、1 波、2 井心，b=本场递增碰撞号），3 停用，4 退场（a=0 败退、1 胜利、2 单人离场或被移出名单，b=0）。同一事件只执行一次。按 K、E、槽、状态、参数校验，实体未到时暂存准备包最多 120 帧，入场先核本机活着且世界正确。退场只需匹配已绑定 E，不依赖仍存在的 NPC。已结束 E 保留终止记录至换图。收到 E 不大于终止记录的准备或入战包立即回 result=2。
 - 15 的 result 0..2 只确认准备和入战，result 3 表示异常退场。每 60 帧重发未确认原 Q，240 帧超时移除该成员。治疗和退场不等回执，死亡按原生同步处理。

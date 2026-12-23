@@ -11,6 +11,8 @@ namespace FracturedRefrain.Common.Systems.SkyAi.DeepSeek;
 
 public sealed class DeepSeekLifeOverlay : ModResourceOverlay
 {
+    public override bool IsLoadingEnabled(Mod mod) => SkyAiWorldSystem.ChallengeEnabled(SkyAiKind.DeepSeek);
+
     private static bool Visible => SkyAiDeepSeekPlayer.Current is { Active: true };
 
     public override bool PreDrawResourceDisplay(PlayerStatsSnapshot snapshot, IPlayerResourcesDisplaySet displaySet,

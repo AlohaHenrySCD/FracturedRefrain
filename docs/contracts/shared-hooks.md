@@ -1,5 +1,24 @@
 # 共享钩子
 
+当前手动挂接的底层入口如下。原版平衡仅在未加载 `CalamityMod` 时启用。
+
+| 入口 | 使用方 |
+| --- | --- |
+| `On_Wiring.DeActive`、`On_Wiring.ReActive` | 图书馆、街机房与旧祭坛、林泽室内保护。中子质只挂 `DeActive` |
+| `On_WorldGen.ReplaceWall`、`MessageBuffer.OnTileChangeReceived` | 图书馆及街机房与旧祭坛拦截换墙，图书馆另监听物块变更 |
+| `On_WorldMap.UpdateLighting`、`On_ScreenDarkness.DrawFront` | 客户端图书馆和隐藏区共用 |
+| `On_WorldMap.UpdateType`、`On_Main.DrawMap` | 客户端隐藏区地图采样、Neon 厅地图遮挡 |
+| `On_Main.DrawPlayers_BehindNPCs`、`On_Main.DoDraw_WallsAndBlacks`、`Main.OnPreDraw` | 客户端港区与林泽室内切面，图书馆也挂第一项 |
+| `On_Main.GetPreferredBGStyleForPlayer`、`On_SkyManager.DrawDepthRange`、`On_SkyManager.ProcessTileColor`、`On_SkyManager.ProcessCloudAlpha` | 客户端「世界仅供参考」的背景和天空优先级 |
+| `IL_FilterManager.Update`、`IL_FilterManager.EndCapture` | 客户端「世界仅供参考」的回廊、摄影与翻页滤镜 |
+| `IL_Projectile.Damage` | 非专服的 Gemini 闪避和 `ScopeCriticalRoll` 暴击。鞭标记与指挥铃由原版平衡的 `WhipTagBalance` 处理，加载灾厄时由 `ConductorRoll` 接入指挥铃 |
+| `IL_Player.ProcessHitAgainstNPC` | 非专服的 `NeonHitDetection` 近战闪避 |
+| `On_Player.MinionNPCTargetAim`、`On_Item.CanShimmer` | 分别用于指挥铃选敌和铸造厂试炼物品保护 |
+| `IL_Projectile.VanillaAI`、`IL_Player.UpdateManaRegen`、`IL_Player.DashMovement`、`IL_Player.Hurt`（非专服） | 原版平衡的乌鸦、星云、日耀和随机闪避 |
+| `On_Player.ItemCheck_UseTeleportRod`、`On_Player.CanNPCBeHitByPlayerOrPlayerProjectile` | 原版平衡的传送和接触判定 |
+
+跨模块联动通过公共层的轻量接口或标记，保留各模块的私有状态。公共底座单独提小 PR，合入后再接功能。
+
 改动 `Common/`、公共 Buff、掉落或发包前，查看活跃 PR 的文件和挂钩点。两人要动同一大类时，约定一个入口，按功能拆 `partial class` 文件。共享 override 依次调用独立方法，避免重复注册或依赖文件顺序。
 
 - [旧借阅卡、微光菲尔和熄灯铃](../features/prehardmode-clues.md)由 `PrehardmodeCluesPlayer` 接收普通架右键，在 `PostUpdate` 检查向导补读、微光见证和地牢实格。仅权威端记录 01、02、05。向导对话与菲尔台词保持原有入口，验证双人各自触发和旧档拆除补查。
@@ -18,7 +37,7 @@
 - 粒子、音效、纯视觉只在 `Main.netMode != NetmodeID.Server` 执行，视觉随机不得决定玩法。
 - NPC 生成、世界修改、掉落和核心随机只在 `Main.netMode != NetmodeID.MultiplayerClient` 执行。掉落规则只注册一次，不能再在命中逻辑重复发放。
 - 弹幕和 NPC 先明确状态的写入方与 `ai[]` 槽位。额外状态用 `SendExtraAI` 和 `ReceiveExtraAI` 成对读写，关键变更在权威端设置 `netUpdate = true`，避免逐帧强制同步。
-- 新增时在这里标明归属、叠加或互斥规则、触发时机和联机验证方法。发包另查 [包登记](packets.md)。
+- 新功能在各自的 `docs/features/<slug>.md` 标明归属、叠加或互斥规则、触发时机和联机验证方法。发包另查[包号分配](packets.md)。
 - [余梦碎片](../features/dream-remnant.md)由 `DreamRemnantBagLoot.ModifyItemLoot` 只向月亮领主宝藏袋追加一次固定掉落。不要在月亮领主死亡或开袋回调里再次发放。`DreamRemnantShimmerSystem` 只维护碎片自己的原生微光转化目标，读取本世界月亮领主击败标志和 `InvestigationWorldSystem.CanReachTrueEnding`。双人核对各自开袋、昼夜兑换、未达标时原物捡回及换世界后资格重置。
 - 青霄雷龙的 `ThunderInfusionBuff` 持续 8 分钟，同名药剂刷新时间。由 `AzureLoongPlayer.PostUpdateEquips` 按标记加一次 5% 通用伤害，与其他加法增益叠加。双人分别饮用、续时、取消，核对各自面板和到期恢复。御风踏云靴在同一钩子免疫 WindPushed 并清除当帧风推标记。
 - 青霄雷龙奖励由龙头死亡时按斩杀分支和非切磋状态判定，经典直掉和专家袋共用奖励表。龙鳞鞭标记持续 240 帧，同名刷新，`LoongWhipTagNPC` 按原版召唤标记倍率加 7，可与其他标记叠加。
@@ -66,6 +85,9 @@
 - `SkyAiCommonPlayer.ModifyHitByProjectile` 只给本场标记 IgnorePlayerDefense 的敌弹加 100% 比例穿甲，保留普通减伤。`PlayerDisconnect` 在服务端移除成员，本机断开或 `UpdateDead` 时清理效果。四位 ModPlayer 分别实现 `ISkyAiPlayerHandler`，公共层按 K 调用 OnPrepare、OnBegin、OnEvent、OnEnd 或 OnForceAbort。仅 DeepSeek 接收治疗事件，ChatGPT 停用 op 3。本机同时只能绑定一场。
 - Gemini（内部名 Neon）每招由权威端洗 20 格牌，17 格闪避。CanBeHitByItem 和 CanBeHitByProjectile 在成员与场区检查后过滤冷却。非专服端的 `NeonHitDetection` 用 `IL_Player.ProcessHitAgainstNPC`、`IL_Projectile.Damage` 在实际碰撞后、命中副作用前让攻击者本机抽牌，挂接失败拒绝入场。近战复用原生每目标挥砍冷却，弹幕按槽去重，`GlobalProjectile.OnSpawn` 仅清本场本机新弹对应槽。双人核对本人 MISS、同槽新弹、破晓之光附着和吸血，服务端不重判。
 - `NeonHudSystem.ModifyInterfaceLayers` 仅对本机存活的 Gemini 参战者生效。未打开菜单或聊天时仅禁用当帧的 Cursor、Smart Cursor Targets、Gamepad Lock On。GeminiNeonOverlay 在 Player Chat 前覆盖战斗 HUD 与街机层，菜单打开时改在 Ingame Options 前绘制。保留原生输入和其他图层。双人核对旁观、背包拖物、地图、换装、聊天、设置、死亡和退场时的光标与遮罩。
+
+以下三座的战斗实现留作参考。当前不加载 `DeepSeekLifeSystem`、`DeepSeekLifeOverlay` 和 `ChatGPTLink`，保留 `SkyAiClaudePlayer` 但不订阅 `On_Player.FreeUpPetsAndMinions`。星海 Gemini 的碰撞钩子和 Claude 展示机台不受影响。
+
 - DeepSeek 的 `DeepSeekLifeSystem` 在非专服端通过 `IL_Player.Heal`、`IL_Player.ApplyLifeAndOrMana`、`IL_Player.UpdateLifeRegen`、`IL_Player.UseHealthMaxIncreasingItem`、`IL_Projectile.VanillaAI` 和 `IL_MessageBuffer.GetData`（66 号包）观察本机增血。匹配失败禁入。`SkyAiDeepSeekPlayer` 用 ResetEffects、PostUpdateMiscEffects 避开上限重算，PostNurseHeal 观察护士治疗。PostUpdate、系统 PostUpdateProjectiles 和 PostUpdateEverything 复查满血并提交死亡，PreKill 只拦非结算的低血死亡。HijackSendData 仅拦本机参战期间生命非正的 PlayerLifeMana（16），保留 PlayerDeathV2。 DeepSeekWave 的管道宽 46 px，速度 12.5 px/帧，两阶段缺口分别为 20、15 格。
 - DeepSeekBoss.UpdateLifeRegen 对负恢复及扣血粒度按 8% 缩放，跨帧保留余数。保存线程在 `PreSavePlayer` 保留本轮生命快照，`PostSavePlayer` 释放。`IL_Player.Serialize` 用同锁读取替换唯一的 statLife 字段读取，跳过 SerializedClone。Kill、UpdateDead、OnRespawn 只清战斗状态，PlayerDisconnect、OnEnterWorld、系统 PreSaveAndQuit 和 OnWorldUnload 兜底退场。`DeepSeekLifeOverlay` 通过 ModResourceOverlay 的 PreDrawResourceDisplay、DisplayHoverText 和 `On_HorizontalBarsPlayerResourcesDisplaySet.DrawLifeBarText`、`On_CommonResourceBarMethods.DrawLifeMouseOver` 隐藏原生生命与提示。DeepSeekLifeSystem.ModifyInterfaceLayers 在 Resource Bars 后绘制反向量表。双人核对三套资源栏、蓝条、临界回血、同帧扣血、自动保存、断线与重生。
 - Claude 的 `SkyAiClaudePlayer.Shoot` 在场内射手本机保留贴身挥砍弧，封印远程近战射弹和非鞭召唤。ClaudeBoss.AcceptProjectile 复查近战来源并优先放行鞭。枪弓改为一发原弹药，仅 gunProj 补一次 PickAmmo。普通法器单发隔次拦截，多发由 ClaudeSealGlobalProjectile.OnSpawn 丢弃偶数发。引导和区域法器通过 ModifyManaCost 三倍耗蓝。On_Player.FreeUpPetsAndMinions 保护被拦召唤的槽位。本人已有仆从、哨兵和子弹在 PreAI 清除。PostAI 约束弹药与追踪法弹方向，终极棱镜本体、激光和豁免引导弹的子弹保留转向。ClaudeMirror 仍同步外观和体积。双人核对剑身、弹药、鞭子、离场重招、丢弃弹与旁观者。

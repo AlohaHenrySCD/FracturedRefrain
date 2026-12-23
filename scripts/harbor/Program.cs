@@ -934,6 +934,7 @@ Voyage(0);
 Console.WriteLine("PASS  Grove shores, marshes, tide boundary, both stairs and bridge, six interiors, door packets, two players, ship and ferry");
 
 GroveTests.Run(a, b);
+PacketTests.Run();
 NeonTests.Run(a, b, starSea);
 
 foreach (string lang in new[] { "zh-Hans", "en-US" })

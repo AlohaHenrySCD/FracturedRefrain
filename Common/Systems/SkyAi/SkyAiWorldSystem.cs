@@ -28,9 +28,10 @@ public sealed class SkyAiWorldSystem : ModSystem
     internal static bool InSky => ShatteredFirmamentSystem.InFirmament && Main.maxTilesX == 3200 && Main.maxTilesY == 1400;
     internal static bool HiddenArcades => InSky && FirmamentTerrain.HasHiddenInteriors;
     internal static bool IsSkyAiWorld => InSky || Grove.Active;
-    // The old Firmament owns its buildings but has no open challenges.
+    // Hook registration runs before a world is loaded. Only Star Sea's Neon has a playable encounter.
+    internal static bool ChallengeEnabled(SkyAiKind kind) => kind == SkyAiKind.Neon;
     internal static bool IsSiteOpen(SkyAiKind kind) =>
-        kind == SkyAiKind.Neon && Grove.Active && TryGetCenter(kind, out _);
+        ChallengeEnabled(kind) && Grove.Active && TryGetCenter(kind, out _);
     internal static bool Admitted(Player player, SkyAiKind kind) =>
         IsSiteOpen(kind) && player.GetModPlayer<HarborPlayer>().InNeonArcade;
     internal static byte Bit(SkyAiKind kind) => (byte)(1 << (int)kind);
