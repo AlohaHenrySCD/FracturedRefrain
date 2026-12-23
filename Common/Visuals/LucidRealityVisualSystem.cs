@@ -98,8 +98,6 @@ public sealed class LucidRealityVisualSystem : ModSystem
     private static float _projectorOpacity;
     private static float _filmOverlayAlpha;
     private static float _targetHitPulse;
-    private static bool _dreamcoreFilterRegistered;
-    private static bool _projectorFilterRegistered;
 
     public override void Load()
     {
@@ -110,13 +108,13 @@ public sealed class LucidRealityVisualSystem : ModSystem
             return;
         }
 
+        LucidFilterPriority.Load(Mod);
         try
         {
             Asset<Effect> dreamcoreAsset = ModContent.Request<Effect>("FracturedRefrain/Assets/Effects/DreamcoreLiminal", AssetRequestMode.ImmediateLoad);
             if (dreamcoreAsset is { IsLoaded: true, Value: not null })
             {
-                Filters.Scene[DreamcoreFilterKey] = new Filter(new ScreenShaderData(dreamcoreAsset, "DreamcoreLiminal"), EffectPriority.Medium);
-                _dreamcoreFilterRegistered = true;
+                LucidFilterPriority.Dream.Bind(new ScreenShaderData(dreamcoreAsset, "DreamcoreLiminal"));
             }
         }
         catch (Exception ex)
@@ -131,19 +129,14 @@ public sealed class LucidRealityVisualSystem : ModSystem
                 AssetRequestMode.ImmediateLoad);
             if (projAsset is { IsLoaded: true, Value: not null })
             {
-                Filters.Scene[ProjectorFilterKey] = new Filter(
-                    new ScreenShaderData(projAsset, "FilmProjectorNoir"),
-                    EffectPriority.High);
-                _projectorFilterRegistered = true;
+                LucidFilterPriority.Film.Bind(new ScreenShaderData(projAsset, "FilmProjectorNoir"));
             }
         }
         catch (Exception ex)
         {
             Mod.Logger.Warn("LucidFilmProjector shader load failed, falling back to SepiaScreenShaderData: " + ex.Message);
-            Filters.Scene[ProjectorFilterKey] = new Filter(
-                new SepiaScreenShaderData("FilterSepia").UseImage("Images/DSTNoise", 0, SamplerState.LinearWrap),
-                EffectPriority.High);
-            _projectorFilterRegistered = true;
+            LucidFilterPriority.Film.Bind(
+                new SepiaScreenShaderData("FilterSepia").UseImage("Images/DSTNoise", 0, SamplerState.LinearWrap));
         }
     }
 
@@ -161,8 +154,9 @@ public sealed class LucidRealityVisualSystem : ModSystem
     {
         ResetClientVisuals();
         LucidMetaVisuals.Unload();
-        _dreamcoreFilterRegistered = false;
-        _projectorFilterRegistered = false;
+        LucidFilterPriority.Unload();
+        LucidFilterPriority.Dream.Clear();
+        LucidFilterPriority.Film.Clear();
     }
 
     private static void ResetClientVisuals()
@@ -185,38 +179,8 @@ public sealed class LucidRealityVisualSystem : ModSystem
         _filmOverlayAlpha = 0f;
         _targetHitPulse = 0f;
 
-        if (!Main.dedServ && Filters.Scene is not null)
-        {
-            if (_dreamcoreFilterRegistered)
-            {
-                try
-                {
-                    Filter filter = Filters.Scene[DreamcoreFilterKey];
-                    if (filter is not null && filter.IsActive())
-                    {
-                        Filters.Scene.Deactivate(DreamcoreFilterKey);
-                    }
-                }
-                catch (KeyNotFoundException)
-                {
-                }
-            }
-
-            if (_projectorFilterRegistered)
-            {
-                try
-                {
-                    Filter filter = Filters.Scene[ProjectorFilterKey];
-                    if (filter is not null && filter.IsActive())
-                    {
-                        Filters.Scene.Deactivate(ProjectorFilterKey);
-                    }
-                }
-                catch (KeyNotFoundException)
-                {
-                }
-            }
-        }
+        LucidFilterPriority.Dream.Stop();
+        LucidFilterPriority.Film.Stop();
     }
 
     internal static void TriggerRealityShutterClientFx(Vector2 casterWorldPos)
@@ -416,102 +380,35 @@ public sealed class LucidRealityVisualSystem : ModSystem
     private static void UpdateScreenFilters()
     {
         Player local = Main.LocalPlayer;
-        LucidSnapshotPlayer mp = local is not null && local.active ? local.GetModPlayer<LucidSnapshotPlayer>() : null;
-        bool realityActive = mp is not null && mp.RealityVisualTimer > 0;
-        bool shutterClosedOrPast = _shutterTimer <= ShutterClosedFrame;
-        bool equipped = mp is not null && !local.dead && mp.Equipped;
-        bool dragging = equipped && mp.DragActive;
-        bool hideSky = equipped && mp.HideSkyVisual;
+        LucidSnapshotPlayer mp = !Main.gameMenu && local is { active: true, dead: false }
+            ? local.GetModPlayer<LucidSnapshotPlayer>() : null;
+        if (mp == null)
+            _shutterTimer = 0;
 
-        // 1. 1920s Film Projector filter
-        float projectorTarget = realityActive && shutterClosedOrPast ? 1.0f : 0f;
-        float projectorSpeed = projectorTarget > _projectorOpacity ? 0.34f : 0.08f;
-        _projectorOpacity = MathHelper.Lerp(_projectorOpacity, projectorTarget, projectorSpeed);
-        _filmOverlayAlpha = MathHelper.Lerp(_filmOverlayAlpha, projectorTarget, realityActive ? 0.24f : 0.07f);
-
-        // 2. Millennium DV / Liminal Dreamcore filter (mutually exclusive with Film Projector)
-        float dreamcoreTarget;
-        float dreamcoreSpeed;
-        if (realityActive && shutterClosedOrPast)
+        // Nearby viewers share the shutter even without a case. The eye hides only the passive dream.
+        bool film = RealityClosed;
+        if (film)
         {
-            dreamcoreTarget = 0f;
-            dreamcoreSpeed = 0.28f;
-        }
-        else if (dragging && !hideSky)
-        {
-            dreamcoreTarget = 0.96f;
-            dreamcoreSpeed = 0.085f;
-        }
-        else if (equipped && !hideSky)
-        {
-            dreamcoreTarget = 0.36f;
-            dreamcoreSpeed = 0.055f;
+            _projectorOpacity = MathHelper.Lerp(_projectorOpacity, 1f, 0.34f);
+            _filmOverlayAlpha = MathHelper.Lerp(_filmOverlayAlpha, 1f, 0.24f);
+            LucidFilterPriority.Film.Show(local.Center, _projectorOpacity);
         }
         else
         {
-            dreamcoreTarget = 0f;
-            dreamcoreSpeed = 0.055f;
+            _projectorOpacity = _filmOverlayAlpha = 0f;
+            LucidFilterPriority.Film.Stop();
         }
 
-        _dreamcoreOpacity = MathHelper.Lerp(_dreamcoreOpacity, dreamcoreTarget, dreamcoreSpeed);
-
-        if (Filters.Scene is null)
+        if (!film && mp is { Equipped: true, HideSkyVisual: false })
         {
-            return;
+            _dreamcoreOpacity = MathHelper.Lerp(_dreamcoreOpacity, mp.DragActive ? 0.96f : 0.36f,
+                mp.DragActive ? 0.085f : 0.055f);
+            LucidFilterPriority.Dream.Show(local.Center, _dreamcoreOpacity);
         }
-
-        if (_projectorFilterRegistered)
+        else
         {
-            try
-            {
-                Filter filter = Filters.Scene[ProjectorFilterKey];
-                if (filter is not null)
-                {
-                    if (_projectorOpacity > 0.01f)
-                    {
-                        if (!filter.IsActive())
-                        {
-                            Filters.Scene.Activate(ProjectorFilterKey, local?.Center ?? Vector2.Zero);
-                        }
-
-                        filter.GetShader()?.UseOpacity(_projectorOpacity);
-                    }
-                    else if (filter.IsActive())
-                    {
-                        Filters.Scene.Deactivate(ProjectorFilterKey);
-                    }
-                }
-            }
-            catch (KeyNotFoundException)
-            {
-            }
-        }
-
-        if (_dreamcoreFilterRegistered)
-        {
-            try
-            {
-                Filter filter = Filters.Scene[DreamcoreFilterKey];
-                if (filter is not null)
-                {
-                    if (_dreamcoreOpacity > 0.005f)
-                    {
-                        if (!filter.IsActive())
-                        {
-                            Filters.Scene.Activate(DreamcoreFilterKey, local?.Center ?? Vector2.Zero);
-                        }
-
-                        filter.GetShader()?.UseOpacity(_dreamcoreOpacity);
-                    }
-                    else if (filter.IsActive())
-                    {
-                        Filters.Scene.Deactivate(DreamcoreFilterKey);
-                    }
-                }
-            }
-            catch (KeyNotFoundException)
-            {
-            }
+            _dreamcoreOpacity = 0f;
+            LucidFilterPriority.Dream.Stop();
         }
     }
 
