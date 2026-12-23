@@ -22,205 +22,205 @@ Projectiles: {
 Items: {
     StormscaleHelm: {
         DisplayName: "Stormscale Helm"
-        Tooltip: "5% increased damage and 5% critical strike chance"
-        SetBonus: "Move to charge. At full charge, double tap left or right to dash and release three lightning bolts"
+        Tooltip: "+7% melee critical strike chance"
+        SetBonus: "+6% melee damage and +20 maximum life\nMove to charge. At full charge, double tap left or right to dash and release three lightning bolts"
     }
     StormscaleCoat: {
         DisplayName: "Stormscale Coat"
-        Tooltip: "5% increased damage and 20 maximum life"
+        Tooltip: "+10% melee damage"
     }
     StormscaleBoots: {
         DisplayName: "Stormscale Boots"
-        Tooltip: "5% increased damage and 10% movement speed"
+        Tooltip: "+12% movement speed and +6% melee speed"
     }
     StormcallerHelm: {
         DisplayName: "Stormcaller Helm"
-        Tooltip: "5% increased damage and 5% critical strike chance"
-        SetBonus: "Three orbiting orbs strike foes within 25 tiles in turn. Grants 60 mana and one minion slot"
+        Tooltip: "+6% magic critical strike chance"
+        SetBonus: "+6% magic and summon damage, +60 maximum mana and +1 minion slot\nThree orbiting orbs take turns striking enemies within 25 tiles"
     }
     StormcallerCoat: {
         DisplayName: "Stormcaller Coat"
-        Tooltip: "5% increased damage and 20 maximum life"
+        Tooltip: "+10% magic damage and +6% summon damage"
     }
     StormcallerBoots: {
         DisplayName: "Stormcaller Boots"
-        Tooltip: "5% increased damage and 10% movement speed"
+        Tooltip: "8% reduced mana usage and +6% movement speed"
     }
     DeepDiverHelm: {
         DisplayName: "Deep Diver Helm"
-        Tooltip: "5% increased damage and 5% critical strike chance"
-        SetBonus: "Breathe and move freely in water. Double tap left or right for a pressure dash that recharges faster underwater"
+        Tooltip: "+4% critical strike chance"
+        SetBonus: "+6% damage and +4 armor penetration\nBreathe and move freely in water. Double tap left or right for a dash that recharges faster underwater"
     }
     DeepDiverCoat: {
         DisplayName: "Deep Diver Coat"
-        Tooltip: "5% increased damage and 20 maximum life"
+        Tooltip: "+8% damage"
     }
     DeepDiverBoots: {
         DisplayName: "Deep Diver Boots"
-        Tooltip: "5% increased damage and 10% movement speed"
+        Tooltip: "+15% movement speed"
     }
     SirenHelm: {
         DisplayName: "Siren Helm"
-        Tooltip: "5% increased damage and 5% critical strike chance"
-        SetBonus: "Two extra minions. Grow a pearl every 4s, up to three. Spend one when hit to take 25% less damage and gain 20% damage for 4s"
+        Tooltip: "+6% summon damage"
+        SetBonus: "+4% summon damage, +4 summon armor penetration and +2 minion slots\nGrow a pearl every 4s, up to three\nWhen hit, spend one to take 25% less damage from that hit and gain 20% damage for 4s"
     }
     SirenCoat: {
         DisplayName: "Siren Coat"
-        Tooltip: "5% increased damage and 20 maximum life"
+        Tooltip: "+8% summon damage"
     }
     SirenBoots: {
         DisplayName: "Siren Boots"
-        Tooltip: "5% increased damage and 10% movement speed"
+        Tooltip: "+10% movement speed"
     }
     DoomworksHelm: {
         DisplayName: "Doomworks Helm"
-        Tooltip: "7% increased damage and 5% critical strike chance"
-        SetBonus: "Immune to knockback. Every 120 damage taken fires up the furnace for 8s, reducing damage by 15% and firing molten bolts"
+        Tooltip: "+8 melee armor penetration"
+        SetBonus: "+8% melee damage, +30 maximum life and immunity to knockback\nTaking 120 damage ignites the furnace for 8s, granting 15% damage reduction and firing molten bolts"
     }
     DoomworksCoat: {
         DisplayName: "Doomworks Coat"
-        Tooltip: "7% increased damage and 20 maximum life"
+        Tooltip: "+14% melee damage"
     }
     DoomworksBoots: {
         DisplayName: "Doomworks Boots"
-        Tooltip: "7% increased damage and 10% movement speed"
+        Tooltip: "+6% melee speed and movement speed"
     }
     MagneticHelm: {
         DisplayName: "Magnetic Helm"
-        Tooltip: "7% increased damage and 5% critical strike chance"
-        SetBonus: "Charge the rails with three projectile hits to arc twice at the target. Counts one hit every 0.2s"
+        Tooltip: "+8% ranged critical strike chance"
+        SetBonus: "+10% ranged damage and +6 ranged armor penetration\nEvery third projectile hit sends two arcs at the target. Counts at most one hit every 0.2s"
     }
     MagneticCoat: {
         DisplayName: "Magnetic Coat"
-        Tooltip: "7% increased damage and 20 maximum life"
+        Tooltip: "+14% ranged damage"
     }
     MagneticBoots: {
         DisplayName: "Magnetic Boots"
-        Tooltip: "7% increased damage and 10% movement speed"
+        Tooltip: "+10% movement speed"
     }
     SymbioticHelm: {
         DisplayName: "Symbiotic Helm"
-        Tooltip: "7% increased damage and 5% critical strike chance"
-        SetBonus: "Two extra minions. Hits implant thorny buds that wound their host for 5s. Up to three buds boost your life regeneration"
+        Tooltip: "+6 summon armor penetration"
+        SetBonus: "+8% summon damage, +1 sentry slot and +2 minion slots\nHits implant buds that wound their host for 5s. Up to three buds boost your life regeneration"
     }
     SymbioticCoat: {
         DisplayName: "Symbiotic Coat"
-        Tooltip: "7% increased damage and 20 maximum life"
+        Tooltip: "+14% summon damage"
     }
     SymbioticBoots: {
         DisplayName: "Symbiotic Boots"
-        Tooltip: "7% increased damage and 10% movement speed"
+        Tooltip: "+8% movement speed"
     }
     SunPriestHelm: {
         DisplayName: "Sun Priest Helm"
-        Tooltip: "7% increased damage and 5% critical strike chance"
-        SetBonus: "Day grants 15% damage, night grants 12 defense and life regeneration. An eclipse grants both and fires sun rays"
+        Tooltip: "+7% magic critical strike chance"
+        SetBonus: "+8% magic damage and 10% reduced mana usage\nDay grants 15% damage, night grants 12 defense and life regeneration\nAn eclipse grants both and fires sun rays"
     }
     SunPriestCoat: {
         DisplayName: "Sun Priest Coat"
-        Tooltip: "7% increased damage and 20 maximum life"
+        Tooltip: "+14% magic damage"
     }
     SunPriestBoots: {
         DisplayName: "Sun Priest Boots"
-        Tooltip: "7% increased damage and 10% movement speed"
+        Tooltip: "+40 maximum mana and +6% movement speed"
     }
     UndertakerHelm: {
         DisplayName: "Undertaker's Hunting Hat"
-        Tooltip: "8% increased damage and 5% critical strike chance"
-        SetBonus: "Hits collect up to one soul per second. Three souls launch a volley at your target"
+        Tooltip: "+8% critical strike chance"
+        SetBonus: "+10% damage\nHits collect up to one soul per second. Three souls launch a volley at your target"
     }
     UndertakerCoat: {
         DisplayName: "Undertaker Coat"
-        Tooltip: "8% increased damage and 20 maximum life"
+        Tooltip: "+14% damage"
     }
     UndertakerBoots: {
         DisplayName: "Undertaker Boots"
-        Tooltip: "8% increased damage and 10% movement speed"
+        Tooltip: "+8% movement speed and +4 armor penetration"
     }
     UndertakerMourningVeil: {
         DisplayName: "Undertaker Mourning Veil"
-        Tooltip: "8% increased damage and 5% critical strike chance"
-        SetBonus: "Hits collect up to one soul per second, up to three. Spend one per hit taken for 30% damage reduction"
+        Tooltip: "+6 armor penetration and +6% movement speed"
+        SetBonus: "+6% damage\nHits collect up to one soul per second, up to three. Spend one per hit taken for 30% damage reduction"
     }
     MasqueradeHelm: {
         DisplayName: "Masquerade Werewolf Mask"
-        Tooltip: "8% increased damage and 5% critical strike chance"
-        SetBonus: "The werewolf mask grants 20% melee damage and 12% melee speed"
+        Tooltip: "+6% melee critical strike chance"
+        SetBonus: "+20% melee damage, +12% melee speed and +20 maximum life"
     }
     MasqueradeCoat: {
         DisplayName: "Masquerade Coat"
-        Tooltip: "8% increased damage and 20 maximum life"
+        Tooltip: "+12% damage"
     }
     MasqueradeBoots: {
         DisplayName: "Masquerade Boots"
-        Tooltip: "8% increased damage and 10% movement speed"
+        Tooltip: "+10% movement speed and +6% damage"
     }
     MasqueradeWitchMask: {
         DisplayName: "Masquerade Witch Mask"
-        Tooltip: "8% increased damage and 5% critical strike chance"
-        SetBonus: "The witch mask grants 20% magic damage and reduces mana usage by 18%"
+        Tooltip: "+6% magic critical strike chance and +40 maximum mana"
+        SetBonus: "+26% magic damage and 18% reduced mana usage"
     }
     MasqueradeScarecrowMask: {
         DisplayName: "Masquerade Scarecrow Mask"
-        Tooltip: "8% increased damage and 5% critical strike chance"
-        SetBonus: "The scarecrow mask grants 20% ranged damage and 10% ranged critical chance"
+        Tooltip: "+8 ranged armor penetration"
+        SetBonus: "+26% ranged damage and +10% ranged critical strike chance"
     }
     MasqueradePumpkingMask: {
         DisplayName: "Masquerade Pumpking Mask"
-        Tooltip: "8% increased damage and 5% critical strike chance"
-        SetBonus: "The Pumpking mask grants 20% summon damage and three minion slots"
+        Tooltip: "+1 sentry slot"
+        SetBonus: "+26% summon damage and +3 minion slots"
     }
     MasterpieceHelm: {
         DisplayName: "Masterpiece Helm"
-        Tooltip: "8% increased damage and 5% critical strike chance"
-        SetBonus: "A sketch double echoes your hits in ink at 35% damage, up to 240 every 0.4s"
+        Tooltip: "+7% critical strike chance"
+        SetBonus: "+8% damage\nA sketch double echoes your hits in ink at 35% damage, up to 240 every 0.4s"
     }
     MasterpieceCoat: {
         DisplayName: "Masterpiece Coat"
-        Tooltip: "8% increased damage and 20 maximum life"
+        Tooltip: "+14% damage"
     }
     MasterpieceBoots: {
         DisplayName: "Masterpiece Boots"
-        Tooltip: "8% increased damage and 10% movement speed"
+        Tooltip: "+8% movement speed and +6 armor penetration"
     }
     ProofreaderHelm: {
         DisplayName: "Proofreader Helm"
-        Tooltip: "8% increased damage and 5% critical strike chance"
-        SetBonus: "Double tap {0} to return to safety about 3s ago and restore up to 80 life lost since. Recharges in 30s"
+        Tooltip: "+4% critical strike chance and +4 armor penetration"
+        SetBonus: "+8% damage and +4 defense\nDouble tap {0} to return to your safe position from about 3s ago\nRestores up to 80 life lost since then. Recharges in 30s"
     }
     ProofreaderCoat: {
         DisplayName: "Proofreader Coat"
-        Tooltip: "8% increased damage and 20 maximum life"
+        Tooltip: "+12% damage"
     }
     ProofreaderBoots: {
         DisplayName: "Proofreader Boots"
-        Tooltip: "8% increased damage and 10% movement speed"
+        Tooltip: "+12% movement speed"
     }
     InfernalPlateHelm: {
         DisplayName: "Infernal Plate Helm"
-        Tooltip: "6% increased damage and 5% critical strike chance"
-        SetBonus: "Double tap {0} to stoke the furnace for 10s. Gain 30% damage, lose 16 defense and ignite foes. Recharges in 24s"
+        Tooltip: "+8% melee critical strike chance"
+        SetBonus: "+8% melee damage and +25 maximum life\nDouble tap {0} to stoke the furnace for 10s. Recharges in 24s\nWhile active, gain 30% damage, lose 16 defense and ignite foes on hit"
     }
     InfernalPlateCoat: {
         DisplayName: "Infernal Plate Coat"
-        Tooltip: "6% increased damage and 20 maximum life"
+        Tooltip: "+12% melee damage"
     }
     InfernalPlateBoots: {
         DisplayName: "Infernal Plate Boots"
-        Tooltip: "6% increased damage and 10% movement speed"
+        Tooltip: "+8% melee speed"
     }
     DemonPactHelm: {
         DisplayName: "Demon Pact Helm"
-        Tooltip: "6% increased damage and 5% critical strike chance"
-        SetBonus: "Double tap {0} to change pact. Greed grants 12% critical chance and pickup range, Pride grants 25% damage at a cost of 12 defense, Gluttony boosts regeneration and grants 8% damage reduction"
+        Tooltip: "+5% critical strike chance"
+        SetBonus: "+6% damage and +3% critical strike chance. Double tap {0} to change pact\nGreed grants 12% critical strike chance and increases pickup range\nPride grants 25% damage at a cost of 12 defense\nGluttony boosts life regeneration and grants 8% damage reduction"
     }
     DemonPactCoat: {
         DisplayName: "Demon Pact Coat"
-        Tooltip: "6% increased damage and 20 maximum life"
+        Tooltip: "+10% damage"
     }
     DemonPactBoots: {
         DisplayName: "Demon Pact Boots"
-        Tooltip: "6% increased damage and 10% movement speed"
+        Tooltip: "+8% movement speed and 6% reduced mana usage"
     }
     SpringShoes: {
         DisplayName: "Spring Shoes"
