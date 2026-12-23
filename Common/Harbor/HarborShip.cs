@@ -5,93 +5,112 @@ using FracturedRefrain.Common.ShamanGrove;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
-using Terraria.ModLoader;
 
 namespace FracturedRefrain.Common.Harbor;
 
-// One shared vessel. It is moored until the helm orders departure, so both players
-// can embark, but the pilot can also take a solo trip without moving anyone ashore.
+internal enum VoyageStage : byte { Docked, Departing, Crossing, Arriving }
+
 internal static class HarborShip
 {
     internal const byte Nobody = byte.MaxValue;
     internal static byte Region { get; private set; }
     internal static byte Pilot { get; private set; } = Nobody;
     internal static bool Occupied => Pilot != Nobody;
-    internal static float X { get; private set; }
-    internal static int Heading { get; private set; }
+    internal static bool Docked => Stage == VoyageStage.Docked;
+    internal static int Voyage { get; private set; }
+    internal static byte From { get; private set; }
+    internal static byte To { get; private set; }
+    internal static VoyageStage Stage { get; private set; }
+    internal static int Frame { get; private set; }
+    internal static int Heading => Stage switch { VoyageStage.Departing => 1, VoyageStage.Arriving => -1, _ => 0 };
+    private static int serial, sinceSnapshot;
+    private static float display;
+    internal static float VisualFrame => Main.netMode == NetmodeID.MultiplayerClient ? display : Frame;
     internal static int Mooring(int region) => 16 * (region switch
     {
         0 => HarborMap.Right + 104,
         Grove.Region => Grove.Pier.X + 26,
         _ => HarborMap.Landing(region).X + 110
     });
-    // Halfway between the swimmer's wrap points, out of view at both ends.
     internal static int Marker(int region) => (HarborMap.Limits(region).East - 80 - HarborMap.Current(region) / 2) * 16;
-    internal static bool AtMarker => X >= Marker(Region);
-    internal static bool Docked => X == Mooring(Region) && Heading == 0;
     internal static float Waterline => HarborMap.Sea * 16;
-    private static float Speed => (12 + HarborSystem.Hull) * (1 - HarborSystem.Wear * .08f);
+    internal static float Thrust => Heading == 0 ? 0 :
+        MathHelper.Clamp(((Heading == 1 ? VisualFrame : 90 - VisualFrame) - 15) / 75, 0, 1);
+    internal static float Plank => Docked ? 1 : Heading == 0 ? 0 :
+        MathHelper.Clamp((Heading == 1 ? 15 - VisualFrame : VisualFrame - 75) / 15, 0, 1);
+    internal static float X => MathHelper.Lerp(Mooring(Region), Marker(Region),
+        Stage == VoyageStage.Crossing ? 1 : Thrust * Thrust);
 
     internal static void Reset() => Dock(0);
 
     private static void Dock(byte region)
     {
-        Region = region;
+        Region = From = To = region;
         Pilot = Nobody;
-        Heading = 0;
-        X = Mooring(region);
+        Stage = VoyageStage.Docked;
+        Frame = Voyage = sinceSnapshot = 0;
+        display = 0;
     }
 
+    // Position follows uniquely from the route and phase. No float coordinates on the wire.
     internal static void Write(BinaryWriter writer)
     {
         writer.Write(Region);
         writer.Write(Pilot);
-        writer.Write((sbyte)Heading);
-        writer.Write(X);
+        writer.Write(Voyage);
+        writer.Write(From);
+        writer.Write(To);
+        writer.Write((byte)Stage);
+        writer.Write((byte)Frame);
     }
 
     internal static void Read(BinaryReader reader, bool worldData = false)
     {
-        byte region = reader.ReadByte();
-        byte pilot = reader.ReadByte();
-        int heading = reader.ReadSByte();
-        float x = reader.ReadSingle();
-        // WorldData sends the layout flags after the ship. Standalone packets
-        // can be checked immediately against the loaded world's open routes.
-        if (region > Grove.Region || !worldData && region >= HarborMap.Regions ||
-            Math.Abs(heading) > 1 || !float.IsFinite(x) || x < Mooring(region) || x > Marker(region))
+        byte region = reader.ReadByte(), pilot = reader.ReadByte();
+        int voyage = reader.ReadInt32();
+        byte from = reader.ReadByte(), to = reader.ReadByte();
+        VoyageStage stage = (VoyageStage)reader.ReadByte();
+        int frame = reader.ReadByte();
+        int regions = worldData ? Grove.Region + 1 : HarborMap.Regions;
+        bool crossed = stage == VoyageStage.Arriving || stage == VoyageStage.Crossing && frame >= 90;
+        if (from >= regions || to >= regions || region != (crossed ? to : from) ||
+            stage > VoyageStage.Arriving || frame >= (stage == VoyageStage.Crossing ? 180 : 90) ||
+            (stage == VoyageStage.Docked ? voyage != 0 || from != to || frame != 0 :
+                voyage <= 0 || from == to || pilot == Nobody))
             return;
-        Region = region;
-        Pilot = pilot;
-        Heading = heading;
-        X = x;
+        if (Voyage != voyage || Stage != stage || Region != region || Math.Abs(display - frame) > 20)
+            display = frame;
+        sinceSnapshot = 0;
+        (Region, Pilot, Voyage, From, To, Stage, Frame) = (region, pilot, voyage, from, to, stage, frame);
     }
 
     private static void Send()
     {
         if (Main.netMode != NetmodeID.Server)
             return;
-        ModPacket packet = HarborPackets.Create(PacketType.HarborShip);
+        var packet = HarborPackets.Create(PacketType.HarborShip);
         Write(packet);
         packet.Send();
     }
 
+    internal static bool CanSail(int from, int to) => (uint)from < HarborMap.Regions &&
+        (uint)to < HarborMap.Regions && from != to;
+
     internal static void Handle(HarborPlayer traveler, HarborAction action, byte argument)
     {
-        Player player = traveler.Player;
-        if (action != HarborAction.Course && argument != 0)
+        if (Main.netMode == NetmodeID.MultiplayerClient || action != HarborAction.Course && argument != 0)
             return;
+        Player player = traveler.Player;
         if (!traveler.Sailing)
         {
             if (!HarborSystem.Near(player, HarborMap.Landing(traveler.Region)))
                 return;
             if (action == HarborAction.Ferry && traveler.Region != 0)
             {
-                // The public launch keeps a stranded crew member independent of a recalled ship.
                 traveler.Shore(0);
                 return;
             }
-            if (action != HarborAction.Board)
+            if (action != HarborAction.Board || Shipyard.AwaitingApplication)
                 return;
             if (!HarborSystem.Built || !HarborSystem.Core || Region != traveler.Region || !Docked)
             {
@@ -106,33 +125,19 @@ internal static class HarborShip
             traveler.Move(Deck(player));
             return;
         }
-
-        if (action == HarborAction.Land && Docked)
+        if (!Docked || traveler.Region != Region)
+            return;
+        if (action == HarborAction.Land)
         {
             traveler.Shore(Region);
-            ChoosePilot();
-            Send();
             return;
         }
-        if (player.whoAmI != Pilot || traveler.Region != Region)
+        if (action != HarborAction.Course || player.whoAmI != Pilot || !CanSail(Region, argument))
             return;
-        if (action == HarborAction.Sail && !AtMarker)
-            Heading = 1;
-        else if (action == HarborAction.Turn && X > Mooring(Region))
-            Heading = -1;
-        else if (action == HarborAction.Course && AtMarker && Heading == 0 && argument < HarborMap.Regions && argument != Region)
-        {
-            Dock(argument);
-            foreach (Player member in Main.ActivePlayers)
-            {
-                HarborPlayer crew = member.GetModPlayer<HarborPlayer>();
-                if (crew.Sailing && !member.dead)
-                    crew.Shore(argument);
-            }
-            HarborSystem.LogVoyage();
-        }
-        else
-            return;
+        Voyage = ++serial;
+        From = Region;
+        To = argument;
+        Stage = VoyageStage.Departing;
         Send();
     }
 
@@ -140,34 +145,79 @@ internal static class HarborShip
         player.GetModPlayer<HarborPlayer>().Sailing &&
         (Main.netMode != NetmodeID.Server || Netplay.Clients[player.whoAmI].State == 10);
 
-    private static void ChoosePilot()
+    internal static void CheckPilot()
     {
-        if (Occupied && Aboard(Main.player[Pilot]))
+        if (Main.netMode == NetmodeID.MultiplayerClient || !Occupied || Aboard(Main.player[Pilot]))
             return;
         foreach (Player player in Main.ActivePlayers)
             if (Aboard(player))
             {
                 Pilot = (byte)player.whoAmI;
+                Send();
                 return;
             }
+        // Region changes only at the covered midpoint, so it is also the rollback port.
         Dock(Region);
+        Send();
     }
 
     internal static void Update()
     {
-        if (!Occupied)
-            return;
-        if (Main.netMode != NetmodeID.MultiplayerClient && !Aboard(Main.player[Pilot]))
+        if (Main.netMode == NetmodeID.MultiplayerClient)
         {
-            ChoosePilot();
-            Send();
-        }
-        if (Heading == 0)
+            // Predict at most one send interval. Never advance a phase, migrate or settle here.
+            if (!Docked)
+            {
+                int end = Stage == VoyageStage.Crossing ? 179 : 89;
+                int estimate = Math.Min(end, Frame + Math.Min(20, ++sinceSnapshot));
+                display = MathHelper.Lerp(Math.Min(display + 1, end), estimate, .22f);
+            }
             return;
-        X = Math.Clamp(X + Heading * Speed, Mooring(Region), Marker(Region));
-        if (AtMarker && Heading > 0 || X == Mooring(Region) && Heading < 0)
-            Heading = 0;
-        if (Heading == 0 || Main.GameUpdateCount % 20 == 0)
+        }
+        CheckPilot();
+        if (Docked)
+            return;
+
+        Frame++;
+        if (Stage == VoyageStage.Crossing && Frame == 90)
+        {
+            Region = To;
+            Send();
+            foreach (Player player in Main.ActivePlayers)
+            {
+                if (!Aboard(player))
+                    continue;
+                var crew = player.GetModPlayer<HarborPlayer>();
+                crew.Region = Region;
+                crew.Sync();
+                crew.Move(Deck(player));
+            }
+            return;
+        }
+        if (Frame == (Stage == VoyageStage.Crossing ? 180 : 90))
+        {
+            if (Stage == VoyageStage.Arriving)
+            {
+                Dock(To);
+                foreach (Player player in Main.ActivePlayers)
+                    if (Aboard(player))
+                        player.GetModPlayer<HarborPlayer>().Shore(Region);
+                HarborSystem.LogVoyage();
+            }
+            else
+            {
+                Stage++;
+                Frame = 0;
+                if (Stage == VoyageStage.Crossing && Main.netMode == NetmodeID.Server)
+                    foreach (Player player in Main.ActivePlayers)
+                        if (Aboard(player))
+                        {
+                            RemoteClient.CheckSection(player.whoAmI, new Vector2(Marker(To), Waterline));
+                            RemoteClient.CheckSection(player.whoAmI, HarborMap.Landing(To).ToWorldCoordinates());
+                        }
+            }
+        }
+        if (Frame % 20 == 0)
             Send();
     }
 
@@ -179,10 +229,10 @@ internal static class HarborShip
         if (!Occupied)
             return;
         Player player = traveler.Player;
-        player.position = Deck(player);
-        player.velocity = Vector2.Zero;
-        player.fallStart = (int)player.position.Y / 16;
         if (player.mount.Active)
             player.mount.Dismount(player);
+        player.position = Deck(player);
+        player.velocity = Vector2.Zero;
+        player.fallStart = player.fallStart2 = (int)player.position.Y / 16;
     }
 }

@@ -14,7 +14,7 @@ using Terraria.UI;
 namespace FracturedRefrain.Common.Harbor;
 
 [Autoload(Side = ModSide.Client)]
-public sealed class HarborInterface : ModSystem
+public sealed partial class HarborInterface : ModSystem
 {
     private static readonly Color Brass = new(247, 202, 134);
     private static readonly Color Foam = new(175, 245, 241);
@@ -26,6 +26,11 @@ public sealed class HarborInterface : ModSystem
         if (Main.gameMenu || Main.hideUI || Main.mapFullscreen || Main.netMode == NetmodeID.Server ||
             !HarborMap.Active)
             return;
+        if (Crossing)
+        {
+            layers.Add(new LegacyGameInterfaceLayer("FracturedRefrain: Crossing", DrawCrossing, InterfaceScaleType.UI));
+            return;
+        }
         int index = layers.FindIndex(layer => layer.Name == "Vanilla: Mouse Text");
         if (index >= 0)
             layers.Insert(index, new LegacyGameInterfaceLayer("FracturedRefrain: Harbor", Draw, InterfaceScaleType.UI));
@@ -33,11 +38,11 @@ public sealed class HarborInterface : ModSystem
 
     private static void Fill(Rectangle area, Color color) => Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, area, color);
 
-    private static void Label(string text, int x, int y, Color color, int width)
+    private static void Label(string text, int x, int y, Color color, int width, float maxScale = 1)
     {
         var font = FontAssets.MouseText.Value;
         Vector2 size = font.MeasureString(text);
-        float scale = Math.Min(1f, (width - 16) / Math.Max(1, size.X));
+        float scale = Math.Min(maxScale, (width - 16 * maxScale) / Math.Max(1, size.X));
         Utils.DrawBorderStringFourWay(Main.spriteBatch, font, text, x, y, color, Ink, size / 2, scale);
     }
 
@@ -103,9 +108,22 @@ public sealed class HarborInterface : ModSystem
         int cx = Main.screenWidth / 2, y = Main.screenHeight - 86;
         int width = Math.Min(344, Main.screenWidth - 28);
         HarborPlayer visit = player.GetModPlayer<HarborPlayer>();
-        if (visit.Sailing)
+        if (InYard && Shipyard.Available(player))
         {
-            Helm(visit, cx, y, width);
+            DrawYard(player);
+            return true;
+        }
+        if (visit.Sailing || AtPier(visit))
+        {
+            if (visit.Sailing && !HarborShip.Docked)
+                return true;
+            if (chartOpen)
+                DrawChart(visit);
+            else if (Choice(new(cx - width / 2, y - 18, width, 36), Text("Chart")))
+            {
+                chartOpen = true;
+                target = visit.Region == 0 ? HarborMap.Regions - 1 : 0;
+            }
             return true;
         }
         if (visit.InArcade)
@@ -132,13 +150,6 @@ public sealed class HarborInterface : ModSystem
             int room = visit.Room;
             if (HarborSystem.Broken(room) || HarborSystem.Near(player, HarborRooms.Entry(room)))
                 DoorButton(cx, y, width, Text("LeaveRoom"), HarborAction.LeaveRoom, room);
-            return true;
-        }
-        if (HarborSystem.Near(player, HarborMap.Landing(visit.Region)))
-        {
-            if (visit.Region != 0)
-                Button(cx, y - 42, width, Text("Ferry"), HarborAction.Ferry);
-            Button(cx, y, width, Text("Board"), HarborAction.Board);
             return true;
         }
         if (visit.Region == Grove.Region)
@@ -173,36 +184,6 @@ public sealed class HarborInterface : ModSystem
         return true;
     }
 
-    private static void Helm(HarborPlayer visit, int x, int y, int width)
-    {
-        bool captain = visit.Player.whoAmI == HarborShip.Pilot;
-        if (HarborShip.AtMarker && HarborShip.Heading == 0 && captain)
-        {
-            int top = Main.screenHeight / 2 - 82;
-            Fill(new(x - width / 2 - 9, top - 24, width + 18, 191 + (HarborMap.Regions - 3) * 43), Ink * .92f);
-            Label(Text("Chart"), x, top, Foam, width);
-            int row = top + 39;
-            for (int i = 0; i < HarborMap.Regions; i++)
-            {
-                if (i == visit.Region)
-                    continue;
-                Button(x, row, width, Text("Route" + i), HarborAction.Course, i);
-                row += 43;
-            }
-            Button(x, row, width, Text("Turn"), HarborAction.Turn);
-            return;
-        }
-        if (HarborShip.Docked)
-        {
-            if (captain)
-                Button(x, y - 42, width, Text("Sail"), HarborAction.Sail);
-            Button(x, y, width, Text("Land"), HarborAction.Land);
-            return;
-        }
-        if (captain)
-            Button(x, y, width, Text(HarborShip.Heading > 0 ? "Turn" : "Sail"),
-                HarborShip.Heading > 0 ? HarborAction.Turn : HarborAction.Sail);
-        else
-            Label(Text("Passenger"), x, y, Foam, width);
-    }
+    private static bool AtPier(HarborPlayer visit) => visit.Room < 0 && !visit.InAnyArcade &&
+        HarborSystem.Near(visit.Player, HarborMap.Landing(visit.Region));
 }

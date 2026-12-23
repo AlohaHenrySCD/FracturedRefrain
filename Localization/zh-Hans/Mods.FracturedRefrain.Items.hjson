@@ -575,3 +575,18 @@ RubyFlame: {
     DisplayName: 红宝石火焰
     Tooltip: 西灯塔背后有一道火焰形的凹槽。过门后，火焰会飞回掌心。
 }
+
+TideCedarKeel: {
+    DisplayName: 潮杉龙骨木
+    Tooltip: 造船需要 24 份，交给布鲁诺
+}
+
+LighthouseBrassBand: {
+    DisplayName: 灯塔黄铜箍
+    Tooltip: 造船需要 10 份，交给布鲁诺
+}
+
+StarTideCanvas: {
+    DisplayName: 星汐帆布
+    Tooltip: 造船需要 8 份，交给布鲁诺
+}

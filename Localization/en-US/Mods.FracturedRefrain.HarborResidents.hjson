@@ -73,13 +73,10 @@ HarborVera: {
 
 HarborBruno: {
 	DisplayName: Bruno the Shipwright
-	Greeting: There's an unclaimed boat in the old dock. Sound keel on her! Promise to take her to sea and I'll fit her out for free.
-	Work: Build first boat
+	Greeting: Bring 24 keels, 10 brass bands and 8 lengths of canvas to the yard. I sell all three. Mori fits the core for free.
 	Returning: Come alongside. Let's see that hull. Repairs are on me. For the open sea, see Mori about a navigation core.
-	Repair: Repair boat
-	Ask: What was her name?
-	Reply: All that was left on the stern was a faded star. I give it a fresh coat of gold every year. Your turn this year.
 	Closed: Can't hoist a boat with those beams loose. Fix the dock at the door and we'll get to work.
+	Yard: Shipyard
 }
 
 HarborCecil: {
@@ -102,7 +99,7 @@ HarborLia: {
 
 HarborMori: {
 	DisplayName: Mori the Mechanic
-	Greeting: Sailing beyond the buoys? You'll need a navigation core. Leave the boat with me. Parts and labor are on the house.
+	Greeting: Has Bruno finished the ship? The basic navigation core is free and takes no fitting slot.
 	Work: Fit navigation core
 	Ask: Where do I go next?
 	Reply: Ask Finn about routes. If he says he can steer with his eyes shut, remember that's how I lost half my railing.
@@ -120,7 +117,7 @@ HarborOde: {
 
 HarborFinn: {
 	DisplayName: Finn the Navigator
-	Greeting: Have Mori fit a core before you sail offshore, then see me for routes. Take a good look back at the harbor before you go.
+	Greeting: Open the chart at the east pier. Choose a port and wait for your crew. First aboard takes the helm.
 	Work: Check routes
 	Ask: Ever get lost?
 	Reply: Never! Though once, in a thick fog, a piece of Mori's railing wandered right across my bow.

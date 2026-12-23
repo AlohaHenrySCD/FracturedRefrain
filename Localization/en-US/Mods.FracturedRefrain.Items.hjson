@@ -576,3 +576,18 @@ RubyFlame: {
     DisplayName: Ruby Flame
     Tooltip: Fits a hollow behind the western beacon. It returns to your palm as you pass through.
 }
+
+TideCedarKeel: {
+    DisplayName: Tide Cedar Keel
+    Tooltip: Bring 24 to Bruno to build your ship
+}
+
+LighthouseBrassBand: {
+    DisplayName: Lighthouse Brass Band
+    Tooltip: Bring 10 to Bruno to build your ship
+}
+
+StarTideCanvas: {
+    DisplayName: Star Tide Canvas
+    Tooltip: Bring 8 to Bruno to build your ship
+}

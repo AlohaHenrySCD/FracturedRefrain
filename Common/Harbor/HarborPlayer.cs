@@ -30,7 +30,26 @@ public sealed class HarborPlayer : ModPlayer
     private Vector2 origin, destination;
 
     public override void OnEnterWorld() => BeginVisit();
-    public override void PlayerDisconnect() => BeginVisit();
+    public override void PlayerDisconnect()
+    {
+        Shipyard.Disconnect(Player);
+        BeginVisit();
+    }
+
+    public override void SetControls()
+    {
+        if (Main.netMode == NetmodeID.Server || Main.myPlayer != Player.whoAmI)
+            return;
+        if (Shipyard.Busy)
+        {
+            Main.playerInventory = false;
+            Player.controlInv = Player.controlThrow = Player.controlQuickHeal = Player.controlQuickMana = false;
+        }
+        if (Shipyard.Busy || Sailing && !HarborShip.Docked)
+            Player.controlUseItem = Player.controlUseTile = Player.controlHook = Player.controlMount = false;
+    }
+
+    public override bool CanUseItem(Item item) => !Shipyard.Busy && (!Sailing || HarborShip.Docked);
     public override void OnRespawn() => ResetVisit();
 
     internal void BeginVisit()
@@ -58,7 +77,10 @@ public sealed class HarborPlayer : ModPlayer
         RevokeNeon();
         Room = -1;
         Region = 0;
+        bool aboard = Sailing;
         InArcade = Lit = Sailing = InHarbor = false;
+        if (aboard)
+            HarborShip.CheckPilot();
         Delay = airborne = transferTicks = 0;
     }
 
@@ -310,18 +332,19 @@ public sealed class HarborPlayer : ModPlayer
         !Collision.WetCollision(position, width, height);
 
     // Search from the original door outwards; never remove a player's build for a landing.
-    internal bool FindFloor(Point door, out Vector2 target)
+    internal bool FindFloor(Point door, out Vector2 target, int radius = 10, int rise = 12)
     {
-        for (int dy = 0; dy <= 12; dy++)
-            for (int i = 0; i <= 20; i++)
+        for (int dy = 0; dy <= rise; dy++)
+            for (int i = 0; i <= 2 * radius; i++)
             {
                 int x = door.X + (i % 2 == 0 ? i / 2 : -(i + 1) / 2);
                 int y = door.Y - dy;
                 Tile tile = Main.tile[x, y];
-                if (!tile.HasUnactuatedTile || !(Main.tileSolid[tile.TileType] || Main.tileSolidTop[tile.TileType]))
+                if (!tile.HasUnactuatedTile || tile.IsHalfBlock || tile.Slope != SlopeType.Solid ||
+                    !(Main.tileSolid[tile.TileType] || Main.tileSolidTop[tile.TileType] && tile.TileFrameY == 0))
                     continue;
                 target = new Vector2(x * 16 + 8 - Player.width / 2, y * 16 - Player.height);
-                if (Safe(target, Player))
+                if (Safe(target, Player) && !Collision.LavaCollision(target, Player.width, Player.height))
                     return true;
             }
         target = default;
@@ -543,23 +566,37 @@ public sealed class HarborPlayer : ModPlayer
 
     internal void Shore(byte destination)
     {
-        if (!FindFloor(HarborMap.Landing(destination), out Vector2 spot))
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+        // On an island every exit is tied to the same six-tile interaction circle.
+        Vector2 spot;
+        if (destination > 0 && destination < HarborMap.Regions &&
+            FindLanding(HarborMap.Landing(destination), out Vector2 feet))
         {
-            // A sealed quay must not strand anyone in an invalidated interior.
-            int x = destination == 0 ? HarborMap.UpperShore : HarborMap.Landing(destination).X + 72;
-            spot = new Vector2(x * 16, HarborMap.Sea * 16 - Player.height);
-            while (!Safe(spot, Player) && spot.Y > (HarborMap.Ceiling + 2) * 16)
-                spot.Y -= 16;
-            if (!Safe(spot, Player))
+            StopForTransfer();
+            spot = feet - new Vector2(Player.width / 2, Player.height);
+        }
+        else
+        {
+            destination = 0;
+            if (!FindFloor(HarborCity.Berth, out spot) && !FindFloor(HarborCity.Berth, out spot, 64, 32) &&
+                !FindFloor(HarborMap.ReturnGate, out spot, 32, 24) &&
+                !FindFloor(HarborMap.Arrival, out spot, 32, 24))
             {
-                HarborSystem.Tell(Player, "Blocked");
+                ReleaseToStarSea();
+                HarborSystem.ReturnToMain(Player);
                 return;
             }
         }
         RevokeNeon();
+        bool aboard = Sailing;
         InArcade = Lit = Sailing = false;
         Room = -1;
         Region = destination;
+        InHarbor = true;
+        pendingArrival = false;
+        if (aboard)
+            HarborShip.CheckPilot();
         Sync();
         Move(spot);
     }

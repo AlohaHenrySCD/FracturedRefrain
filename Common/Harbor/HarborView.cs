@@ -93,6 +93,21 @@ public sealed partial class HarborView : ModSystem
                 }
             }
             Mark(HarborMap.Landing(visit.Region), Glow);
+            if (visit.Region == Grove.Region)
+            {
+                int post = Grove.Pier.X * 16 - sx + 58, top = Grove.Pier.Y * 16 - sy;
+                Block(post - 4, top - 95, 8, 95, Rope);
+                Block(post - 25, top - 65, 50, 25, Gold);
+                Block(post - 22, top - 62, 44, 19, Dark);
+                Block(post - 12, top - 53, 24, 3, Gold);
+                Block(post + 8, top - 57, 5, 11, Gold);
+                Color mist = new(161, 255, 137);
+                Block(post - 11, top - 102, 22, 28, Dark);
+                Block(post - 8, top - 98, 16, 20, mist);
+                Block(post - 14, top - 104, 28, 5, Gold);
+                Star(post, top - 88, mist);
+                Lighting.AddLight(Grove.Pier.ToWorldCoordinates(58, -88), .24f, .62f, .19f);
+            }
             int buoy = HarborShip.Marker(visit.Region) - sx;
             Block(buoy - 13, sea - 8 + pulse, 26, 10, Rope);
             Block(buoy - 9, sea - 13 + pulse, 18, 6, Gold);
@@ -100,37 +115,79 @@ public sealed partial class HarborView : ModSystem
             Star(buoy, sea - 54 + pulse, White);
             int ship = (int)HarborShip.X - sx;
             if (HarborSystem.Built && HarborShip.Region == visit.Region && ship > -240 && ship < Main.screenWidth + 240)
-                DrawShip(ship, sea, time, Block, Line, Star);
+            {
+                if (visit.Region == Grove.Region || visit.Region == 0 && HarborSystem.CompactQuay)
+                    Gangplank(HarborShip.Mooring(visit.Region) - sx, sea, visit.Region, HarborSystem.Hull,
+                        HarborShip.Plank, Block, Line);
+                DrawShip(ship, sea, time, Appearance.Current, Block, Line, Star);
+                DrawParts(ship, sea, time, 1);
+            }
         }
         Main.spriteBatch.End();
     }
 
-    // The map exporter uses the same hull, sails and gangplank as the client.
-    internal static void DrawShip(int x, int y, float time,
-        Action<int, int, int, int, Color> block,
-        Action<int, int, int, int, Color, int> line,
-        Action<int, int, Color> star)
+    internal static void Gangplank(int x, int y, int region, int hull, float amount,
+        Action<int, int, int, int, Color> block, Action<int, int, int, int, Color, int> line)
     {
-        int width = 108 + 8 * HarborSystem.Hull;
-        if (HarborSystem.CompactQuay && HarborShip.Region == 0 && HarborShip.Docked)
+        if (amount <= 0)
+            return;
+        bool grove = region == Grove.Region;
+        int start = x + (grove ? Grove.Pier.X + 8 : HarborMap.PierEnd - 1) * 16 - HarborShip.Mooring(region);
+        int top = y - (HarborMap.Sea - HarborMap.Ground) * 16;
+        int end = (int)MathHelper.Lerp(start, x - 86 - 8 * hull, amount);
+        int bottom = (int)MathHelper.Lerp(top, y - 32, amount);
+        Color trim = grove ? new Color(128, 184, 88) : Gold;
+        line(start, top, end, bottom, Dark, 10);
+        line(start, top, end, bottom, grove ? Rope : Gold, 5);
+        line(start, top - 29, end, bottom - 29, trim, 3);
+        for (int k = 0; k <= 3; k++)
         {
-            int start = x + (HarborMap.PierEnd - 1) * 16 - HarborShip.Mooring(0);
-            int top = y - (HarborMap.Sea - HarborMap.Ground) * 16;
-            int end = x - width + 22;
-            line(start, top, end, y - 32, Dark, 10);
-            line(start, top, end, y - 32, Gold, 4);
-            line(start, top - 29, end, y - 61, Rope, 3);
-            for (int k = 0; k <= 3; k++)
+            int post = start + (end - start) * k / 3;
+            int foot = top + (bottom - top) * k / 3;
+            block(post, foot - 30, 4, 32, Dark);
+            block(post - 1, foot - 31, 6, 4, Gold);
+            if (grove)
             {
-                int post = start + (end - start) * k / 3;
-                int foot = top + (y - 32 - top) * k / 3;
-                block(post, foot - 30, 4, 32, Dark);
-                block(post - 1, foot - 31, 6, 4, Gold);
+                block(post + 2, foot, 2, 14 + k * 4, trim);
+                block(post - 2, foot + 7, 6, 4, trim);
             }
         }
-        int draft = 6 + HarborSystem.Hull * 2;
-        int direction = HarborShip.Heading < 0 ? -1 : 1;
-        Color boards = Timber[HarborSystem.Hull], cloth = Canvas[HarborSystem.Sail];
+    }
+
+    internal readonly record struct Appearance(int Hull, int Sail, int Wear, int Heading = 0, float Thrust = 0)
+    {
+        internal static Appearance Current => new(HarborSystem.Hull, HarborSystem.Sail, HarborSystem.Wear,
+            HarborShip.Heading, HarborShip.Thrust);
+    }
+
+    internal static void DrawParts(int x, int y, float time, float scale)
+    {
+        foreach (var slot in ShipModRegistry.Slots)
+        {
+            ShipMod mod = ShipModRegistry.Active(slot);
+            if (mod?.Draw == null)
+                continue;
+            Vector2 offset = mod.Anchor switch
+            {
+                ShipAnchor.Prow => new(100, -38),
+                ShipAnchor.Keel => new(0, -8),
+                ShipAnchor.Mast => new(-53, -180),
+                ShipAnchor.Helm => new(-38, -46),
+                _ => Vector2.Zero
+            };
+            mod.Draw(new Vector2(x, y) + offset * scale, time);
+        }
+    }
+
+    internal static void DrawShip(int x, int y, float time, Appearance look,
+        Action<int, int, int, int, Color> block,
+        Action<int, int, int, int, Color, int> line,
+        Action<int, int, Color> star, bool wake = true)
+    {
+        int width = 108 + 8 * look.Hull;
+        int draft = 6 + look.Hull * 2;
+        int direction = look.Heading < 0 ? -1 : 1;
+        Color boards = Timber[look.Hull], cloth = Canvas[look.Sail];
         for (int side = -1; side <= 1; side += 2)
         {
             int mast = x + side * 53;
@@ -147,7 +204,7 @@ public sealed partial class HarborView : ModSystem
                 int half = 30 + tier * 10;
                 for (int j = 0; j < 40; j += 2)
                 {
-                    int swell = (int)(MathF.Sin(j * MathHelper.Pi / 40) * (6 + MathF.Sin(time * 2)));
+                    int swell = (int)(MathF.Sin(j * MathHelper.Pi / 40) * (6 + 11 * look.Thrust + MathF.Sin(time * 2)));
                     int left = mast - half + direction * swell - j / 10;
                     block(left, top + j, half * 2 + j / 5, 2, Color.Lerp(White, cloth, .28f + j * .011f));
                     for (int rib = 0; rib <= 4; rib++)
@@ -167,11 +224,20 @@ public sealed partial class HarborView : ModSystem
         for (int i = -4; i <= 4; i++)
         {
             block(x + i * 20 - 5, y - 22, 10, 10, Dark);
-            block(x + i * 20 - 3, y - 20, 6, 6, i + 4 < HarborSystem.Wear ? Rope : Gold);
+            block(x + i * 20 - 3, y - 20, 6, 6, i + 4 < look.Wear ? Rope : Gold);
+        }
+        if (!wake)
+            return;
+        for (int i = 0; i < 36 * look.Thrust; i++)
+        {
+            float t = (time * 2 + .271f * i) % 1;
+            int wakeX = x - direction * (width - 18 + (int)(120 * t));
+            int spray = (int)((8 + i % 6 * 4) * MathF.Sin(t * MathHelper.Pi));
+            block(wakeX, y - spray, 4 + i % 5, 3, White * (1 - t));
         }
         for (int i = 0; i < 16; i++)
         {
-            int offset = (int)((time * (HarborShip.Heading == 0 ? 10 : 80) + i * 43) % 230);
+            int offset = (int)((time * (10 + 85 * look.Thrust) + i * 43) % 230);
             block(x + direction * (101 - offset), y + (i % 4) * 3, 7 + i, 2, Glow * .8f);
         }
     }

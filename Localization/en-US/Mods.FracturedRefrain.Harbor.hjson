@@ -7,23 +7,21 @@ Occupied: Someone is still inside. Wait for them to leave before repairing the h
 Obstructed: Move any furniture or chests blocking the breach first.
 Restored: Good as new! The door is open again.
 Blocked: The doorway is blocked. Clear a little space first.
-NeedHull: Bruno at the eastern dry dock needs a new owner for an old boat.
-NeedCore: Visit Mori upstairs to fit a navigation core before boarding.
-Directions: Board at the blue star on the east quay. Sail to the golden buoy to choose your destination.
+NeedHull: "Buy the three materials from Bruno and build your ship at his yard."
+NeedCore: "Ask Mori to fit the basic navigation core for free."
+Directions: "Open the chart at the east pier, choose a port and board. The captain sets sail."
 Away: The ship is away. Ode can recall it once everyone is ashore.
-Built: She's yours! Have Mori fit a navigation core before you set sail.
-Repaired: Hull patched. She'll make full speed again!
-ChangedHull: Fitted a new hull with a different draft and sailing speed.
+Built: "Ship built! Mori will fit the basic navigation core for free."
+Repaired: "Hull patched. All wear cleared."
+ChangedHull: "Hull changed."
 ChangedSail: Changed the sails to another color.
-Equipped: Navigation core fitted. Board at the blue star on the east quay.
+Equipped: "Core fitted. Open the chart at the east pier."
 Recalled: Your ship is moored at the east quay.
-Board: Board the shared ship
-Sail: Set sail for the buoy
-Turn: Turn back to the mooring
+Board: "Board ship"
+Sail: "Set sail"
 Land: Step ashore
-Passenger: The captain is at the helm
-Ferry: Take the ferry to Thousand Sails
-Chart: Choose your next port of call
+Ferry: "Emergency ferry home"
+Chart: "Star Sea chart"
 Route0: Thousand Sails · East Quay
 Route1: Ochre Isle · Broken Arches
 Route2: Frost Reef · Ice Shelf
@@ -33,7 +31,7 @@ LeaveArcade: Return to the western beacon
 TradeLeaf: He holds the leaf up to the candle and slips you the Ruby Flame.
 TradeFlame: “Every vein intact. Here, take it back.”
 PrismRecipe: Carry a Firmament Debug Prism
-Route3: Cursed Marsh · Shaman Grove
+Route3: "Evil Forest · Cursed Marsh"
 Grove14: Herb Lodge
 Grove15: Elders' Hall
 Grove16: Woodcarver's Workshop
@@ -44,3 +42,54 @@ LeafSlot: A leaf-shaped hollow marks the stone.
 PlaceLeaf: Place the Emerald Leaf
 EnterNeon: Touch the glowing leaf to enter the arcade
 LeaveNeon: Return to the hidden chamber
+Yard: "Bruno's Shipyard"
+Tab0: "Build"
+Tab1: "Refit"
+Tab2: "Maintenance"
+CoreOn: "Basic navigation core · fitted"
+CoreOff: "Basic navigation core · missing"
+Hull0: "Cedar sloop"
+Hull1: "Blue steel brig"
+Hull2: "Rosewood brig"
+Sail0: "Scarlet sails"
+Sail1: "Teal sails"
+Sail2: "Amber sails"
+Sail3: "Violet sails"
+Condition: "Wear {0}/3    ·    Fittings {1}/4"
+Price: "Base cost 60 gold · materials only"
+Build: "Build with materials"
+Complete: "Ship complete"
+Supply: "Buy supplies from Bruno and keep them in your inventory."
+RepairInfo: "Each voyage adds one wear, up to three."
+RepairOde: "Disembark first. Ode can recall an empty ship."
+Repair: "Repair for free"
+Bow: "Bow"
+Hull: "Hull"
+Rigging: "Rigging"
+Navigation: "Navigation"
+BowInfo: "Bow · propulsion and wave cutters"
+HullInfo: "Hull · structural reinforcement"
+RiggingInfo: "Rigging · sails and wings"
+NavigationInfo: "Navigation · instruments for new routes"
+Vacant: "Empty"
+Unknown: "Unknown fitting · inactive"
+NoParts: "No matching parts. Look for fittings on your travels. Shipyard materials cannot be fitted."
+Next: "Next"
+Install: "Install"
+Remove: "Remove"
+Pending: "Checking inventory…"
+OrderCancelled: "Shipyard order cancelled. The inventory exchange could not be completed."
+OrderRejected: "Order declined. Check the ship, supplies and inventory space."
+Refitted: "Ship fittings updated."
+PortInfo0: "East quay, shipyard and beacons."
+PortInfo1: "Sandstone arches of a ruined outpost."
+PortInfo2: "Glacial ridges scatter starlight."
+Here: "Current port"
+Open: "Route open"
+NoShip: "No ship yet"
+Crew: "Travelers"
+Ashore: "Ashore"
+Pilot: "At the helm"
+Aboard: "Aboard"
+Underway: "The shared ship is underway."
+Moored: "Moored at {0}"
