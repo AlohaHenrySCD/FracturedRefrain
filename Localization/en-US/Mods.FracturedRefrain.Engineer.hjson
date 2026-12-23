@@ -1,10 +1,12 @@
 NPCs: {
-    ChiefEngineer.DisplayName: Chief Engineer
-    RailArm.DisplayName: Live Rail Arm
-    HammerArm.DisplayName: Drop Hammer Arm
+	ChiefEngineer.DisplayName: Chief Engineer
+	RailArm.DisplayName: Live Rail Arm
+	HammerArm.DisplayName: Drop Hammer Arm
 }
 
 Projectiles: {
-    LiveRail.DisplayName: Live Rail
-    DropHammer.DisplayName: Drop Hammer
+	LiveRail.DisplayName: Live Rail
+	DropHammer.DisplayName: Drop Hammer
+	RivetFan.DisplayName: Red-Hot Rivets
+	FurnaceCross.DisplayName: Furnace Cross
 }

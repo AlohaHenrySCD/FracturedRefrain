@@ -1,6 +1,5 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using ReLogic.Content;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
@@ -17,7 +16,7 @@ public abstract class FactoryArm : EngineerPart
     public override void SetDefaults()
     {
         NPC.width = NPC.height = 78;
-        NPC.lifeMax = 1300;
+        NPC.lifeMax = 1800;
         NPC.defense = 22;
         NPC.knockBackResist = NPC.npcSlots = NPC.value = 0;
         NPC.noGravity = NPC.noTileCollide = NPC.lavaImmune = NPC.netAlways = true;
@@ -46,19 +45,26 @@ public abstract class FactoryArm : EngineerPart
     {
         if (Main.netMode == NetmodeID.Server || Parent is not ChiefEngineer boss) return false;
         var texture = TextureAssets.Npc[Type].Value;
-        var link = ModContent.Request<Texture2D>("FracturedRefrain/Common/Hardmode/Engineer/ArmLink",
-            AssetRequestMode.ImmediateLoad).Value;
+        var link = ChiefEngineer.PartTexture("ArmLink");
+        var wheel = ChiefEngineer.PartTexture("Flywheel");
         int side = Side == ChiefEngineer.Rail ? -1 : 1;
-        Vector2 shoulder = boss.NPC.Center + new Vector2(side * 62, 12);
-        Vector2 span = NPC.Center - shoulder;
-        int count = (int)System.Math.Ceiling(span.Length() / (link.Width - 2));
-        float angle = span.ToRotation();
+        Vector2 shoulder = boss.NPC.Center - screenPos + new Vector2(side * 62, 0);
+        Vector2 wrist = NPC.Center - screenPos - new Vector2(0, 20);
+        Vector2 elbow = Vector2.Lerp(shoulder, wrist, .56f) - new Vector2(0, 33);
         Color tint = NPC.dontTakeDamage ? Color.Gray : Color.White;
-        for (int i = 0; i < count; i++)
-            spriteBatch.Draw(link, shoulder + span * ((i + .5f) / count) - screenPos, null,
-                tint, angle, link.Size() / 2, 1f, 0, 0);
+        Piston(shoulder, elbow);
+        Piston(elbow, wrist);
+        spriteBatch.Draw(wheel, shoulder, null, tint, (elbow - shoulder).ToRotation(), wheel.Size() / 2, .26f, 0, 0);
+        spriteBatch.Draw(wheel, elbow, null, tint, side * boss.WheelAngle, wheel.Size() / 2, .34f, 0, 0);
         spriteBatch.Draw(texture, NPC.Center - screenPos, null, tint, 0, texture.Size() / 2, 1f, 0, 0);
         return false;
+
+        void Piston(Vector2 start, Vector2 end)
+        {
+            Vector2 span = end - start;
+            spriteBatch.Draw(link, (start + end) * .5f, null, tint, span.ToRotation(), link.Size() / 2,
+                new Vector2(span.Length() / link.Width, 1f), SpriteEffects.None, 0);
+        }
     }
 }
 

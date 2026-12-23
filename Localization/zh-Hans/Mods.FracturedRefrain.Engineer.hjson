@@ -1,10 +1,12 @@
 NPCs: {
-    ChiefEngineer.DisplayName: 总工程师
-    RailArm.DisplayName: 电轨左臂
-    HammerArm.DisplayName: 重锤右臂
+	ChiefEngineer.DisplayName: 总工程师
+	RailArm.DisplayName: 电轨左臂
+	HammerArm.DisplayName: 重锤右臂
 }
 
 Projectiles: {
-    LiveRail.DisplayName: 高压电轨
-    DropHammer.DisplayName: 落锤冲击
+	LiveRail.DisplayName: 高压电轨
+	DropHammer.DisplayName: 落锤冲击
+	RivetFan.DisplayName: 炽热铆钉
+	FurnaceCross.DisplayName: 熔炉十字
 }

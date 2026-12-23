@@ -19,7 +19,8 @@ public abstract class FactoryHazard : ModProjectile
     protected abstract int Duration { get; }
     protected int Age => (int)Projectile.ai[2];
     protected Point Anchor => Projectile.Center.ToPoint();
-    private bool Active => ChiefEngineer.Resolve((int)Projectile.ai[0], (int)Projectile.ai[1])?.Working(Side) == true;
+    protected ChiefEngineer Boss => ChiefEngineer.Resolve((int)Projectile.ai[0], (int)Projectile.ai[1]);
+    private bool Active => Boss?.Working(Side) == true;
 
     public override void SetStaticDefaults() => ProjectileID.Sets.DrawScreenCheckFluff[Type] = 1200;
 
@@ -83,12 +84,18 @@ public abstract class FactoryHazard : ModProjectile
 public sealed class LiveRail : FactoryHazard
 {
     internal override int Side => ChiefEngineer.Rail;
-    protected override int Warning => 90;
+    protected override int Warning => 72;
     protected override int Duration => Warning + 30;
     private const int HalfGap = 4 * 16, Span = 64 * 16;
 
-    private Rectangle Rail(bool left) => new(Anchor.X + (left ? -Span : HalfGap), Anchor.Y - 10,
-        Span - HalfGap, 20);
+    private bool Vertical => Projectile.velocity.Y != 0;
+    private Rectangle Rail(bool first)
+    {
+        int offset = first ? -Span : HalfGap;
+        return Vertical
+            ? new Rectangle(Anchor.X - 10, Anchor.Y + offset, 20, Span - HalfGap)
+            : new Rectangle(Anchor.X + offset, Anchor.Y - 10, Span - HalfGap, 20);
+    }
 
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) =>
         Rail(true).Intersects(targetHitbox) || Rail(false).Intersects(targetHitbox);
@@ -105,29 +112,32 @@ public sealed class LiveRail : FactoryHazard
         DrawRail(Rail(false), false);
     }
 
-    private void DrawRail(Rectangle area, bool left)
+    private void DrawRail(Rectangle area, bool first)
     {
         bool live = Age > Warning;
         var rail = TextureAssets.Projectile[Type].Value;
-        Strip(rail, area.X, area.Y, area.Width, Color.White * (live ? 1f : .3f + .35f * Age / Warning));
+        Strip(rail, area.X, area.Y, Vertical ? area.Height : area.Width,
+            Color.White * (live ? 1f : .3f + .35f * Age / Warning), Vertical);
         var stop = ModContent.Request<Texture2D>(Art + "RailStop", AssetRequestMode.ImmediateLoad).Value;
-        int end = left ? area.Right - stop.Width : area.Left;
-        Paint(stop, new Rectangle(end, Anchor.Y - stop.Height / 2, stop.Width, stop.Height));
+        Vector2 along = Vertical ? Vector2.UnitY : Vector2.UnitX;
+        Vector2 end = Anchor.ToVector2() + along * ((first ? -1 : 1) * (HalfGap + stop.Width / 2));
+        Main.spriteBatch.Draw(stop, end - Main.screenPosition, null, Color.White,
+            Vertical ? MathHelper.PiOver2 : 0, stop.Size() / 2, 1, SpriteEffects.None, 0);
     }
 }
 
 public sealed class DropHammer : FactoryHazard
 {
     internal override int Side => ChiefEngineer.Hammer;
-    protected override int Warning => 60;
+    protected override int Warning => 54;
     private int Impact => Warning + 12;
-    protected override int Duration => Impact + 72;
+    protected override int Duration => Impact + 54;
     private const int Width = 112, Fall = 288;
     private Rectangle Hammer => new(Anchor.X - Width / 2,
         Anchor.Y - Width - Fall + Fall * System.Math.Clamp(Age - Warning, 0, 12) / 12, Width, Width);
 
     private Rectangle Wave(int sign) =>
-        new(Anchor.X + sign * (Age - Impact) * 13 - 28, Anchor.Y - 44, 56, 44);
+        new(Anchor.X + sign * (Age - Impact) * 17 - 28, Anchor.Y - 44, 56, 44);
 
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) =>
         Age <= Impact ? Hammer.Intersects(targetHitbox)

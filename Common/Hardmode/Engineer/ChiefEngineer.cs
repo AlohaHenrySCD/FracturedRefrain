@@ -3,8 +3,8 @@ using System.IO;
 using FracturedRefrain.Common.Hardmode.NightShift;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Audio;
 using Terraria.DataStructures;
-using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -44,17 +44,20 @@ public abstract class EngineerPart : ModNPC
 }
 
 [AutoloadBossHead]
-public sealed class ChiefEngineer : EngineerPart
+public sealed partial class ChiefEngineer : EngineerPart
 {
     internal const int Rail = 1, Hammer = 2;
-    private const int Round = 360, Overload = 480, Retreat = 900;
+    private const int Retreat = 900;
     internal int Encounter => (int)NPC.ai[0];
-    private int Clock { get => (int)NPC.ai[1]; set => NPC.ai[1] = value; }
+    private EngineerCycle Cycle => EngineerCycle.Decode((int)NPC.ai[1]);
+    private int Clock => Cycle.Tick;
+    internal int Phase => Cycle.Phase;
     private int Broken { get => (int)NPC.ai[2]; set => NPC.ai[2] = value; }
     private int Absent { get => (int)NPC.ai[3]; set => NPC.ai[3] = value; }
     internal bool Running => NPC.active && NPC.life > 0 && Clock >= 0 && Absent == 0;
     internal bool Working(int side) => Running && (Broken & side) == 0;
     private int nextHammer;
+    private int lastVisualPhase;
     private static bool Authority => Main.netMode != NetmodeID.MultiplayerClient;
 
     public override void SetStaticDefaults()
@@ -67,7 +70,7 @@ public sealed class ChiefEngineer : EngineerPart
     {
         NPC.width = 146;
         NPC.height = 112;
-        NPC.lifeMax = 14500;
+        NPC.lifeMax = 24000;
         NPC.defense = 30;
         NPC.knockBackResist = 0;
         NPC.aiStyle = -1;
@@ -87,7 +90,7 @@ public sealed class ChiefEngineer : EngineerPart
 
     public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers)
     {
-        if (Clock >= 0) modifiers.FinalDamage *= .3f;
+        if (Clock >= 0) modifiers.FinalDamage *= .35f;
     }
 
     internal static ChiefEngineer Resolve(int slot, int encounter) =>
@@ -149,11 +152,24 @@ public sealed class ChiefEngineer : EngineerPart
             return;
         }
 
-        Player focus = Main.player[NPC.target];
-        if (Clock < 0)
+        EngineerCycle previous = Cycle;
+        // Clients advance motion but only the server can change gear.
+        EngineerCycle cycle = previous.Next(Authority ? NPC.life : NPC.lifeMax, NPC.lifeMax, Broken);
+        NPC.ai[1] = cycle.Packed;
+        if (Main.netMode != NetmodeID.Server && lastVisualPhase != cycle.Phase)
+        {
+            if (lastVisualPhase != 0) VentSteam(cycle.Phase);
+            lastVisualPhase = cycle.Phase;
+        }
+        if (Authority && (cycle.Phase != previous.Phase || cycle.Tick == -cycle.Overload))
+        {
+            StopAttacks();
+            NPC.netUpdate = true;
+        }
+        if (cycle.Tick <= 0)
         {
             NPC.velocity = Vector2.Zero;
-            if (++Clock == 0 && Authority)
+            if (cycle.Tick == 0 && Authority)
             {
                 Broken = 0;
                 InstallArms();
@@ -162,43 +178,46 @@ public sealed class ChiefEngineer : EngineerPart
             return;
         }
 
-        Vector2 goal = focus.Center + new Vector2(285 * MathF.Sin(Clock * .011f), -285);
-        Vector2 desired = (goal - NPC.Center) * .075f;
-        if (desired.LengthSquared() > 196) desired = Vector2.Normalize(desired) * 14;
-        NPC.velocity = Vector2.Lerp(NPC.velocity, desired, .12f);
-        ++Clock;
+        Player focus = Main.player[NPC.target];
+        float sweep = MathF.Sin(MathHelper.Pi * cycle.Tick / cycle.Length) * (cycle.Round % 2 == 0 ? 1 : -1);
+        Vector2 goal = focus.Center + new Vector2(285 * sweep, -285 + (cycle.Phase - 1) * 32);
+        Vector2 desired = (goal - NPC.Center) * .09f;
+        float speed = 13 + 3 * cycle.Phase;
+        if (desired.LengthSquared() > speed * speed) desired = Vector2.Normalize(desired) * speed;
+        NPC.velocity = Vector2.Lerp(NPC.velocity, desired, .15f);
         if (!Authority) return;
-        int limit = Round * (4 - (Broken & 1) - ((Broken >> 1) & 1));
-        if (Clock >= limit)
-        {
-            Clock = -Overload;
-            NPC.velocity = Vector2.Zero;
-            NPC.netUpdate = true;
-            StopAttacks();
-            return;
-        }
-
-        int tick = Clock % Round;
-        if (tick == 1)
+        if (cycle.Tick == 1)
         {
             InstallArms();
-            if (FindArm(Rail) != null)
-            {
-                float offset = Clock / Round % 2 == 0 ? 160 : -160;
-                Shoot<LiveRail>(focus.Center + new Vector2(offset, 0), 24);
-            }
             NPC.netUpdate = true;
         }
-        if (tick == 121 && FindArm(Hammer) != null)
+
+        if (cycle.Cross)
+            Shoot<FurnaceCross>(focus.Center, 32, cycle.Round < 2 ? Vector2.UnitX : -Vector2.UnitX);
+        if (cycle.Rail && Working(Rail) && FindArm(Rail) != null)
+        {
+            float offset = cycle.Round % 2 == 0 ? 160 : -160;
+            Vector2 axis = cycle.Vertical ? Vector2.UnitY : Vector2.UnitX;
+            Shoot<LiveRail>(focus.Center + axis * offset, 27, axis);
+        }
+        if (cycle.Hammer && Working(Hammer) && FindArm(Hammer) != null)
         {
             int selected = Pick(nextHammer);
             if (selected < Main.maxPlayers)
             {
                 nextHammer = (selected + 1) % Main.maxPlayers;
-                Shoot<DropHammer>(Main.player[selected].Bottom, 30);
+                Shoot<DropHammer>(Main.player[selected].Bottom, 34);
             }
         }
-        if (Clock == 240 && !HasDrone() && Broken != (Rail | Hammer))
+        if (cycle.Volley)
+        {
+            Vector2 muzzle = NPC.Center + new Vector2(0, 14);
+            Vector2 lead = focus.velocity * 48;
+            if (lead.LengthSquared() > 740 * 740) lead = Vector2.Normalize(lead) * 740;
+            Vector2 aim = (focus.Center + lead - muzzle).SafeNormalize(Vector2.UnitY);
+            Shoot<RivetFan>(muzzle, 24, aim);
+        }
+        if (cycle.Drone && !HasDrone() && Broken != (Rail | Hammer))
         {
             int drone = NPC.NewNPC(NPC.GetSource_FromAI(), (int)NPC.Center.X, (int)NPC.Bottom.Y,
                 ModContent.NPCType<WelderDrone>(), ai3: NPC.whoAmI + 1);
@@ -206,8 +225,21 @@ public sealed class ChiefEngineer : EngineerPart
         }
     }
 
-    private void Shoot<T>(Vector2 point, int raw) where T : FactoryHazard =>
-        Projectile.NewProjectile(NPC.GetSource_FromAI(), point, Vector2.Zero, ModContent.ProjectileType<T>(),
+    private void VentSteam(int phase)
+    {
+        SoundEngine.PlaySound(SoundID.Item37 with { Pitch = phase == 3 ? -.5f : -.2f }, NPC.Center);
+        for (int i = 0; i < 32; i++)
+        {
+            int side = i % 2 == 0 ? -1 : 1;
+            Vector2 vent = NPC.Center + new Vector2(side * 46, -70);
+            Vector2 velocity = new(side * Main.rand.NextFloat(0, 4), Main.rand.NextFloat(-9, -2));
+            Dust.NewDustPerfect(vent, i % 3 == 0 ? DustID.Torch : DustID.Smoke,
+                velocity, 70, default, 1.8f).noGravity = true;
+        }
+    }
+
+    private void Shoot<T>(Vector2 point, int raw, Vector2 direction = default) where T : FactoryHazard =>
+        Projectile.NewProjectile(NPC.GetSource_FromAI(), point, direction, ModContent.ProjectileType<T>(),
             raw, 0, Main.myPlayer, NPC.whoAmI, Encounter);
 
     internal void ShareCredit(NPC arm)
@@ -238,7 +270,18 @@ public sealed class ChiefEngineer : EngineerPart
         }
     }
 
-    internal Vector2 Socket(int side) => NPC.Center + new Vector2(side == Rail ? -158 : 158, 45);
+    internal Vector2 Socket(int side)
+    {
+        EngineerCycle cycle = Cycle;
+        int sign = side == Rail ? -1 : 1;
+        if (cycle.Tick <= 0) return NPC.Center + new Vector2(sign * 138, 58);
+        int start = side == Rail ? 1 : cycle.HammerStart;
+        int lift = side == Rail ? 72 : 54;
+        int age = cycle.Tick - start;
+        float extension = side == Rail && cycle.CrossRound ? 0 :
+            Math.Clamp(Math.Min(age / (float)lift, (lift + 12 - age) / 12f), 0, 1);
+        return NPC.Center + new Vector2(sign * (154 + 24 * extension), 44 - 44 * extension);
+    }
 
     internal void LoseArm(FactoryArm arm)
     {
@@ -312,12 +355,4 @@ public sealed class ChiefEngineer : EngineerPart
         NightShiftSystem.Win();
     }
 
-    public override bool PreDraw(Microsoft.Xna.Framework.Graphics.SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
-    {
-        if (Main.netMode == NetmodeID.Server) return false;
-        var texture = TextureAssets.Npc[Type].Value;
-        Rectangle frame = texture.Frame(1, Main.npcFrameCount[Type], 0, Clock < 0 ? 1 : 0);
-        spriteBatch.Draw(texture, NPC.Center - screenPos, frame, Color.White, 0, frame.Size() / 2, 1f, 0, 0);
-        return false;
-    }
 }
