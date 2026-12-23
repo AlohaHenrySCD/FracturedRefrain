@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using FracturedRefrain.Common.Players;
 using FracturedRefrain.Common.Systems.SkyAi.GlitchKing;
+using FracturedRefrain.Content.Items.Accessories;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -15,7 +16,9 @@ namespace FracturedRefrain.Common.Items;
 public sealed class GlitchCurseGlobalItem : GlobalItem
 {
     private const string Glyphs = "0123456789ABCDEF!?%#@$+*-_=/";
-    private static bool Masked => Main.netMode != NetmodeID.Server && !Main.gameMenu &&
+    internal static bool CanBeCursed(Item item) => item.ModItem is not LucidSnapshotCase;
+
+    private static bool Masked(Item item) => Main.netMode != NetmodeID.Server && !Main.gameMenu && CanBeCursed(item) &&
         SkyAiGlitchPlayer.Current is { GlitchCurseActive: true } current && current.Player == Main.LocalPlayer;
 
     // Allocate before the cursor is cloned into slot 58. Item.Clone copies the ID on moves.
@@ -24,7 +27,8 @@ public sealed class GlitchCurseGlobalItem : GlobalItem
     internal readonly long WeaponId = Interlocked.Increment(ref nextId);
 
     public override bool CanUseItem(Item item, Player player) =>
-        SkyAiGlitchPlayer.Current is not { } current || current.Player != player || !current.Locked(WeaponId);
+        SkyAiGlitchPlayer.Current is not { } current || current.Player != player ||
+        !CanBeCursed(item) || !current.Locked(WeaponId);
 
     internal static void DrawMask(int type, SpriteBatch batch, Vector2 center, float size, float angle)
     {
@@ -37,7 +41,7 @@ public sealed class GlitchCurseGlobalItem : GlobalItem
     public override bool PreDrawInInventory(Item item, SpriteBatch spriteBatch, Vector2 position, Rectangle frame,
         Color drawColor, Color itemColor, Vector2 origin, float scale)
     {
-        if (!Masked)
+        if (!Masked(item))
             return true;
         float size = Math.Max(frame.Width, frame.Height) * scale;
         DrawMask(item.type, spriteBatch, position, size, 0);
@@ -56,7 +60,7 @@ public sealed class GlitchCurseGlobalItem : GlobalItem
     public override bool PreDrawInWorld(Item item, SpriteBatch spriteBatch, Color lightColor, Color alphaColor,
         ref float rotation, ref float scale, int whoAmI)
     {
-        if (!Masked)
+        if (!Masked(item))
             return true;
         DrawMask(item.type, spriteBatch, item.Center - Main.screenPosition, 32 * scale, rotation);
         return false;
@@ -64,7 +68,7 @@ public sealed class GlitchCurseGlobalItem : GlobalItem
 
     public override void ModifyTooltips(Item item, List<TooltipLine> tooltips)
     {
-        if (!Masked)
+        if (!Masked(item))
             return;
         uint tick = Main.GameUpdateCount / 12;
         for (int row = 0; row < tooltips.Count; row++)

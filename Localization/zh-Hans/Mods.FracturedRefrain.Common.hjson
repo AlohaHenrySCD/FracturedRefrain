@@ -112,6 +112,47 @@ SkyAi: {
 }
 
 LucidSnapshot: {
+	Letter: {
+		Subtitle: Reality Is Merely a Suggestion
+		Edition: 神话之外 · 唯一
+		Motto: 若现实与梦境存在出入，请以梦境为准。
+		Granted: 你已获得当前世界的部分编辑权限。
+		Clause: 部分权限包括但不限于
+		Everything: 全部权限。
+		Drag: 「拖拽」
+		DragAction: 按住 {0} 拾起光标下的物体。
+		DragNote: 首领的生命条也属于物体。
+		Photo: 「摄影」
+		PhotoAction: 轻按 {0} 定格现实八秒。
+		PhotoNote: 摄影师不必保持静止。
+		Page: 「翻篇」
+		PageAction: 长按 {0} 跳过当前剧情。
+		PageNote: 包括演员。
+		Retake: 「拒绝死亡」
+		RetakeAction: 每隔 30 秒，你可以死错一次。
+		Owner: “放心啦，我问过这个世界的主人了。”
+		Answer: “她说可以。”
+		Flip: 按住 Shift 翻到背面
+		PadFlip: 按住左摇杆翻到背面
+		Back: 好啦，正经写一遍给你看。
+		Barnaby: 巴纳比说，数字要写清楚，不能只写“很厉害”。
+		Wear: 佩戴  特权
+		WearA: 全伤害 +35%，暴击率与攻速各 +20%。无限飞行与呼吸，
+		WearB: 按上悬停。隐藏饰品可收起晴昼。
+		Hold: 按住 {0}  拖拽
+		HoldA: 光标周围 220 像素自动消弹。按住收弹、拎起目标，松手结算。
+		HoldB: 拖动首领血条可向左拉空或摇晃。
+		Tap: 轻按 {0}  摄影
+		TapA: 压制附近敌人 8 秒，所受伤害增至 1.8 倍。
+		TapB: 显影时追加双倍记录伤害。
+		Tear: 长按 {0}  翻篇
+		TearA: 蓄力 0.75 秒，清除附近敌弹并连续撕页四次。
+		TearB: 与摄影共享 14 秒冷却。
+		Passive: 被动  拒绝死亡
+		PassiveA: 遭受致命一击时回满生命并无敌 2 秒。冷却 30 秒。
+		PS: 还有哪个没看懂？下次见面，我教你呀。
+	}
+
 	Lines: {
 		DragBoss_0: 菲尔：抓到啦！往哪儿甩？
 		DragBoss_1: 菲尔：别跑出画框呀！

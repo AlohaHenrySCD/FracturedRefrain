@@ -112,6 +112,47 @@ SkyAi: {
 }
 
 LucidSnapshot: {
+	Letter: {
+		Subtitle: A note from Fer
+		Edition: Beyond Myth · One of a Kind
+		Motto: If reality disagrees with the dream, go with the dream.
+		Granted: You now have partial editing rights to this world.
+		Clause: Partial rights include, but are not limited to,
+		Everything: all rights.
+		Drag: Drag
+		DragAction: Hold {0} to pick up an object under the cursor.
+		DragNote: A boss health bar counts as an object.
+		Photo: Snapshot
+		PhotoAction: Tap {0} to freeze reality for eight seconds.
+		PhotoNote: The photographer can move.
+		Page: Turn the Page
+		PageAction: Hold {0} to skip this scene.
+		PageNote: Cast included.
+		Retake: Death Denied
+		RetakeAction: Every 30 seconds, you can die by mistake.
+		Owner: “Relax, I asked the owner of this world.”
+		Answer: “She said yes.”
+		Flip: Hold Shift to turn over
+		PadFlip: Hold the left stick button to turn over
+		Back: Fine, I'll write it out properly.
+		Barnaby: Barnaby says “really strong” isn't a number.
+		Wear: Equipped
+		WearA: +35% damage, +20% crit and attack speed. Fly and breathe forever.
+		WearB: Hold Up to hover. Hide this accessory to put away the daylight.
+		Hold: Hold {0}  Drag
+		HoldA: Erase shots within 220 px of the cursor. Hold to collect shots and
+		HoldB: lift a target. Release to hit. Shake a boss bar or drag it left to empty it.
+		Tap: Tap {0}  Snapshot
+		TapA: Nearby foes freeze for 8 seconds and take 1.8x damage.
+		TapB: Develop the photo to deal twice the recorded damage again.
+		Tear: Hold {0}  Turn the Page
+		TearA: Charge for 0.75 seconds to clear nearby shots and tear four times.
+		TearB: Shares a 14-second cooldown with Snapshot.
+		Passive: Passive  Death Denied
+		PassiveA: A fatal hit restores all life and grants 2 seconds of immunity. 30s cooldown.
+		PS: Still confused? I'll show you next time we meet.
+	}
+
 	Lines: {
 		DragBoss_0: Fer: Gotcha! Which way do we throw?
 		DragBoss_1: Fer: Stay in the frame!

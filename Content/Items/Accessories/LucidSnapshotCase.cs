@@ -1,8 +1,10 @@
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Text.RegularExpressions;
 using FracturedRefrain.Common.Players;
 using FracturedRefrain.Common.Rarities;
 using FracturedRefrain.Common.Systems;
+using FracturedRefrain.Common.Visuals;
 using Terraria;
 using Terraria.GameInput;
 using Terraria.Localization;
@@ -11,7 +13,7 @@ using Terraria.ModLoader;
 namespace FracturedRefrain.Content.Items.Accessories;
 
 /// <summary>
-/// Endgame easter-egg accessory: Lucid Snapshot Case.
+/// Endgame easter-egg accessory: Reality Is Merely a Suggestion.
 /// Keep only this single class in this file so scripts/check_mod.py stays green.
 /// </summary>
 public sealed class LucidSnapshotCase : ModItem
@@ -43,6 +45,28 @@ public sealed class LucidSnapshotCase : ModItem
                 line.Text = Regex.Replace(line.Text, @"\[[VC]\]", match => match.Value == "[V]" ? drag : shutter);
         }
     }
+
+    private LucidLetterTooltip _letter;
+
+    public override ModItem Clone(Item item)
+    {
+        var clone = (LucidSnapshotCase)base.Clone(item);
+        clone._letter = null;
+        return clone;
+    }
+
+    public override bool PreDrawTooltip(ReadOnlyCollection<TooltipLine> lines, ref int x, ref int y)
+    {
+        _letter = LucidLetterTooltip.DrawLetter(lines, x, y, DisplayName.Value,
+            Binding(LucidSnapshotKeybinds.DreamDragKey), Binding(LucidSnapshotKeybinds.RealityShutterKey));
+        return true;
+    }
+
+    public override bool PreDrawTooltipLine(DrawableTooltipLine line, ref int yOffset) =>
+        _letter?.DrawNativeLine(line) ?? true;
+
+    public override void PostDrawTooltip(ReadOnlyCollection<DrawableTooltipLine> lines) =>
+        _letter = null;
 
     public override void UpdateAccessory(Player player, bool hideVisual)
     {
