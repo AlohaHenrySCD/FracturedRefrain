@@ -155,6 +155,11 @@ internal static class PacketHandler
             RehearsalPackets.Handle(reader, whoAmI, type, size);
             return;
         }
+        if (type is PacketType.SilverJugTransfer or PacketType.SilverJugResult)
+        {
+            SilverJugPlayer.Handle(reader, whoAmI, type, size);
+            return;
+        }
         if (type is PacketType.RabbitWatchInspect or PacketType.RabbitWatchOpen)
         {
             if (size == 2)

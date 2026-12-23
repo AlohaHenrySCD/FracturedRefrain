@@ -1,0 +1,24 @@
+Items: {
+    SilverJug: {
+        DisplayName: Silver-Plated Jug
+        Tooltip:
+            '''
+            In the main world, stand near Shimmer and left-click the surface
+            Draws two tiles from each of three neighboring columns
+            "Please return any water you borrow. —The Library"
+            '''
+    }
+    FilledSilverJug: {
+        DisplayName: Silver-Plated Jug (Full)
+        Tooltip:
+            '''
+            Holds six tiles of Shimmer
+            Dig an empty basin three tiles wide and two deep in the main world
+            Stand close and left-click its top row to pour. The jug is reusable
+            '''
+    }
+}
+Blocked: Stand close to the pool with a clear view of the surface.
+NeedShimmer: Find three adjacent columns of Shimmer with at least two tiles of liquid each.
+NeedBasin: Dig an empty basin three tiles wide and two deep with solid sides and a solid floor.
+Interrupted: The jug wobbled. Check the contents and try again.

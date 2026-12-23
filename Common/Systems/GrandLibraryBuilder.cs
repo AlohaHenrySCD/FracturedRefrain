@@ -164,6 +164,7 @@ internal static class GrandLibraryBuilder
             for (int j = y - 19; j <= y - 15; j++)
                 Block(left + 12, j, TileID.Rope);
         }
+        LibraryWashbasin.Place(x, y);
     }
 
     internal const int Columns = 8, Rows = 4, CellCount = Columns * Rows, Entrance = 3;

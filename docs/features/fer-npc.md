@@ -22,6 +22,10 @@
 
 近距离见到未退席的微光菲尔会留下[调查 02](prehardmode-clues.md)，旧档已变身也能触发。巴纳比保持沉默，原微光对话池与退席逻辑不变。
 
+主世界月总前，手持装满微光的[镀银水罐](silver-jug.md)与常态菲尔交谈，首次会听到巴纳比拆穿她，之后只答「你敢。」每位玩家各自记忆本次会话中的菲尔实例，重进可重看。收起水罐恢复原对话，满罐插话不占普通初见，不增加调查记录，也不会让菲尔变身。
+
+手持满罐靠近到 7 格内，闲站的菲尔有安全落脚点时会往后挪两小步。单机或服务端检查实地、液体、视线、对话、彩排与战斗，第二步前再检查一次。沿用城镇居民的速度同步，不更改住房。至少相隔 5 秒且附近 10 格内无人再手持满罐才会重新响应。验收时用双人轮流拿满罐、空罐，另测墙边、断崖、水边、变身、退席和彩排中不触发退步。
+
 - 启用 `NPCID.Sets.ShimmerTownTransform[Type] = true`，通过 `Profiles.StackedNPCProfile` 切换常态（`Fer.png` / `Fer_Head.png`）与微光态（`Fer_Shimmer.png` / `Fer_Shimmer_Head.png`）。
 - 常态：`PostDraw` 仅在非服务端（`Main.netMode != NetmodeID.Server`）于菲尔肩后上方绘制独立贴图 `Fer_Barnaby.png`，随 `NPC.spriteDirection` 翻转并带正弦轻浮与环境光照；通过每实例字段 `barnabyOffsetX` / `barnabyOffsetInitialized` 按 `MathHelper.Lerp(..., 0.14f)` 平滑绕飞跟随转身（避免瞬移 40px），并在绘制 Y 坐标叠加 `NPC.gfxOffY` 对齐半砖与斜坡；退场播报使用 `DeathMessage`。
 - 微光态：不绘制浮空巴纳比（布偶改为被紧抱在怀中）；`GetChat()` 独占返回 M4 微光 5 条池（巴纳比 0 发声）；退场播报由 `ModifyDeathMessage` 切换为 `DeathMessageAlt`。

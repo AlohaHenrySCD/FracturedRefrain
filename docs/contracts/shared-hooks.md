@@ -8,6 +8,7 @@
 - [发条兔战利品](../features/clockwork-rabbit-loot.md)由普通直掉和专家袋共用固定四件表。`RabbitWatchSystem` 验证背包右键与 `ShimmerShore` 后尝试记录 04，展示只给查看者。`MarbleSodaPlayer` 独立处理蓄力、消气和每波共享生命池的命中上限。`ClockworkRabbitPetBuff` 走原版宠物槽。双人核对袋、照水、换物、同目标散射与宠物显隐。
 
 - [隐藏调查](../features/investigation.md)的进度由 `InvestigationWorldSystem` 统一保存。后续模块在权威端核实触发条件后调用 `TryRecord(InvestigationClue)`，复用 `HasClue`、`CanEnterReality`、`CanReachTrueEnding`。编号固定，雷龙两条路线共用 6。向导闲聊由 `InvestigationGuideGlobalNPC.GetChat` 提供，只读取入口提示，不能按真结局资格改词、改概率或增加演出。
+- [镀银水罐](../features/silver-jug.md)由 `SilverJugPlayer` 核对请求，`SilverJugPool` 在单机或服务端以六格为单位操作真实微光。原生液体更新和 TileSquare 同步，不直接调用隐藏调查。验证双人同取、同倒、换槽与回执超时，见[包登记](packets.md)。
 - [发条小飞机](../features/clockwork-plane.md)的 `ClockworkPlaneBuff` 只检查所属玩家的同型仆从。飞机与[粉笔](../features/truant-chalk.md)由持有者发射，按每次掠过或每笔独立处理多体节命中，不能让一位玩家的命中阻止队友输出。
 
 - [午夜末班车](../features/midnight-train.md)由 `MidnightTrainPlayer.PostUpdate` 在权威端按人核验夜间矿车位移并登记 03。客户端 `MidnightTrainSystem` 本地演出，`SetControls` 只接管停稳后车旁小票上的检票右键及其按住期间。测试双人错峰乘车、未读重连、普通铁轨与镇民交互，详见[包登记](packets.md)。
@@ -36,6 +37,8 @@
 - 碎穹由 `ShatteredFirmamentSystem.PostUpdateEverything` 在单人或服务端检测月总进度、触顶、触底和返回落点。仅主世界能生成残岛，`FirmamentTraveler` 按玩家维护冷却。可选子世界独立保存，主世界进度只向子世界复制。地形版本 4 起，天穹生成、圣殿和祭坛选址、卫星轨道与镜头共用 `FirmamentTerrain.SkyTop`，版本 5 起顶部 500 格为[室内隐藏区](../features/city-interiors.md)，暂不开放入口。版本随 WorldData 同步，旧图不迁移。`FirmamentScene` 管理独立天空，`FirmamentEffects` 在客户端叠加震屏和碎裂界面。双人验证一次生成、同屏演出、独立往返和重连，见[碎穹](../features/shattered-firmament.md)。
 
 - 钢铁卫星由碎穹系统在子世界权威端生成，NPC ai[0..1] 为轨道和射击计时。狙击弹 ai[0..2] 为卫星槽、玩家槽和帧数，位置与速度同步锁定点和方向。服务端通过 ExtraAI 同步 32 字节命中位图，每人每束只确认一次。卫星死亡清弹并同步世界数据。FirmamentTraveler.PostUpdateEquips 在子世界设置 slowFall，与原有羽落共用同一标记。双人验证轮选、穿线、清场和重进，见[碎穹](../features/shattered-firmament.md)。
+
+- [图书馆洗笔池](../features/grand-library.md#洗笔池)由 `GrandLibraryBuilder.Hall` 随馆建造。独立的 `LibraryWashbasin.PostWorldLoad` 只在主世界权威端对缺少 `LibraryWashbasinChecked` 的旧馆检查一次空位。有馆时世界存档写入该布尔键，补装失败也不重试。水量与平台走原版地形存储和同步，不改变 WorldData 字段。纸条只在本机显示。
 
 ## 不死之龙 V2
 
