@@ -146,7 +146,8 @@ internal static class GrandLibraryBuilder
         WorldGen.Place3x4(x + 11, y - 1, TileID.Bookcases, 0);
         WorldGen.PlaceTile(x - 27, y - 11, TileID.Fireplace, mute: true);
         WorldGen.Place3x2(x - 23, y - 11, TileID.Benches, 1);
-        foreach (int dx in new[] { -10, 0, 10, 26 })
+        // The desk bay under the left arched window now holds the washbasin.
+        foreach (int dx in new[] { 0, 10, 26 })
         {
             WorldGen.Place3x2(x + dx, y - 11, TileID.Tables);
             WorldGen.PlaceTile(x + dx - 2, y - 11, TileID.Chairs, mute: true);
