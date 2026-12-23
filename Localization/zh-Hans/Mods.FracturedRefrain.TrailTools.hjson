@@ -1,0 +1,54 @@
+Items: {
+    PrismClip: {
+        DisplayName: 折光夹镜
+        Tooltip:
+            '''
+            手持瞄准，探看 48 格内墙后的干燥空腔
+            青光下有实心地面，橙光下当心踩空
+            左键测距，为同伴留下 6 秒的箭头
+            '''
+    }
+    ReturnSpool: {
+        DisplayName: 回程线轴
+        Tooltip:
+            '''
+            放在背包里，自动记下最近的地下路线
+            点击开关回程箭头，同伴也能看见接下来的两个路段
+            按住下键并右键重设起点，返回地表或远距传送会断线
+            '''
+    }
+    ReversibleSign: {
+        DisplayName: 双面路牌
+        Tooltip:
+            '''
+            点击 6 格内的岔路放置，再点路牌翻面
+            箭头指向最后一名同伴或自己离开的方向
+            每人一块，保留 10 分钟，死亡或离开时收回
+            '''
+    }
+    KeeperLantern: {
+        DisplayName: 守夜人提灯
+        Tooltip:
+            '''
+            手持照亮 20 格内的同伴，探看 64 格内墙后的干燥空腔
+            青光下有实地，橙光下当心踩空，左键测距并指路
+            在背包中记录地下路线，右键开关回程箭头
+            按住下键，左键放置或翻转路牌，右键重设回程起点
+            '''
+    }
+}
+
+Projectiles: {
+    TrailGuide.DisplayName: 游园指引
+    TrailSign.DisplayName: 岔路标记
+}
+
+Landing: "前方 {0} 格 · 有落脚处"
+Drop: "前方 {0} 格 · 小心踩空"
+NoRoom: "没照见墙后的空腔"
+Blocked: "选 6 格内看得见的空处"
+Short: "再往地下走几步"
+Reset: "已重新放线"
+Recording: "继续放线"
+Returning: "跟着蓝箭头往回走"
+Arrived: "已到线头"

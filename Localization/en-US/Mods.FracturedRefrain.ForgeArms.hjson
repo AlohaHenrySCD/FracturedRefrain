@@ -1,0 +1,58 @@
+Stock: Stock parts
+
+Items: {
+    GreatFurnace: {
+        DisplayName: Great Furnace
+        Tooltip:
+            '''
+            Consecutive swings build heat, softening the blade into a whip on the fourth swing
+            Right-click to vent all heat in a magma column toward the cursor
+            '''
+        Refit1: Heavy Spine · Swings deal 30% more damage and more knockback at 15% lower speed
+        Refit2: Cooling Loop · Venting deals 25% more damage
+        Refit3: Limiter Removed · Heat builds to six stacks, extending the whip further
+    }
+    HellBell: {
+        DisplayName: Hell Bell
+        Tooltip:
+            '''
+            Alternates barrels with each blast
+            Right-click to fire both barrels together. Aim down to launch yourself
+            '''
+        Refit1: Long Barrels · Tighter spread and 25% faster bullets
+        Refit2: Short Barrels · Wider spread, stronger recoil and 18% higher fire rate
+        Refit3: Magma Chamber · Each barrel adds a piercing incendiary round
+    }
+    FurnaceBellows: {
+        DisplayName: Furnace Bellows
+        Tooltip:
+            '''
+            Hold to breathe fire or right-click to draw in ordinary enemies and release a fan of flames
+            Blow on your own or an ally's Obsidian Chandelier to shower enemies with molten iron
+            '''
+        Refit1: Extended Nozzle · Increases flame and intake range
+        Refit2: Double Bladder · Releases nine flames after intake instead of seven
+        Refit3: Recirculation Valve · Both attacks cost 20% less mana
+    }
+    ObsidianChandelier: {
+        DisplayName: Obsidian Chandelier
+        Tooltip:
+            '''
+            Suspends a sentry that drips molten iron
+            Blow on it with Furnace Bellows to send a shower of iron downwind once every 2 seconds
+            '''
+        Refit1: Fine Spout · Drips every 15 ticks with 12% less damage per drop
+        Refit2: Counterweight · Faster falling drops and 10 armor penetration for molten iron
+        Refit3: Seven Branches · Each shower sprays seven drops instead of five
+    }
+}
+
+Projectiles: {
+    FurnaceEdge.DisplayName: Furnace Edge
+    MagmaVent.DisplayName: Magma Vent
+    SlagRound.DisplayName: Slag Round
+    BellowsIntake.DisplayName: Bellows Intake
+    BellowsFlame.DisplayName: Bellows Flame
+    HangingCrucible.DisplayName: Obsidian Chandelier
+    MoltenIron.DisplayName: Molten Iron
+}

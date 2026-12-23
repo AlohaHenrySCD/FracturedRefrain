@@ -1,0 +1,51 @@
+Items: {
+    MirrorHandle: {
+        DisplayName: Mirror Crank
+        Tooltip:
+            '''
+            Left-click at the coast in Hardmode to light three rides in 90 seconds
+            Right-click to choose the next round. Start with Refraction
+            Beat all mechanical bosses for Split Light and Plantera for Twin Beams
+            Follow the star. Left-click mirrors to turn clockwise or wipe away fog
+            Each ride needs 4 seconds of light and stays lit for the round
+            Play solo or share the mirrors with a friend. Reusable
+            '''
+    }
+}
+NPCs: {
+    PierLantern.DisplayName: After-Hours Lighthouse
+}
+Mode0: "Refraction · Last Ferry"
+Mode1: "Split Light · A Pair of Seats"
+Mode2: "Twin Beams · Where Sky Meets Sea"
+Start: "One last light before we close. Turn the mirrors to light each ride for 4 seconds."
+Busy: "Wait for the pier, night shift or furnace trial to finish."
+Beach: "Use the Mirror Crank at the coast."
+Mechs: "Defeat all three mechanical bosses to unlock Split Light."
+Plant: "Defeat Plantera to unlock Twin Beams."
+Closer: "Move closer to that mirror."
+Reserved: "Someone is turning this mirror. Give them a moment."
+Status: "{0}s    {1}/3 lit"
+Lamp0: "Carousel"
+Lamp1: "Ferris Wheel"
+Lamp2: "Pirate Ship"
+Lit: "Lit"
+Dir0: "Up"
+Dir1: "Right"
+Dir2: "Down"
+Dir3: "Left"
+Split0: "Up + Right"
+Split1: "Right + Down"
+Split2: "Down + Left"
+Split3: "Left + Up"
+Rule0: "Pass light right from the star. Aim up for 4s."
+Rule1: "Light exactly two rides for 4s. Lit rides count."
+Rule2: "Top goes left, bottom goes right. Meet at one ride for 4s."
+TooMany: "Too much spread! Aim at just two rides."
+Point: "Left-click mirrors to turn. Breaking a beam resets partial progress."
+Rotate: "Left-click to turn clockwise"
+Equip: "Hold a Mirror Crank to help"
+Fog: "Light paused. Wipe every foggy mirror to resume."
+Wipe: "Click to wipe"
+Time: "The last ferry has left. Left-click to try again."
+Success: "All three rides glow. Someone on the pier waves to the last ferry."

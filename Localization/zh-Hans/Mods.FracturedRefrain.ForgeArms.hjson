@@ -1,0 +1,58 @@
+Stock: 原装部件
+
+Items: {
+    GreatFurnace: {
+        DisplayName: 大熔炉
+        Tooltip:
+            '''
+            连续挥剑升温，第四击起剑刃软化成鞭
+            右键释放所有热量，在光标方向喷起岩浆柱
+            '''
+        Refit1: 重型剑脊 · 挥击伤害提高 30%，击退增强，攻速降低 15%
+        Refit2: 循环冷却 · 泄热时岩浆柱伤害提高 25%
+        Refit3: 拆除限温 · 温度上限升至六层，过热后继续延伸鞭梢
+    }
+    HellBell: {
+        DisplayName: 地狱丧钟
+        Tooltip:
+            '''
+            双管轮流发射霰弹
+            右键两管齐发，朝脚下开火可借后坐力腾空
+            '''
+        Refit1: 长管 · 收窄散布，弹速提高 25%
+        Refit2: 短管 · 散布和后坐力增大，射速提高 18%
+        Refit3: 熔岩弹仓 · 每管额外射出一枚能穿透敌人的燃烧弹
+    }
+    FurnaceBellows: {
+        DisplayName: 熔炉风箱
+        Tooltip:
+            '''
+            按住喷火，右键吸拢前方普通敌人后喷出扇形烈焰
+            烈焰吹中自己或队友的黑曜石吊灯会引发铁雨
+            '''
+        Refit1: 加长风嘴 · 延长喷火和吸气的范围
+        Refit2: 双层气囊 · 吸气后从七束火焰增至九束
+        Refit3: 回火阀 · 两种用法的魔力消耗均降低 20%
+    }
+    ObsidianChandelier: {
+        DisplayName: 黑曜石吊灯
+        Tooltip:
+            '''
+            在空中悬挂一盏滴落铁水的哨兵灯
+            用熔炉风箱吹灯，铁雨便顺风洒出，每盏灯冷却 2 秒
+            '''
+        Refit1: 细流口 · 滴落间隔缩至 15 帧，单滴伤害降低 12%
+        Refit2: 配重坠 · 加快滴落，铁水获得 10 点盔甲穿透
+        Refit3: 七枝灯架 · 风箱吹出的铁雨由五滴增至七滴
+    }
+}
+
+Projectiles: {
+    FurnaceEdge.DisplayName: 熔炉剑刃
+    MagmaVent.DisplayName: 泄热岩浆柱
+    SlagRound.DisplayName: 熔渣弹
+    BellowsIntake.DisplayName: 风箱吸气
+    BellowsFlame.DisplayName: 风箱烈焰
+    HangingCrucible.DisplayName: 黑曜石吊灯
+    MoltenIron.DisplayName: 铁水
+}

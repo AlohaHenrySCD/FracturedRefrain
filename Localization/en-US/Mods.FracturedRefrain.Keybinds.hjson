@@ -1,2 +1,6 @@
 LucidDreamDrag.DisplayName: Dream Drag and Boss Bar Grab (Reality Is Merely a Suggestion)
 LucidRealityShutter.DisplayName: Tap for Shutter, Hold to Turn the Page (Reality Is Merely a Suggestion)
+
+FoundryEmergency: {
+    DisplayName: "Emergency Stop Button"
+}

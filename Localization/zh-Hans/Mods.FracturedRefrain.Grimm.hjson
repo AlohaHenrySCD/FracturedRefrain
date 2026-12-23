@@ -1,0 +1,81 @@
+Restored: "已接管第七铸造厂"
+Greeting: "别告诉监工我在这儿。炉火灭过两回，只有这壶茶一直没凉。拿着厂里出的武器来，我给你换个部件。"
+Core: "那颗核心……我给它装了三百种维修程序却忘了教它，有些东西坏了应该让它坏掉。"
+Reopened: "听，这次是传送带在响。上次响成这样，是那张床又被送进了炉膛。想添置家具？"
+Fit: "免费安装"
+Options: "改造武器"
+Next: "下一项"
+Instructions: "先把大熔炉、地狱丧钟、熔炉风箱或黑曜石吊灯拿在手上，再来找我。厂里有了图纸，换件就免费。"
+Locked: "等到困难模式，再到车间把这件武器的图纸找齐。"
+Preview: "{0}，每次只能装一个部件。\n现装　{1}\n备选　{2}\n翻完备选会回到商店入口。"
+Wait: "别换手，我得对一下图纸。"
+Retry: "扳手滑了，再试一次。"
+Installed: "装好了！{0}。旧部件我留着，随时来换。"
+Unbound: "未绑定"
+Streak: "连杀 ×{0}"
+Sorting: "废品还在分拣，{0} 秒后再来。"
+NPCs: {
+    Grimm: {
+        DisplayName: "老炉匠格里姆"
+    }
+}
+Items: {
+    EmployeeBadge: {
+        DisplayName: "优秀员工工牌"
+        Tooltip: "击杀敌怪后，每层提升 4% 移速、2.5% 攻速和 4% 挖矿速度\n最多 5 层，6 秒内再次击杀可续时"
+    }
+    ForemanHorn: {
+        DisplayName: "监工扩音器"
+        Tooltip: "额外放置 1 个哨兵\n仆从和哨兵等召唤伤害提高 12%"
+    }
+    EmergencyStop: {
+        DisplayName: "紧急停机按钮"
+        Tooltip: "停手后按 [X] 紧急停机，持续 1.5 秒，冷却 30 秒\n期间受到的伤害降低 85%，无法移动、使用物品或伤害敌怪"
+    }
+    ReverseJetpack: {
+        DisplayName: "反向喷气背包"
+        Tooltip: "同时按住下和跳跃，快速俯冲并免疫摔伤\n松手后不在保修范围内"
+    }
+    StuckFlashlight: {
+        DisplayName: "无法关闭的手电筒"
+        Tooltip: "放在背包里就会照亮前方\n电池盖焊死了"
+    }
+    OvertimeCoffee: {
+        DisplayName: "加班咖啡"
+        Tooltip: "移速提升 25%，挖矿速度提升 20%，防御降低 10 点\n“最后一杯。”"
+    }
+    RejectedBomb: {
+        DisplayName: "不合格炸弹"
+        Tooltip: "不伤人，不炸砖，响声不对劲"
+    }
+    MinersGel: {
+        DisplayName: "矿工的凝胶"
+        Tooltip: "召唤一只挖矿史莱姆宠物\n它干得很卖力，至今没挖走一块砖"
+    }
+}
+Buffs: {
+    MachineStopped: {
+        DisplayName: "紧急停机"
+        Description: "减伤 85%，无法行动或伤害敌怪"
+    }
+    MachineRestarting: {
+        DisplayName: "复位中"
+        Description: "紧急停机按钮暂时无法使用"
+    }
+    DoubleShift: {
+        DisplayName: "连上两班"
+        Description: "移速提高 25%，挖矿速度提高 20%，防御降低 10 点"
+    }
+    SlimeOnDuty: {
+        DisplayName: "挖矿史莱姆"
+        Description: "它按小时领工资"
+    }
+}
+Projectiles: {
+    MiningSlime: {
+        DisplayName: "挖矿史莱姆"
+    }
+    PartyDud: {
+        DisplayName: "不合格炸弹"
+    }
+}

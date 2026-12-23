@@ -1,0 +1,148 @@
+Items: {
+    TideChapter: {
+        DisplayName: "Tidal Chapter"
+        Tooltip: "Chain three waves for double damage on the third. Right-click to parry for 0.25 seconds and summon a whale on success. 2 second cooldown"
+    }
+    LeviathanHarpoon: {
+        DisplayName: "Leviathan Harpoon"
+        Tooltip: "Fire three harpoons that tug enemies in. Hooking a boss pulls you towards it"
+    }
+    PolarFuneral: {
+        DisplayName: "Polar Funeral"
+        Tooltip: "Three converging forks. The central fork raises an iceberg on impact"
+    }
+    TwinSpirits: {
+        DisplayName: "Twin Sea Spirits"
+        Tooltip: "Two fish crisscross their prey. Requires two minion slots"
+    }
+    UniversalRoar: {
+        DisplayName: "Universal Roar"
+        Tooltip: "Split into five blades around the cursor, then reassemble for a returning slash"
+    }
+    SiegeBreaker: {
+        DisplayName: "Siegebreaker"
+        Tooltip: "Dash towards the cursor while unmounted. Recoil from an explosive hammer strike"
+    }
+    ReverseEngineering: {
+        DisplayName: "Reverse Engineering"
+        Tooltip: "Convert bullets to rivets. Right-click to recall them early and pierce enemies on the way back"
+    }
+    MaxwellBox: {
+        DisplayName: "Maxwell's Box"
+        Tooltip: "Left-click for a positive pole, right-click for a negative pole. Current flows between them for up to 4 seconds"
+    }
+    WarFactory: {
+        DisplayName: "War Factory"
+        Tooltip: "Each minion slot upgrades one shared mech. Up to three guns, with homing rounds at four slots"
+    }
+    ThousandFolio: {
+        DisplayName: "A Thousand Echoes"
+        Tooltip: "Leave six cuts within 4 seconds to replay their return strokes in order"
+    }
+    PerspectiveLaw: {
+        DisplayName: "Law of Perspective"
+        Tooltip: "Each arrow splits into five that cross at the cursor. Deal 60% more damage near the vanishing point"
+    }
+    Redaction: {
+        DisplayName: "Redaction"
+        Tooltip: "Mark three corners to close the outline. Repeatedly strike enemies on the edges and inside"
+    }
+    PaperDragonslayer: {
+        DisplayName: "Dragonslayer"
+        Tooltip: "Direct minions to your target. Two paper dragons flank the first foe struck"
+    }
+    AncientSwarm: {
+        DisplayName: "Ancient Swarm"
+        Tooltip: "Summon an ancient queen that dashes twice before releasing her swarm"
+    }
+    CornerSun: {
+        DisplayName: "Sun Around the Corner"
+        Tooltip: "Right-click to place a prism. Fire through it to bend three rays towards the cursor"
+    }
+    ThousandEyes: {
+        DisplayName: "Thousand-Eyed Hunter"
+        Tooltip: "One arrow locks onto up to five targets near the cursor. Adds a straight shot against a lone foe"
+    }
+    DungeonRequiem: {
+        DisplayName: "Requiem"
+        Tooltip: "Twelve bone pipes charge briefly, then play in unison towards the cursor"
+    }
+    Silhouette: {
+        DisplayName: "Silhouette"
+        Tooltip: "Cut off an enemy's shadow. Strike the shadow with another blade to wound its owner"
+    }
+    RunawayProjector: {
+        DisplayName: "Runaway Projector"
+        Tooltip: "Place a sentry that shoots three frames, then plays them backwards"
+    }
+    LanternParade: {
+        DisplayName: "Lantern Parade"
+        Tooltip: "Mark enemies with lanterns for 4 seconds. Your minions ignite them on hit, scorching nearby foes"
+    }
+    HeadlessBequest: {
+        DisplayName: "The Horseman's Bequest"
+        Tooltip: "Charge horizontally while unmounted. Leave pumpkins that launch at nearby enemies"
+    }
+    SkatingStarter: {
+        DisplayName: "Skating Starter Pistol"
+        Tooltip: "Each bullet becomes three skaters that trace a widening and shrinking ring around the cursor"
+    }
+    AbsoluteZero: {
+        DisplayName: "Absolute Zero"
+        Tooltip: "Five converging forks. The central fork raises an iceberg that calls in five more from outside"
+    }
+}
+
+Projectiles: {
+    GearBlade.DisplayName: "Gear Blade"
+    CavalryRush.DisplayName: "Charge"
+    HammerBlast.DisplayName: "Hammer Blast"
+    PumpkinShade.DisplayName: "Pumpkin Shade"
+    Rivet.DisplayName: "Reclaimed Rivet"
+    MagneticPole.DisplayName: "Magnetic Pole"
+    CornerLens.DisplayName: "Sun Prism"
+    Sunbeam.DisplayName: "Bent Sunbeam"
+    WatchingArrow.DisplayName: "Watching Arrow"
+    OrganPipe.DisplayName: "Bone Pipe"
+    IceSkater.DisplayName: "Skating Round"
+    TwinFish.DisplayName: "Twin Sea Spirits"
+    WarMachine.DisplayName: "War Machine"
+    FactoryShell.DisplayName: "Factory Shell"
+    AncientQueen.DisplayName: "Ancient Queen"
+    AncientBee.DisplayName: "Ancient Worker"
+    FolioCut.DisplayName: "Page Cut"
+    FolioReplay.DisplayName: "Replayed Cut"
+    VanishingArrow.DisplayName: "Vanishing Arrow"
+    EditPoint.DisplayName: "Pen Point"
+    EditRegion.DisplayName: "Redaction"
+    FilmCut.DisplayName: "Shadow Cutter"
+    FilmShadow.DisplayName: "Silhouette"
+    ShadowWound.DisplayName: "Shadow Wound"
+    FilmProjector.DisplayName: "Projector"
+    FilmFrame.DisplayName: "Rewinding Film"
+    DragonWhip.DisplayName: "Dragonslayer Whip"
+    PaperDragon.DisplayName: "Paper Dragon"
+    LanternWhip.DisplayName: "Lantern Whip"
+    ParadeLight.DisplayName: "Parade Lantern"
+    LanternFlame.DisplayName: "Lantern Flame"
+    TidalWave.DisplayName: "Tidal Wave"
+    TideGuard.DisplayName: "Tidal Guard"
+    ReelingHarpoon.DisplayName: "Reeling Harpoon"
+    GlacialFork.DisplayName: "Glacial Fork"
+    Iceberg.DisplayName: "Iceberg"
+}
+
+Buffs: {
+    TwinFishBuff: {
+        DisplayName: "Twin Sea Spirits"
+        Description: "The sea spirits hunt in tandem"
+    }
+    WarMachineBuff: {
+        DisplayName: "War Factory"
+        Description: "Your mech guards you"
+    }
+    AncientQueenBuff: {
+        DisplayName: "Ancient Swarm"
+        Description: "The queen commands her swarm"
+    }
+}

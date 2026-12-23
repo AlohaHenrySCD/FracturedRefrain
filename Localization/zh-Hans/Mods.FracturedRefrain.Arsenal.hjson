@@ -1,0 +1,148 @@
+Items: {
+    TideChapter: {
+        DisplayName: "潮汐断章"
+        Tooltip: "连续挥剑掀起三道浪，第三浪伤害翻倍。右键招架 0.25 秒，成功召来巨鲸，冷却 2 秒"
+    }
+    LeviathanHarpoon: {
+        DisplayName: "利维坦捕鲸炮"
+        Tooltip: "射出三枚鱼叉，向内拉扯敌怪。钩住 Boss 时将自己拉近"
+    }
+    PolarFuneral: {
+        DisplayName: "极海葬仪"
+        Tooltip: "三叉汇聚，中央冰叉命中时升起冰山"
+    }
+    TwinSpirits: {
+        DisplayName: "双生海灵"
+        Tooltip: "双鱼交叉扑击目标，占用两个仆从栏"
+    }
+    UniversalRoar: {
+        DisplayName: "万象轰鸣"
+        Tooltip: "剑身拆成五刃合围光标，重组后返斩"
+    }
+    SiegeBreaker: {
+        DisplayName: "破城者"
+        Tooltip: "徒步时向光标突进。命中引发爆炸，借力后跃"
+    }
+    ReverseEngineering: {
+        DisplayName: "逆向工程"
+        Tooltip: "把子弹压成铆钉，右键提前收回，回程穿刺"
+    }
+    MaxwellBox: {
+        DisplayName: "麦克斯韦之匣"
+        Tooltip: "左键放正极，右键放负极。两极间持续放电 4 秒"
+    }
+    WarFactory: {
+        DisplayName: "战争工厂"
+        Tooltip: "每次召唤用一个仆从栏升级机甲。最多三管齐射，第四栏解锁追踪"
+    }
+    ThousandFolio: {
+        DisplayName: "千页回响"
+        Tooltip: "4 秒内留下六道剑痕，按挥出顺序反向重放"
+    }
+    PerspectiveLaw: {
+        DisplayName: "透视法则"
+        Tooltip: "每支箭化为五支，交于光标再散开。消失点附近伤害提高 60%"
+    }
+    Redaction: {
+        DisplayName: "删改"
+        Tooltip: "点选三个顶点闭合笔迹，连续划除线内外缘与内部的敌人"
+    }
+    PaperDragonslayer: {
+        DisplayName: "屠龙者"
+        Tooltip: "鞭痕指引仆从，两条纸龙夹击首个目标"
+    }
+    AncientSwarm: {
+        DisplayName: "古代蜂群"
+        Tooltip: "召来远古蜂后，二连冲后放出蜂群"
+    }
+    CornerSun: {
+        DisplayName: "拐角日轮"
+        Tooltip: "右键放置棱镜。左键向棱镜射击，折成三束射向光标"
+    }
+    ThousandEyes: {
+        DisplayName: "千眼猎弓"
+        Tooltip: "一支箭锁定光标附近最多五个目标。单一目标时加射一支直箭"
+    }
+    DungeonRequiem: {
+        DisplayName: "安魂曲"
+        Tooltip: "十二根骨管短暂蓄势后向光标位置齐奏"
+    }
+    Silhouette: {
+        DisplayName: "剪影"
+        Tooltip: "飞刃剪下敌影留在近处，继续用飞刃打击影子可伤及本体"
+    }
+    RunawayProjector: {
+        DisplayName: "失控的放映机"
+        Tooltip: "放置哨兵，三帧连拍后沿原路径倒放"
+    }
+    LanternParade: {
+        DisplayName: "提灯巡游"
+        Tooltip: "鞭击挂灯 4 秒。自己的仆从击中时点燃灯火，灼伤周围敌人"
+    }
+    HeadlessBequest: {
+        DisplayName: "无头骑士的遗嘱"
+        Tooltip: "徒步时横向冲锋，沿途留下南瓜追击附近敌人"
+    }
+    SkatingStarter: {
+        DisplayName: "花滑发令枪"
+        Tooltip: "一颗子弹化成三颗冰球，在光标周围滑出冰环再收拢"
+    }
+    AbsoluteZero: {
+        DisplayName: "绝对零度"
+        Tooltip: "五叉汇聚。中央冰叉命中升起冰山，再从外侧追加五叉"
+    }
+}
+
+Projectiles: {
+    GearBlade.DisplayName: "齿轮剑阵"
+    CavalryRush.DisplayName: "冲锋"
+    HammerBlast.DisplayName: "火锤震爆"
+    PumpkinShade.DisplayName: "南瓜残影"
+    Rivet.DisplayName: "回收铆钉"
+    MagneticPole.DisplayName: "磁极"
+    CornerLens.DisplayName: "日轮棱镜"
+    Sunbeam.DisplayName: "折射光"
+    WatchingArrow.DisplayName: "千眼箭"
+    OrganPipe.DisplayName: "骨管"
+    IceSkater.DisplayName: "花滑冰弹"
+    TwinFish.DisplayName: "双生海灵"
+    WarMachine.DisplayName: "战争机甲"
+    FactoryShell.DisplayName: "机甲炮弹"
+    AncientQueen.DisplayName: "远古蜂后"
+    AncientBee.DisplayName: "远古工蜂"
+    FolioCut.DisplayName: "剑痕"
+    FolioReplay.DisplayName: "重放剑痕"
+    VanishingArrow.DisplayName: "透视箭"
+    EditPoint.DisplayName: "笔尖"
+    EditRegion.DisplayName: "删改区"
+    FilmCut.DisplayName: "裁影刃"
+    FilmShadow.DisplayName: "剪影"
+    ShadowWound.DisplayName: "影伤"
+    FilmProjector.DisplayName: "放映机"
+    FilmFrame.DisplayName: "倒放胶片"
+    DragonWhip.DisplayName: "屠龙鞭"
+    PaperDragon.DisplayName: "纸龙"
+    LanternWhip.DisplayName: "提灯鞭"
+    ParadeLight.DisplayName: "巡游提灯"
+    LanternFlame.DisplayName: "灯火"
+    TidalWave.DisplayName: "潮汐涌浪"
+    TideGuard.DisplayName: "潮汐招架"
+    ReelingHarpoon.DisplayName: "收链鱼叉"
+    GlacialFork.DisplayName: "极海冰叉"
+    Iceberg.DisplayName: "冰山"
+}
+
+Buffs: {
+    TwinFishBuff: {
+        DisplayName: "双生海灵"
+        Description: "海灵正交叉追猎"
+    }
+    WarMachineBuff: {
+        DisplayName: "战争工厂"
+        Description: "机甲正在护卫你"
+    }
+    AncientQueenBuff: {
+        DisplayName: "古代蜂群"
+        Description: "蜂后正在指挥蜂群"
+    }
+}

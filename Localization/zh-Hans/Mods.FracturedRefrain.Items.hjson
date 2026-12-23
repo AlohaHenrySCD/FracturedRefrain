@@ -71,7 +71,7 @@ AzureLoongBag: {
 
 AzureLoongScale: {
     DisplayName: "雷龙鳞"
-    Tooltip: "后续可与精金锭或钛金锭合成雷鳞甲，配方尚未开放"
+    Tooltip: "进入困难模式后可与精金锭或钛金锭锻造雷鳞护具"
 }
 
 LoongScaleWhip: {
@@ -328,6 +328,42 @@ FirmamentShardBlock: {
     Tooltip: "断面还映着云海上方的冷光"
 }
 
+DreamRemnant: {
+	DisplayName: 余梦碎片
+	Tooltip:
+		'''
+		在击败月亮领主的世界寻回足够的往事后，将它浸入微光
+		白昼化作裁霞破晓剪，夜晚化作缝星巡夜匣
+		'''
+}
+
+DawnweaversShears: {
+	DisplayName: 裁霞破晓剪
+	Tooltip:
+		'''
+		同时受近战和远程伤害加成，攻速固定
+		按住右键射出银针，造成 150% 远程伤害，最多留下三针
+		霞线遇墙松脱，最后一针命中 3 秒后整根脱落
+		左键合剪，造成 300% 近战伤害，每针另结算 150% 远程伤害
+		瞄准已穿针的敌人，剪尖在 8～11 格处亮金，近剪伤害提高至 350%
+		满三针合剪时，银针沿霞线倒穿，额外刺中沿途至多两名未穿针的敌人
+		“天快亮了。把这根线剪断，太阳就能出来了。”
+		'''
+}
+
+StitchedStarlightValise: {
+	DisplayName: 缝星巡夜匣
+	Tooltip:
+		'''
+		同时受魔法和召唤伤害加成
+		左键射出星与月，唤出三只卡尔顿自主巡夜，不占仆从栏
+		双弹与卡尔顿的攻击都会溅射附近两名敌人
+		手持时卡尔顿持续追击，收起匣子时返回
+		右键「小小安可」将三只送到光标处，攻击频率提高至三倍，持续 5 秒，冷却 12 秒
+		“今晚，我陪你巡夜。”
+		'''
+}
+
 StarryEncoreValise: {
 	DisplayName: 星月夜巡匣
 	Tooltip:
@@ -385,4 +421,149 @@ MarbleSoda: {
         按住右键摇晃 0.9 秒，听到叮声后松手，散射 5 颗伤害为 55% 的弹珠
         每个敌人最多被同一波散射击中两次，开瓶后消气 1 秒
         '''
+}
+
+WreckBrass: {
+    DisplayName: "沉船黄铜"
+    Tooltip: "来自鲨鱼和困难模式海洋匣"
+}
+MarineCrystal: {
+    DisplayName: "海灵结晶"
+    Tooltip: "来自乌贼、粉水母和困难模式海洋匣"
+}
+AncientPollen: {
+    DisplayName: "古代花粉"
+    Tooltip: "击败全部机械首领后采自苔藓黄蜂"
+}
+SymbioticSpore: {
+    DisplayName: "共生孢子"
+    Tooltip: "生长在巨型陆龟和巨骨舌鱼身上"
+}
+SunPrism: {
+    DisplayName: "太阳棱晶"
+    Tooltip: "世纪之花后从神庙守卫身上回收"
+}
+TrapRubbing: {
+    DisplayName: "机关记录"
+    Tooltip: "携带丛林蜥蜴电池，在机关旁用书拓印"
+}
+FoundryBlueprint: {
+    DisplayName: "第七铸造厂选址图"
+    Tooltip: "左键查找铸造厂，尚未建厂时可在地狱预览选址\n指向右方 4～6 格处西门地板上方第一格空气\n15 秒内右键同一格确认，每个世界只能建一座"
+}
+PatrolReport: {
+    DisplayName: "最后一班巡逻"
+    Tooltip: "使用以阅读。微光也许能显出背面的字。"
+}
+ParkRoster: {
+    DisplayName: "游乐园值班表"
+    Tooltip: "使用以查看排班"
+}
+BrokenNeedle: {
+    DisplayName: "折断的巨针"
+    Tooltip: "针眼里映出一池微光"
+}
+OldNeedle: {
+    DisplayName: "旧缝衣针"
+    Tooltip: "使用以仔细检查残线"
+}
+DeepPearl: {
+    DisplayName: "深海鸣珠"
+    Tooltip: "贴到耳边，能听见远处的掌声"
+}
+TideSilk: {
+    DisplayName: "潮汐绸缎"
+    Tooltip: "晾干了雪白，下了水就变成海的颜色"
+}
+ServicePart: {
+    DisplayName: "检修零件"
+    Tooltip: "午夜检修班专用"
+}
+OverloadCore: {
+    DisplayName: "过载反应炉"
+    Tooltip: "不允许任何人离场。"
+}
+DriveShaft: {
+    DisplayName: "精密传动轴"
+    Tooltip: "严丝合缝"
+}
+OriginalInk: {
+    DisplayName: "原初墨水"
+    Tooltip: "墨面上有条龙翻了个身"
+}
+LooseCover: {
+    DisplayName: "未装订的封面"
+    Tooltip: "书名留给你写"
+}
+FilmScrap: {
+    DisplayName: "日食底片"
+    Tooltip: "迎着黑太阳才能看清"
+}
+HarvestWax: {
+    DisplayName: "南瓜灯蜡"
+    Tooltip: "有一股焦糖味"
+}
+FrostGear: {
+    DisplayName: "极寒零件"
+    Tooltip: "零下三十度还在转"
+}
+EmberAsh: {
+    DisplayName: "熔魂余烬"
+    Tooltip: "灰烬下仍有火光"
+}
+KilnGlass: {
+    DisplayName: "炉芯琉璃"
+    Tooltip: "在地狱熔炉中烧成的耐热玻璃"
+}
+DemonIchor: {
+    DisplayName: "恶魔心血"
+    Tooltip: "瓶子里传来心跳声"
+}
+LivingMagma: {
+    DisplayName: "活性熔岩"
+    Tooltip: "怎么都不肯冷却"
+}
+InfernalSteel: {
+    DisplayName: "炼狱钢"
+    Tooltip: "钢里封着一道熔光"
+}
+SignedBall: {
+    DisplayName: "泡芙签名球"
+    Tooltip: "缝里夹着纸片，试试微光。"
+}
+OldAdmission: {
+    DisplayName: "旧门票"
+    Tooltip: "左键读票背的铅笔字，收好带去阅览桌。"
+}
+WorkOrder: {
+    DisplayName: "总工程师的施工图"
+    Tooltip: "挂在墙上右键查看。严禁任何人离场。"
+}
+SurveyLens: {
+    DisplayName: "工程测绘镜"
+    Tooltip: "在东西海岸分别测量，在内陆使用可复核坐标。"
+}
+RepairProbe: {
+    DisplayName: "维修探针"
+    Tooltip: "在施工点附近安放，用电线接通开关并拉动。"
+}
+ReaderIndex: {
+    DisplayName: "借阅索引"
+    Tooltip: "左键查书架，右键翻阅全队调查册。\n也可以拿在手里找菲尔聊聊。"
+}
+UnfinishedPortrait: {
+    DisplayName: "没有画完的画"
+    Tooltip: "携旧门票指向桌子使用，右键旋转票面。"
+}
+BarnabyCard: {
+    DisplayName: "巴纳比的旧借书证"
+    Tooltip: "装备时显示宝藏，放在背包里给菲尔看看。"
+}
+SkyOptic: {
+    DisplayName: "天穹观测镜"
+    Tooltip: "重返通电的施工点，仔细看看旧缝线。"
+}
+UnderworldPass: {
+    DisplayName: "地狱特快通行证"
+    Tooltip: "在地狱安全地面右键设置全队中转站\n脱离战斗后使用可前往中转站"
 }
