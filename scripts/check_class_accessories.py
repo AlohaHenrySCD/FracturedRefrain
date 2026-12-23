@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Check the 15 recipes, their sprites under Common/ and both item catalogs."""
+import json
 from pathlib import Path
 import re
 import struct
@@ -14,6 +15,17 @@ LINES = {
     "Bell": ("ForemanHorn", "GardenBell", "BeaconWick", "MidnightBell"),
 }
 NAMES = {name for line in LINES.values() for name in line} - {"ForemanHorn"}
+
+
+def catalog_values(block, key):
+    # tML rewrites quoted strings as bare text or triple-quoted multiline text.
+    pattern = rf"(?m)^[ \t]*{key}:[ \t]*(?:\s*'''([\s\S]*?)'''[ \t]*$|(.*))"
+    for multiline, line in re.findall(pattern, block):
+        if line.startswith('"'):
+            line = json.loads(line)
+        elif line.startswith(("'", "#", "//")):
+            line = ""
+        yield (multiline or line).strip()
 
 
 class ClassAccessories(unittest.TestCase):
@@ -52,8 +64,10 @@ class ClassAccessories(unittest.TestCase):
             for name in NAMES:
                 blocks = re.findall(rf"\b{name}:\s*\{{([^}}]+)\}}", text)
                 self.assertEqual(len(blocks), 1, f"{lang} {name}")
-                self.assertRegex(blocks[0], r'DisplayName:\s*"[^"]+"')
-                self.assertRegex(blocks[0], r'Tooltip:\s*"[^"]+"')
+                for key in ("DisplayName", "Tooltip"):
+                    values = list(catalog_values(blocks[0], key))
+                    self.assertEqual(len(values), 1, f"{lang} {name}.{key}")
+                    self.assertTrue(values[0], f"{lang} {name}.{key}")
                 if name.endswith("Watch"):
                     reduction = {"HearthWatch": 7, "TemperedWatch": 11, "CoronaWatch": 15}[name]
                     self.assertIn(f"降低 {reduction}%" if lang == "zh-Hans"
