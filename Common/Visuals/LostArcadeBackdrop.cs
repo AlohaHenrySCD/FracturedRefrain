@@ -24,12 +24,14 @@ internal sealed class LostArcadeBackdrop
     private readonly Asset<Texture2D> lilies = Layer("Lilies");
     private readonly Asset<Texture2D> petal = Layer("Petal");
 
+    internal static float Pulse(float seconds) => 0.5f + 0.5f * MathF.Sin(seconds * MathHelper.TwoPi / 7f);
+
     public void Draw(SpriteBatch batch, float opacity, float seconds, float cameraOffset, float altitude)
     {
         int w = Main.screenWidth, h = Main.screenHeight;
         float sx = w / Width, sy = h / Height;
         float camera = cameraOffset / sx;
-        float pulse = 0.5f + 0.5f * MathF.Sin(seconds * MathHelper.TwoPi / 7f);
+        float pulse = Pulse(seconds);
         // Zero at both twilights; day/night changes the paint, never the world's lighting.
         float cycle = (float)Math.Sin(Math.PI * Main.time / (Main.dayTime ? Main.dayLength : Main.nightLength));
         Color paint = Color.Lerp(Color.White, new Color(164, 150, 202), Main.dayTime ? 0 : cycle);

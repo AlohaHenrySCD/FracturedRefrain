@@ -39,7 +39,7 @@
 
 - 钢铁卫星由碎穹系统在子世界权威端生成，NPC ai[0..1] 为轨道和射击计时。狙击弹 ai[0..2] 为卫星槽、玩家槽和帧数，位置与速度同步锁定点和方向。服务端通过 ExtraAI 同步 32 字节命中位图，每人每束只确认一次。卫星死亡清弹并同步世界数据。FirmamentTraveler.PostUpdateEquips 在子世界设置 slowFall，与原有羽落共用同一标记。双人验证轮选、穿线、清场和重进，见[碎穹](../features/shattered-firmament.md)。
 
-- 主世界碎穹后的[失梦回廊](../features/shattered-firmament.md)由客户端 `MainWorldFirmamentScene` 读取现有碎穹标记，与饰品共用 `LucidDreamcoreBackgroundStyle` 的地表背景槽。仅在本机主世界绘制，给饰品可见背景、摄影、菲尔星空和三龙天空让位。双人分别检查地表、地下、切图和饰品开关，背景状态不发包、不存档。
+- 主世界碎穹后的[失梦回廊](../features/shattered-firmament.md)由客户端 `MainWorldFirmamentScene` 读取现有碎穹标记，与饰品共用 `LucidDreamcoreBackgroundStyle` 的地表背景槽。`LostArcadeAtmosphere` 独立管理天塔柱和边缘重影滤镜，退出场景及卸载时归零并停用。`LostArcadeAfterimage.FrameEffects` 只为高速移动的本机角色启用原版残影。背景与氛围给饰品可见背景、摄影、菲尔星空和三龙天空让位。双人分别检查地表、地下、切图和饰品开关，不发包、不存档。
 
 - [图书馆洗笔池](../features/grand-library.md#洗笔池)由 `GrandLibraryBuilder.Hall` 随馆建造。`LibraryWashbasin.PostWorldLoad` 只在主世界权威端处理缺少 `LibraryWashbasinFitted` 的标准旧馆。完整悬空池按原液量迁到窗下，缺少旧键 `LibraryWashbasinChecked` 的原样空位可补装。存档时保留旧键并写入新布尔键，避免重复装水。若仅因 NPC 占位跳过，保留原检查状态待下一次载入。液体、平台和纸条走原版地形存储与同步，不改变 WorldData 字段。纸条留言只在本机显示。
 
