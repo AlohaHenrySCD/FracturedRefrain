@@ -63,6 +63,8 @@ internal sealed class MainWorldFirmamentSky : CustomSky
     ];
 
     internal bool Enabled { get; private set; }
+    internal float Pulse => LostArcadeBackdrop.Pulse(seconds);
+    internal float Strength => Opacity * (Main.CurrentFrameFlags.AnyActiveBossNPC ? 0.35f : 1f);
     private float cameraCenter;
     private float seconds;
 
@@ -86,6 +88,16 @@ internal sealed class MainWorldFirmamentSky : CustomSky
 
     public override bool IsActive() => Enabled;
     public override float GetCloudAlpha() => 1f - Opacity;
+
+    public override Color OnTileColor(Color inColor)
+    {
+        // Preserve unlit blocks and the input alpha. No light is injected into the world.
+        float amount = Strength * (0.14f + 0.07f * Pulse);
+        if (amount <= 0f)
+            return inColor;
+        Vector3 rgb = inColor.ToVector3() * new Vector3(1f + amount * 0.45f, 1f - amount, 1f - amount * 0.35f);
+        return new Color(rgb) { A = inColor.A };
+    }
 
     public override void Update(GameTime gameTime)
     {
