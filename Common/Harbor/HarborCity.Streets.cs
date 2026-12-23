@@ -1,4 +1,5 @@
 using System;
+using FracturedRefrain.Content.Tiles.Harbor;
 using Terraria;
 using Terraria.ID;
 using static FracturedRefrain.Common.Harbor.HarborMap;
@@ -53,7 +54,7 @@ internal sealed partial class HarborCity
         Swag(3156, 3244, Ground - 126);
         void TimberDeck(int x, int y)
         {
-            if (replacements != null)
+            if (wallPlan != null)
                 return;
             Platform(x, y);
             Main.tile[x, y].TileFrameY = 0;
@@ -71,8 +72,13 @@ internal sealed partial class HarborCity
 
         foreach (int x in new[] { 2845, 2910, 2933 })
         {
-            Panel(x, Ground - 8, x, Ground - 1, Brass);
-            Lantern(x, Ground - 9);
+            if (oldLamps)
+            {
+                Panel(x, Ground - 8, x, Ground - 1, Brass);
+                OldLantern(x, Ground - 9);
+            }
+            else
+                Stand<HarborLamppostTile>(x, torch: new(x, Ground - 9));
         }
 
         foreach (var flight in Flights)
@@ -103,8 +109,13 @@ internal sealed partial class HarborCity
                     Panel(x, y + 4, x, end, Chalk);
             }
             int middle = (a + b) / 2;
-            Panel(middle, y + 4, middle, y + 10, Brass);
-            Lantern(middle, y + 11);
+            if (oldLamps)
+            {
+                Panel(middle, y + 4, middle, y + 10, Brass);
+                OldLantern(middle, y + 11);
+            }
+            else
+                HangStar(middle, y + 4, y + 11);
         }
         Balcony(left, right, y);
     }
@@ -196,7 +207,17 @@ internal sealed partial class HarborCity
             int height = y + (int)(8 * Math.Sin(Math.PI * i / (right - left)));
             Wall(left + i, height, Brass);
             if (i % 12 == 6)
-                Lantern(left + i, height + 2);
+            {
+                int x = left + i;
+                if (oldLamps)
+                    OldLantern(x, height + 2);
+                else
+                {
+                    // A dark pennant gives the lamp full backing between the two towers.
+                    Panel(x - 1, height + 1, x + 1, height + 3, Shingles);
+                    HangStar(x, height + 1, height + 2);
+                }
+            }
             else if (i % 12 is 0 or 1 or 11)
                 Panel(left + i, height + 1, left + i, height + (i % 12 == 0 ? 4 : 2),
                     (i + 1) / 12 % 2 == 0 ? Garnet : SeaBlue);

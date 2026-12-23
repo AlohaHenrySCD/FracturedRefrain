@@ -590,3 +590,58 @@ StarTideCanvas: {
     DisplayName: 星汐帆布
     Tooltip: 造船需要 8 份，交给布鲁诺
 }
+
+HarborLamppost: {
+    DisplayName: 千帆港黄铜路灯
+    Tooltip: "可用电线开关"
+}
+
+HarborStarLantern: {
+    DisplayName: 千帆港悬吊星灯笼
+    Tooltip: "可贴墙或挂在实砖或平整的平台下，可用电线开关"
+}
+
+HarborReadingLamp: {
+    DisplayName: 千帆港琥珀立灯
+    Tooltip: "可用电线开关"
+}
+
+HarborRosePot: {
+    DisplayName: 千帆港陶罐花丛
+    Tooltip: ""
+}
+
+HarborFlowerBox: {
+    DisplayName: 星海花箱
+    Tooltip: ""
+}
+
+HarborTrailingVine: {
+    DisplayName: 星海悬垂藤花
+    Tooltip: "可贴墙或挂在实砖或平整的平台下"
+}
+
+HarborBench: {
+    DisplayName: 千帆港铸铁木长椅
+    Tooltip: "右键坐下"
+}
+
+HarborChair: {
+    DisplayName: 千帆港青釉椅
+    Tooltip: "右键坐下"
+}
+
+HarborTeaTable: {
+    DisplayName: 千帆港茶桌
+    Tooltip: "桌面可摆放物件"
+}
+
+HarborBollard: {
+    DisplayName: 千帆港黄铜系缆桩
+    Tooltip: ""
+}
+
+HarborFreight: {
+    DisplayName: 千帆港封签货箱
+    Tooltip: "装饰货箱，无法存放物品"
+}

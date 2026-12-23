@@ -10,6 +10,8 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.Map;
+using Terraria.ModLoader;
+using Terraria.ObjectData;
 
 internal static class HarborPreview
 {
@@ -42,10 +44,15 @@ internal static class HarborPreview
         for (int col = 0; col < width; col++)
         {
             int x = left + col, y = top + row;
+            Tile t = Main.tile[x, y];
+            if (t.HasTile && TileLoader.GetTile(t.TileType) is HarborFurniture furnishing)
+            {
+                map[row * width + col] = furnishing.MapColor;
+                continue;
+            }
             Main.Map.Update(x, y, 255);
             MapTile tile = Main.Map[x, y];
             map[row * width + col] = MapHelper.GetMapTileXnaColor(ref tile);
-            Tile t = Main.tile[x, y];
             if (!t.HasTile && HarborFixtures.Finishes.TryGetValue(t.WallType, out var finish))
                 map[row * width + col] = finish.MapColor;
         }
@@ -184,6 +191,13 @@ internal static class HarborPreview
         internal void Render(Color[] map)
         {
             Background();
+            var furniture = new Dictionary<ushort, Color[]>();
+            foreach (var (type, item) in HarborFixtures.Furniture)
+            {
+                var data = TileObjectData.GetTileData(type, 0);
+                furniture[type] = ReadPng($"Content/Tiles/Harbor/{item.Name}Tile.png",
+                    data.CoordinateFullWidth * data.StyleMultiplier, data.CoordinateFullHeight);
+            }
             var finishes = new Dictionary<ushort, Color[]>();
             foreach (var (type, wall) in HarborFixtures.Finishes)
                 finishes[type] = ReadPng($"Content/Walls/Harbor/{wall.GetType().Name}.png", 468, 180);
@@ -224,7 +238,19 @@ internal static class HarborPreview
                         color = MapHelper.GetMapTileXnaColor(ref wall);
                     }
                     int u = X(x), v = Y(y);
-                    if (foreground && t.TileType == TileID.Platforms)
+                    if (foreground && furniture.TryGetValue(t.TileType, out var sheet))
+                    {
+                        var data = TileObjectData.GetTileData(t.TileType, 0);
+                        int stride = data.CoordinateFullWidth * data.StyleMultiplier;
+                        for (int j = 0; j < Scale; j++)
+                        for (int i = 0; i < Scale; i++)
+                        {
+                            var texel = sheet[(t.TileFrameY + 2 * j) * stride + t.TileFrameX + 2 * i];
+                            if (texel.A != 0)
+                                Pixels[(v + j) * W + u + i] = texel;
+                        }
+                    }
+                    else if (foreground && t.TileType == TileID.Platforms)
                     {
                         if (x is >= HarborMap.PierStart and <= HarborMap.PierEnd)
                         {

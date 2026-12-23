@@ -41,14 +41,9 @@ internal sealed partial class HarborCity
     private void Wall(int x, int y, Finish finish)
     {
         Tile t = Main.tile[x, y];
-        if (replacements != null)
+        if (wallPlan != null)
         {
-            Point p = new(x, y);
-            if (finish.OldWall != WallID.None && t.WallType == finish.OldWall &&
-                t.WallColor == finish.OldPaint && t.IsWallFullbright == finish.Lit && !t.IsWallInvisible)
-                replacements[p] = finish;
-            else
-                replacements.Remove(p);
+            wallPlan[new Point(x, y)] = finish;
             return;
         }
         t.WallType = finish.Wall;
@@ -83,7 +78,7 @@ internal sealed partial class HarborCity
 
     private void Platform(int x, int y, SlopeType slope = SlopeType.Solid)
     {
-        if (replacements != null)
+        if (wallPlan != null)
             return;
         Tile t = Main.tile[x, y];
         t.HasTile = true;
@@ -119,16 +114,15 @@ internal sealed partial class HarborCity
     private void Sconce(int x, int y, int style = TorchID.Torch)
     {
         // The flame is a real light, even when the street is in shadow.
-        if (replacements == null && !Main.tile[x, y].HasTile)
+        if (wallPlan == null && !Main.tile[x, y].HasTile)
             WorldGen.PlaceTile(x, y, TileID.Torches, mute: true, style: style);
     }
 
-    private void Lantern(int x, int y)
+    private void OldLantern(int x, int y)
     {
         Panel(x - 1, y - 1, x + 1, y + 1, Brass);
         Panel(x, y - 1, x, y + 1, Amber);
         Wall(x, y + 2, Gilt);
-        Sconce(x, y);
     }
 
     private void Portico(Point p)
@@ -145,8 +139,8 @@ internal sealed partial class HarborCity
         Wall(x - 1, y - 2, Gilt);
         Wall(x + 1, y - 2, Gilt);
         Wall(x, y - 8, Star);
-        Sconce(x - 3, y - 5);
-        Sconce(x + 3, y - 5);
+        if (p.Y >= 500 && !oldLamps)
+            HangStar(x, y - 9);
     }
 
     private void Window(int x, int floor, Finish light)

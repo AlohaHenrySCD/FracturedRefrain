@@ -1,3 +1,4 @@
+using FracturedRefrain.Content.Items.Harbor;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -133,6 +134,18 @@ internal abstract class HarborVendor(byte id, short appearance, params int[] goo
 
     protected virtual int[] Stock() => stock;
 
+    // Resolve mod IDs after registration, when shops are built.
+    internal int[] Furnishings() => Id switch
+    {
+        1 => [ModContent.ItemType<HarborTeaTable>(), ModContent.ItemType<HarborChair>()],
+        2 => [ModContent.ItemType<HarborReadingLamp>(), ModContent.ItemType<HarborBench>()],
+        3 => [ModContent.ItemType<HarborLamppost>(), ModContent.ItemType<HarborStarLantern>()],
+        4 => [ModContent.ItemType<HarborRosePot>(), ModContent.ItemType<HarborFlowerBox>(),
+            ModContent.ItemType<HarborTrailingVine>()],
+        Shipyard.Room => [ModContent.ItemType<HarborBollard>(), ModContent.ItemType<HarborFreight>()],
+        _ => []
+    };
+
     public override void AddShops()
     {
         NPCShop shop = new(Type);
@@ -144,6 +157,8 @@ internal abstract class HarborVendor(byte id, short appearance, params int[] goo
                 item.shopCustomPrice = Item.buyPrice(silver: 5);
             shop.Add(item);
         }
+        foreach (int type in Furnishings())
+            shop.Add(type);
         shop.Register();
     }
 }

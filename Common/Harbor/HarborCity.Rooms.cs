@@ -1,5 +1,7 @@
 using System;
+using FracturedRefrain.Content.Tiles.Harbor;
 using Microsoft.Xna.Framework;
+using Terraria.ModLoader;
 using Terraria;
 using Terraria.ID;
 using Terraria.ObjectData;
@@ -42,7 +44,7 @@ internal sealed partial class HarborCity
                 Wall(x, y, Limestone);
             else
             {
-                if (replacements == null)
+                if (wallPlan == null)
                     Main.tile[x, y].ResetToType(TileID.MarbleBlock);
                 Wall(x, y, Slate);
             }
@@ -122,44 +124,43 @@ internal sealed partial class HarborCity
         Wall(x - 1, y - 1, Star);
     }
 
-    private void Vine(int x, int top, int length, Finish petals)
-    {
-        for (int i = 0; i < length; i++)
-        {
-            int side = i % 2 == 0 ? 1 : -1;
-            Wall(x, top + i, WallID.LivingLeaf);
-            Wall(x + side, top + i, i % 3 == 1 ? petals : WallID.LivingLeaf);
-        }
-        Disc(x, top + length, 2, WallID.LivingLeaf);
-        Disc(x, top + length, 1, petals);
-        Wall(x, top + length, Amber);
-    }
-
     // Furniture X is the leftmost tile relative to the hall. Floor is the
     // absolute supporting row, including tables used as display surfaces.
     private void Furnish(int id, Rectangle hall)
     {
         int left = hall.Left, c = hall.Center.X, y = hall.Bottom, up = y - StoreyHeight;
         int high = up - StoreyHeight, attic = high - StoreyHeight, roof = hall.Top;
-        void Place(int offset, int floor, ushort type, int direction = -1)
+        int table = ModContent.TileType<HarborTeaTableTile>(), chair = ModContent.TileType<HarborChairTile>();
+        int bench = ModContent.TileType<HarborBenchTile>(), lamp = ModContent.TileType<HarborReadingLampTile>();
+        int roses = ModContent.TileType<HarborRosePotTile>(), flowers = ModContent.TileType<HarborFlowerBoxTile>();
+        int vine = ModContent.TileType<HarborTrailingVineTile>();
+        Rectangle doorway = HarborRoomGuard.Doorway(Entry(id));
+
+        void Place(int offset, int floor, int type, int direction = -1)
         {
-            if (replacements != null)
+            if (wallPlan != null)
                 return;
             TileObjectData data = TileObjectData.GetTileData(type, 0);
             int x = left + offset, top = floor - data.Height;
-            if (hall.Contains(new Rectangle(x, top, data.Width, data.Height)) &&
-                TileObject.CanPlace(x + data.Origin.X, top + data.Origin.Y, type, 0, direction, out var placement))
+            Rectangle area = new(x, top, data.Width, data.Height);
+            if (!hall.Contains(area) || doorway.Intersects(area))
+                return;
+            if (data.AnchorBottom.tileCount > 0)
+                for (int i = x; i < area.Right; i++)
+                    if (Main.tile[i, floor].Slope != SlopeType.Solid)
+                        return;
+            if (TileObject.CanPlace(x + data.Origin.X, top + data.Origin.Y, type, 0, direction, out var placement))
                 TileObject.Place(placement);
         }
 
         void Desk(int offset, int floor, ushort display, bool seats = true)
         {
-            Place(offset - 1, floor, TileID.Tables);
+            Place(offset - 1, floor, table);
             Place(offset - 1, floor - 2, display);
             if (seats)
             {
-                Place(offset - 3, floor, TileID.Chairs, 1);
-                Place(offset + 3, floor, TileID.Chairs);
+                Place(offset - 3, floor, chair, 1);
+                Place(offset + 3, floor, chair);
             }
         }
 
@@ -176,12 +177,36 @@ internal sealed partial class HarborCity
         {
             foreach (int offset in offsets)
             {
-                int x = left + offset;
-                Wall(x, floor - 8, Brass);
-                Wall(x, floor - 7, Amber);
-                Wall(x, floor - 6, Brass);
-                Sconce(x, floor - 7);
+                if (oldLamps)
+                {
+                    // Replay the original wall layers only for the earlier finish migration.
+                    int x = left + offset;
+                    Wall(x, floor - 8, Brass);
+                    Wall(x, floor - 7, Amber);
+                    Wall(x, floor - 6, Brass);
+                }
+                else
+                    Place(offset - 1, floor - 6, ModContent.TileType<HarborStarLanternTile>());
             }
+        }
+
+        void Vine(int offset, int drop, int oldLength, Finish oldPetals)
+        {
+            if (!oldLamps)
+            {
+                Place(offset - 1, roof + 5 + drop, vine);
+                return;
+            }
+            int x = left + offset, top = roof + 1;
+            for (int i = 0; i < oldLength; i++)
+            {
+                int side = i % 2 == 0 ? 1 : -1;
+                Wall(x, top + i, WallID.LivingLeaf);
+                Wall(x + side, top + i, i % 3 == 1 ? oldPetals : WallID.LivingLeaf);
+            }
+            Disc(x, top + oldLength, 2, WallID.LivingLeaf);
+            Disc(x, top + oldLength, 1, oldPetals);
+            Wall(x, top + oldLength, Amber);
         }
 
         switch (id)
@@ -197,7 +222,7 @@ internal sealed partial class HarborCity
                 Porthole(left + 29, y - 7, 3);
                 Place(1, y, TileID.SeaweedPlanter);
                 Desk(7, y, TileID.ShipInABottle);
-                Place(12, y, TileID.Lamps);
+                Place(12, y, lamp);
                 Place(25, y, TileID.Kegs);
                 Place(28, y, TileID.Kegs);
                 for (int i = 0; i < 3; i++)
@@ -206,14 +231,14 @@ internal sealed partial class HarborCity
                 Place(6, up, TileID.Kegs);
                 Desk(13, up, TileID.FishBowl);
                 Place(18, up, TileID.SeaweedPlanter);
-                Place(22, up, TileID.Benches);
+                Place(22, up, bench);
                 Lights(y, 1, 13, 24, 34);
                 Lights(up, 1, 9, 17, 25, 34);
                 break;
             case 1: // A striped canopy over the piano terrace, open to the bay.
                 SeaWindow(left + 7, y, 6, 21);
-                Vine(left + 2, roof + 1, 7, Rose);
-                Vine(left + 12, roof + 1, 4, Rose);
+                Vine(2, 0, 7, Rose);
+                Vine(12, 1, 4, Rose);
                 for (int i = -5; i <= 5; i++)
                 {
                     int end = up - 6 + (Math.Abs(i) % 3 == 0 ? 0 : 1);
@@ -222,9 +247,9 @@ internal sealed partial class HarborCity
                 Place(1, y, TileID.Sinks);
                 Desk(8, y, TileID.SliceOfCake);
                 Place(13, y, TileID.CookingPots);
-                Place(16, y, TileID.Lamps);
-                Place(36, y, TileID.Benches);
-                Place(40, y, TileID.PottedPlants1);
+                Place(16, y, lamp);
+                Place(36, y, bench);
+                Place(40, y, flowers);
                 SeaWindow(left + 32, up, 4);
                 Desk(21, up, TileID.TeaKettle);
                 Desk(32, up, TileID.SliceOfCake);
@@ -236,10 +261,10 @@ internal sealed partial class HarborCity
                 Panel(left + 2, up + 1, left + 6, y - 3, Slate);
                 Panel(left + 1, y - 3, left + 7, y - 3, Timber);
                 Place(3, y, TileID.Fireplace);
-                Place(8, y, TileID.Benches);
+                Place(8, y, bench);
                 SeaWindow(left + 16, y);
                 Desk(16, y, TileID.Bowls);
-                Place(21, y, TileID.Lamps);
+                Place(21, y, lamp);
                 Place(34, y, TileID.Kegs);
                 Place(44, y, TileID.GrandfatherClocks);
                 Place(48, y, TileID.Sinks);
@@ -260,17 +285,17 @@ internal sealed partial class HarborCity
                     Panel(x - 6, high - 11, x + 8, high - 11, Timber);
                     Panel(x - 6, high - 10, x - 5, high - 4, curtain);
                     Panel(x + 7, high - 10, x + 8, high - 4, curtain);
-                    Place(bed - 3, high, TileID.Lamps);
+                    Place(bed - 3, high, lamp);
                     Place(bed, high, TileID.Beds);
-                    Place(bed + 5, high, TileID.Benches);
+                    Place(bed + 5, high, bench);
                 }
                 Stacks(42, high, 2);
                 Stacks(3, attic, 2);
                 Desk(15, attic, TileID.Candles);
                 SeaWindow(c, attic, 6);
-                Place(20, attic, TileID.PottedPlants2);
-                Place(24, attic, TileID.Benches);
-                Place(29, attic, TileID.PottedPlants2);
+                Place(20, attic, roses);
+                Place(24, attic, bench);
+                Place(29, attic, roses);
                 SeaWindow(left + 40, attic);
                 Place(39, attic, TileID.Bathtubs);
                 Place(45, attic, TileID.Sinks);
@@ -296,20 +321,20 @@ internal sealed partial class HarborCity
                 Place(1, y, TileID.GrandfatherClocks);
                 Place(5, y, TileID.WorkBenches);
                 Place(20, y, TileID.Anvils);
-                Place(26, y, TileID.Lamps);
+                Place(26, y, lamp);
                 Dial(left + 17, up - 6, 4, true);
                 Place(11, up, TileID.GrandfatherClocks);
                 Place(17, up, TileID.TinkerersWorkbench);
                 Place(26, up, TileID.GrandfatherClocks);
                 Place(11, high, TileID.Anvils);
                 Place(16, high, TileID.HeavyWorkBench);
-                Place(26, high, TileID.Lamps);
+                Place(26, high, lamp);
                 Stacks(11, attic, 1);
                 Place(16, attic, TileID.WorkBenches);
                 Place(26, attic, TileID.GrandfatherClocks);
                 SeaWindow(left + 17, works, 4);
                 Desk(18, works, TileID.Candles);
-                Place(26, works, TileID.Lamps);
+                Place(26, works, lamp);
                 SeaWindow(left + 20, tower);
                 Place(11, tower, TileID.GrandfatherClocks);
                 Desk(20, tower, TileID.Books);
@@ -320,21 +345,21 @@ internal sealed partial class HarborCity
             case 4: // Vines trail over the sea window and the nursery balcony.
                 SeaWindow(left + 7, y, 6, 21);
                 for (int i = 0; i < 3; i++)
-                    Vine(left + 2 + i * 5, roof + 1, i == 1 ? 3 : 7 + i, i == 1 ? Rose : WallID.Flower);
-                Place(2, y, TileID.PottedPlants2);
+                    Vine(2 + i * 5, i % 2, i == 1 ? 3 : 7 + i, i == 1 ? Rose : WallID.Flower);
+                Place(2, y, roses);
                 Place(7, y, TileID.ClayPot);
-                Place(11, y, TileID.Benches);
-                Place(16, y, TileID.PottedPlants1);
+                Place(11, y, bench);
+                Place(16, y, flowers);
                 Place(38, y, TileID.SeaweedPlanter);
                 Place(42, y, TileID.PottedCrystalPlants);
                 SeaWindow(left + 23, up);
                 for (int i = 0; i < 3; i++)
-                    Vine(left + 31 + 5 * i, roof + 1, 3 + i % 2 * 2, i == 1 ? WallID.Flower : Rose);
-                Place(16, up, TileID.PottedPlants1);
+                    Vine(31 + 5 * i, i % 2, 3 + i % 2 * 2, i == 1 ? WallID.Flower : Rose);
+                Place(16, up, flowers);
                 Desk(23, up, TileID.Bottles);
                 Place(29, up, TileID.Sinks);
                 Place(33, up, TileID.PottedCrystalPlants);
-                Place(39, up, TileID.PottedPlants2);
+                Place(39, up, roses);
                 Lights(y, 1, 14, 31, 43);
                 Lights(up, 15, 29, 44);
                 break;
@@ -350,7 +375,7 @@ internal sealed partial class HarborCity
                 SeaWindow(left + 5, y, 4);
                 Desk(5, y, TileID.ShipInABottle);
                 Place(20, y, TileID.WorkBenches);
-                Place(24, y, TileID.Benches);
+                Place(24, y, bench);
                 Lights(y, 1, 11, 28);
                 break;
             case 6: // A two-storey brass-framed window behind the telescope.
@@ -377,9 +402,9 @@ internal sealed partial class HarborCity
                 Stacks(2, y, 2);
                 Porthole(left + 14, y - 6, 4);
                 Desk(14, y, TileID.Books);
-                Place(36, y, TileID.Benches);
-                Place(42, y, TileID.Lamps);
-                Place(2, up, TileID.Lamps);
+                Place(36, y, bench);
+                Place(42, y, lamp);
+                Place(2, up, lamp);
                 Place(16, up, TileID.WorkBenches);
                 Dial(left + 25, up - 6, 5, false);
                 Desk(25, up, TileID.CrystalBall);
@@ -387,7 +412,7 @@ internal sealed partial class HarborCity
                 Stacks(22, high, 2);
                 SeaWindow(left + 35, high);
                 Desk(35, high, TileID.Candles);
-                Place(41, high, TileID.Lamps);
+                Place(41, high, lamp);
                 Lights(y, 2, 10, 20, 30, 41);
                 Lights(up, 1, 19, 31, 42);
                 Lights(high, 1, 20, 29, 42);
@@ -395,8 +420,8 @@ internal sealed partial class HarborCity
                 break;
             case 7: // A lending desk and two reading galleries beside the tall window.
                 SeaWindow(left + 40, high, 8, 21);
-                Place(4, y, TileID.Benches);
-                Place(16, y, TileID.Lamps);
+                Place(4, y, bench);
+                Place(16, y, lamp);
                 SeaWindow(left + 34, y);
                 Desk(34, y, TileID.Books);
                 Stacks(41, y, 2);
@@ -405,16 +430,16 @@ internal sealed partial class HarborCity
                 Desk(25, up, TileID.Candelabras);
                 Stacks(31, up, 1);
                 Place(43, up, TileID.Pianos);
-                Place(48, up, TileID.Lamps);
-                Place(5, high, TileID.Benches);
+                Place(48, up, lamp);
+                Place(5, high, bench);
                 Stacks(16, high, 3);
                 Place(29, high, TileID.GrandfatherClocks);
                 Desk(40, high, TileID.Candles);
-                Place(45, high, TileID.PottedPlants2);
+                Place(45, high, roses);
                 Stacks(4, attic, 4);
                 Porthole(left + 24, attic - 6, 4);
                 Desk(24, attic, TileID.Books);
-                Place(29, attic, TileID.Lamps);
+                Place(29, attic, lamp);
                 Lights(y, 2, 15, 28, 40, 49);
                 Lights(up, 3, 19, 31, 46);
                 Lights(high, 3, 15, 31, 49);
@@ -450,9 +475,9 @@ internal sealed partial class HarborCity
                 Place(42, y, TileID.Kegs);
                 Place(46, y, TileID.WorkBenches);
                 Porthole(left + 15, up - 6, 4);
-                Place(5, up, TileID.Benches);
+                Place(5, up, bench);
                 Desk(15, up, TileID.ShipInABottle);
-                Place(21, up, TileID.Lamps);
+                Place(21, up, lamp);
                 Lights(y, 1, 14, 26, 49);
                 Lights(up, 3, 10, 23, 37, 49);
                 break;
@@ -471,7 +496,7 @@ internal sealed partial class HarborCity
                         Wall(x + 1, y - 9, Garnet);
                     }
                 }
-                Place(1, y, TileID.Lamps);
+                Place(1, y, lamp);
                 Place(7, y, TileID.WorkBenches);
                 Place(24, y, TileID.Bookcases);
                 Desk(31, y, TileID.ShipInABottle);
@@ -489,8 +514,8 @@ internal sealed partial class HarborCity
                         Wall(x, h, Gilt);
                 }
                 SeaWindow(left + 28, up);
-                Place(4, up, TileID.Benches);
-                Place(10, up, TileID.Lamps);
+                Place(4, up, bench);
+                Place(10, up, lamp);
                 Place(18, up, TileID.WorkBenches);
                 Place(18, up - 1, TileID.Books);
                 Desk(28, up, TileID.Candles);
@@ -512,7 +537,7 @@ internal sealed partial class HarborCity
                 Place(7, y, TileID.Kegs);
                 Place(26, y, TileID.Loom);
                 Place(31, y, TileID.DyeVat);
-                Place(36, y, TileID.Lamps);
+                Place(36, y, lamp);
                 SeaWindow(left + 15, up);
                 Place(5, up, TileID.LivingLoom);
                 Desk(15, up, TileID.Candles);
@@ -534,18 +559,18 @@ internal sealed partial class HarborCity
                     Wall(x, h, i == 1 ? Star : Copper);
                     Sconce(x, h, i == 1 ? TorchID.White : TorchID.Torch);
                 }
-                Place(1, y, TileID.Lamps);
+                Place(1, y, lamp);
                 Place(7, y, TileID.HeavyWorkBench);
                 Place(24, y, TileID.TinkerersWorkbench);
                 Place(28, y, TileID.Anvils);
                 Place(32, y, TileID.SteampunkBoiler);
                 Porthole(left + 11, up - 6, 4);
-                Place(1, up, TileID.Lamps);
+                Place(1, up, lamp);
                 Place(9, up, TileID.GrandfatherClocks);
                 Place(17, up, TileID.WorkBenches);
                 SeaWindow(left + 24, high, 6);
                 Stacks(3, high, 2);
-                Place(12, high, TileID.Benches);
+                Place(12, high, bench);
                 Desk(24, high, TileID.CrystalBall);
                 Place(31, high, TileID.TinkerersWorkbench);
                 Lights(y, 1, 11, 21);
@@ -554,17 +579,17 @@ internal sealed partial class HarborCity
                 break;
             case 12: // Registry below the archive and a three-banner council hall.
                 Place(4, y, TileID.GrandfatherClocks);
-                Place(16, y, TileID.Lamps);
+                Place(16, y, lamp);
                 Stacks(30, y, 2);
                 SeaWindow(left + 43, y);
                 Desk(43, y, TileID.Books);
-                Place(48, y, TileID.PottedPlants1);
+                Place(48, y, flowers);
                 Stacks(5, up, 3);
                 SeaWindow(left + 23, up);
                 Desk(23, up, TileID.Candles);
                 Stacks(29, up, 2);
-                Place(42, up, TileID.Benches);
-                Place(48, up, TileID.Lamps);
+                Place(42, up, bench);
+                Place(48, up, lamp);
                 SeaWindow(left + 6, high, 4);
                 SeaWindow(left + 44, high, 4);
                 for (int i = -1; i <= 1; i++)
@@ -576,12 +601,12 @@ internal sealed partial class HarborCity
                     Disc(x, roof + 4, 1, Star);
                     Desk(25 + 9 * i, high, i == 0 ? TileID.ShipInABottle : TileID.Candelabras, false);
                 }
-                Place(4, high, TileID.PottedPlants1);
-                Place(8, high, TileID.Benches);
-                Place(12, high, TileID.Chairs, 1);
-                Place(38, high, TileID.Chairs);
-                Place(40, high, TileID.Benches);
-                Place(45, high, TileID.PottedPlants1);
+                Place(4, high, flowers);
+                Place(8, high, bench);
+                Place(12, high, chair, 1);
+                Place(38, high, chair);
+                Place(40, high, bench);
+                Place(45, high, flowers);
                 Lights(y, 2, 15, 29, 37, 49);
                 Lights(up, 3, 16, 30, 46);
                 Lights(high, 1, 11, 20, 30, 39, 49);
@@ -590,19 +615,19 @@ internal sealed partial class HarborCity
                 SeaWindow(left + 22, high, 5, 21);
                 Helm(left + 22, attic, 3);
                 Porthole(left + 24, y - 6, 4);
-                Place(1, y, TileID.Lamps);
+                Place(1, y, lamp);
                 Desk(24, y, TileID.ShipInABottle);
                 Dial(left + 17, up - 6, 5, false);
-                Place(1, up, TileID.Lamps);
+                Place(1, up, lamp);
                 Place(9, up, TileID.WorkBenches);
                 Place(18, up, TileID.GrandfatherClocks);
                 Stacks(22, up, 1);
-                Place(1, high, TileID.Lamps);
+                Place(1, high, lamp);
                 Desk(8, high, TileID.Books);
-                Place(17, high, TileID.Benches);
+                Place(17, high, bench);
                 SeaWindow(left + 8, attic);
                 Desk(8, attic, TileID.Candelabras);
-                Place(14, attic, TileID.Lamps);
+                Place(14, attic, lamp);
                 Lights(y, 1, 17);
                 Lights(up, 1, 11, 25);
                 Lights(high, 1, 15, 27);

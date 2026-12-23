@@ -66,15 +66,21 @@ internal sealed partial class HarborFacade
         }
         if (garden)
         {
-            art.LanternGlass(160, 63);
-            art.Pot(17, h, false);
+            if (!HarborSystem.CompactQuay)
+            {
+                art.LanternGlass(160, 63);
+                art.Pot(17, h, false);
+            }
             for (int j = 0; j < 8; j++)
                 art.Blossom(248 + 7 * j, 7 + j * j, 8, j > 1);
         }
         else
         {
-            art.LanternGlass(44, 106);
-            art.LanternGlass(276, 106);
+            if (!HarborSystem.CompactQuay)
+            {
+                art.LanternGlass(44, 106);
+                art.LanternGlass(276, 106);
+            }
             art.Laundry(70, 53);
         }
         return art;
@@ -99,7 +105,8 @@ internal sealed partial class HarborFacade
         }
         art.Slot(224, 132, 11, 36, true, false);
         art.LanternGlass(170, 175);
-        art.Pot(117, size, true);
+        if (!HarborSystem.CompactQuay)
+            art.Pot(117, size, true);
         return art;
     }
 
@@ -159,6 +166,9 @@ internal sealed partial class HarborFacade
         Rect(door - 20, Height - 44, 40, 44, Deep);
         Rect(door - 18, Height - 42, 36, 42, Ink);
         Rect(door - 20, Height - 44, 40, 2, Brass);
+        // The compact street's pots, trailing flowers and lintel light are mineable.
+        if (HarborSystem.CompactQuay)
+            return;
         LanternGlass(door, Height - 57);
         int vine = id % 2 == 0 ? -1 : 1;
         if (id is 4 or 8 or 10)

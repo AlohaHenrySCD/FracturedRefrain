@@ -165,51 +165,61 @@ internal sealed partial class HarborCity
             p.X + (Houses[id].SideOnRight ? -6 : 6), p.Y);
     }
 
-    private readonly Dictionary<Point, Finish> replacements;
+    private readonly Dictionary<Point, Finish> wallPlan;
+    private readonly bool oldLamps;
 
-    private HarborCity(Dictionary<Point, Finish> replacements = null) => this.replacements = replacements;
+    private HarborCity(Dictionary<Point, Finish> wallPlan = null, bool oldLamps = false)
+    {
+        this.wallPlan = wallPlan;
+        this.oldLamps = oldLamps;
+    }
 
     internal static void Generate()
     {
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
-        new HarborCity().PaintCity();
+        HarborCity city = new();
+        city.PaintCity();
+        city.DressStreet();
     }
 
     // Replay the painter into a temporary plan. Commit only the final layer at
     // each address: a staircase can overwrite an arch, then a shop can cover both.
-    internal static void RefreshFinishes()
+    internal static void RefreshFinishes(bool oldLamps)
     {
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
         Dictionary<Point, Finish> plan = new();
-        new HarborCity(plan).PaintCity();
+        new HarborCity(plan, oldLamps).PaintCity();
         foreach (var (p, finish) in plan)
         {
             Tile t = Main.tile[p.X, p.Y];
+            if (finish.OldWall == WallID.None || t.WallType != finish.OldWall ||
+                t.WallColor != finish.OldPaint || t.IsWallFullbright != finish.Lit || t.IsWallInvisible)
+                continue;
             t.WallType = finish.Wall;
             t.WallColor = finish.Paint;
             Framing.WallFrame(p.X, p.Y);
         }
     }
 
-    private void PaintCity()
+    private void PaintCity(bool outsideOnly = false)
     {
         Streets();
         for (int id = 0; id < Count; id++)
         {
             Facade(id);
             // The original and expanded halls used different furnishing plans.
-            if (replacements == null || !(HarborSystem.LegacyRooms || HarborSystem.ExpandedRooms))
+            if (!outsideOnly && (wallPlan == null || !(HarborSystem.LegacyRooms || HarborSystem.ExpandedRooms)))
                 Room(id);
             foreach (var cell in Perimeter(id))
             {
-                if (replacements == null)
+                if (wallPlan == null)
                     cell.Place();
                 else if (cell.Wall)
-                    replacements.Remove(new Point(cell.X, cell.Y));
+                    wallPlan[new Point(cell.X, cell.Y)] = new(cell.Type, Lit: cell.Type == WallID.GoldBrick);
             }
         }
     }

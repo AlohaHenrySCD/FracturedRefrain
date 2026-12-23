@@ -25,7 +25,7 @@ public sealed class HarborSystem : ModSystem
 {
     internal const string Key = "Mods.FracturedRefrain.Harbor.";
     private static bool generated;
-    private static bool refreshFinishes;
+    private static bool refreshFinishes, refreshFurnishings;
     private const byte CurrentLayout = 6;
     internal static bool HasArcade => generated && layout >= 6;
     internal static bool HasGrove { get; private set; }
@@ -62,7 +62,7 @@ public sealed class HarborSystem : ModSystem
 
     internal static void ResetWorld()
     {
-        refreshFinishes = LeafPlaced = HasGrove = generated = Built = Core = false;
+        refreshFurnishings = refreshFinishes = LeafPlaced = HasGrove = generated = Built = Core = false;
         layout = CurrentLayout;
         damage = Hull = Sail = Wear = 0;
         HarborShip.Reset();
@@ -97,6 +97,8 @@ public sealed class HarborSystem : ModSystem
         tag["HarborVersion"] = (int)layout;
         if (!refreshFinishes)
             tag["HarborFinishes"] = true;
+        if (!refreshFurnishings)
+            tag["HarborFurnishings"] = true;
         tag["Closed"] = (int)damage;
         tag["Built"] = Built;
         tag["Core"] = Core;
@@ -113,6 +115,7 @@ public sealed class HarborSystem : ModSystem
             return;
         layout = (byte)version;
         refreshFinishes = !tag.GetBool("HarborFinishes");
+        refreshFurnishings = !tag.GetBool("HarborFurnishings");
         HasGrove = version >= 4 && tag.GetBool("ShamanGrove");
         LeafPlaced = HasGrove && tag.GetBool("ShamanGroveLeafPlaced");
         generated = true;
@@ -128,10 +131,19 @@ public sealed class HarborSystem : ModSystem
     // Only during Star Sea file load, before clients receive their sections.
     internal static void RefreshFinishes()
     {
-        if (!generated || !refreshFinishes || Main.netMode == NetmodeID.MultiplayerClient)
+        if (!generated || Main.netMode == NetmodeID.MultiplayerClient)
             return;
-        HarborCity.RefreshFinishes();
-        refreshFinishes = false;
+        if (refreshFinishes)
+        {
+            HarborCity.RefreshFinishes(oldLamps: refreshFurnishings || !CompactQuay);
+            refreshFinishes = false;
+        }
+        if (refreshFurnishings)
+        {
+            if (CompactQuay)
+                HarborCity.RefreshFurnishings();
+            refreshFurnishings = false;
+        }
     }
 
     public override void NetSend(BinaryWriter writer)

@@ -128,6 +128,7 @@ if (args is ["--map", var destination])
     return;
 }
 FinishTests.Run(system, starSea);
+FurnishingTests.Run(system, starSea);
 Require(StarTide.Submerged(new Vector2(Main.spawnTileX * 16, (Main.spawnTileY - 1) * 16)), "Stranding");
 Require((Main.spawnTileX, Main.spawnTileY) == (2756, 1052) && HarborCity.Berth == new Point(3693, 1044),
     "Thousand Sails spawn and berth");

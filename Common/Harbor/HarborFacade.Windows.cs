@@ -225,7 +225,7 @@ internal sealed partial class HarborFacade
                 break;
             case 4:
                 Shop(102, y);
-                Bay(317, y - 20, 2, 17, 56, false, true);
+                Bay(317, y - 20, 2, 17, 56, false, !HarborSystem.CompactQuay);
                 Bay(113, y - 109, 2, 24, 70, false, true);
                 Slot(311, y - 129, 15, 47, true, true, false);
                 Vines(242, eave - 32, 83);
