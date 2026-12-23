@@ -1,6 +1,7 @@
 // Optional offline map export. Terraria supplies tile colours and paint, the
 // mod supplies the layers that are deliberately absent from the vanilla map.
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -9,6 +10,8 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.Map;
+using Terraria.ModLoader;
+using Terraria.ObjectData;
 
 internal static class HarborPreview
 {
@@ -41,9 +44,27 @@ internal static class HarborPreview
         for (int col = 0; col < width; col++)
         {
             int x = left + col, y = top + row;
+            Tile t = Main.tile[x, y];
+            if (t.HasTile && TileLoader.GetTile(t.TileType) is HarborFurniture furnishing)
+            {
+                map[row * width + col] = furnishing.MapColor;
+                continue;
+            }
+            if (t.HasTile && HarborFixtures.GroveTiles.ContainsKey(t.TileType))
+            {
+                map[row * width + col] = TileID.Sets.Platforms[t.TileType] ? new(167, 107, 57) : new(117, 104, 77);
+                continue;
+            }
+            if (!t.HasTile && WallLoader.GetWall(t.WallType) is FracturedRefrain.Common.ShamanGrove.GroveWall grove)
+            {
+                map[row * width + col] = grove.MapColor;
+                continue;
+            }
             Main.Map.Update(x, y, 255);
             MapTile tile = Main.Map[x, y];
             map[row * width + col] = MapHelper.GetMapTileXnaColor(ref tile);
+            if (!t.HasTile && HarborFixtures.Finishes.TryGetValue(t.WallType, out var finish))
+                map[row * width + col] = finish.MapColor;
         }
         return map;
     }
@@ -180,6 +201,16 @@ internal static class HarborPreview
         internal void Render(Color[] map)
         {
             Background();
+            var furniture = new Dictionary<ushort, Color[]>();
+            foreach (var (type, item) in HarborFixtures.Furniture)
+            {
+                var data = TileObjectData.GetTileData(type, 0);
+                furniture[type] = ReadPng($"Content/Tiles/Harbor/{item.Name}Tile.png",
+                    data.CoordinateFullWidth * data.StyleMultiplier, data.CoordinateFullHeight);
+            }
+            var finishes = new Dictionary<ushort, Color[]>();
+            foreach (var (type, wall) in HarborFixtures.Finishes)
+                finishes[type] = ReadPng($"Content/Walls/Harbor/{wall.GetType().Name}.png", 468, 180);
             // Draw actual walls (including the towers, orrery and slipway)
             // first. All real blocks, platforms and torches remain in front.
             foreach (bool foreground in new[] { false, true })
@@ -192,6 +223,22 @@ internal static class HarborPreview
                     Tile t = Main.tile[x, y];
                     if (foreground ? !t.HasTile : t.WallType == WallID.None)
                         continue;
+                    if (!foreground && finishes.TryGetValue(t.WallType, out var atlas))
+                    {
+                        // Fixture IDs stand in for ModWalls, so run their frame hook explicitly.
+                        int style = 0, n = 0;
+                        HarborFixtures.Finishes[t.WallType].WallFrame(x, y, false, ref style, ref n);
+                        t.WallFrameNumber = n;
+                        Framing.WallFrame(x, y);
+                        for (int j = 0; j < 16; j++)
+                        for (int i = 0; i < 16; i++)
+                        {
+                            var texel = atlas[(t.WallFrameY + 2 * j) * 468 + t.WallFrameX + 2 * i];
+                            if (texel.A != 0)
+                                Pixels[(Y(y) + j - 4) * W + X(x) + i - 4] = texel;
+                        }
+                        continue;
+                    }
                     Color color = map[(y - Top) * Width + x - Left];
                     // MapHelper picks a single colour per cell. Restore the
                     // wall under platforms before drawing their thinner treads.
@@ -201,7 +248,19 @@ internal static class HarborPreview
                         color = MapHelper.GetMapTileXnaColor(ref wall);
                     }
                     int u = X(x), v = Y(y);
-                    if (foreground && t.TileType == TileID.Platforms)
+                    if (foreground && furniture.TryGetValue(t.TileType, out var sheet))
+                    {
+                        var data = TileObjectData.GetTileData(t.TileType, 0);
+                        int stride = data.CoordinateFullWidth * data.StyleMultiplier;
+                        for (int j = 0; j < Scale; j++)
+                        for (int i = 0; i < Scale; i++)
+                        {
+                            var texel = sheet[(t.TileFrameY + 2 * j) * stride + t.TileFrameX + 2 * i];
+                            if (texel.A != 0)
+                                Pixels[(v + j) * W + u + i] = texel;
+                        }
+                    }
+                    else if (foreground && t.TileType == TileID.Platforms)
                     {
                         if (x is >= HarborMap.PierStart and <= HarborMap.PierEnd)
                         {
@@ -252,10 +311,13 @@ internal static class HarborPreview
         }
     }
 
-    private static Color[] Art(string name, int width, int height)
+    private static Color[] Art(string name, int width, int height) =>
+        ReadPng($"Assets/Backgrounds/Harbor/{name}.png", width, height);
+
+    internal static Color[] ReadPng(string name, int width, int height)
     {
         var info = new ProcessStartInfo("magick") { UseShellExecute = false, RedirectStandardOutput = true };
-        info.ArgumentList.Add(Path.GetFullPath($"Assets/Backgrounds/Harbor/{name}.png"));
+        info.ArgumentList.Add(Path.GetFullPath(name));
         info.ArgumentList.Add("-depth");
         info.ArgumentList.Add("8");
         info.ArgumentList.Add("rgba:-");

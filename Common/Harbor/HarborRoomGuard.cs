@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Terraria.ObjectData;
 
 namespace FracturedRefrain.Common.Harbor;
 
@@ -11,6 +12,8 @@ public sealed class HarborRoomGuard : GlobalTile
 {
     public override bool CanPlace(int i, int j, int type) => Allowed(i, j, type);
     public override bool CanReplace(int i, int j, int type, int tileTypeBeingPlaced) => Allowed(i, j, tileTypeBeingPlaced);
+
+    internal static Rectangle Doorway(Point door) => new(door.X - 3, door.Y - 5, 7, 6);
 
     private static bool Allowed(int x, int y, int type)
     {
@@ -22,12 +25,18 @@ public sealed class HarborRoomGuard : GlobalTile
         if (id < 0)
             return true;
         Point door = HarborRooms.Entry(id);
-        if (x >= door.X - 3 && x <= door.X + 3 && y >= door.Y - 5 && y <= door.Y)
+        Rectangle footprint = new(x, y, 1, 1);
+        if (TileLoader.GetTile(type) is HarborFurniture)
+        {
+            var data = TileObjectData.GetTileData(type, 0);
+            footprint = new(x - data.Origin.X, y - data.Origin.Y, data.Width, data.Height);
+        }
+        if (footprint.Intersects(Doorway(door)))
             return false;
         if (type == TileID.Platforms || !Main.tileFrameImportant[type])
             return true;
         Rectangle inner = HarborRooms.Interior(id);
         inner.Inflate(-5, -5);
-        return inner.Contains(x, y);
+        return inner.Contains(footprint);
     }
 }

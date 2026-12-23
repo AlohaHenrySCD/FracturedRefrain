@@ -37,24 +37,6 @@ internal sealed partial class HarborFacade
             Disc(x, v, 2, Lime);
         }
 
-        void LampPost(int x, int h)
-        {
-            int top = y - h;
-            Beam(x - 3, top, x - 3, y - 10, 6);
-            Rect(x - 10, y - 18, 22, 18, navy);
-            Rect(x - 6, y - 18, 12, 18, metal);
-            Rect(x - 7, y - 16, 14, 3, honey);
-            Rect(x - 10, top + 12, 21, 4, navy);
-            Rect(x - 9, top - 12, 18, 24, navy);
-            Rect(x - 6, top - 10, 12, 20, Gold);
-            Rect(x - 3, top - 9, 6, 18, Lip);
-            Line(x - 12, top - 12, x, top - 22, navy, 4);
-            Line(x, top - 22, x + 11, top - 12, navy, 4);
-            Rect(x - 12, top - 13, 26, 5, navy);
-            Rect(x - 12, top - 13, 26, 1, Sun);
-            Spill(x, top, 42, .67f);
-        }
-
         void Box(int x, int v, int w)
         {
             Rect(x, v - w, w, w, Deep);
@@ -68,15 +50,13 @@ internal sealed partial class HarborFacade
             Rect(x + w - 4, v - w, 2, w - 4, Brass);
         }
 
-        void RopeLine(int x, int y1, int x2, int y2, int drop, bool flag)
+        void RopeLine(int x, int y1, int x2, int y2, int drop)
         {
             for (int i = x; i <= x2; i++)
             {
                 float u = (i - x) / (float)(x2 - x);
                 int v = (int)(y1 + (y2 - y1) * u + drop * 4 * u * (1 - u));
                 Rect(i, v, 1, 2, navy);
-                if (!flag)
-                    continue;
                 int n = (i - x) % 31;
                 if (n < 16)
                 {
@@ -150,10 +130,7 @@ internal sealed partial class HarborFacade
 
         Anchor(271, y - 184);
         foreach (int x in new[] { 85, 450 })
-        {
-            Pot(x, y, true);
             Vines(x, y - 169, 50);
-        }
 
         // Cargo derrick, rigging, hooks.
         const int crane = 612;
@@ -176,7 +153,7 @@ internal sealed partial class HarborFacade
         Line(crane + 216, y - 98, crane + 221, y - 107, navy, 4);
         for (int i = 0; i < 52; i++)
             Rect(crane + 12 + i, y - 376 + (int)(Math.Sin(i / 7f) * 4), 1, 24 - i / 3, i < 6 ? cream : scarlet);
-        RopeLine(361, y - 247, crane + 6, y - 326, 63, true);
+        RopeLine(361, y - 247, crane + 6, y - 326, 63);
         Reel(crane + 22, y - 53, 26);
         for (int j = 0; j < 4; j++)
             Box(459 + 36 * j, y, 36);
@@ -218,28 +195,13 @@ internal sealed partial class HarborFacade
             Rect(x + 3, y + 1, 2, 2, navy);
             Rect(x + 8, y + 6, 1, 6, rope);
         }
-        for (int x = 690; x < end - 24; x += 88)
-        {
-            Beam(x, y - 25, x, y - 6, 8);
-            Rect(x - 2, y - 26, 15, 4, cream);
-            if (x + 88 < end - 20)
-                RopeLine(x + 3, y - 21, x + 91, y - 21, 11, false);
-        }
-        LampPost(39, 92);
-        LampPost(690, 104);
-        LampPost(1041, 105);
-        Box(731, y, 29);
-        Box(760, y, 28);
-        Box(943, y, 39);
-        Box(982, y, 36);
-        Box(955, y - 39, 34);
-
         // A blue daymark above the gangway.
         const int mast = 1320;
         Beam(mast - 3, y - 223, mast - 3, y - 8, 9);
         Beam(mast - 27, y - 144, mast + 32, y - 144, 5);
         Anchor(mast, y - 111);
-        RopeLine(1041, y - 105, mast, y - 163, 38, true);
+        // Keep the bunting on fixed rigging when a player takes a lamp home.
+        RopeLine(crane + 215, y - 284, mast, y - 163, 91);
         for (int x = 0; x < 96; x++)
         {
             int top = y - 218 + (int)(Math.Sin(x / 12.0) * 6);

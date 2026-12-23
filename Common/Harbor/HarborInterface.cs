@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FracturedRefrain.Common.ShamanGrove;
+using FracturedRefrain.Common.SteelShudder;
 using FracturedRefrain.Content.Items.ShamanGrove;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -153,11 +154,19 @@ public sealed partial class HarborInterface : ModSystem
             return true;
         }
         if (visit.Region == Grove.Region)
-            for (int id = HarborMap.Count; id < HarborRooms.Count; id++)
+            for (int id = HarborMap.Count; id <= Grove.Secret; id++)
                 if (Grove.NearDoor(player, id))
                 {
                     DoorButton(cx, y, width, Text("Visit") + "  " + Text("Grove" + id), HarborAction.Door, id);
                     break;
+                }
+        if (visit.Region == SteelMap.Region)
+            for (int id = SteelRooms.First; id <= SteelRooms.Last; id++)
+                if (HarborSystem.Near(player, SteelRooms.Door(id)))
+                {
+                    DoorButton(cx, y, width, Text("Visit") + "  " +
+                        Language.GetTextValue("Mods.FracturedRefrain.SteelShudder.Room" + id), HarborAction.Door, id);
+                    return true;
                 }
         if (visit.Region != 0)
             return true;

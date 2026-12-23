@@ -1,6 +1,7 @@
 using System;
 using FracturedRefrain.Common.Visuals;
 using FracturedRefrain.Common.ShamanGrove;
+using FracturedRefrain.Common.SteelShudder;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -159,6 +160,8 @@ public sealed partial class HarborView
 
     private static Rectangle Bounds(int id, Point camera)
     {
+        if (SteelRooms.Contains(id))
+            return SteelScene.Bounds(id, camera);
         if (id == Grove.Secret)
         {
             Point p = Grove.Door(id);
@@ -177,8 +180,8 @@ public sealed partial class HarborView
         else if (HarborSystem.Terraced && !Main.gameMenu && HarborMap.Active)
         {
             int id = Main.LocalPlayer.GetModPlayer<HarborPlayer>().Room;
-            if (Grove.Treehouse(id))
-                GroveView.Wall(id, StreetCamera(id));
+            if (SteelRooms.Contains(id))
+                SteelView.Wall(id, StreetCamera(id));
             else if ((uint)id < HarborMap.Count && Overlays.Scene[StarTideSystem.Key] is StarTideBackdrop sea)
                 sea.DrawWindows(Main.spriteBatch, HarborCity.Interior(id));
         }
@@ -186,7 +189,13 @@ public sealed partial class HarborView
 
     private void DrawStreet(SpriteBatch batch)
     {
-        if (Main.LocalPlayer.GetModPlayer<HarborPlayer>().Region == Grove.Region)
+        int region = Main.LocalPlayer.GetModPlayer<HarborPlayer>().Region;
+        if (region == SteelMap.Region)
+        {
+            SteelView.Street();
+            return;
+        }
+        if (region == Grove.Region)
         {
             GroveView.Street();
             return;
@@ -326,9 +335,9 @@ public sealed partial class HarborView
         if (requested < 0 || captured == requested || Main.gameMenu || !HarborMap.Active)
             return;
         captured = requested;
-        // A treehouse has its own layers and can reconstruct its neighbours
+        // Treehouses and city blocks can reconstruct their neighbours
         // as the camera moves. Never bake the active wall into the street.
-        if (Grove.Treehouse(requested))
+        if (Grove.Treehouse(requested) || SteelRooms.Contains(requested))
         {
             street?.Dispose();
             street = null;
@@ -399,7 +408,9 @@ public sealed partial class HarborView
                     DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
                 try
                 {
-                    if (Grove.Treehouse(id))
+                    if (SteelRooms.Contains(id))
+                        SteelView.Opening(id, camera, t);
+                    else if (Grove.Treehouse(id))
                     {
                         GroveView.Opening(id, camera, t);
                     }
@@ -431,6 +442,11 @@ public sealed partial class HarborView
     internal void DrawSurround(SpriteBatch batch, int id)
     {
         Point camera = StreetCamera(id);
+        if (SteelRooms.Contains(id))
+        {
+            SteelView.Surround(id, camera, InteriorLight(id));
+            return;
+        }
         if (Grove.Treehouse(id))
         {
             GroveView.Surround(batch, id, camera, InteriorLight(id));

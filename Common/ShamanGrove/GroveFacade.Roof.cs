@@ -116,34 +116,6 @@ internal sealed partial class GroveFacade
         }
     }
 
-    private void Mask(double x, double y, bool skull)
-    {
-        int bone = skull ? 0xf3d79b : 0xcb6334;
-        foreach (int s in Sides)
-        {
-            Stroke(x + s, y + 1, x + s * 4, y + 3.7, .94, Dark, .52);
-            Stroke(x + s * 4, y + 3.7, x + s * 5, y + 6, .55, Dark, .09);
-            Stroke(x + s, y + 1.4, x + s * 4, y + 3.9, .62, bone, .31);
-            Stroke(x + s * 4, y + 3.7, x + s * 5, y + 6, .3, Cream, .06);
-            for (int i = 0; i < 5; i++)
-            {
-                double end = x + s * (7.3 - i * .8);
-                Stroke(x + s, y + 1.5 - i * .6, end, y + 2 - i, .6, Dark, .37);
-                Stroke(x + s, y + 1.6 - i * .6, end, y + 2.1 - i, .42, i % 2 == 0 ? Gold : dye, .14);
-            }
-        }
-        Stroke(x, y + .8, x, y - 3.6, 3.2, Dark, 1.15);
-        Stroke(x, y + 1, x, y - 3.3, 2.7, bone, .85);
-        foreach (int s in Sides)
-        {
-            Stroke(x + s * 2, y + 1, x + s * .5, y - .5, .65, Dark, .45);
-            Oval(x + s * 1.43, y + .34, .29, .34, skull ? 0x6ffff9 : Gold);
-            Stroke(x + s * 2, y + 1.9, x + s * .25, y + .5, .26, Cream);
-        }
-        Oval(x, y - 2, .48, .87, Dark);
-        Oval(x, y + 1.69, .43, .76, dye);
-    }
-
     private void Cloth(double x, double top, double width, double height, int c, double tilt = 0)
     {
         for (double u = -width / 2; u <= width / 2; u += .125)
@@ -178,15 +150,6 @@ internal sealed partial class GroveFacade
         }
     }
 
-    private void Jar(double x, double y, int c)
-    {
-        Oval(x, y + 1, 1.15, 1.22, Dark);
-        Oval(x, y + 1, .98, 1.04, c);
-        Box(x - .71, y + 2.29, 1.42, .49, Edge);
-        Box(x - .97, y + 1.17, 1.94, .26, Gold);
-        Oval(x - .52, y + 1.57, .18, .25, Cream);
-    }
-
     private void Dress()
     {
         switch (id)
@@ -194,10 +157,6 @@ internal sealed partial class GroveFacade
             case 14:
                 Herbs(-13, 12.4);
                 Herbs(11, 13.3);
-                Beam(19, 3, 31, 3.1, .38);
-                for (int i = 0; i < 4; i++)
-                    Jar(21.6 + i * 2.51, 3.45, i % 2 == 0 ? 0xb55438 : 0x498377);
-                Cloth(-18.4, 12.6, 4.1, 10, dye);
                 Oval(-1, 14, 3.7, 3.7, Dark);
                 Oval(-1, 14, 3.22, 3.22, dye);
                 for (int i = -1; i <= 1; i++)
@@ -207,32 +166,16 @@ internal sealed partial class GroveFacade
                 foreach (int s in Sides)
                 {
                     Post(s * 7.6, 13, 1.15);
-                    Cloth(s * 21.9, 14.7, 4.2, 12.7, dye);
-                    Lantern(s * 9.5, 12, 3.2);
-                }
-                foreach (int s in Sides)
-                {
                     Stroke(0, 27, s * 6, 32, .76, Dark, .19);
                     Stroke(0, 27.4, s * 6, 32.3, .45, Edge, .08);
                     Stroke(s * 4, 30.8, s * 4, 29, .12, Gold);
                     Oval(s * 4, 28.9, .37, .55, Cream);
                 }
-                Window(0, 17, 17, 5.2, false);
+                Window(0, 17, 17, 5.2);
                 Canopy(0, 12.7, 11, 3.7, 0x9b5427);
                 Canopy(0, 22.7, 12, 5.7, 0xa2772d);
-                Mask(0, 14.2, false);
                 break;
             case 16:
-                for (int i = 0; i < 3; i++)
-                for (int k = 0; k < 5 - i; k++)
-                {
-                    double x = -33 + 2.52 * k + i * 1.26, y = 1.3 + i * 2.14;
-                    Stroke(x, y, x + 2.3, y + .24, 1.27, Dark);
-                    Oval(x, y, 1.04, 1.04, Edge);
-                    Oval(x, y, .74, .74, Wood);
-                    Oval(x, y, .44, .44, 0xe69950);
-                    Oval(x, y, .19, .19, Iron);
-                }
                 Beam(-18, 11.7, 15, 11.7, .58);
                 for (int s = -1; s <= 1; s += 2)
                 {
@@ -241,7 +184,7 @@ internal sealed partial class GroveFacade
                 }
                 break;
             case 17:
-                Window(-4, 17.5, 8.8, 5.8, false);
+                Window(-4, 17.5, 8.8, 5.8);
                 Canopy(-4, 24, 7, 4, 0x786534);
                 Beam(-18, 16, 18, 12.8, .27);
                 Beam(18, 12.8, 32, 10.1, .29);
@@ -258,8 +201,6 @@ internal sealed partial class GroveFacade
                 Canopy(0, 21.9, 12, 5.8, 0x314b56);
                 foreach (int s in Sides)
                 {
-                    Cloth(s * 17.6, 13.3, 4.6, 12.2, dye);
-                    Lantern(s * 9, 21.1, 3.1);
                     for (int k = 0; k < 4; k++)
                     {
                         double x = s * (3.4 + k * 1.2), y = 12 + J(1.3);
@@ -267,7 +208,6 @@ internal sealed partial class GroveFacade
                         Stroke(x, y, x, y - 1.56, .38, Cream, .05);
                     }
                 }
-                Mask(0, 17.7, true);
                 Cloth(-27, 10, 4.9, 9, dye, .21);
                 break;
         }

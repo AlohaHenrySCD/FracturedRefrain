@@ -1,6 +1,7 @@
 using System;
 using FracturedRefrain.Common.Net;
 using FracturedRefrain.Common.ShamanGrove;
+using FracturedRefrain.Common.SteelShudder;
 using FracturedRefrain.Common.Systems.SkyAi;
 using FracturedRefrain.Content.Items.ShamanGrove;
 using Microsoft.Xna.Framework;
@@ -95,7 +96,12 @@ public sealed class HarborPlayer : ModPlayer
         Sync();
     }
 
-    public override void SyncPlayer(int toWho, int fromWho, bool newPlayer) => Sync(toWho);
+    public override void SyncPlayer(int toWho, int fromWho, bool newPlayer)
+    {
+        Sync(toWho);
+        if (toWho == -1 && fromWho == Player.whoAmI)
+            SteelClock.Send(fromWho);
+    }
 
     internal void Sync(int recipient = -1, Vector2? doorFeet = null)
     {
@@ -150,8 +156,9 @@ public sealed class HarborPlayer : ModPlayer
     }
 
     internal int FlightBudget => HarborMap.FlightLimit(Region);
-    internal bool FlightRestricted => HarborMap.Active && LocalZone && !InAnyArcade &&
+    private bool Outdoors => HarborMap.Active && LocalZone && !InAnyArcade &&
         Room < 0 && !Sailing && !Player.dead && !Player.ghost;
+    internal bool FlightRestricted => Outdoors && Region != SteelMap.Region;
     internal bool FlightExhausted => FlightRestricted && airborne >= FlightBudget;
 
     public override void ResetEffects()
@@ -194,15 +201,36 @@ public sealed class HarborPlayer : ModPlayer
             Player.carpetTime = remaining;
     }
 
+    private bool OnGround()
+    {
+        if (Collision.SolidCollision(Player.BottomLeft, Player.width, 3, true))
+            return true;
+
+        // SolidCollision only accepts frameY == 0 for solid tops. Styled platforms
+        // use frameY for material, including the marble stairs and galleries.
+        Point foot = Player.BottomLeft.ToTileCoordinates();
+        for (int x = foot.X; x * 16 < Player.Right.X; x++)
+        {
+            if (!WorldGen.InWorld(x, foot.Y))
+                continue;
+            Tile tile = Main.tile[x, foot.Y];
+            if (tile.HasUnactuatedTile && TileID.Sets.Platforms[tile.TileType])
+                return true;
+        }
+        return false;
+    }
+
     public override void PreUpdateMovement()
     {
+        if (Outdoors && Player.position.Y >= HarborMap.Ceiling * 16)
+            Player.velocity.Y = Math.Max(Player.velocity.Y, HarborMap.Ceiling * 16 - Player.position.Y);
         if (!FlightRestricted)
         {
             airborne = 0;
             return;
         }
         int budget = FlightBudget;
-        bool grounded = Player.velocity.Y >= 0 && Collision.SolidCollision(Player.BottomLeft, Player.width, 3, true);
+        bool grounded = Player.velocity.Y >= 0 && OnGround();
         if (grounded || StarTide.Submerged(Player.Bottom - Vector2.UnitY))
             airborne = 0;
         else if (airborne < budget)
@@ -213,8 +241,6 @@ public sealed class HarborPlayer : ModPlayer
             if (Player.grappling[0] < 0 && !Player.pulley)
                 Player.velocity.Y = Math.Max(1.5f, Player.velocity.Y);
         }
-        if (Player.position.Y >= HarborMap.Ceiling * 16)
-            Player.velocity.Y = Math.Max(Player.velocity.Y, HarborMap.Ceiling * 16 - Player.position.Y);
     }
 
     internal void Constrain()
@@ -241,6 +267,9 @@ public sealed class HarborPlayer : ModPlayer
             }
         }
         Point current = Player.Center.ToTileCoordinates();
+        if (Main.netMode != NetmodeID.MultiplayerClient && HarborSystem.HasSteel &&
+            Player.GetModPlayer<SteelPlayer>().CorrectVisit(this, current))
+            return;
         if (Lit && Main.netMode != NetmodeID.MultiplayerClient && !CanLight)
         {
             Lit = false;
@@ -290,9 +319,10 @@ public sealed class HarborPlayer : ModPlayer
         var (west, east) = HarborMap.Limits(Region);
         float x = Player.Center.X / 16;
         // Only the last stretch of open sea repeats; a reversal immediately leads home.
-        if (x < west + 80 || x > east - 80)
+        bool atWest = x < west + 80 || Region == SteelMap.Region && x == west + 80;
+        if (atWest || x > east - 80 || Region == SteelMap.Region && x == east - 80)
         {
-            int direction = x < west + 80 ? 1 : -1;
+            int direction = atWest ? 1 : -1;
             float next = x + direction * HarborMap.Current(Region);
             if (next >= west + 80 && next <= east - 80 && Player.position.Y >= HarborMap.Ceiling * 16 &&
                 Player.Bottom.Y < HarborMap.Floor * 16)
@@ -470,6 +500,7 @@ public sealed class HarborPlayer : ModPlayer
     internal void Enter(int id)
     {
         if (Main.netMode == NetmodeID.MultiplayerClient || !HarborRooms.Belongs(id, Region) ||
+            Region == SteelMap.Region && !SteelMap.Admits(Player) ||
             Room >= 0 || InAnyArcade || Sailing)
             return;
         if (!FindDoorLanding(HarborRooms.Door(id), HarborRooms.Entry(id), out Vector2 feet))
@@ -570,7 +601,7 @@ public sealed class HarborPlayer : ModPlayer
             return;
         // On an island every exit is tied to the same six-tile interaction circle.
         Vector2 spot;
-        if (destination > 0 && destination < HarborMap.Regions &&
+        if (destination > 0 && HarborShip.CanTravel(Player, destination) &&
             FindLanding(HarborMap.Landing(destination), out Vector2 feet))
         {
             StopForTransfer();

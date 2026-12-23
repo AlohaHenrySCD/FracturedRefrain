@@ -31,6 +31,9 @@ internal abstract class GroveCanvas(int width, int height, int scale, int origin
     protected void Oval(double x, double y, double rx, double ry, int color)
     {
         int u = X(x), v = Y(y), r = (int)(ry * scale);
+        // Keep the random sequence identical across panels, skipping only raster work.
+        if (u + rx * scale < 0 || u - rx * scale >= width)
+            return;
         for (int j = -r; j <= r; j++)
         {
             int w = (int)(rx * scale * Math.Sqrt(1 - (double)(j * j) / Math.Max(1, r * r)));
@@ -42,6 +45,9 @@ internal abstract class GroveCanvas(int width, int height, int scale, int origin
     {
         if (end < 0)
             end = r;
+        double margin = Math.Max(r, end);
+        if (X(Math.Max(x, a) + margin) < 0 || X(Math.Min(x, a) - margin) >= width)
+            return;
         int n = 1 + (int)(Math.Max(Math.Abs(a - x), Math.Abs(b - y)) * scale);
         for (int i = 0; i <= n; i++)
         {
@@ -53,11 +59,11 @@ internal abstract class GroveCanvas(int width, int height, int scale, int origin
     protected void Halo(double x, double y, double radius, int color, double power)
     {
         int u = X(x), v = Y(y), r = (int)(radius * scale);
-        for (int j = -r; j <= r; j++)
-        for (int i = -r; i <= r; i++)
+        for (int j = Math.Max(-v, -r); j <= r && v + j < height; j++)
+        for (int i = Math.Max(-u, -r); i <= r && u + i < width; i++)
         {
             double falloff = 1 - (i * i + j * j) / (double)(r * r);
-            if (falloff <= 0 || (uint)(u + i) >= width || (uint)(v + j) >= height)
+            if (falloff <= 0)
                 continue;
             ref Color p = ref Pixels[(v + j) * width + u + i];
             p = Color.Lerp(p, Ink(color), (float)(power * falloff * falloff));

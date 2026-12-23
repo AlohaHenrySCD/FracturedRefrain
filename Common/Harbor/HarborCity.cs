@@ -7,7 +7,7 @@ using static FracturedRefrain.Common.Harbor.HarborMap;
 
 namespace FracturedRefrain.Common.Harbor;
 
-internal static partial class HarborCity
+internal sealed partial class HarborCity
 {
     // The index is the persistent address. The final two columns describe version 1 interiors.
     internal readonly record struct House(int OldX, int QuayX, int Rise, int Radius, int Floors, int Crown,
@@ -165,18 +165,79 @@ internal static partial class HarborCity
             p.X + (Houses[id].SideOnRight ? -6 : 6), p.Y);
     }
 
+    private readonly Dictionary<Point, Finish> wallPlan;
+    private readonly bool oldLamps;
+    private readonly bool originalOutline;
+
+    private HarborCity(Dictionary<Point, Finish> wallPlan = null, bool oldLamps = false, bool originalOutline = false)
+    {
+        this.wallPlan = wallPlan;
+        this.oldLamps = oldLamps;
+        this.originalOutline = originalOutline;
+    }
+
     internal static void Generate()
     {
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
+        HarborCity city = new();
+        city.PaintCity();
+        city.DressStreet();
+    }
+
+    // Compare the final layers, never intermediate strokes. At a receding
+    // house edge we may need to reveal a gallery instead of clearing a wall.
+    internal static void RefreshFinishes(bool refresh, bool inset, bool oldLamps = false)
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+
+        Dictionary<Point, Finish> old = new();
+        new HarborCity(old, oldLamps: oldLamps, originalOutline: inset).PaintCity(rooms: refresh);
+        Dictionary<Point, Finish> plan = old;
+        if (inset)
+        {
+            plan = new();
+            new HarborCity(plan, oldLamps: oldLamps).PaintCity(rooms: refresh);
+        }
+        foreach (var (p, before) in old)
+        {
+            Finish after = plan.GetValueOrDefault(p);
+            Tile t = Main.tile[p.X, p.Y];
+            if (t.IsWallInvisible || t.IsWallFullbright != before.Lit)
+                continue;
+            bool oldFinish = refresh && before.OldWall != WallID.None &&
+                t.WallType == before.OldWall && t.WallColor == before.OldPaint;
+            bool oldOutline = before != after && t.WallType == before.Wall && t.WallColor == before.Paint;
+            if (!oldFinish && !oldOutline)
+                continue;
+            t.WallType = after.Wall;
+            t.WallColor = after.Paint;
+            t.IsWallFullbright = after.Lit;
+            if (after.Wall == WallID.None)
+                WorldGen.SquareWallFrame(p.X, p.Y);
+            else
+                Framing.WallFrame(p.X, p.Y);
+        }
+    }
+
+    private void PaintCity(bool rooms = true)
+    {
         Streets();
         for (int id = 0; id < Count; id++)
         {
             Facade(id);
-            Room(id);
-            foreach (var cell in Perimeter(id))
-                cell.Place();
+            // The original and expanded halls used different furnishing plans.
+            if (rooms && (wallPlan == null || !(HarborSystem.LegacyRooms || HarborSystem.ExpandedRooms)))
+                Room(id);
+            foreach (var cell in Perimeter(id, originalOutline))
+            {
+                if (wallPlan == null)
+                    cell.Place();
+                else if (cell.Wall)
+                    Wall(cell.X, cell.Y, new Finish(cell.Type, Lit: cell.Type == WallID.GoldBrick));
+            }
         }
     }
 
@@ -228,18 +289,29 @@ internal static partial class HarborCity
         return Door(id).Y - h.Floors * 12 - (int)Math.Round(profile * h.Crown);
     }
 
-    private static IEnumerable<Edge> Perimeter(int id)
+    // Version 1 displays the real walls directly, without an elevation.
+    private static int WallInset(bool originalOutline) => originalOutline || HarborSystem.LegacyRooms ? 0 : 1;
+
+    // A 32px wall sprite straddles both neighbouring columns. Inset from
+    // the lowest of the three rooflines to clear stepped and rounded corners.
+    private static int WallTop(int id, int dx, int inset) => inset == 0 ? Roof(id, dx) :
+        1 + Math.Max(Roof(id, dx), Math.Max(Roof(id, dx - 1), Roof(id, dx + 1)));
+
+    private static IEnumerable<Edge> Perimeter(int id, bool originalOutline = false)
     {
         House h = Building(id);
         int ground = Door(id).Y;
+        int inset = WallInset(originalOutline);
+        int radius = h.Radius - inset;
         for (int dx = -h.Radius; dx <= h.Radius; dx++)
+            yield return new(h.X + dx, ground, h.Rise == 0 ? TileID.MarbleBlock : TileID.Platforms);
+        for (int dx = -radius; dx <= radius; dx++)
         {
-            int x = h.X + dx;
-            yield return new(x, ground, h.Rise == 0 ? TileID.MarbleBlock : TileID.Platforms);
-            int bottom = Math.Abs(dx) == h.Radius ? ground - 1 :
-                Math.Max(Roof(id, dx), Math.Max(Roof(id, dx - 1), Roof(id, dx + 1)));
-            for (int y = Roof(id, dx); y <= bottom; y++)
-                yield return new(x, y, y > h.Eave ? WallID.MarbleBlock :
+            int top = WallTop(id, dx, inset);
+            int bottom = Math.Abs(dx) == radius ? ground - 1 - inset :
+                Math.Max(top, Math.Max(WallTop(id, dx - 1, inset), WallTop(id, dx + 1, inset)));
+            for (int y = top; y <= bottom; y++)
+                yield return new(h.X + dx, y, y > h.Eave ? WallID.MarbleBlock :
                     HarborSystem.LegacyRooms ? WallID.GoldBrick : WallID.GraniteBlock, true);
         }
 

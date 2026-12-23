@@ -1,4 +1,5 @@
 using System;
+using FracturedRefrain.Common.Harbor;
 using Microsoft.Xna.Framework;
 using static FracturedRefrain.Common.Harbor.HarborMap;
 
@@ -8,18 +9,31 @@ namespace FracturedRefrain.Common.ShamanGrove;
 // Coordinates below are in tiles relative to the fire clearing, positive Y upwards.
 internal sealed partial class GroveArt : GroveCanvas
 {
-    internal const int Scale = 6, Half = 300, Top = 156, Depth = 40;
-    internal const int Width = Half * Scale * 2, Height = (Top + Depth) * Scale;
-    internal GroveArt(bool background) : base(Width, Height, Scale, Half * Scale, Top * Scale, 593)
+    internal const int Scale = 6, Top = 156, Depth = 40;
+    internal const int PanelTiles = 320, Panel = PanelTiles * Scale, Height = (Top + Depth) * Scale;
+    internal static int Panels => Grove.DeepForest ? 5 : 3;
+    internal static int Width => Panel * Panels;
+    internal static int Half => PanelTiles * Panels / 2;
+    internal static int Origin(int panel) => Half * Scale - panel * Panel;
+    internal GroveArt(int panel, bool background) : base(Panel, Height, Scale, Origin(panel), Top * Scale, 593)
     {
         if (background)
-        {
             Forest();
-            return;
+        else
+            Village();
+
+        // Bake the generated contour once, independent of what players later excavate.
+        for (int i = 0; i < PanelTiles; i++)
+        {
+            int x = Grove.Center - Half + panel * PanelTiles + i;
+            int row = (Top + Grove.Surface(x) - Ground) * Scale;
+            for (; row < Height; row++)
+                Array.Clear(Pixels, row * Panel + i * Scale, Scale);
         }
-        Marsh();
-        Giant(-1);
-        Giant(1);
+    }
+
+    private void Village()
+    {
         Bridge();
         // Only a seam in the bark and a small, dull latch betray the passage.
         int hollow = Grove.Door(Grove.Secret).X - Grove.Center;
@@ -27,7 +41,6 @@ internal sealed partial class GroveArt : GroveCanvas
         Stroke(hollow - 1, 6, hollow + 1, 8, .24, 0x231727);
         Stroke(hollow + 1, 8, hollow + 2, 0, .24, 0x291929);
         Oval(hollow + 1, 3, .35, .35, 0xab8153);
-        Hearth();
     }
 
     private void Forest()
@@ -37,7 +50,7 @@ internal sealed partial class GroveArt : GroveCanvas
             float t = row / (float)Height;
             Color sky = t < .64f ? Color.Lerp(Ink(0x14172d), Ink(0x47768b), t / .64f) :
                 Color.Lerp(Ink(0x47768b), Ink(0x522b68), (t - .64f) / .36f);
-            Run(0, row, Width, sky);
+            Run(0, row, Panel, sky);
         }
         for (int i = 0; i < 550; i++)
             Oval(J(Half), 122 + J(32), .11, .11, 0x7da2b2);
@@ -58,6 +71,11 @@ internal sealed partial class GroveArt : GroveCanvas
                 Oval(x, -4, 22, 21 + J(12), c);
             }
         }
+        // Distant silhouettes sit behind the native walls, never over the bark.
+        Marsh();
+        foreach (int side in new[] { -1, 1 })
+            foreach (var (x, y, r) in Grove.Crowns)
+                Crown(x * side, y + J(2), r);
         // Banks of violet mist drift across the silhouettes.
         for (int i = 0; i < 180; i++)
             Halo(J(Half), 14 + J(24), 18 + J(12), 0x9d6ba8, .13);
@@ -91,51 +109,22 @@ internal sealed partial class GroveArt : GroveCanvas
 
     private void Marsh()
     {
+        if (Grove.DeepForest)
+        {
+            // Frame each crossing with a cluster of drowned trunks on the banks.
+            foreach (var (left, right, depth) in Grove.Pools)
+            foreach (int x in new[] { left - 11, left - 4, right + 5, right + 12 + depth / 2 })
+                Snag(x - Grove.Center, Ground - Grove.Surface(x), 37 + depth + J(21), 0x211b31, true);
+            return;
+        }
         foreach (int x in new[] { -269, -257, -220, -214, -162, -154, 155, 163, 202, 211, 248, 256 })
         {
             int h = Ground - Grove.Surface(Grove.Center + x);
             Snag(x, h, 43 + J(23), 0x211b31, true);
-            for (int i = 0; i < 6; i++)
-            {
-                double y = h + 3 + J(3);
-                Oval(x + J(3), y, 1.6, .5, 0x863651);
-            }
         }
-        foreach (var (left, right, _) in Grove.Pools)
-        {
-            for (int x = left + 3; x <= right - 3; x++)
-            {
-                int span = (x - left) % 13;
-                if (span >= 11)
-                    continue;
-                int u = x - Grove.Center;
-                Box(u, -1.4, 1, .9, 0x4d3036);
-                if (span is 3 or 10)
-                {
-                    Box(u, 1, 1, 15, 0x321e31);
-                    Box(u, 1, .32, 15, 0x945742);
-                    Box(u - .2, 1, 1.4, .4, 0xe2985a);
-                }
-            }
-            foreach (int edge in new[] { left, right })
-            for (int i = 0; i < 28; i++)
-            {
-                double x = edge - Grove.Center + J(5), y = Ground - Grove.Surface(Grove.Center + (int)x);
-                double a = x + J(2), b = y + 5 + J(4);
-                Stroke(x, y, a, b, .28, i % 2 == 0 ? 0x696037 : 0x9c8541, .06);
-                if (i % 3 == 0)
-                    Stroke(a, b, a + .18, b + 1.2, .33, 0xe59945, .26);
-            }
-        }
-        int pier = Grove.Pier.X - Grove.Center;
-        for (int i = pier - 12; i <= pier + 6; i += 6)
-        {
-            Box(i, 3, 1, 3, 0x482735);
-            Box(i, 3, .4, 3, 0xd48d4d);
-            if (i != pier + 6)
-                Rope(i, i + 6, 2, 1);
-        }
-        Lamp(pier + 6, 5);
+        if (HarborSystem.WideShore)
+            foreach (int x in new[] { -334, -286, -279, 263, 270, 319, 333 })
+                Snag(x, Ground - Grove.Surface(Grove.Center + x), 36 + J(17), 0x211b31, true);
     }
 }
 
@@ -143,8 +132,9 @@ internal sealed partial class GroveArt : GroveCanvas
 // Reconstruct the soil and the same roots without reading any remote tiles.
 internal sealed class GroveSoil : GroveCanvas
 {
-    internal GroveSoil() : base(GroveArt.Width, GroveArt.Depth * GroveArt.Scale,
-        GroveArt.Scale, GroveArt.Width / 2, 0, 193)
+    internal const int Lip = 7, Height = (GroveArt.Depth + Lip) * GroveArt.Scale;
+    internal GroveSoil(int panel) : base(GroveArt.Panel, Height,
+        GroveArt.Scale, GroveArt.Origin(panel), Lip * GroveArt.Scale, 193)
     {
         for (int x = -GroveArt.Half; x < GroveArt.Half; x++)
         {

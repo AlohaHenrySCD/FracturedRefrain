@@ -17,7 +17,7 @@ namespace FracturedRefrain.Common.Subworlds;
 public sealed class StarSeaSubworld : Subworld, IHarborTravel
 {
     private const string Key = "FracturedRefrain.StarSea";
-    public override int Width => 7200;
+    public override int Width => HarborMap.WorldWidth;
     public override int Height => 1950;
     public override bool ShouldSave => true;
     public override List<GenPass> Tasks => [new PassLegacy("ThousandSails", (progress, _) =>
@@ -46,6 +46,7 @@ public sealed class StarSeaSubworld : Subworld, IHarborTravel
             !(Main.worldSurface >= HarborMap.Floor && Main.worldSurface < Main.rockLayer &&
               Main.rockLayer < Main.UnderworldLayer))
             SetWorldLayers();
+        HarborSystem.RefreshFinishes();
         SkyAiWorldSystem.EnsureNeon();
         base.PostReadFile();
     }

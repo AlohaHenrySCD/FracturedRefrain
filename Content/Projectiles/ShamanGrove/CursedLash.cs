@@ -11,7 +11,7 @@ namespace FracturedRefrain.Content.Projectiles.ShamanGrove;
 
 internal sealed class CursedLash : ArmAttack
 {
-    internal const int RawDamage = 21, Duration = 22;
+    internal const int RawDamage = 26, Duration = 22;
     private const int Segments = 14;
     private readonly Vector2[] points = new Vector2[Segments + 1];
 
@@ -27,9 +27,9 @@ internal sealed class CursedLash : ArmAttack
     protected override bool Advance()
     {
         var arm = Summoner;
-        if (arm == null)
+        if (arm == null || !arm.Whipping)
             return false;
-        Projectile.Center = points[0] = arm.LashStart;
+        Projectile.Center = points[0] = arm.Pose.LashStart;
         if (!OutsideWard(points[0], 10))
             return false;
         float t = 1 - Projectile.timeLeft / (float)Duration;
@@ -80,7 +80,7 @@ internal sealed class CursedLash : ArmAttack
             Vector2 segment = points[i] - points[i - 1];
             int frame = i == Segments ? 2 : i % 3 == 0 ? 1 : 0;
             Main.spriteBatch.Draw(chain, points[i - 1] - Main.screenPosition, new Rectangle(0, frame * 10, 20, 10),
-                Color.White, segment.ToRotation(), new Vector2(0, 5), new Vector2((segment.Length() + 2) / 20, 1),
+                lightColor, segment.ToRotation(), new Vector2(0, 5), new Vector2((segment.Length() + 2) / 20, 1),
                 SpriteEffects.None, 0);
         }
         return false;

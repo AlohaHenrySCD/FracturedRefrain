@@ -1,14 +1,16 @@
 using FracturedRefrain.Common.ShamanGrove;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace FracturedRefrain.Content.Projectiles.ShamanGrove;
 
 internal sealed class CursedFamiliar : ArmAttack
 {
-    protected override int WardRadius => 16;
-    internal const int RawDamage = 18;
+    protected override int WardRadius => 23;
+    internal const int RawDamage = 22;
     private const int Lifetime = 150;
     public override void SetDefaults() => Configure(22, Lifetime, false);
 
@@ -22,6 +24,8 @@ internal sealed class CursedFamiliar : ArmAttack
         return true;
     }
 
+    internal override SpriteEffects Effects => Projectile.spriteDirection > 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+
     protected override bool Advance()
     {
         var arm = Summoner;
@@ -32,14 +36,16 @@ internal sealed class CursedFamiliar : ArmAttack
             return false;
 
         int age = Lifetime - Projectile.timeLeft;
-        if (age < 44)
+        if (age < 20)
         {
-            Vector2 orbit = new Vector2(48, 0).RotatedBy(age * .14f * Side);
+            Vector2 orbit = new Vector2(48, 0).RotatedBy(age * .26f * Side);
             Projectile.velocity = (arm.NPC.Center + orbit - new Vector2(0, 36) - Projectile.Center) * .28f;
         }
         else
         {
-            Vector2 pursuit = (target.Center - Projectile.Center).SafeNormalize(Vector2.Zero) * 6.6f;
+            if (age == 20 && Main.netMode != NetmodeID.MultiplayerClient)
+                Projectile.netUpdate = true;
+            Vector2 pursuit = (target.Center - Projectile.Center).SafeNormalize(Vector2.Zero) * 9f;
             Projectile.velocity = Vector2.Lerp(Projectile.velocity, pursuit, .095f);
         }
         Projectile.spriteDirection = Projectile.velocity.X >= 0 ? 1 : -1;

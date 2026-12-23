@@ -69,8 +69,25 @@ EmeraldLeaf: {
 CursedZombieArm.DisplayName: Cursed Zombie Arm
 CursedWraith.DisplayName: Cursed Wraith
 WraithBolt.DisplayName: Wraith Bolt
+FrostMist.DisplayName: Frost Mist
 CursedSlash.DisplayName: Blighted Slash
 CursedBoneArrow.DisplayName: Cursed Bone Arrow
 CursedOrb.DisplayName: Cursed Orb
 CursedFamiliar.DisplayName: Cursed Familiar
 CursedLash.DisplayName: Hexthorn Lash
+
+Buy: Buy Medicine
+MiasmaPotion: {
+	DisplayName: Miasma Potion
+	Tooltip: Cures Grove Erosion and grants immunity for 5 minutes
+}
+MiasmaWard: {
+	DisplayName: Miasma Ward
+	Description: Immune to Grove Erosion
+}
+GroveErosion: {
+	DisplayName: Grove Erosion
+	Description: Movement speed reduced by 12%, natural regeneration halted, losing 6 life per second
+}
+
+Trade: Browse wares

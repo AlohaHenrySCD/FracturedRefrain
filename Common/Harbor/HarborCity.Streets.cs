@@ -1,11 +1,12 @@
 using System;
+using FracturedRefrain.Content.Tiles.Harbor;
 using Terraria;
 using Terraria.ID;
 using static FracturedRefrain.Common.Harbor.HarborMap;
 
 namespace FracturedRefrain.Common.Harbor;
 
-internal static partial class HarborCity
+internal sealed partial class HarborCity
 {
     internal const int Tier = 36;
 
@@ -39,7 +40,7 @@ internal static partial class HarborCity
         (3349, Ground - Tier, -1), (3047, Ground - 2 * Tier, 1), (3308, Ground - 2 * Tier, -1)
     ];
 
-    private static void Streets()
+    private void Streets()
     {
         // A continuous low road under the viaduct. The two upper galleries
         // approach the beacon court from opposite ends of the market.
@@ -51,8 +52,10 @@ internal static partial class HarborCity
 
         Swag(3156, 3244, Ground - 162);
         Swag(3156, 3244, Ground - 126);
-        static void TimberDeck(int x, int y)
+        void TimberDeck(int x, int y)
         {
+            if (wallPlan != null)
+                return;
             Platform(x, y);
             Main.tile[x, y].TileFrameY = 0;
         }
@@ -69,26 +72,34 @@ internal static partial class HarborCity
 
         foreach (int x in new[] { 2845, 2910, 2933 })
         {
-            Panel(x, Ground - 8, x, Ground - 1, Brass);
-            Lantern(x, Ground - 9);
+            if (oldLamps)
+            {
+                Panel(x, Ground - 8, x, Ground - 1, Brass);
+                OldLantern(x, Ground - 9);
+            }
+            else
+                Stand<HarborLamppostTile>(x, torch: new(x, Ground - 9));
         }
 
         foreach (var flight in Flights)
             Stairs(flight.X, flight.Floor, flight.Direction, Tier);
     }
 
-    private static void Bridge(int left, int right, int y, int bays)
+    private void Bridge(int left, int right, int y, int bays)
     {
+        bool inset = HarborSystem.Terraced && !originalOutline;
         for (int span = 0; span < bays; span++)
         {
             int a = left + (right - left) * span / bays;
             int b = left + (right - left) * (span + 1) / bays;
             for (int x = a; x <= b; x++)
             {
+                if (inset && (x == left || x == right))
+                    continue;
                 double t = (x - a) * 2.0 / (b - a) - 1;
                 int rise = (int)(16 * Math.Sqrt(1 - t * t));
                 bool support = x - a < 3 || b - x < 3;
-                int end = support ? y + 35 : y + 22 - rise;
+                int end = support ? y + (inset ? Tier - 2 : Tier - 1) : y + 22 - rise;
                 Panel(x, y + 1, x, end, Limestone);
                 Wall(x, y + 1, Chalk);
                 Wall(x, y + 2, Brass);
@@ -101,13 +112,25 @@ internal static partial class HarborCity
                     Panel(x, y + 4, x, end, Chalk);
             }
             int middle = (a + b) / 2;
-            Panel(middle, y + 4, middle, y + 10, Brass);
-            Lantern(middle, y + 11);
+            if (oldLamps)
+            {
+                Panel(middle, y + 4, middle, y + 10, Brass);
+                OldLantern(middle, y + 11);
+            }
+            else
+                HangStar(middle, y + 4, y + 11);
         }
-        Balcony(left, right, y);
+        // The arcade starts below the railing. Keep the walkable deck.
+        if (inset)
+        {
+            for (int x = left; x <= right; x++)
+                Platform(x, y);
+        }
+        else
+            Balcony(left, right, y);
     }
 
-    private static void Beacon(int x)
+    private void Beacon(int x)
     {
         const int lamp = 814;
         for (int y = lamp + 12; y < Ground; y++)
@@ -121,7 +144,7 @@ internal static partial class HarborCity
                 Wall(x + side * (radius - 2), y, Brass);
             }
             if ((Ground - y) % 36 is 1 or 2 or 3)
-                Panel(x - radius - 2, y, x + radius + 2, y, (Ground - y) % 36 == 2 ? Gilt : Teal);
+                Panel(x - radius - 2, y, x + radius + 2, y, (Ground - y) % 36 == 2 ? Gilt : Shingles);
         }
         for (int i = 1; i <= 12; i++)
         {
@@ -141,7 +164,7 @@ internal static partial class HarborCity
         for (int dx = -14; dx <= 14; dx++)
         {
             int roof = lamp - 13 - (14 - Math.Abs(dx)) * 3 / 2;
-            Panel(x + dx, roof, x + dx, lamp - 12, dx % 6 == 0 ? Brass : Teal);
+            Panel(x + dx, roof, x + dx, lamp - 12, dx % 6 == 0 ? Brass : Shingles);
             Wall(x + dx, roof, Halo);
             Wall(x + dx, lamp + 12, Gilt);
         }
@@ -156,7 +179,7 @@ internal static partial class HarborCity
         Spire(x, lamp - 34, 13, Garnet);
     }
 
-    private static void Orrery(int x, int y)
+    private void Orrery(int x, int y)
     {
         // Two gold hoops suspend an eight-pointed star between the lanterns.
         for (int side = -1; side <= 1; side += 2)
@@ -187,14 +210,24 @@ internal static partial class HarborCity
         Sconce(x, y, TorchID.White);
     }
 
-    private static void Swag(int left, int right, int y)
+    private void Swag(int left, int right, int y)
     {
         for (int i = 0; i <= right - left; i++)
         {
             int height = y + (int)(8 * Math.Sin(Math.PI * i / (right - left)));
             Wall(left + i, height, Brass);
             if (i % 12 == 6)
-                Lantern(left + i, height + 2);
+            {
+                int x = left + i;
+                if (oldLamps)
+                    OldLantern(x, height + 2);
+                else
+                {
+                    // A dark pennant gives the lamp full backing between the two towers.
+                    Panel(x - 1, height + 1, x + 1, height + 3, Shingles);
+                    HangStar(x, height + 1, height + 2);
+                }
+            }
             else if (i % 12 is 0 or 1 or 11)
                 Panel(left + i, height + 1, left + i, height + (i % 12 == 0 ? 4 : 2),
                     (i + 1) / 12 % 2 == 0 ? Garnet : SeaBlue);

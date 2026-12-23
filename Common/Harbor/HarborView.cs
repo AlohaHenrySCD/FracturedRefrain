@@ -1,5 +1,6 @@
 using System;
 using FracturedRefrain.Common.ShamanGrove;
+using FracturedRefrain.Common.SteelShudder;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -69,7 +70,7 @@ public sealed partial class HarborView : ModSystem
         {
             if (visit.Region == Grove.Region)
                 GroveView.Pools(Main.spriteBatch, new(sx, sy), time);
-            else
+            else if (SteelView.City == 0)
                 HarborAurora.DrawMotes(Main.spriteBatch, time);
             if (visit.Region == 0)
             {
@@ -92,6 +93,9 @@ public sealed partial class HarborView : ModSystem
                     Mark(door, HarborSystem.Broken(id) ? Color.Salmon : Gold);
                 }
             }
+            if (visit.Region == SteelMap.Region)
+                for (int id = SteelRooms.First; id <= SteelRooms.Last; id++)
+                    Mark(SteelRooms.Door(id), Gold);
             Mark(HarborMap.Landing(visit.Region), Glow);
             if (visit.Region == Grove.Region)
             {
@@ -116,7 +120,7 @@ public sealed partial class HarborView : ModSystem
             int ship = (int)HarborShip.X - sx;
             if (HarborSystem.Built && HarborShip.Region == visit.Region && ship > -240 && ship < Main.screenWidth + 240)
             {
-                if (visit.Region == Grove.Region || visit.Region == 0 && HarborSystem.CompactQuay)
+                if (visit.Region is Grove.Region or SteelMap.Region || visit.Region == 0 && HarborSystem.CompactQuay)
                     Gangplank(HarborShip.Mooring(visit.Region) - sx, sea, visit.Region, HarborSystem.Hull,
                         HarborShip.Plank, Block, Line);
                 DrawShip(ship, sea, time, Appearance.Current, Block, Line, Star);
@@ -132,7 +136,8 @@ public sealed partial class HarborView : ModSystem
         if (amount <= 0)
             return;
         bool grove = region == Grove.Region;
-        int start = x + (grove ? Grove.Pier.X + 8 : HarborMap.PierEnd - 1) * 16 - HarborShip.Mooring(region);
+        int edge = region is Grove.Region or SteelMap.Region ? HarborMap.Landing(region).X + 8 : HarborMap.PierEnd - 1;
+        int start = x + edge * 16 - HarborShip.Mooring(region);
         int top = y - (HarborMap.Sea - HarborMap.Ground) * 16;
         int end = (int)MathHelper.Lerp(start, x - 86 - 8 * hull, amount);
         int bottom = (int)MathHelper.Lerp(top, y - 32, amount);

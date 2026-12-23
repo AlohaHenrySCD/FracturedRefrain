@@ -25,7 +25,7 @@ internal static class WraithElement
     internal static void Trail(Vector2 center, Vector2 velocity, int element, int count)
     {
         Color tint = Tint(element);
-        Lighting.AddLight(center, tint.ToVector3() * .5f);
+        Lighting.AddLight(center, tint.ToVector3() * .28f);
         Vector2 normal = velocity.SafeNormalize(Vector2.UnitX).RotatedBy(MathHelper.PiOver2);
         for (int i = 0; i < count; i++)
         {
