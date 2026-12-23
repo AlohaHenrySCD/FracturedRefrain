@@ -23,7 +23,6 @@ public sealed class HarborPlayer : ModPlayer
     internal int Delay;
     private int airborne;
     private int? savedRocketTimeMax;
-    private const int Flight = 100;
     private const int DoorRange = 6;
     internal bool InHarbor { get; set; }
     private bool pendingArrival = true;
@@ -128,8 +127,10 @@ public sealed class HarborPlayer : ModPlayer
         return tile.X >= west && tile.X < east && tile.Y is >= HarborMap.Ceiling and < HarborMap.Floor;
     }
 
-    internal bool GroveOutdoors => Region == Grove.Region && HarborMap.Active && LocalZone &&
-        !InAnyArcade && Room < 0 && !Sailing && !Player.dead && !Player.ghost;
+    internal int FlightBudget => HarborMap.FlightLimit(Region);
+    internal bool FlightRestricted => HarborMap.Active && LocalZone && !InAnyArcade &&
+        Room < 0 && !Sailing && !Player.dead && !Player.ghost;
+    internal bool FlightExhausted => FlightRestricted && airborne >= FlightBudget;
 
     public override void ResetEffects()
     {
@@ -141,9 +142,8 @@ public sealed class HarborPlayer : ModPlayer
         }
     }
 
-    private void GroundInGrove()
+    private void GroundFlight()
     {
-        airborne = 0;
         if (Player.mount.Active && !Player.mount.Cart)
             Player.mount.Dismount(Player);
         savedRocketTimeMax ??= Player.rocketTimeMax;
@@ -156,45 +156,43 @@ public sealed class HarborPlayer : ModPlayer
 
     public override void PostUpdateEquips()
     {
-        if (Region == Grove.Region)
+        if (!FlightRestricted)
         {
-            if (GroveOutdoors)
-                GroundInGrove();
+            airborne = 0;
             return;
         }
-        if (!HarborMap.Active || !LocalZone || InAnyArcade || Room >= 0 || Sailing)
-            return;
-        Player.wingTimeMax = Math.Min(Player.wingTimeMax, Flight);
-        Player.wingTime = Math.Min(Player.wingTime, Math.Max(0, Flight - airborne));
+        int budget = FlightBudget;
+        int remaining = Math.Max(0, budget - airborne);
+        Player.empressBrooch = false;
+        Player.wingTimeMax = Math.Min(Player.wingTimeMax, budget);
+        Player.wingTime = Math.Min(Player.wingTime, remaining);
+        if (remaining == 0)
+            GroundFlight();
+        else if (Player.carpetTime > remaining)
+            Player.carpetTime = remaining;
     }
 
     public override void PreUpdateMovement()
     {
-        if (!HarborMap.Active || !LocalZone || Player.dead || Player.ghost || InAnyArcade || Room >= 0 || Sailing)
+        if (!FlightRestricted)
+        {
+            airborne = 0;
             return;
-        if (Region == Grove.Region)
-            GroundInGrove();
-        else
-            LimitFlight();
-        if (Player.position.Y >= HarborMap.Ceiling * 16)
-            Player.velocity.Y = Math.Max(Player.velocity.Y, HarborMap.Ceiling * 16 - Player.position.Y);
-    }
-
-    private void LimitFlight()
-    {
+        }
+        int budget = FlightBudget;
         bool grounded = Player.velocity.Y >= 0 && Collision.SolidCollision(Player.BottomLeft, Player.width, 3, true);
         if (grounded || StarTide.Submerged(Player.Bottom - Vector2.UnitY))
             airborne = 0;
-        else if (airborne < Flight)
+        else if (airborne < budget)
             airborne++;
-        if (airborne >= Flight)
+        if (airborne >= budget)
         {
-            Player.wingTime = Player.rocketTime = 0;
-            if (Player.mount.Active && !Player.mount.Cart)
-                Player.mount.Dismount(Player);
+            GroundFlight();
             if (Player.grappling[0] < 0 && !Player.pulley)
                 Player.velocity.Y = Math.Max(1.5f, Player.velocity.Y);
         }
+        if (Player.position.Y >= HarborMap.Ceiling * 16)
+            Player.velocity.Y = Math.Max(Player.velocity.Y, HarborMap.Ceiling * 16 - Player.position.Y);
     }
 
     internal void Constrain()

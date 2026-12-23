@@ -40,6 +40,7 @@ internal static class HarborMap
     internal const int Floor = 1180;
     internal static int Regions => HarborSystem.HasGrove ? 4 : 3;
     internal static int Current(int region) => region == Grove.Region ? Grove.Current : Loop;
+    internal static int FlightLimit(int region) => region == Grove.Region ? 30 : 100;
 
     internal static bool InTide(Vector2 position) =>
         InRegion(position) && !Grove.Forest(position.ToTileCoordinates().X);

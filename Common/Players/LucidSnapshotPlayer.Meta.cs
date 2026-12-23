@@ -36,7 +36,7 @@ public sealed partial class LucidSnapshotPlayer
         Player.noFallDmg = true;
         Player.gills = true;
         Player.breath = Player.breathMax;
-        if (!Player.GetModPlayer<HarborPlayer>().GroveOutdoors)
+        if (!Player.GetModPlayer<HarborPlayer>().FlightRestricted)
         {
             Player.wingTimeMax = Math.Max(2, (int)(Player.wingTimeMax * 1.4f));
             Player.wingTime = Player.wingTimeMax;
@@ -58,7 +58,7 @@ public sealed partial class LucidSnapshotPlayer
     {
         if (Player.whoAmI != Main.myPlayer || !IsEquippedAuthoritative(Player) || Player.CCed ||
             Player.mount.Active || Player.pulley || Player.grappling[0] >= 0 ||
-            Player.GetModPlayer<HarborPlayer>().GroveOutdoors)
+            Player.GetModPlayer<HarborPlayer>().FlightExhausted)
             return;
 
         if (Player.controlJump && Player.wingsLogic == 0)
