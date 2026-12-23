@@ -13,8 +13,18 @@ namespace FracturedRefrain.Common.Players;
 /// Tracks per-player cooldowns, domain presence, and 70% Kalton damage transfer
 /// for <see cref="StarryEncoreValise"/> without introducing any custom packets.
 /// </summary>
-public sealed class StarryEncorePlayer : ModPlayer
+public class StarryEncorePlayer : ModPlayer
 {
+    // Each valise has its own player instance, projectile types and cooldowns.
+    internal virtual int ValiseType => ModContent.ItemType<StarryEncoreValise>();
+    internal virtual int DomainType => ModContent.ProjectileType<PlayerStarryDomain>();
+    internal virtual int KaltonType => ModContent.ProjectileType<PlayerKalton>();
+    internal virtual int BlastType => ModContent.ProjectileType<PlayerStarryBlast>();
+    internal virtual float Durability => PlayerKalton.MaxDurability;
+    internal virtual float EncoreMultiplier => 1.65f;
+    protected virtual float TransferFraction => 0.7f;
+    protected virtual bool Revives(Projectile kalton) => Main.rand.NextBool(2);
+
     public int EncoreCooldown;
     public int AutoKaltonCooldown;
     public int KaltonSustainTimer;
@@ -49,7 +59,7 @@ public sealed class StarryEncorePlayer : ModPlayer
     {
         bool holdingValise = Player.HeldItem is not null
             && !Player.HeldItem.IsAir
-            && Player.HeldItem.type == ModContent.ItemType<StarryEncoreValise>();
+            && Player.HeldItem.type == ValiseType;
 
         if (holdingValise || HasActiveDomain())
         {
@@ -71,7 +81,7 @@ public sealed class StarryEncorePlayer : ModPlayer
 
     public bool HasActiveDomain()
     {
-        int domainType = ModContent.ProjectileType<PlayerStarryDomain>();
+        int domainType = DomainType;
         foreach (Projectile proj in Main.ActiveProjectiles)
         {
             if (proj.owner == Player.whoAmI && proj.type == domainType)
@@ -85,7 +95,7 @@ public sealed class StarryEncorePlayer : ModPlayer
 
     private Projectile FindLowestDurabilityKalton()
     {
-        int kaltonType = ModContent.ProjectileType<PlayerKalton>();
+        int kaltonType = KaltonType;
         Projectile best = null;
         float lowestDurability = float.MaxValue;
 
@@ -120,7 +130,7 @@ public sealed class StarryEncorePlayer : ModPlayer
         }
 
         _pendingTransferKaltonWhoAmI = kalton.whoAmI;
-        modifiers.FinalDamage *= 0.30f;
+        modifiers.FinalDamage *= 1f - TransferFraction;
     }
 
     public override void OnHurt(Player.HurtInfo info)
@@ -139,14 +149,14 @@ public sealed class StarryEncorePlayer : ModPlayer
 
         Projectile kalton = Main.projectile[kaltonIdx];
         if (!kalton.active
-            || kalton.type != ModContent.ProjectileType<PlayerKalton>()
+            || kalton.type != KaltonType
             || kalton.owner != Player.whoAmI
             || kalton.ai[1] <= 0f)
         {
             return;
         }
 
-        int transferredDamage = Math.Max(1, (int)MathF.Round(info.Damage * (0.70f / 0.30f)));
+        int transferredDamage = Math.Max(1, (int)MathF.Round(info.Damage * (TransferFraction / (1f - TransferFraction))));
         kalton.ai[1] -= transferredDamage;
 
         if (Main.netMode != NetmodeID.Server)
@@ -172,7 +182,7 @@ public sealed class StarryEncorePlayer : ModPlayer
                 Player.GetSource_Misc("StarryEncoreTransfer"),
                 kalton.Center,
                 Vector2.Zero,
-                ModContent.ProjectileType<PlayerStarryBlast>(),
+                BlastType,
                 blastDamage,
                 7f,
                 Player.whoAmI,
@@ -183,9 +193,9 @@ public sealed class StarryEncorePlayer : ModPlayer
                 SoundEngine.PlaySound(SoundID.Item27 with { Volume = 0.72f, Pitch = 0.18f }, kalton.Center);
             }
 
-            if (Main.rand.NextBool(2))
+            if (Revives(kalton))
             {
-                kalton.ai[1] = PlayerKalton.MaxDurability;
+                kalton.ai[1] = Durability;
                 kalton.ai[2] = 24f;
                 kalton.timeLeft = 1800;
                 kalton.netUpdate = true;

@@ -13,7 +13,7 @@ namespace FracturedRefrain.Content.Projectiles;
 /// High-frequency 6-hit wide-area true-damage starry waltz explosion triggered by
 /// <see cref="PlayerKalton"/> combos, Grand Encore bursts, and protective damage transfers.
 /// </summary>
-public sealed class PlayerStarryBlast : ModProjectile
+public class PlayerStarryBlast : ModProjectile
 {
     public const int TotalDuration = 24;
     public const float DefaultRadius = 210f;

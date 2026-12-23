@@ -356,11 +356,12 @@ StitchedStarlightValise: {
 	Tooltip:
 		'''
 		Benefits from both magic and summon damage bonuses
-		Fire a star and a crescent to call three Kaltons without using minion slots
-		Shots and Kalton strikes splash up to two nearby enemies
-		Kaltons hunt on their own until you put the valise away
-		Right-click for Little Encore, sending all three to the cursor to attack three times as fast for 5 seconds
-		12 second cooldown
+		Fire two homing waves through walls. Each bursts on impact for repeated hits that ignore defense
+		Keep firing to call up to three Kaltons without using minion slots. Each triggers a Starlight Waltz every 12 hits
+		Right-click for Little Encore to trigger their waltzes and restore all three Kaltons to full durability
+		During the encore, fire three waves as stars rain down and Kaltons take 30% of your damage
+		A broken Kalton bursts in retaliation and has a 50% chance to return
+		Lasts 5 seconds with a 12 second cooldown
 		'Tonight, I'll keep watch with you.'
 		'''
 }
