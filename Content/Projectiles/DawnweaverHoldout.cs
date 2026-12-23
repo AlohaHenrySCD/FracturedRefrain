@@ -22,18 +22,17 @@ public sealed partial class DawnweaverHoldout : ModProjectile
     private static readonly float HalfAngle = MathHelper.ToRadians(70f);
     private const int Capacity = 3;
 
-    // ai[0] aim angle, ai[1] signed one-based frame (+cut, -sew), ai[2] thread lifetime.
+    // ai[0] aim angle, ai[1] signed one-based frame (+cut, -sew), ai[2] lifetime or locked combo.
+    private const float ComboLocked = -1f;
     private Player Owner => Main.player[Projectile.owner];
     private Vector2 Aim => Projectile.ai[0].ToRotationVector2();
     private Vector2 Mouth => Owner.MountedCenter + Aim * 24f;
     private bool Cutting => Projectile.ai[1] > 0;
     private bool Sewing => Projectile.ai[1] < 0;
     private int ActionFrame => (int)MathF.Abs(Projectile.ai[1]) - 1;
-    private bool Combo => Cutting && returnCount == Capacity + 1;
+    private bool Combo => Cutting && Projectile.ai[2] == ComboLocked;
     private int ReturnAge => returnCount > 0 && Cutting ? ActionFrame - (Combo ? ComboFinalFrame : CutFrame) : -1;
-    // Remote clients may advance to impact just before the frozen path arrives.
-    internal int DawnAge => Cutting && (returnCount == 0 ? stitchCount == Capacity : returnCount == Capacity + 1)
-        ? ActionFrame : -1;
+    internal int DawnAge => Cutting && (Combo || stitchCount == Capacity) ? ActionFrame : -1;
     private bool Precision => (stitchCount >= 1 && IsPrecision(0)) ||
         (stitchCount >= 2 && IsPrecision(1)) || (stitchCount >= 3 && IsPrecision(2));
 
@@ -85,8 +84,7 @@ public sealed partial class DawnweaverHoldout : ModProjectile
             Projectile.ai[1] += Cutting ? 1 : -1;
             if (ActionFrame >= (Cutting ? CutDuration : SewDuration))
             {
-                Projectile.ai[1] = 0;
-                returnCount = 0;
+                EndAction();
                 if (mine)
                     Projectile.netUpdate = true;
             }
@@ -97,6 +95,16 @@ public sealed partial class DawnweaverHoldout : ModProjectile
             UpdateInput();
             if (stitchCount > 0)
                 UpdateThread();
+            // Commit before moving. Losing a knot during the lunge costs thread damage,
+            // never the five blade hits. A late third stitch at impact grants no movement.
+            if (Cutting && !Combo && stitchCount == Capacity &&
+                (ActionFrame == CutFrame - LungeFrames || ActionFrame == CutFrame))
+            {
+                Projectile.ai[2] = ComboLocked;
+                Projectile.netUpdate = true;
+            }
+            if (Combo)
+                UpdateLunge();
             if (Cutting && (ActionFrame == CutFrame || (Combo && ActionFrame > CutFrame &&
                 ActionFrame <= ComboFinalFrame && (ActionFrame - CutFrame) % ComboInterval == 0)))
                 Cut();
@@ -154,25 +162,30 @@ public sealed partial class DawnweaverHoldout : ModProjectile
             SoundEngine.PlaySound(SoundID.Item4 with { Pitch = 0.23f, Volume = 0.28f * volume }, Mouth);
     }
 
+    private void EndAction()
+    {
+        if (Combo)
+        {
+            stitchCount = 0;
+            Projectile.ai[2] = 0f;
+        }
+        Projectile.ai[1] = 0;
+        returnCount = 0;
+    }
+
     private void UpdateInput()
     {
-        if (Owner.noItems || Owner.CCed)
-        {
-            StopLunge();
-            CancelCombo();
-            if (ActionFrame >= 0)
-                Projectile.netUpdate = true;
-            Projectile.ai[1] = 0;
-            returnCount = 0;
-            queuedCut = false;
-            return;
-        }
-        if (!Main.hasFocus || Owner.mouseInterface || Main.blockMouse || !Main.mouseItem.IsAir || Main.mapFullscreen ||
+        bool disabled = Owner.noItems || Owner.CCed;
+        if (disabled || !Main.hasFocus || Owner.mouseInterface || Main.blockMouse || !Main.mouseItem.IsAir || Main.mapFullscreen ||
             Main.gameMenu || Main.ingameOptionsWindow || PlayerInput.WritingText || Main.drawingPlayerChat ||
             Owner.talkNPC >= 0 || Owner.chest != -1)
         {
             StopLunge();
-            CancelCombo();
+            if (ActionFrame >= 0 && (disabled || (Cutting && ActionFrame <= (Combo ? ComboFinalFrame : CutFrame))))
+            {
+                EndAction();
+                Projectile.netUpdate = true;
+            }
             queuedCut = false;
             return;
         }
@@ -188,8 +201,6 @@ public sealed partial class DawnweaverHoldout : ModProjectile
 
         if (Sewing && PlayerInput.Triggers.JustPressed.MouseLeft)
             queuedCut = true;
-        if (Cutting)
-            UpdateLunge();
         if (ActionFrame >= 0)
             return;
 
@@ -268,7 +279,10 @@ public sealed partial class DawnweaverHoldout : ModProjectile
         int before = stitchCount;
         // A lower-index needle can run before the holdout on its impact tick.
         if (!Combo && lastStitchTick != Main.GameUpdateCount && --Projectile.ai[2] <= 0f)
+        {
             stitchCount = 0;
+            Projectile.ai[2] = 0f;
+        }
         else
             TrimThread();
         if (stitchCount != before)
@@ -301,7 +315,7 @@ public sealed partial class DawnweaverHoldout : ModProjectile
             }
         }
         stitchCount = kept;
-        if (kept == 0)
+        if (kept == 0 && !Combo)
             Projectile.ai[2] = 0f;
     }
 

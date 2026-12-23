@@ -11,7 +11,8 @@ namespace FracturedRefrain.Content.Projectiles;
 public sealed partial class DawnweaverHoldout
 {
     private const int LungeFrames = 6;
-    private const int LungeDistance = 8 * 16;
+    private const int LungeDistance = 24 * 16;
+    private const int StepPixels = 4;
     private bool lungeClosed;
     private double lungeTravel;
 
@@ -41,14 +42,14 @@ public sealed partial class DawnweaverHoldout
             return;
         }
 
-        // Distribute whole pixels across six ticks. Never carry a blocked axis along a wall.
+        // Check the entire body every quarter tile, including on diagonals.
         bool first = lungeTravel == 0;
-        int pixels = (tick + 1) * LungeDistance / LungeFrames - tick * LungeDistance / LungeFrames;
+        const int pixels = LungeDistance / LungeFrames;
         Vector2 start = Owner.position;
         Vector2 direction = Aim;
-        for (int step = 1; step <= 4; step++)
+        for (int step = StepPixels; step <= pixels; step += StepPixels)
         {
-            Vector2 next = start + direction * (pixels * step / 4f);
+            Vector2 next = start + direction * step;
             // World coordinates round at large X. Charge the actual step, not the requested one.
             if (lungeTravel + Vector2.Distance(Owner.position, next) > LungeDistance)
                 next = Owner.position + direction * Math.Max(0f, (float)(LungeDistance - lungeTravel) - 0.03125f);

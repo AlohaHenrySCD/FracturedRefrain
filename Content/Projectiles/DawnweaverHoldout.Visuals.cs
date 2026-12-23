@@ -14,70 +14,116 @@ public sealed partial class DawnweaverHoldout
 {
     private const int ReturnFrames = CutDuration - ComboFinalFrame;
     private const float IdleReach = 208f;
-    private static Asset<Texture2D> openShears, threadedNeedle;
+    private static Asset<Texture2D> threadedNeedle, wind, lowerBlade;
 
     public override void Load()
     {
         if (Main.netMode == NetmodeID.Server)
             return;
-        openShears = ModContent.Request<Texture2D>(Texture + "_Open");
+        lowerBlade = ModContent.Request<Texture2D>(Texture + "_Lower");
         threadedNeedle = ModContent.Request<Texture2D>("FracturedRefrain/Content/Projectiles/DawnweaverNeedle");
+        wind = ModContent.Request<Texture2D>("FracturedRefrain/Assets/VFX/vfx_vangogh_wind_streams");
     }
 
-    public override void Unload() => openShears = threadedNeedle = null;
+    public override void Unload() => threadedNeedle = wind = lowerBlade = null;
 
     private float Facing => Owner.direction * Owner.gravDir;
     private bool Flurry => Combo && ActionFrame >= CutFrame && ActionFrame < ComboFinalFrame;
     private int BeatAge => (ActionFrame - CutFrame) % ComboInterval;
+    private int Beat => (ActionFrame - CutFrame) / ComboInterval;
     private int ImpactFrame => Combo ? ComboFinalFrame : CutFrame;
-
-    // One angle drives both the arm and blade. Hold the impact pose for two more frames
-    // before carrying the wrist through the cut and easing back to the resting position.
-    private Vector2 BladeDirection => Cutting ? Aim.RotatedBy(Facing * Swing(ActionFrame)) : Aim;
+    // Composite arms take a player-relative angle. The attack, threads and sprite
+    // use world space, so convert back after locating the hand under reversed gravity.
+    private Vector2 BladeDirection
+    {
+        get
+        {
+            Vector2 direction = Cutting ? Aim.RotatedBy(Facing * Swing(ActionFrame)) : Aim;
+            return new Vector2(direction.X, direction.Y * Owner.gravDir);
+        }
+    }
 
     private static float Ease(float t, float from, float to) => MathHelper.SmoothStep(0, 1, (t - from) / (to - from));
 
-    private static float Release(float frame)
-    {
-        float t = MathHelper.Clamp((frame - CutFrame + 3) / 3f, 0, 1);
-        return t * t;
-    }
-
     private static float Reopen(float frame)
     {
-        // One beat is a closed hit, a short backswing, then the next closed hit.
         float phase = (frame - CutFrame) % ComboInterval / ComboInterval;
         return 1 - Math.Abs(2 * phase - 1);
     }
 
-    private static float BackSwing(int beat) => HalfAngle * (beat % 2 == 0 ? 1 : -1) *
-        (CutFrame + (beat + 1) * ComboInterval == ComboFinalFrame ? .6f : .32f);
+    private static float BackSwing(int beat) => (beat % 2 == 0 ? 1f : -1f) * (.18f + .046f * beat);
 
     private float Swing(float frame)
     {
-        if (Combo && frame >= CutFrame)
-        {
-            if (frame < ComboFinalFrame)
-                return BackSwing((int)(frame - CutFrame) / ComboInterval) * Reopen(frame);
-            float age = frame - ComboFinalFrame;
-            return HalfAngle * .36f * Ease(age, 1, 3) * (1 - Ease(age, 3, ReturnFrames - 1));
-        }
-        float lift = -HalfAngle * Ease(frame, 0, CutFrame - 4) * (1 - Release(frame));
-        float follow = HalfAngle * .62f * Ease(frame, CutFrame + 2, CutFrame + 6) *
-            (1 - Ease(frame, CutFrame + 6, CutDuration - 1));
-        return lift + follow;
+        if (frame < CutFrame)
+            return -.45f * Ease(frame, 0, 8) * (1 - Ease(frame, 8, CutFrame));
+        if (Combo && frame < ComboFinalFrame)
+            return BackSwing((int)(frame - CutFrame) / ComboInterval) * Reopen(frame);
+        float age = frame - ImpactFrame;
+        float follow = Combo ? 3 : 6;
+        return .47f * Ease(age, 1, follow) * (1 - Ease(age, follow, CutDuration - 1 - ImpactFrame));
+    }
+
+    private float Opening(float frame)
+    {
+        // One closed tick per contact. The wrist alternates on each rebound while the
+        // blades open progressively wider, leaving the largest rebound for the last cut.
+        if (frame < CutFrame)
+            return .84f * Ease(frame, 1, CutFrame - 3) * (1 - Ease(frame, CutFrame - 2, CutFrame));
+        if (Combo && frame < ComboFinalFrame)
+            return (.29f + .17f * ((int)(frame - CutFrame) / ComboInterval)) * Reopen(frame);
+        return 0;
     }
 
     private float CutReach(float frame)
     {
-        if (Combo && frame >= CutFrame)
+        if (frame < CutFrame)
+            return MathHelper.Lerp(IdleReach, Reach, .83f * Ease(frame, 0, 12) + .17f * Ease(frame, 14, CutFrame));
+        if (Combo && frame < ComboFinalFrame)
+            return Reach * (1 - .08f * Reopen(frame));
+        return MathHelper.Lerp(Reach, IdleReach, Ease(frame, ImpactFrame + 1, CutDuration - 1));
+    }
+
+    // Both blades curve in the same direction. Flip the pair together when facing
+    // left or inverted. Each rotates about the rivet with its opposite finger loop.
+    private static readonly Vector2 Rivet = new(131, 49);
+    private static readonly Vector2 UpperGrip = new Vector2(50, 72) - Rivet;
+    private static readonly Vector2 LowerGrip = new Vector2(50, 28) - Rivet;
+    private static readonly Vector2 BladeAxis = new Vector2(667, 33) - Rivet;
+    private static readonly float AxisTilt = BladeAxis.ToRotation();
+    private static readonly float BladeLength = BladeAxis.Length();
+
+    private readonly record struct ShearPose(Vector2 Hinge, float Rotation, float Spread, float Scale)
+    {
+        public Vector2 Tip(float side) => Hinge + (Rotation + side * Spread).ToRotationVector2() * (BladeLength * Scale);
+    }
+
+    private ShearPose Pose(Vector2 hand, Vector2 closedTip, float spread)
+    {
+        // Locate the moving midpoint of the grips in the blade's local frame. Always
+        // keep that point on the hand and both tips exactly at closedTip on contact.
+        Vector2 grip = (UpperGrip.RotatedBy(-spread - AxisTilt) + LowerGrip.RotatedBy(spread - AxisTilt)) * .5f;
+        grip.Y *= Facing;
+        Vector2 span = closedTip - hand;
+        float rotation = span.ToRotation() - (new Vector2(BladeLength, 0) - grip).ToRotation();
+        float radius = MathF.Sqrt(BladeLength * BladeLength + grip.LengthSquared() -
+            2 * BladeLength * grip.X * MathF.Cos(spread));
+        float scale = span.Length() / radius;
+        return new ShearPose(hand - grip.RotatedBy(rotation) * scale, rotation, spread, scale);
+    }
+
+    private void DrawBlades(ShearPose pose, Color upper, Color lower)
+    {
+        if (!ModVfxAssets.TryGet(lowerBlade, out Texture2D bottom))
+            return;
+        for (int i = 1; i >= -1; i -= 2)
         {
-            if (frame < ComboFinalFrame)
-                return Reach * (1f - .065f * Reopen(frame));
-            return MathHelper.Lerp(Reach, IdleReach, Ease(frame, ComboFinalFrame + 1, CutDuration - 1));
+            Texture2D blade = i < 0 ? TextureAssets.Projectile[Type].Value : bottom;
+            Vector2 origin = Facing < 0 ? new Vector2(Rivet.X, blade.Height - Rivet.Y) : Rivet;
+            Main.EntitySpriteDraw(blade, pose.Hinge - Main.screenPosition, null, i < 0 ? upper : lower,
+                pose.Rotation + Facing * (i * pose.Spread - AxisTilt), origin, pose.Scale,
+                Facing < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None);
         }
-        float load = .92f * Ease(frame, 0, CutFrame - 3) + .08f * Release(frame);
-        return MathHelper.Lerp(IdleReach, Reach, load * (1 - Ease(frame, CutFrame + 2, CutDuration - 1)));
     }
 
     public override bool PreDraw(ref Color lightColor)
@@ -87,17 +133,21 @@ public sealed partial class DawnweaverHoldout
 
         float opacity = Projectile.owner == Main.myPlayer ? 1f : .32f;
         int frame = ActionFrame;
-        float reach = Cutting ? CutReach(frame) : IdleReach;
         Vector2 direction = BladeDirection;
         Vector2 hand = Owner.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full,
             direction.ToRotation() - MathHelper.PiOver2);
         if (Owner.gravDir < 0)
+        {
+            direction.Y = -direction.Y;
             hand.Y = Owner.Bottom.Y + Owner.position.Y - hand.Y;
+        }
         hand.Y += Owner.gfxOffY;
-        Vector2 tip = Owner.MountedCenter + direction * reach;
+        float reach = Cutting ? CutReach(frame) : IdleReach;
+        float spread = Cutting ? Opening(frame) : Sewing ? .14f * (1 - Ease(frame, 0, 7)) : 0;
+        ShearPose pose = Pose(hand, Owner.MountedCenter + direction * reach, spread);
 
         if (Cutting)
-            DrawSlash(hand, reach, opacity);
+            DrawSlash(hand, pose, opacity);
         if (ReturnAge >= 0 && returnCount > 1)
         {
             DrawThreads(returnPath[0], opacity, ReturnAge);
@@ -107,20 +157,20 @@ public sealed partial class DawnweaverHoldout
         else if (stitchCount > 0)
             DrawThreads(hand, opacity);
 
-        bool open = (Cutting && frame >= 3 && frame < CutFrame) || (Flurry && BeatAge > 0);
-        DrawBlades(hand, tip, open, Color.White * (opacity * (Cutting ? .88f : 1f)));
-        if (Precision)
-            Glint(tip, new Color(255, 202, 38, 0) * opacity, .52f);
-        if (Flurry && BeatAge == 0)
+        // Keep the sprite's metal values intact. The two colored wakes sit behind it.
+        DrawBlades(pose, Color.White * opacity, Color.White * opacity);
+        if (Cutting)
+            Glint(pose.Hinge, (Combo ? Gold : Cyan) * (.68f * opacity), .14f + .22f * pose.Scale);
+        if (Precision || Flurry && BeatAge == 0)
         {
-            Silk(hand, tip, new Color(255, 146, 83, 0) * (.34f * opacity), 18f);
-            Glint(tip, new Color(255, 186, 75, 0) * opacity, .46f);
+            Glint(pose.Tip(-Facing), Gold * opacity, .52f);
+            if (spread > .01f)
+                Glint(pose.Tip(Facing), Gold * opacity, .52f);
         }
-        if (Cutting && frame >= ImpactFrame && frame < ImpactFrame + 6)
+        if (Cutting && frame >= ImpactFrame)
         {
-            float flash = 1 - Ease(frame, ImpactFrame, ImpactFrame + (Combo ? ReturnFrames - 1 : 6));
-            Silk(hand, tip, new Color(255, 191, 85, 0) * (flash * opacity * .78f), 40);
-            Glint(tip, new Color(255, 233, 158, 0) * (flash * opacity), .8f);
+            float flash = 1 - Ease(frame - ImpactFrame, 0, Combo ? ReturnFrames - 1 : 6);
+            Glint(pose.Tip(1), new Color(255, 233, 158, 0) * (flash * opacity), Combo ? 1.08f : .64f);
         }
 
         if (!Cutting && !Sewing && threadedNeedle.IsLoaded)
@@ -130,83 +180,6 @@ public sealed partial class DawnweaverHoldout
             DawnweaverNeedle.DrawNeedle(threadedNeedle.Value, needleTip, Aim.ToRotation(), 1.08f, opacity);
         }
         return false;
-    }
-
-    private void DrawBlades(Vector2 hand, Vector2 tip, bool open, Color tint)
-    {
-        // Match the midpoint of the finger loops on each crop to the actual hand. Scale
-        // along the hand-to-tip vector so the point meets the collision reach even on mounts.
-        open &= openShears.IsLoaded;
-        Texture2D blades = open ? openShears.Value : TextureAssets.Projectile[Type].Value;
-        Vector2 grip = open ? new(19, 98) : new(17, 90);
-        Vector2 axis = (open ? new Vector2(125, 5) : new Vector2(126, 0)) - grip;
-        if (Facing < 0)
-            grip.Y = blades.Height - grip.Y;
-        Vector2 span = tip - hand;
-        Main.EntitySpriteDraw(blades, hand - Main.screenPosition, null, tint,
-            span.ToRotation() - Facing * axis.ToRotation(), grip, span.Length() / axis.Length(),
-            Facing < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None);
-    }
-
-    private void DrawSlash(Vector2 hand, float reach, float opacity)
-    {
-        Vector2 center = Owner.MountedCenter;
-        if (Flurry)
-        {
-            int beat = (ActionFrame - CutFrame) / ComboInterval;
-            float stroke = Facing * (beat == 0 ? -HalfAngle : BackSwing(beat - 1));
-            float energy = opacity * (BeatAge == 0 ? .68f : .30f);
-            DrawBlades(hand, center + Aim.RotatedBy(stroke * .64f) * (Reach * .96f), true,
-                new Color(144, 68, 253, 0) * (.28f * energy));
-            DrawArc(center, stroke, 0, Reach, energy, .56f);
-            return;
-        }
-
-        int age = ActionFrame - ImpactFrame;
-        if (age <= -3 || age >= 8)
-            return;
-        float close = Release(ActionFrame);
-        float fade = 1 - Ease(age, 1, Combo ? ReturnFrames - 1 : 8);
-        if (age <= 4)
-        {
-            // Sample the same motion as the arm rather than drawing full-length copies
-            // ahead of the blade. The afterimages move with the player through the lunge.
-            for (int i = 1; i <= 3; i++)
-            {
-                float frame = Math.Min(ActionFrame, ImpactFrame) - i * (Combo ? .4f : .75f);
-                Vector2 ghost = center + Aim.RotatedBy(Swing(frame) * Facing) * CutReach(frame);
-                DrawBlades(hand, ghost, true, new Color(142, 86, 250, 0) *
-                    ((4 - i) * .079f * opacity * close * (1 - Ease(age, 0, 5))));
-            }
-        }
-
-        // Both strokes span the full damage sector on impact. Keep chords below 20 px
-        // even at maximum reach, and shorten the mesh as the tails unwind.
-        float follow = Ease(age, 0, Combo ? ReturnFrames - 1 : 7);
-        float arc = HalfAngle * Facing;
-        float radius = age <= 0 ? reach : Reach * (1 + .035f * follow);
-        for (int side = -1; side <= 1; side += 2)
-        {
-            float start = arc * side * (1 - follow);
-            float end = arc * side * (1 - close - follow * .65f);
-            DrawArc(center, start, end, radius, opacity * fade * MathF.Sqrt(close), 1f);
-        }
-    }
-
-    private void DrawArc(Vector2 center, float start, float end, float radius, float opacity, float scale)
-    {
-        int segments = Math.Max(4, (int)MathF.Ceiling(Math.Abs(end - start) * radius / 20f));
-        Vector2 last = center + Aim.RotatedBy(start) * radius;
-        for (int i = 1; i <= segments; i++)
-        {
-            float t = i / (float)segments;
-            float width = MathF.Sin(t * MathHelper.Pi);
-            Vector2 next = center + Aim.RotatedBy(MathHelper.Lerp(start, end, t)) * radius;
-            float strength = opacity * (.25f + width * .75f);
-            Silk(last, next, new Color(243, 66, 57, 0) * (.48f * strength), scale * (32 + 78 * width));
-            Silk(last, next, new Color(255, 179, 68, 0) * strength, scale * (7 + 14 * width));
-            last = next;
-        }
     }
 
     private void DrawThreads(Vector2 origin, float opacity, int age = -1)
@@ -241,7 +214,7 @@ public sealed partial class DawnweaverHoldout
                 float fade = snapped ? 1 - Ease(age, 0, collapse) : 1;
                 if (snapped)
                     spread += Ease(age, 0, Combo ? 2 : 4) * 1.4f;
-                Color silk = gold ? new Color(255, 192, 41, 0) : new Color(255, 69, 110, 0);
+                Color silk = gold ? new Color(255, 192, 41, 0) : Cyan;
                 silk = Color.Lerp(silk, new Color(255, 228, 140, 0), tension * .9f);
                 DrawStrand(origin, pin, normal * (bend * spread), silk * (opacity * fade),
                     snapped ? 1 - Ease(age, 1, collapse) : 1, tension);
@@ -256,7 +229,7 @@ public sealed partial class DawnweaverHoldout
                     if (Flurry)
                     {
                         // A single small crosscut per live stitch. Save the radial burst for the finish.
-                        float angle = BackSwing((ActionFrame - CutFrame) / ComboInterval);
+                        float angle = BackSwing(Beat);
                         Vector2 spark = normal.RotatedBy(angle) * (18f + 9f * BeatAge);
                         Silk(pin - spark, pin + spark, silk * (BeatAge == 0 ? .77f : .22f), 10f);
                     }
@@ -294,7 +267,7 @@ public sealed partial class DawnweaverHoldout
         float flash = opacity * power * (1 - progress);
         if (ModVfxAssets.TryGet(ModVfxAssets.BloomCircle, out Texture2D bloom))
             Main.EntitySpriteDraw(bloom, point - Main.screenPosition, null,
-                new Color(248, 83, 56, 0) * (.58f * flash), 0f, bloom.Size() / 2f,
+                Gold * (.58f * flash), 0f, bloom.Size() / 2f,
                 (.41f + progress * .49f) * power, SpriteEffects.None);
         Glint(point, new Color(255, 231, 171, 0) * flash, (.53f - progress * .31f) * power);
 
@@ -307,8 +280,7 @@ public sealed partial class DawnweaverHoldout
             float distance = power * (60 + 28 * MathF.Cos(3 * angle));
             Vector2 head = point + axis * (9 + travel * distance);
             Vector2 tail = head - axis * (7 + 21 * (1 - progress));
-            Color hue = i % 2 == 0 ? new Color(255, 174, 61, 0) : new Color(255, 91, 104, 0);
-            Silk(tail, head, hue * flash, 8 * (1 - progress) + 2);
+            Meteor(tail, head, (i % 2 == 0 ? Gold : Cyan) * flash, 12 * (1 - progress) + 4);
         }
     }
 
