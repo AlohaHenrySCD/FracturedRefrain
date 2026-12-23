@@ -1,8 +1,8 @@
 Guide: {
-    Early: "Found any useless little trinkets lately? The best things I ever found in books were tucked between the pages."
-    Advanced: "Those strange things you mentioned sound familiar. I can picture the very shelf the book was on, but I can't remember its title."
-    MissingPast: "Ask around town about the old days. You might recognize a name or two in an old book."
-    MissingFer: "Ever notice how quickly Mr. Barnaby cuts in whenever Fer changes her mind halfway through a sentence?"
-    MissingAnomaly: "Sometimes a single wall is enough to muffle a sound. Take a break now and then and listen for what's in the distance."
-    Ready: "I think we know enough. When the day comes, you'll recognize the way."
+    Early: "I still think about those little things you mentioned."
+    Advanced: "Those stories of yours sound like chapters from the same book."
+    MissingPast: "I know everyone in town, but I couldn't tell you much about their past."
+    MissingFer: "Mr. Barnaby always knows how to finish Fer's sentences."
+    MissingAnomaly: "Sometimes it takes a quiet moment to hear what's out of place."
+    Ready: "Well, I think I can stop worrying about you getting lost."
 }
