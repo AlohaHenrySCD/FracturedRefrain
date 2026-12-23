@@ -48,9 +48,11 @@ public abstract class WardrobeArmor(Suit suit, EquipType piece, int defense, int
 
             case (Suit.Diver, EquipType.Head, _): player.GetCritChance(DamageClass.Generic) += 4; break;
             case (Suit.Diver, EquipType.Body, _): player.GetDamage(DamageClass.Generic) += .08f; break;
+            case (Suit.Diver, EquipType.Legs, _): player.GetCritChance(DamageClass.Generic) += 3; break;
 
             case (Suit.Siren, EquipType.Head, _): player.GetDamage(DamageClass.Summon) += .06f; break;
             case (Suit.Siren, EquipType.Body, _): player.GetDamage(DamageClass.Summon) += .08f; break;
+            case (Suit.Siren, EquipType.Legs, _): player.whipRangeMultiplier += .08f; break;
 
             case (Suit.Heavy, EquipType.Head, _): player.GetArmorPenetration(DamageClass.Melee) += 8; break;
             case (Suit.Heavy, EquipType.Body, _): player.GetDamage(DamageClass.Melee) += .14f; break;
@@ -58,9 +60,11 @@ public abstract class WardrobeArmor(Suit suit, EquipType piece, int defense, int
 
             case (Suit.Magnet, EquipType.Head, _): player.GetCritChance(DamageClass.Ranged) += 8; break;
             case (Suit.Magnet, EquipType.Body, _): player.GetDamage(DamageClass.Ranged) += .14f; break;
+            case (Suit.Magnet, EquipType.Legs, _): player.GetArmorPenetration(DamageClass.Ranged) += 4; break;
 
             case (Suit.Grove, EquipType.Head, _): player.GetArmorPenetration(DamageClass.Summon) += 6; break;
             case (Suit.Grove, EquipType.Body, _): player.GetDamage(DamageClass.Summon) += .14f; break;
+            case (Suit.Grove, EquipType.Legs, _): player.GetDamage(DamageClass.Summon) += .05f; break;
 
             case (Suit.Sun, EquipType.Head, _): player.GetCritChance(DamageClass.Magic) += 7; break;
             case (Suit.Sun, EquipType.Body, _): player.GetDamage(DamageClass.Magic) += .14f; break;
@@ -90,6 +94,7 @@ public abstract class WardrobeArmor(Suit suit, EquipType piece, int defense, int
                 player.GetArmorPenetration(DamageClass.Generic) += 4;
                 break;
             case (Suit.Proof, EquipType.Body, _): player.GetDamage(DamageClass.Generic) += .12f; break;
+            case (Suit.Proof, EquipType.Legs, _): player.endurance += .03f; break;
 
             case (Suit.Kiln, EquipType.Head, _): player.GetCritChance(DamageClass.Melee) += 8; break;
             case (Suit.Kiln, EquipType.Body, _): player.GetDamage(DamageClass.Melee) += .12f; break;

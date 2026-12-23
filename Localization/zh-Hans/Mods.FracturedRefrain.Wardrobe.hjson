@@ -57,7 +57,7 @@ Items: {
     }
     DeepDiverBoots: {
         DisplayName: "深潜者胫甲"
-        Tooltip: "穿齐深潜者套装可发动水压冲刺"
+        Tooltip: "+3% 暴击率"
     }
     SirenHelm: {
         DisplayName: "海妖祭司头盔"
@@ -70,7 +70,7 @@ Items: {
     }
     SirenBoots: {
         DisplayName: "海妖祭司胫甲"
-        Tooltip: "穿齐海妖祭司套装可积累护身珍珠"
+        Tooltip: "+8% 鞭子攻击范围"
     }
     DoomworksHelm: {
         DisplayName: "末日重工头盔"
@@ -96,7 +96,7 @@ Items: {
     }
     MagneticBoots: {
         DisplayName: "电磁统御胫甲"
-        Tooltip: "穿齐电磁统御套装后，弹幕命中可触发双重电弧"
+        Tooltip: "+4 远程护甲穿透"
     }
     SymbioticHelm: {
         DisplayName: "万物共生头盔"
@@ -109,7 +109,7 @@ Items: {
     }
     SymbioticBoots: {
         DisplayName: "万物共生胫甲"
-        Tooltip: "穿齐万物共生套装后，命中可植入寄生芽"
+        Tooltip: "+5% 召唤伤害"
     }
     SunPriestHelm: {
         DisplayName: "太阳神官头盔"
@@ -194,7 +194,7 @@ Items: {
     }
     ProofreaderBoots: {
         DisplayName: "初版校对员胫甲"
-        Tooltip: "穿齐初版校对员套装可发动回溯"
+        Tooltip: "+3% 减伤"
     }
     InfernalPlateHelm: {
         DisplayName: "炼狱铸甲头盔"

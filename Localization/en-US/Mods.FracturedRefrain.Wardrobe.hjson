@@ -57,7 +57,7 @@ Items: {
     }
     DeepDiverBoots: {
         DisplayName: "Deep Diver Boots"
-        Tooltip: "Equip the full Deep Diver set to unlock the pressure dash"
+        Tooltip: "+3% critical strike chance"
     }
     SirenHelm: {
         DisplayName: "Siren Helm"
@@ -70,7 +70,7 @@ Items: {
     }
     SirenBoots: {
         DisplayName: "Siren Boots"
-        Tooltip: "Equip the full Siren set to build up protective pearls"
+        Tooltip: "+8% whip range"
     }
     DoomworksHelm: {
         DisplayName: "Doomworks Helm"
@@ -96,7 +96,7 @@ Items: {
     }
     MagneticBoots: {
         DisplayName: "Magnetic Boots"
-        Tooltip: "With the full Magnetic set, projectile hits can trigger twin arcs"
+        Tooltip: "+4 ranged armor penetration"
     }
     SymbioticHelm: {
         DisplayName: "Symbiotic Helm"
@@ -109,7 +109,7 @@ Items: {
     }
     SymbioticBoots: {
         DisplayName: "Symbiotic Boots"
-        Tooltip: "With the full Symbiotic set, hits can implant thorny buds"
+        Tooltip: "+5% summon damage"
     }
     SunPriestHelm: {
         DisplayName: "Sun Priest Helm"
@@ -194,7 +194,7 @@ Items: {
     }
     ProofreaderBoots: {
         DisplayName: "Proofreader Boots"
-        Tooltip: "Equip the full Proofreader set to rewind your position and recover lost life"
+        Tooltip: "+3% damage reduction"
     }
     InfernalPlateHelm: {
         DisplayName: "Infernal Plate Helm"
