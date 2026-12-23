@@ -57,7 +57,6 @@ public sealed partial class ChiefEngineer : EngineerPart
     internal bool Running => NPC.active && NPC.life > 0 && Clock >= 0 && Absent == 0;
     internal bool Working(int side) => Running && (Broken & side) == 0;
     private int nextHammer;
-    private int lastVisualPhase;
     private static bool Authority => Main.netMode != NetmodeID.MultiplayerClient;
 
     public override void SetStaticDefaults()
@@ -156,11 +155,7 @@ public sealed partial class ChiefEngineer : EngineerPart
         // Clients advance motion but only the server can change gear.
         EngineerCycle cycle = previous.Next(Authority ? NPC.life : NPC.lifeMax, NPC.lifeMax, Broken);
         NPC.ai[1] = cycle.Packed;
-        if (Main.netMode != NetmodeID.Server && lastVisualPhase != cycle.Phase)
-        {
-            if (lastVisualPhase != 0) VentSteam(cycle.Phase);
-            lastVisualPhase = cycle.Phase;
-        }
+        if (Main.netMode != NetmodeID.Server) UpdateEffects(cycle);
         if (Authority && (cycle.Phase != previous.Phase || cycle.Tick == -cycle.Overload))
         {
             StopAttacks();
