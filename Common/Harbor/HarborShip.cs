@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using FracturedRefrain.Common.Net;
 using FracturedRefrain.Common.ShamanGrove;
+using FracturedRefrain.Common.SteelShudder;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -30,6 +31,7 @@ internal static class HarborShip
     {
         0 => HarborMap.Right + 104,
         Grove.Region => Grove.Pier.X + 26,
+        SteelMap.Region => SteelMap.Pier.X + 26,
         _ => HarborMap.Landing(region).X + 110
     });
     internal static int Marker(int region) => (HarborMap.Limits(region).East - 80 - HarborMap.Current(region) / 2) * 16;
@@ -71,7 +73,7 @@ internal static class HarborShip
         byte from = reader.ReadByte(), to = reader.ReadByte();
         VoyageStage stage = (VoyageStage)reader.ReadByte();
         int frame = reader.ReadByte();
-        int regions = worldData ? Grove.Region + 1 : HarborMap.Regions;
+        int regions = worldData ? SteelMap.Region + 1 : HarborMap.Regions;
         bool crossed = stage == VoyageStage.Arriving || stage == VoyageStage.Crossing && frame >= 90;
         if (from >= regions || to >= regions || region != (crossed ? to : from) ||
             stage > VoyageStage.Arriving || frame >= (stage == VoyageStage.Crossing ? 180 : 90) ||
@@ -96,11 +98,21 @@ internal static class HarborShip
     internal static bool CanSail(int from, int to) => (uint)from < HarborMap.Regions &&
         (uint)to < HarborMap.Regions && from != to;
 
+    // Individual admission is checked again at the crossing and at the actual landing.
+    internal static bool CanTravel(Player player, int to) =>
+        (uint)to < HarborMap.Regions && (to != SteelMap.Region || SteelMap.Admits(player));
+
     internal static void Handle(HarborPlayer traveler, HarborAction action, byte argument)
     {
         if (Main.netMode == NetmodeID.MultiplayerClient || action != HarborAction.Course && argument != 0)
             return;
         Player player = traveler.Player;
+        if (traveler.Region == SteelMap.Region && !SteelMap.Admits(player))
+        {
+            if (action == HarborAction.Ferry && HarborSystem.Near(player, SteelMap.Pier))
+                player.GetModPlayer<SteelPlayer>().ResolveCase();
+            return;
+        }
         if (!traveler.Sailing)
         {
             if (!HarborSystem.Near(player, HarborMap.Landing(traveler.Region)))
@@ -132,8 +144,12 @@ internal static class HarborShip
             traveler.Shore(Region);
             return;
         }
-        if (action != HarborAction.Course || player.whoAmI != Pilot || !CanSail(Region, argument))
+        if (action != HarborAction.Course || player.whoAmI != Pilot || !CanSail(Region, argument) ||
+            !CanTravel(player, argument))
             return;
+        foreach (Player member in Main.ActivePlayers)
+            if (Aboard(member) && !CanTravel(member, argument))
+                member.GetModPlayer<HarborPlayer>().Shore(Region);
         Voyage = ++serial;
         From = Region;
         To = argument;
@@ -181,6 +197,11 @@ internal static class HarborShip
         Frame++;
         if (Stage == VoyageStage.Crossing && Frame == 90)
         {
+            foreach (Player member in Main.ActivePlayers)
+                if (Aboard(member) && !CanTravel(member, To))
+                    member.GetModPlayer<HarborPlayer>().Shore(From);
+            if (Docked)
+                return;
             Region = To;
             Send();
             foreach (Player player in Main.ActivePlayers)

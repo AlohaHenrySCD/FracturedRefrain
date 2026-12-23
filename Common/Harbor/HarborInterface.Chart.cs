@@ -1,5 +1,6 @@
 using System;
 using FracturedRefrain.Common.ShamanGrove;
+using FracturedRefrain.Common.SteelShudder;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -15,6 +16,7 @@ public sealed partial class HarborInterface
     private static string Port(int region) => Text("Route" + region);
     private static Color Tint(int region) => region switch
     {
+        SteelMap.Region => new(98, 229, 213),
         Grove.Region => new(172, 127, 221),
         2 => new(122, 201, 254),
         1 => new(243, 137, 86),
@@ -24,6 +26,13 @@ public sealed partial class HarborInterface
     // Reserve the horizontal axis for the main passage. Other stops fill the two outer arcs.
     internal static Point Node(int region)
     {
+        if (HarborSystem.HasSteel)
+            return region switch
+            {
+                0 => new(112, 219), 1 => new(160, 122), 2 => new(255, 319),
+                Grove.Region => new(398, 219), SteelMap.Region => new(350, 122),
+                _ => throw new ArgumentOutOfRangeException(nameof(region))
+            };
         int count = HarborMap.Regions;
         if (region == 0)
             return new(112, 219);
@@ -33,6 +42,12 @@ public sealed partial class HarborInterface
         int stops = count - (count > Grove.Region ? 2 : 1);
         int rowCount = (stops + 1 - i % 2) / 2;
         return new(57 + 396 * (i / 2 + 1) / (rowCount + 1), i % 2 == 0 ? 122 : 319);
+    }
+
+    internal static Rectangle NodeBounds(int region)
+    {
+        Point node = Node(region);
+        return new(node.X - 78, node.Y - 44, 156, 91);
     }
 
     private static void Compass(int x, int y, Color color)
@@ -89,7 +104,8 @@ public sealed partial class HarborInterface
         {
             Point node = Node(i);
             int x = node.X, y = node.Y;
-            Rectangle hit = Area(x - 78, y - 44, 156, 91);
+            Rectangle bounds = NodeBounds(i);
+            Rectangle hit = Area(bounds.X, bounds.Y, bounds.Width, bounds.Height);
             bool hover = hit.Contains(Main.mouseX, Main.mouseY);
             if (Click(hit))
                 target = i;
@@ -113,7 +129,10 @@ public sealed partial class HarborInterface
         string info = target == Grove.Region ? Language.GetTextValue("Mods.FracturedRefrain.ShamanGrove.PortInfo") :
             Text("PortInfo" + target);
         Caption(info, 648, 122, 304, Muted);
-        Caption(Text(target == here ? "Here" : "Open"), 648, 150, 300, Brass);
+        bool denied = target == SteelMap.Region && !HarborShip.CanTravel(visit.Player, target);
+        Caption(denied ? Language.GetTextValue("Mods.FracturedRefrain.SteelShudder.Denied") :
+            Text(target == SteelMap.Region ? "SteelLaw" : target == here ? "Here" : "Open"),
+            648, 150, 300, denied ? Color.OrangeRed : Brass);
         Box(511, 174, 278, 2, Slate);
         Caption(HarborSystem.Built ? Style : Text("NoShip"), 648, 198, 300, Foam);
         Caption(Core, 648, 225, 300, Muted);
@@ -137,7 +156,8 @@ public sealed partial class HarborInterface
             visit.Sailing || present && HarborSystem.Built && HarborSystem.Core))
             HarborSystem.Request(visit.Sailing ? HarborAction.Land : HarborAction.Board);
         bool captain = visit.Sailing && visit.Player.whoAmI == HarborShip.Pilot;
-        if (Pick(282, 440, 256, Text("Sail"), captain && present && HarborShip.CanSail(here, target), true))
+        if (Pick(282, 440, 256, Text("Sail"), captain && present && HarborShip.CanSail(here, target) &&
+            HarborShip.CanTravel(visit.Player, target), true))
             HarborSystem.Request(HarborAction.Course, (byte)target);
         if (here != 0 && Pick(552, 440, 240, Text("Ferry"), !visit.Sailing))
         {
@@ -166,6 +186,14 @@ public sealed partial class HarborInterface
                     Box(at - 6, y - 18, 12, 4, color);
                     if (i != 1)
                         Box(at, y - 21, 16, 5, color);
+                    break;
+                case SteelMap.Region:
+                    Box(at - 7, y - h + 5, 14, h, color);
+                    Box(at - 5, y - h + 2, 9, 4, Foam);
+                    if (i == 0)
+                        Box(at, y - h - 6, 1, 9, Brass);
+                    for (int j = 8; j < h; j += 5)
+                        Box(at - 5, y - h + j, 10, 2, Ink);
                     break;
                 case Grove.Region:
                     Box(at - 2, y - h + 10, 4, h - 4, color);

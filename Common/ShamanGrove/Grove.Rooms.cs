@@ -116,5 +116,5 @@ internal static partial class Grove
 
     internal static bool Sanctuary(Point p) =>
         p.Y >= HarborMap.Ceiling && p.Y < HarborMap.Floor && Village(p.X) ||
-        HarborRooms.RoomAt(p.X, p.Y) >= HarborMap.Count || NeonRoom.Contains(p);
+        HarborRooms.RoomAt(p.X, p.Y) is >= HarborMap.Count and <= Secret || NeonRoom.Contains(p);
 }

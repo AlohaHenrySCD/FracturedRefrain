@@ -24,7 +24,7 @@ internal static class PassageTests
     {
         byte from = a.Region, wear = HarborSystem.Wear;
         HarborShip.Handle(b, HarborAction.Course, target);
-        HarborShip.Handle(a, HarborAction.Course, 4);
+        HarborShip.Handle(a, HarborAction.Course, (byte)HarborMap.Regions);
         HarborShip.Handle(a, HarborAction.Course, from);
         HarborShip.Handle(a, HarborAction.Sail, 0);
         Check(HarborShip.Docked, "Reject passenger steering, closed routes and old manual helm");

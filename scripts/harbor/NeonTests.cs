@@ -265,7 +265,7 @@ internal static class NeonTests
         system.NetReceive(reader);
         Check(bytes.Position == bytes.Length && SkyAiWorldSystem.IsDowned(Neon) &&
             SkyAiWorldSystem.IsSiteOpen(Neon) && HarborSystem.LeafPlaced && HarborSystem.HasArcade &&
-            bytes.ToArray()[^1] == 0xc6, "Client WorldData");
+            bytes.ToArray()[^1] == 0xc6 && HarborSystem.HasSteel, "Client WorldData");
         Send(256, 29, 1, 20, 3, 34);
         Send(256, 29, 1, 0, 0, 34);
         foreach (byte flags in new byte[] { 10, 14, 18, 35, 38, 42, 50 })

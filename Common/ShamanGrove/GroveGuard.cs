@@ -65,7 +65,7 @@ public sealed class GroveGuard : GlobalTile
         if (y < 500)
         {
             int id = HarborRooms.RoomAt(x, y);
-            if (id < HarborMap.Count)
+            if (id is < HarborMap.Count or > Grove.Secret)
                 return false;
             Rectangle hall = Grove.Interior(id);
             hall.Inflate(-5, -5);
@@ -114,7 +114,7 @@ public sealed class GroveWallGuard : GlobalWall
         if (y < 500)
         {
             int id = HarborRooms.RoomAt(x, y);
-            if (id < HarborMap.Count)
+            if (id is < HarborMap.Count or > Grove.Secret)
                 return false;
             if (id == Grove.Secret)
                 return true;

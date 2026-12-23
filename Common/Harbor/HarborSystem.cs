@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using FracturedRefrain.Common.Net;
 using FracturedRefrain.Common.ShamanGrove;
+using FracturedRefrain.Common.SteelShudder;
 using FracturedRefrain.Content.Items.Tools;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -28,6 +29,7 @@ public sealed class HarborSystem : ModSystem
     private static bool refreshFinishes, refreshFurnishings, insetWalls;
     private const byte CurrentLayout = 6;
     internal static bool HasArcade => generated && layout >= 6;
+    internal static bool HasSteel { get; private set; }
     internal static bool HasGrove { get; private set; }
     internal static bool LeafPlaced { get; private set; }
     private static byte layout = CurrentLayout;
@@ -36,7 +38,7 @@ public sealed class HarborSystem : ModSystem
     internal static bool ExpandedRooms => layout == 3;
     internal static bool CompactQuay => layout >= 5;
     // The fourteen room bits predate the grove. Keep the layout byte and packet size intact.
-    private const ushort WideShoreBit = 1 << 14;
+    private const ushort WideShoreBit = 1 << 14, SteelBit = 1 << 15;
     private const ushort RoomMask = (1 << HarborMap.Count) - 1;
     internal static bool WideShore { get; private set; }
     private static ushort damage;
@@ -50,7 +52,7 @@ public sealed class HarborSystem : ModSystem
     internal static void MarkGenerated(bool arcade)
     {
         layout = arcade ? CurrentLayout : (byte)5;
-        WideShore = HasGrove = generated = true;
+        HasSteel = WideShore = HasGrove = generated = true;
     }
 
     // Keep the debug recipe available for testing and older harbors without a grove.
@@ -66,7 +68,8 @@ public sealed class HarborSystem : ModSystem
 
     internal static void ResetWorld(bool generating = false)
     {
-        insetWalls = refreshFurnishings = refreshFinishes = LeafPlaced = HasGrove = generated = Built = Core = false;
+        SteelClock.Reset();
+        insetWalls = refreshFurnishings = refreshFinishes = HasSteel = LeafPlaced = HasGrove = generated = Built = Core = false;
         layout = CurrentLayout;
         WideShore = generating;
         GroveSpawn.Reset();
@@ -102,6 +105,12 @@ public sealed class HarborSystem : ModSystem
                 tag["ShamanGroveVersion"] = 1;
             tag["ShamanGroveLeafPlaced"] = LeafPlaced;
         }
+        if (HasSteel)
+        {
+            tag["SteelShudder"] = true;
+            tag["SteelLayout"] = (int)SteelMap.Layout;
+            tag["SteelClock"] = SteelClock.Tick;
+        }
         tag["HarborVersion"] = (int)layout;
         if (!refreshFinishes)
             tag["HarborFinishes"] = true;
@@ -129,6 +138,8 @@ public sealed class HarborSystem : ModSystem
         insetWalls = !LegacyRooms && !tag.GetBool("HarborInsetWalls");
         HasGrove = version >= 4 && tag.GetBool("ShamanGrove");
         WideShore = HasGrove && tag.GetInt("ShamanGroveVersion") == 1;
+        HasSteel = HasGrove && tag.GetBool("SteelShudder") && tag.GetInt("SteelLayout") == SteelMap.Layout;
+        SteelClock.Reset(HasSteel ? tag.GetInt("SteelClock") : 0);
         LeafPlaced = HasGrove && tag.GetBool("ShamanGroveLeafPlaced");
         generated = true;
         damage = (ushort)(tag.GetInt("Closed") & RoomMask);
@@ -163,7 +174,7 @@ public sealed class HarborSystem : ModSystem
         writer.Write(generated);
         if (!generated)
             return;
-        writer.Write((ushort)(damage | (HasGrove && WideShore ? WideShoreBit : 0)));
+        writer.Write((ushort)(damage | (HasGrove && WideShore ? WideShoreBit : 0) | (HasSteel ? SteelBit : 0)));
         writer.Write(Built);
         writer.Write(Core);
         writer.Write(Hull);
@@ -198,6 +209,7 @@ public sealed class HarborSystem : ModSystem
         HasGrove = (encoded & 0x80) != 0 && version is >= 4 and <= CurrentLayout;
         WideShore = HasGrove && (rooms & WideShoreBit) != 0;
         LeafPlaced = HasGrove && (encoded & 0x40) != 0;
+        HasSteel = HasGrove && (rooms & SteelBit) != 0;
         if (HarborShip.From >= HarborMap.Regions || HarborShip.To >= HarborMap.Regions)
             HarborShip.Reset();
     }
@@ -353,7 +365,9 @@ public sealed class HarborSystem : ModSystem
             return;
         }
         if (!traveler.Sailing && action == HarborAction.Door && argument >= HarborMap.Count &&
-            HarborRooms.Belongs(argument, traveler.Region) && Grove.NearDoor(player, argument))
+            HarborRooms.Belongs(argument, traveler.Region) &&
+            (traveler.Region == SteelMap.Region ? Near(player, SteelRooms.Door(argument)) :
+                Grove.NearDoor(player, argument)))
         {
             traveler.Enter(argument);
             return;
