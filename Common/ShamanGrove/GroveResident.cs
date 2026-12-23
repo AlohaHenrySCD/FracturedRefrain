@@ -175,18 +175,52 @@ internal abstract class GroveResident(byte id) : ModNPC
     public override bool PreHoverInteract(bool mouseIntersects) => SameSpace(Main.LocalPlayer);
     public override bool CanChat() => Main.netMode != NetmodeID.Server && CanTalk(Main.LocalPlayer);
 
-    private const string Apothecary = "Herbs";
+    private string Shop => Id switch
+    {
+        0 => "Herbs",
+        2 => "Woodwork",
+        3 => "Weaving",
+        4 => "Spirits",
+        5 => "Hearth",
+        7 => "Bridge",
+        _ => null
+    };
 
     public override void AddShops()
     {
-        if (Id == 0)
-            new NPCShop(Type, Apothecary).Add<MiasmaPotion>().Register();
+        if (Shop == null)
+            return;
+        NPCShop shop = new(Type, Shop);
+        switch (Id)
+        {
+            case 0:
+                shop.Add<MiasmaPotion>().Add<GroveHerbs>().Add<GroveFungus>().Add<GroveReeds>().Add<GroveShelf>();
+                break;
+            case 2:
+                shop.Add<GroveBarkWallItem>().Add<GrovePlankWallItem>().Add<GroveBench>().Add<GroveTable>()
+                    .Add<GroveChair>().Add<GroveStump>().Add<GroveLogs>();
+                break;
+            case 3:
+                shop.Add<GroveBanner>().Add<GroveMapleWallItem>().Add<GroveGlassWallItem>();
+                break;
+            case 4:
+                shop.Add<GroveMask>().Add<GroveTotem>().Add<GroveStoneWallItem>();
+                break;
+            case 5:
+                shop.Add<GroveHearth>().Add<GroveLantern>();
+                break;
+            case 7:
+                shop.Add<GroveRoad>().Add<GrovePlatform>().Add<GroveMossWallItem>();
+                break;
+        }
+        shop.Register();
     }
 
     public override void SetChatButtons(ref string button, ref string button2)
     {
         button = Language.GetTextValue("Mods.FracturedRefrain.ShamanGrove.Listen");
-        button2 = Id == 0 ? Language.GetTextValue("Mods.FracturedRefrain.ShamanGrove.Buy") : "";
+        button2 = Shop == null ? "" : Language.GetTextValue(Id == 0
+            ? "Mods.FracturedRefrain.ShamanGrove.Buy" : "Mods.FracturedRefrain.ShamanGrove.Trade");
     }
 
     public override void OnChatButtonClicked(bool firstButton, ref string shopName)
@@ -195,8 +229,8 @@ internal abstract class GroveResident(byte id) : ModNPC
             return;
         if (firstButton)
             Main.npcChatText = GetChat();
-        else if (Id == 0)
-            shopName = Apothecary;
+        else if (Shop != null)
+            shopName = Shop;
     }
 
     private int line;

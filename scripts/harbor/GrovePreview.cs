@@ -7,6 +7,7 @@ using FracturedRefrain.Common.ShamanGrove;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
+using Terraria.ModLoader;
 using static FracturedRefrain.Common.ShamanGrove.GroveArt;
 
 internal static class GrovePreview
@@ -20,6 +21,7 @@ internal static class GrovePreview
         var scene = new Preview(Width, Height, Scale);
         Point camera = new(left * 16, top * 16);
         scene.Sky(camera, GroveScene.Landscape(camera), 1);
+        scene.Native(left, top, false);
         scene.Street(camera, new(0, 0, Width * 16 / Scale, Height * 16 / Scale));
         var pixels = scene.Pixels;
         var random = new Random(745);
@@ -50,7 +52,7 @@ internal static class GrovePreview
                         p = j == 0 && !GroveView.Waterline(x, y).IsEmpty ? new(106, 219, 169) :
                             Color.Lerp(p, new Color(52, 26, 72), .81f);
                 }
-                if (!tile.HasTile || tile.TileType == TileID.Campfire)
+                if (!tile.HasTile || HarborFixtures.GroveTiles.ContainsKey(tile.TileType))
                     continue;
                 if (tile.TileType == TileID.Platforms)
                 {
@@ -67,6 +69,7 @@ internal static class GrovePreview
                     p = Color.Lerp(soil, new Color(14, 11, 28), random.NextSingle() * .32f);
             }
         }
+        scene.Native(left, top, true);
         HarborPreview.Save(pixels, Width, Height, Path.Combine(folder, "grove.png"));
         Cutaway(folder);
     }
@@ -144,13 +147,17 @@ internal static class GrovePreview
                 if (row == 0)
                 {
                     scene.Sky(camera, GroveScene.Landscape(camera), 1);
+                    scene.Native(camera.X / 16, camera.Y / 16, false);
                     scene.Street(camera, view);
                     scene.Ground(camera);
+                    scene.Native(camera.X / 16, camera.Y / 16, true);
                 }
                 else
                 {
-                    scene.Wall(id, camera);
+                    var entry = Grove.Entry(id);
+                    scene.Native(entry.X - 32, entry.Y - 42, false);
                     scene.Furniture(id);
+                    scene.Native(entry.X - 32, entry.Y - 42, true);
                     scene.Opening(id, camera, reveal);
                     scene.Surround(id, camera, view, reveal);
                 }
@@ -170,7 +177,7 @@ internal static class GrovePreview
         protected override void Draw(Image image, Rectangle dest, Rectangle source, Color tint)
         {
             if (!cache.TryGetValue(image, out Color[] pixels))
-                cache.Add(image, pixels = image.Render());
+                cache.Add(image, pixels = image.Render(ReadWall));
             int left = dest.Left * scale / 16, top = dest.Top * scale / 16;
             int w = dest.Right * scale / 16 - left, h = dest.Bottom * scale / 16 - top;
             for (int y = Math.Max(top, 0); y < Math.Min(top + h, height); y++)
@@ -185,6 +192,63 @@ internal static class GrovePreview
                 int remain = 255 - p.A * tint.A / 255;
                 back = new Color((back.R * remain + p.R * tint.R) / 255,
                     (back.G * remain + p.G * tint.G) / 255, (back.B * remain + p.B * tint.B) / 255);
+            }
+        }
+
+        // The pixel mask test has no PNG decoder dependency.
+        private Color[] ReadWall(ushort type) => scale == 1 ? new Color[468 * 180] :
+            Atlas(WallLoader.GetWall(type).Name, 468, 180);
+
+        private static readonly Dictionary<string, Color[]> Textures = new();
+
+        private static Color[] Atlas(string name, int w, int h)
+        {
+            if (!Textures.TryGetValue(name, out var pixels))
+                Textures.Add(name, pixels = HarborPreview.ReadPng(Path.Combine(AppContext.BaseDirectory,
+                    "Grove", name + ".png"), w, h));
+            return pixels;
+        }
+
+        internal void Native(int left, int top, bool objects)
+        {
+            for (int y = 0; y < height / scale; y++)
+            for (int x = 0; x < width / scale; x++)
+            {
+                Tile t = Main.tile[left + x, top + y];
+                int u, v, stride, offset = 0;
+                Color[] pixels;
+                if (objects)
+                {
+                    if (!t.HasTile || !HarborFixtures.GroveTiles.ContainsKey(t.TileType))
+                        continue;
+                    var data = TileObjectData.GetTileData(t.TileType, 0);
+                    stride = data == null ? 288 : data.CoordinateFullWidth * data.StyleMultiplier;
+                    pixels = Atlas(TileLoader.GetTile(t.TileType).Name, stride, data?.CoordinateFullHeight ?? 270);
+                    int w = 16, h = 16;
+                    short frameX = t.TileFrameX, frameY = t.TileFrameY;
+                    TileLoader.GetTile(t.TileType).SetDrawPositions(left + x, top + y, ref w, ref offset, ref h,
+                        ref frameX, ref frameY);
+                    u = frameX;
+                    v = frameY;
+                }
+                else
+                {
+                    if (WallLoader.GetWall(t.WallType) is not GroveWall wall)
+                        continue;
+                    Framing.WallFrame(left + x, top + y);
+                    stride = 468;
+                    pixels = Atlas(wall.Name, stride, 180);
+                    u = t.WallFrameX + 8;
+                    v = t.WallFrameY + 8;
+                }
+                for (int j = 0; j < scale; j++)
+                for (int i = 0; i < scale; i++)
+                {
+                    var c = pixels[(v + j * 16 / scale) * stride + u + i * 16 / scale];
+                    int row = y * scale + j + (int)Math.Round(offset * scale / 16.0);
+                    if (c.A > 0 && (uint)row < height)
+                        Pixels[row * width + x * scale + i] = c;
+                }
             }
         }
 
@@ -226,7 +290,7 @@ internal static class GrovePreview
             for (int j = room.Top; j < room.Bottom; j++)
             {
                 Tile tile = Main.tile[i, j];
-                if (!tile.HasTile || tile.TileType == TileID.LivingWood)
+                if (!tile.HasTile || tile.TileType == TileID.LivingWood || HarborFixtures.GroveTiles.ContainsKey(tile.TileType))
                     continue;
                 int x = (i - entry.X + 32) * scale, y = (j - entry.Y + 42) * scale;
                 if (tile.TileType == TileID.Torches)

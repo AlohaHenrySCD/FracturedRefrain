@@ -646,3 +646,113 @@ HarborFreight: {
     DisplayName: Sealed Harbor Freight
     Tooltip: "Decorative crate with no storage"
 }
+
+GroveBarkWallItem: {
+    DisplayName: Heartwood Bark Wall
+    Tooltip: ""
+}
+
+GroveMapleWallItem: {
+    DisplayName: Ember Maple Wall
+    Tooltip: ""
+}
+
+GrovePlankWallItem: {
+    DisplayName: Tribal Plank Wall
+    Tooltip: ""
+}
+
+GroveMossWallItem: {
+    DisplayName: Moss Shingle Wall
+    Tooltip: ""
+}
+
+GroveStoneWallItem: {
+    DisplayName: Ancestral Stone Wall
+    Tooltip: ""
+}
+
+GroveGlassWallItem: {
+    DisplayName: Mistglass Lattice Wall
+    Tooltip: ""
+}
+
+GroveRoad: {
+    DisplayName: Mossbound Timber Paving
+    Tooltip: ""
+}
+
+GrovePlatform: {
+    DisplayName: Vinewood Platform
+    Tooltip: "Hammer into stairs"
+}
+
+GroveFungus: {
+    DisplayName: Ghostcap Colony
+    Tooltip: ""
+}
+
+GroveReeds: {
+    DisplayName: Marsh Reeds
+    Tooltip: ""
+}
+
+GroveStump: {
+    DisplayName: Hollow Maple Stump
+    Tooltip: ""
+}
+
+GroveHerbs: {
+    DisplayName: Bitterleaf Blossoms
+    Tooltip: ""
+}
+
+GroveLantern: {
+    DisplayName: Hanging Bone Lantern
+    Tooltip: "Hang on a wall or ceiling. Wire to toggle"
+}
+
+GroveTotem: {
+    DisplayName: Bogfire Totem
+    Tooltip: "Wire to toggle"
+}
+
+GroveHearth: {
+    DisplayName: Tribal Hearth Cauldron
+    Tooltip: "Wire to toggle the campfire buff and light"
+}
+
+GroveMask: {
+    DisplayName: Fox Spirit Mask
+    Tooltip: "Hang on a wall or ceiling"
+}
+
+GroveBanner: {
+    DisplayName: Woven Spirit Banner
+    Tooltip: "Hang on a wall or ceiling"
+}
+
+GroveBench: {
+    DisplayName: Carved Maple Bench
+    Tooltip: "Right-click to sit"
+}
+
+GroveTable: {
+    DisplayName: Tribal Table
+    Tooltip: "Supports tabletop objects"
+}
+
+GroveChair: {
+    DisplayName: Tribal Chair
+    Tooltip: "Right-click to sit"
+}
+
+GroveShelf: {
+    DisplayName: Apothecary Shelf
+    Tooltip: ""
+}
+
+GroveLogs: {
+    DisplayName: Maple Log Stack
+    Tooltip: ""
+}

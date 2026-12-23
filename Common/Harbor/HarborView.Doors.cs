@@ -177,9 +177,7 @@ public sealed partial class HarborView
         else if (HarborSystem.Terraced && !Main.gameMenu && HarborMap.Active)
         {
             int id = Main.LocalPlayer.GetModPlayer<HarborPlayer>().Room;
-            if (Grove.Treehouse(id))
-                GroveView.Wall(id, StreetCamera(id));
-            else if ((uint)id < HarborMap.Count && Overlays.Scene[StarTideSystem.Key] is StarTideBackdrop sea)
+            if ((uint)id < HarborMap.Count && Overlays.Scene[StarTideSystem.Key] is StarTideBackdrop sea)
                 sea.DrawWindows(Main.spriteBatch, HarborCity.Interior(id));
         }
     }

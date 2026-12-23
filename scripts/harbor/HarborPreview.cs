@@ -50,6 +50,16 @@ internal static class HarborPreview
                 map[row * width + col] = furnishing.MapColor;
                 continue;
             }
+            if (t.HasTile && HarborFixtures.GroveTiles.ContainsKey(t.TileType))
+            {
+                map[row * width + col] = TileID.Sets.Platforms[t.TileType] ? new(167, 107, 57) : new(117, 104, 77);
+                continue;
+            }
+            if (!t.HasTile && WallLoader.GetWall(t.WallType) is FracturedRefrain.Common.ShamanGrove.GroveWall grove)
+            {
+                map[row * width + col] = grove.MapColor;
+                continue;
+            }
             Main.Map.Update(x, y, 255);
             MapTile tile = Main.Map[x, y];
             map[row * width + col] = MapHelper.GetMapTileXnaColor(ref tile);
@@ -304,7 +314,7 @@ internal static class HarborPreview
     private static Color[] Art(string name, int width, int height) =>
         ReadPng($"Assets/Backgrounds/Harbor/{name}.png", width, height);
 
-    private static Color[] ReadPng(string name, int width, int height)
+    internal static Color[] ReadPng(string name, int width, int height)
     {
         var info = new ProcessStartInfo("magick") { UseShellExecute = false, RedirectStandardOutput = true };
         info.ArgumentList.Add(Path.GetFullPath(name));

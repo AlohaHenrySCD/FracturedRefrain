@@ -4,6 +4,7 @@ using System.Linq;
 using FracturedRefrain.Common.Harbor;
 using FracturedRefrain.Common.Subworlds;
 using FracturedRefrain.Content.Tiles.Harbor;
+using FracturedRefrain.Content.Tiles.ShamanGrove;
 using FracturedRefrain.Content.Walls.Harbor;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -115,7 +116,7 @@ internal static class FurnishingTests
         OldSave(system, sea);
     }
 
-    private static void Switch(HarborLight light, Rectangle area)
+    internal static void Switch(HarborLight light, Rectangle area, bool green = false)
     {
         int x = area.Left - 1, y = area.Top;
         Tile trigger = Main.tile[x, y], first = Main.tile[x + 1, y], second = Main.tile[x + 1, y + 1];
@@ -124,6 +125,13 @@ internal static class FurnishingTests
         {
             Wiring.TripWire(x, y, 1, 1);
             WorldGen.SquareTileFrame(x + 1, y);
+            if (light is GroveHearthTile)
+            {
+                Main.SceneMetrics.HasCampfire = false;
+                light.NearbyEffects(x + 1, y, closer: false);
+                Check(Main.SceneMetrics.HasCampfire == !off, "Hearth buff tracks the switch");
+                Main.SceneMetrics.HasCampfire = false;
+            }
             int glow = 0;
             for (int i = area.Left; i < area.Right; i++)
             for (int j = area.Top; j < area.Bottom; j++)
@@ -133,7 +141,7 @@ internal static class FurnishingTests
                     TileObjectData.GetTileStyle(t) == 0, $"Wire state at {i},{j}");
                 float r = 0, g = 0, b = 0;
                 light.ModifyLight(i, j, ref r, ref g, ref b);
-                if (r > g && g > b && b > 0)
+                if (green ? g > b && b > r && r > 0 : r > g && g > b && b > 0)
                     glow++;
             }
             Check(glow == (off ? 0 : 1), $"Light count {light.Name}");

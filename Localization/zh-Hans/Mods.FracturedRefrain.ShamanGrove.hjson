@@ -89,3 +89,5 @@ GroveErosion: {
 	DisplayName: 林泽侵蚀
 	Description: 移动速度降低 12%，停止自然回血，每秒损失 6 点生命
 }
+
+Trade: 看看货物

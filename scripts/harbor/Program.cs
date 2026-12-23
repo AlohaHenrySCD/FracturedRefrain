@@ -10,6 +10,8 @@ using FracturedRefrain.Common.Subworlds;
 using FracturedRefrain.Common.Systems;
 using FracturedRefrain.Common.Systems.SkyAi;
 using FracturedRefrain.Content.Items.Tools;
+using FracturedRefrain.Content.Tiles.ShamanGrove;
+using FracturedRefrain.Content.Walls.ShamanGrove;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -849,6 +851,10 @@ using (var bytes = new MemoryStream())
     Require(!roundTrip.ContainsKey("ShamanGroveVersion") && roundTrip.GetInt("Closed") == 0x3fff,
         "No layout migration or room flag changes");
     GrovePreview.CheckStreet();
+    GrovePropTests.Regenerate();
+    GrovePropTests.Run();
+    Require(Grove.Pier.X == 4830 && Main.tile[4830, HarborMap.Ground].TileType == TileID.WoodBlock &&
+        !Main.tile[4908, HarborMap.Ground].HasTile, "Narrow pier and coastline");
 }
 generated["Built"] = generated["Core"] = true;
 system.ClearWorld();
@@ -869,7 +875,9 @@ Require(generated.GetInt("ShamanGroveVersion") == 1 && Grove.ShoreLeft == 4216 &
     Grove.ShoreLeft - Grove.West == 166 && Grove.East - Grove.ShoreRight == 166 &&
     Grove.Pools[0] == (4228, 4262, 6) && Grove.Pools[^1] == (4830, 4868, 6), "Extended coasts and dock");
 GrovePreview.CheckStreet();
-Require(Main.tile[Grove.Fire.X, Grove.Fire.Y - 1].TileType == TileID.Campfire, "Village campfire");
+GrovePropTests.Regenerate();
+GrovePropTests.Run();
+Require(Main.tile[Grove.Fire.X, Grove.Fire.Y - 1].TileType == ModContent.TileType<GroveHearthTile>(), "Village hearth");
 Require(!Main.tile[Grove.West - 1, HarborMap.Floor - 1].HasTile &&
     !Main.tile[Grove.East, HarborMap.Floor - 1].HasTile && Grove.Sanctuary(Grove.Fire) &&
     Grove.Mist(Grove.Fire.X) == 1 && Grove.Mist(HarborShip.Marker(3) / 16) == 0, "Grove edges and atmosphere");
@@ -896,6 +904,7 @@ foreach (int direction in new[] { -1, 1 })
     int start = Grove.Center - direction * (Grove.Stair + 3);
     Vector2 feet = new(start * 16 + 8, HarborMap.Ground * 16);
     feet = Walk(feet, direction, 260);
+    CheckDrop(Walk(new(start * 16 + 8, HarborMap.Ground * 16), direction, 80), region: Grove.Region);
     Require(feet.Y == Grove.Deck * 16, $"Climb {direction}, {feet}");
     feet = Walk(feet, direction, 1010);
     Require(feet.Y == Grove.Deck * 16 && (feet.X / 16 - Grove.Center) * direction > 90, $"Bridge {direction}, {feet}");
@@ -1004,7 +1013,7 @@ for (byte id = HarborMap.Count; id <= Grove.Secret; id++)
             int h = house.Ceiling(x - entry.X), roof = entry.Y - h - 1;
             Require(WorldGen.SolidTile(x, roof) && !WorldGen.SolidTile(x, roof + 1) &&
                 !groveGuard.CanKillTile(x, roof, TileID.LivingWood, ref damaged) &&
-                Main.tile[door.X + x - entry.X, door.Y - h].WallType == WallID.Planked,
+                Main.tile[door.X + x - entry.X, door.Y - h].WallType == ModContent.WallType<GroveMossWall>(),
                 $"Grove profile {id}, column {x}");
         }
     }

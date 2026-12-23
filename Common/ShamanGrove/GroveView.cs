@@ -30,10 +30,17 @@ public sealed class GroveView : ModSystem
             if (!cache.TryGetValue(image, out Texture2D texture) || texture.IsDisposed)
             {
                 texture = new Texture2D(Main.instance.GraphicsDevice, image.Width, image.Height);
-                texture.SetData(image.Render());
+                texture.SetData(image.Render(ReadWall));
                 cache[image] = texture;
             }
             return texture;
+        }
+
+        private static Color[] ReadWall(ushort type)
+        {
+            var sheet = new Color[468 * 180];
+            TextureAssets.Wall[type].Value.GetData(sheet);
+            return sheet;
         }
 
         protected override void Draw(Image image, Rectangle dest, Rectangle source, Color tint) =>
@@ -64,7 +71,6 @@ public sealed class GroveView : ModSystem
     private static Rectangle View => Rectangle.Union(new Rectangle(0, 0, Main.screenWidth, Main.screenHeight),
         StarTideBackdrop.VisibleArea());
     internal static void Street() => Village.Street(Main.screenPosition.ToPoint(), View);
-    internal static void Wall(int id, Point camera) => Village.Wall(id, camera);
     internal static void Opening(int id, Point camera, float reveal) => Village.Opening(id, camera, reveal);
 
     internal static void Surround(SpriteBatch batch, int id, Point camera, float reveal)
@@ -123,13 +129,10 @@ public sealed class GroveView : ModSystem
         {
             Point entry = Grove.Entry(room);
             Lighting.AddLight(entry.X, entry.Y - 3, .95f, .62f, .33f);
-            for (int s = -1; s <= 1; s += 2)
-                Lighting.AddLight(entry.X + s * 12, entry.Y - 5, .38f, .58f, .64f);
             return;
         }
         if (!StarTideSystem.Outdoors || Mist <= 0)
             return;
-        Lighting.AddLight(Grove.Fire.ToWorldCoordinates(8, -36), 1.4f, .66f, .21f);
         for (int id = HarborMap.Count; id < Grove.Secret; id++)
             Lighting.AddLight(Grove.Door(id).ToWorldCoordinates(8, -48), .98f, .52f, .21f);
         if (Main.LocalPlayer.GetModPlayer<HarborPlayer>().Sailing)

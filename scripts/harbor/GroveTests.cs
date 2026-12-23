@@ -824,7 +824,7 @@ internal static class GroveTests
         Sheet("GroveErosion", 32, 32, 1);
         Sheet("MiasmaWard", 32, 32, 1);
         Sheet("MiasmaPotion", 24, 32, 1);
-        keys.UnionWith(["Buy", "GroveErosion.Description", "MiasmaWard.Description", "MiasmaPotion.Tooltip"]);
+        keys.UnionWith(["Buy", "Trade", "GroveErosion.Description", "MiasmaWard.Description", "MiasmaPotion.Tooltip"]);
         foreach (var (name, width, height) in new[] { ("CursedWaterStyle", 48, 1360),
             ("CursedWaterStyle_Block", 306, 16), ("CursedWaterStyle_Slope", 72, 16), ("CursedWaterfallStyle", 512, 40) })
         {

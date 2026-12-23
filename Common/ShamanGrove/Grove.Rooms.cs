@@ -1,9 +1,11 @@
 using System;
 using FracturedRefrain.Common.Harbor;
+using FracturedRefrain.Content.Tiles.ShamanGrove;
+using FracturedRefrain.Content.Walls.ShamanGrove;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
-using Terraria.ObjectData;
+using static Terraria.ModLoader.ModContent;
 
 namespace FracturedRefrain.Common.ShamanGrove;
 
@@ -15,11 +17,6 @@ internal static partial class Grove
         hall.Inflate(-5, -5);
         int cx = hall.Center.X, floor = hall.Bottom;
         int exit = Entry(id).X;
-        byte dye = id switch
-        {
-            14 => PaintID.GreenPaint, 15 => PaintID.DeepRedPaint, 16 => PaintID.OrangePaint,
-            17 => PaintID.DeepPurplePaint, 18 => PaintID.DeepSkyBluePaint, _ => PaintID.DeepTealPaint
-        };
         for (int x = outer.Left; x < outer.Right; x++)
         for (int y = outer.Top; y < outer.Bottom; y++)
         {
@@ -28,86 +25,88 @@ internal static partial class Grove
             if (!hall.Contains(x, y) || Treehouse(id) && h > Building(id).Ceiling(x - cx))
             {
                 tile.ResetToType(TileID.LivingWood);
-                tile.WallType = WallID.GraniteBlock;
+                tile.WallType = GetInstance<GroveStoneWall>().Type;
                 continue;
             }
-            bool beam = d % 9 == 0 || h < 3 || y == hall.Top + d / 5;
-            tile.WallType = beam ? WallID.Wood : WallID.Planked;
-            tile.WallColor = beam ? PaintID.BlackPaint : PaintID.BrownPaint;
+            if (id == Secret)
+            {
+                bool ring = Math.Abs(d * d + (h - 11) * (h - 11) - 49) <= 8;
+                tile.WallType = ring ? GetInstance<GroveGlassWall>().Type : GetInstance<GroveStoneWall>().Type;
+            }
+            else
+            {
+                tile.WallType = Front(Building(id), x - cx, h);
+                if (d is 7 or 16 || h == Building(id).Eave && d < 16)
+                    tile.WallType = GetInstance<GroveBarkWall>().Type;
+                if (d is >= 9 and <= 15 && h is >= 6 and <= 11)
+                    tile.WallType = GetInstance<GroveGlassWall>().Type;
+            }
             if (jamb <= 3 && h <= 8 - jamb / 2)
             {
-                tile.WallType = WallID.BorealWood;
-                tile.WallColor = jamb == 3 || h == 8 - jamb / 2 ? PaintID.OrangePaint : PaintID.None;
-            }
-            if (Treehouse(id) && d >= 9 && d <= 15 && h >= 6 && h <= 11)
-            {
-                tile.WallType = WallID.Glass;
-                tile.WallColor = PaintID.DeepTealPaint;
-                continue;
-            }
-            // Dyed pennants, hanging herbs and a ring of carved stones in the heartwood.
-            if (id == Secret ? Math.Abs(d * d + (h - 11) * (h - 11) - 49) <= 8 :
-                d % 9 is >= 3 and <= 6 && h >= 9 + d % 2 && y > hall.Top + 3)
-            {
-                tile.WallType = id switch { 14 => WallID.LivingLeaf, Secret => WallID.GraniteBlock, _ => WallID.Sail };
-                tile.WallColor = h % 5 == 1 ? PaintID.YellowPaint : dye;
-                tile.IsWallFullbright = true;
+                bool frame = jamb == 3 || h == 8 - jamb / 2;
+                tile.WallType = frame ? GetInstance<GrovePlankWall>().Type : GetInstance<GroveBarkWall>().Type;
+                tile.WallColor = frame ? PaintID.OrangePaint : PaintID.None;
             }
         }
 
-        void Place(int dx, ushort type, int direction = -1)
-        {
-            TileObjectData data = TileObjectData.GetTileData(type, 0);
-            if (TileObject.CanPlace(cx + dx + data.Origin.X, floor - data.Height + data.Origin.Y,
-                    type, 0, direction, out var placement))
-                TileObject.Place(placement);
-        }
+        void Place(int dx, int type, int direction = -1) =>
+            Install(cx + dx, floor, type, direction);
+
         foreach (int side in new[] { -1, 1 })
         {
-            int x = cx + side * (hall.Width / 2 - 2);
-            WorldGen.PlaceTile(x, floor - 8, TileID.Torches, mute: true, style: id == Secret ? TorchID.Green : TorchID.Torch);
-            WorldGen.PlaceTile(exit + side * 4, floor - 6, TileID.Torches, mute: true);
+            Install(cx + side * (hall.Width / 2 - 2) - 1, floor - 6, TileType<GroveLanternTile>());
+            Install(exit + side * 5 - 1, floor - 5, TileType<GroveLanternTile>());
+            if (id != Secret)
+                Install(cx + side * 7 - 1, floor - Math.Min(10, Building(id).Ceiling(side * 8) - 6),
+                    TileType<GroveBannerTile>());
+            else
+                Place(side * 10 - 1, TileType<GroveTotemTile>());
         }
+        if (id is 15 or 18)
+            Install(cx - 2, floor - 12, TileType<GroveMaskTile>());
         switch (id)
         {
             case 14:
-                Place(-18, TileID.PottedPlants1);
-                Place(-13, TileID.ClayPot);
-                Place(-10, TileID.ClayPot);
+                Place(-18, TileType<GroveShelfTile>());
+                Place(-13, TileType<GroveHerbsTile>());
+                Place(-10, TileType<GroveFungusTile>());
                 Place(8, TileID.CookingPots);
-                Place(13, TileID.PottedPlants2);
+                Place(13, TileType<GroveShelfTile>());
                 break;
             case 15:
                 Place(-22, TileID.Bookcases);
-                Place(-17, TileID.Chairs, 1);
-                Place(-16, TileID.Tables);
-                Place(-13, TileID.Tables);
-                Place(-10, TileID.Chairs);
-                Place(9, TileID.Benches);
+                Place(-17, TileType<GroveChairTile>(), 1);
+                Place(-16, TileType<GroveTableTile>());
+                Place(-13, TileType<GroveTableTile>());
+                Place(-10, TileType<GroveChairTile>());
+                Place(9, TileType<GroveBenchTile>());
                 Place(14, TileID.Fireplace);
                 Place(20, TileID.Bookcases);
                 break;
             case 16:
                 Place(-17, TileID.Sawmill);
-                Place(-11, TileID.WorkBenches);
+                Place(-12, TileID.WorkBenches);
+                Place(4, TileType<GroveLogsTile>());
                 Place(9, TileID.HeavyWorkBench);
-                Place(15, TileID.Benches);
+                Place(15, TileType<GroveBenchTile>());
                 break;
             case 17:
                 Place(-17, TileID.LivingLoom);
                 Place(-11, TileID.Loom);
                 Place(9, TileID.DyeVat);
                 Place(14, TileID.WorkBenches);
+                Place(-7, TileType<GroveBenchTile>());
                 break;
             case 18:
                 Place(-17, TileID.Bookcases);
                 Place(-11, TileID.CookingPots);
-                Place(9, TileID.Tables);
+                Place(9, TileType<GroveTableTile>());
                 Place(14, TileID.PottedCrystalPlants);
+                Place(-7, TileType<GroveTotemTile>());
                 break;
             case Secret:
-                Place(-24, TileID.PottedPlants2);
-                Place(20, TileID.PottedPlants1);
+                Place(-24, TileType<GroveStumpTile>());
+                Place(20, TileType<GroveFungusTile>());
                 for (int h = 1; h <= 2; h++)
                 for (int dx = -5 + h; dx <= 5 - h; dx++)
                     Main.tile[cx + dx, floor - h].ResetToType(TileID.GraniteBlock);

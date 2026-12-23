@@ -26,6 +26,7 @@ internal static class GroveWaterTests
             potion.Item.buffType == ModContent.BuffType<MiasmaWard>() && potion.Item.buffTime == 18000 &&
             potion.Item.value == Item.buyPrice(silver: 20), "Antidote dose and price");
         Player player = a.Player;
+        HashSet<int> sales = new();
         foreach (GroveResident resident in residents)
         {
             a.Room = resident.Room;
@@ -33,12 +34,25 @@ internal static class GroveWaterTests
             resident.AddShops();
             string name = null;
             resident.OnChatButtonClicked(false, ref name);
-            if (resident.Id != 0)
-                Check(name == null, "Only the herbalist trades");
+            if (resident.Id is GroveResident.Chief or 6)
+                Check(name == null, "Chief and courier remain story-only");
             else
             {
-                Check(NPCShopDatabase.TryGetNPCShop(NPCShopDatabase.GetShopName(resident.Type, name), out var shop)
-                    && shop.ActiveEntries.Single().Item.type == potion.Type, "Herbalist shop");
+                Check(name != null, $"No shop for {resident.Id}");
+                Check(NPCShopDatabase.TryGetNPCShop(NPCShopDatabase.GetShopName(resident.Type, name), out var shop),
+                    $"Unregistered shop {name}");
+                int[] items = shop.ActiveEntries.Select(entry => entry.Item.type).ToArray();
+                int featured = resident.Id switch
+                {
+                    0 => potion.Type,
+                    2 => ModContent.ItemType<GroveChair>(),
+                    3 => ModContent.ItemType<GroveBanner>(),
+                    4 => ModContent.ItemType<GroveMask>(),
+                    5 => ModContent.ItemType<GroveHearth>(),
+                    7 => ModContent.ItemType<GrovePlatform>(),
+                    _ => -1
+                };
+                Check(items.Contains(featured) && items.All(sales.Add), $"Wrong or duplicate stock at {name}");
                 player.Bottom += Vector2.UnitX * 240;
                 name = null;
                 resident.OnChatButtonClicked(false, ref name);
@@ -46,6 +60,8 @@ internal static class GroveWaterTests
             }
         }
 
+        Check(sales.SetEquals(HarborFixtures.GroveTiles.Values.Concat(HarborFixtures.GroveWalls.Values)
+            .Select(item => item.Type).Append(potion.Type)), "Grove shop assortment");
         a.Room = -1;
         var scene = new CursedWaterScene();
         foreach (var (left, right, _) in Grove.Pools)
@@ -157,7 +173,7 @@ internal static class GroveWaterTests
         Check(player.HasBuff(erosion), "Ward expiry");
         player.ClearBuff(erosion);
         state.OnEnterWorld();
-        Console.WriteLine("PASS  Six cursed basins, liquid occlusion, immersion, erosion, ward and herbalist shop");
+        Console.WriteLine("PASS  Six cursed basins, liquid occlusion, immersion, erosion, ward, six shops, full inventory and distance checks");
     }
 
     internal static void Shores(GroveSpawn spawn, HarborPlayer a, HarborPlayer b)

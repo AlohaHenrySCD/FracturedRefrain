@@ -89,3 +89,5 @@ GroveErosion: {
 	DisplayName: Grove Erosion
 	Description: Movement speed reduced by 12%, natural regeneration halted, losing 6 life per second
 }
+
+Trade: Browse wares
