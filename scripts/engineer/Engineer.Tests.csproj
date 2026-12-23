@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Common/Hardmode/Engineer/EngineerCycle.cs" />
+    <Compile Include="../../Common/Hardmode/Engineer/HaloTiming.cs" />
     <None Include="../../Common/Hardmode/Engineer/*.png" Link="Engineer/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

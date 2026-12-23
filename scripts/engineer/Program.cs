@@ -19,11 +19,23 @@ static void CheckSheet(string name, int width, int height, int frames = 1)
 }
 
 CheckSheet("ChiefEngineer", 288, 240, 2);
+CheckSheet("Breastplate", 288, 240, 2);
+CheckSheet("Visor", 288, 240);
 CheckSheet("FurnaceSeams", 288, 240);
 CheckSheet("RailArm", 136, 136);
 CheckSheet("HammerArm", 136, 136);
 CheckSheet("Flywheel", 206, 206);
 CheckSheet("ArmLink", 104, 44);
+
+foreach (var (warning, duration) in new[] { (72, 102), (54, 120), (30, 84), (60, 114) })
+{
+    HaloTiming At(int age) => new(age, warning, duration);
+    Check(!At(0).Visible && At(1).Visible && At(duration).Visible && !At(duration + 1).Visible, "Halo lifetime");
+    Check(At(warning).Charge == 1 && At(warning).Flight == 0 && At(warning + 1).Flight == 1, "Halo release");
+}
+Check(new HaloTiming(31, 30, 84).FanBurst == 0 && new HaloTiming(43, 30, 84).FanBurst == 1, "Rivet dispersion");
+Check(new HaloTiming(54, 54, 120).HammerFall(66) == 0 && new HaloTiming(66, 54, 120).HammerFall(66) == 1 &&
+    new HaloTiming(66, 54, 120).Shock(66) == 0 && new HaloTiming(84, 54, 120).Shock(66) == 1, "Hammer impact");
 
 // NPC.ai stores the packed clock in a float. Resume from its wire value each frame.
 static EngineerCycle Step(EngineerCycle state, int life, int broken = 0)
@@ -75,6 +87,8 @@ foreach (var (broken, rounds) in new[] { (0, 4), (1, 3), (2, 3), (3, 2) })
     }
 
     state = Step(state, life, broken);
+    Check(HaloTiming.Vent(state) == 0 && HaloTiming.Vent(state with { Tick = state.Tick + 32 }) == 1,
+        "Cold ring must dissipate before the closure countdown");
     for (int tick = -overload; tick < 0; tick++)
     {
         Check(state.Tick == tick && !state.Rail && !state.Hammer && !state.Volley && !state.Cross && !state.Drone,
@@ -92,4 +106,4 @@ Check(Step(mid, 35, 3).Tick == -240, "Last arm destroyed after two rounds");
 Check(Step(new EngineerCycle(1, 1, 240), 70, 3).Tick == -330, "Earned opening takes priority");
 Check(Step(new EngineerCycle(1, 1, 240), 70, 1) is { Phase: 2, Round: 2, Tick: 1 },
     "Switch at boundary must credit the completed round");
-Console.WriteLine("Engineer checks passed: sprite dimensions, thresholds, schedules, arm loss, overload, phase transitions and sync.");
+Console.WriteLine("Engineer checks passed: sprite dimensions, halos, thresholds, schedules, arm loss, overload, phase transitions and sync.");

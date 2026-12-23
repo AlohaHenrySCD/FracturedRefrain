@@ -53,19 +53,22 @@ public abstract class FactoryArm : EngineerPart
         Vector2 wrist = center - new Vector2(0, 32);
         Vector2 elbow = Vector2.Lerp(shoulder, wrist, .56f) - new Vector2(0, 52);
         Color tint = NPC.dontTakeDamage ? Color.Gray : Color.White;
+        Color rear = NPC.dontTakeDamage ? new Color(75, 78, 92) : new Color(138, 144, 164);
         Piston(shoulder, elbow);
         Piston(elbow, wrist);
-        spriteBatch.Draw(wheel, shoulder, null, tint, (elbow - shoulder).ToRotation(), wheel.Size() / 2, 52f / wheel.Width, 0, 0);
-        spriteBatch.Draw(wheel, elbow, null, tint, side * boss.WheelAngle, wheel.Size() / 2, 66f / wheel.Width, 0, 0);
+        spriteBatch.Draw(wheel, shoulder, null, rear, (elbow - shoulder).ToRotation(), wheel.Size() / 2, 52f / wheel.Width, 0, 0);
+        spriteBatch.Draw(wheel, elbow, null, rear, side * boss.WheelAngle, wheel.Size() / 2, 66f / wheel.Width, 0, 0);
+        boss.DrawArmHalo(spriteBatch, center, Side, false);
         spriteBatch.Draw(texture, center, null, tint, 0, texture.Size() / 2, 1f, 0, 0);
         float charge = boss.ArmCharge(Side);
         if (charge > 0) DrawCharge(shoulder, elbow, wrist, center, charge);
+        boss.DrawArmHalo(spriteBatch, center, Side, true);
         return false;
 
         void Piston(Vector2 start, Vector2 end)
         {
             Vector2 span = end - start;
-            spriteBatch.Draw(link, (start + end) * .5f, null, tint, span.ToRotation(), link.Size() / 2,
+            spriteBatch.Draw(link, (start + end) * .5f, null, rear, span.ToRotation(), link.Size() / 2,
                 new Vector2(span.Length() / link.Width, 1f), SpriteEffects.None, 0);
         }
     }

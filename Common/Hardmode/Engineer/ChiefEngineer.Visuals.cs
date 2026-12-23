@@ -63,6 +63,7 @@ public sealed partial class ChiefEngineer
         if (Main.netMode == NetmodeID.Server) return false;
         Vector2 center = NPC.Center - screenPos;
         bool open = Clock < 0;
+        DrawHalo(spriteBatch, screenPos, false);
         if (Phase >= 2 || open)
         {
             var steam = PartTexture("Exhaust");
@@ -85,18 +86,23 @@ public sealed partial class ChiefEngineer
             spriteBatch.Draw(wheel, center, null, brass, -spread * 1.7f,
                 wheel.Size() / 2, .8f + .95f * spread, 0, 0);
         }
-        spriteBatch.Draw(wheel, center - new Vector2(0, 34), null, Color.White, WheelAngle,
+        // Only the outer shell moves in perspective. The furnace and its muzzle stay fixed.
+        Vector2 tilt = Vector2.Clamp(NPC.velocity / 16f, -Vector2.One, Vector2.One);
+        spriteBatch.Draw(wheel, center - new Vector2(0, 34) - tilt * 4, null, new Color(124, 130, 152), WheelAngle,
             wheel.Size() / 2, 1f, 0, 0);
         var texture = TextureAssets.Npc[Type].Value;
         Rectangle frame = texture.Frame(1, Main.npcFrameCount[Type], 0, open ? 1 : 0);
         spriteBatch.Draw(texture, center, frame, Color.White, 0, frame.Size() / 2, 1f, 0, 0);
+        Vector2 breastplate = center + tilt * new Vector2(2, 1);
+        DrawShell(PartTexture("Breastplate"), frame, breastplate);
         if (!open && Phase >= 2)
         {
             float pulse = .12f * MathF.Sin(Main.GlobalTimeWrappedHourly * 4 * Phase);
             float heat = (Phase == 3 ? .86f : .54f) + pulse;
-            spriteBatch.Draw(PartTexture("FurnaceSeams"), center, null, Color.White * heat, 0,
+            spriteBatch.Draw(PartTexture("FurnaceSeams"), breastplate, null, Color.White * heat, 0,
                 frame.Size() / 2, 1f, 0, 0);
         }
+        DrawShell(PartTexture("Visor"), new Rectangle(0, 0, frame.Width, frame.Height), center + tilt * new Vector2(3, 2));
         Vector2 core = CoreCenter - screenPos;
         if (open)
         {
@@ -117,7 +123,15 @@ public sealed partial class ChiefEngineer
             EngineerFX.Glow(core, 160, Color.Orange * flare);
             EngineerFX.Star(core, 162 * MathF.Sqrt(flare), Color.LightGoldenrodYellow * flare);
         }
+        DrawHalo(spriteBatch, screenPos, true);
         return false;
+
+        void DrawShell(Texture2D plate, Rectangle source, Vector2 position)
+        {
+            Vector2 origin = source.Size() / 2;
+            spriteBatch.Draw(plate, position + new Vector2(4, 6), source, new Color(4, 5, 22) * .72f, 0, origin, 1f, 0, 0);
+            spriteBatch.Draw(plate, position, source, Color.White, 0, origin, 1f, 0, 0);
+        }
 
         void Vent(Texture2D puff, Vector2 stack, int side, float offset)
         {

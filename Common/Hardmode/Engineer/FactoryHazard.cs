@@ -19,6 +19,7 @@ public abstract class FactoryHazard : ModProjectile
     protected abstract int Warning { get; }
     protected abstract int Duration { get; }
     protected int Age => (int)Projectile.ai[2];
+    internal HaloTiming Halo => new(Age, Warning, Duration);
     protected Point Anchor => Projectile.Center.ToPoint();
     protected ChiefEngineer Boss => ChiefEngineer.Resolve((int)Projectile.ai[0], (int)Projectile.ai[1]);
     private bool Active => Boss?.Working(Side) == true;
@@ -89,7 +90,7 @@ public sealed class LiveRail : FactoryHazard
     protected override int Duration => Warning + 30;
     private const int HalfGap = 4 * 16, Span = 64 * 16;
 
-    private bool Vertical => Projectile.velocity.Y != 0;
+    internal bool Vertical => Projectile.velocity.Y != 0;
     private Rectangle Rail(bool first)
     {
         int offset = first ? -Span : HalfGap;
@@ -161,7 +162,7 @@ public sealed class DropHammer : FactoryHazard
 {
     internal override int Side => ChiefEngineer.Hammer;
     protected override int Warning => 54;
-    private int Impact => Warning + 12;
+    internal int Impact => Warning + 12;
     protected override int Duration => Impact + 54;
     private const int Width = 112, Fall = 288;
     private Rectangle Hammer => new(Anchor.X - Width / 2,

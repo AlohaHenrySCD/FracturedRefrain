@@ -37,7 +37,7 @@ public sealed class RivetFan : FurnaceHazard
     protected override int Warning => 30;
     protected override int Duration => Warning + 54;
     private const int Speed = 19;
-    private Vector2 Direction(int index) => Projectile.velocity.RotatedBy(index * MathHelper.Pi / 12);
+    internal Vector2 Direction(int index) => Projectile.velocity.RotatedBy(index * MathHelper.Pi / 12);
     private Vector2 Head(Vector2 direction) => Origin + direction * (Speed * (Age - Warning));
 
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
@@ -113,9 +113,9 @@ public sealed class FurnaceCross : FurnaceHazard
     protected override int Warning => 60;
     protected override int Duration => Warning + 54;
     private const int Hub = 96, Reach = 1120, Width = 24;
-    private int Sign => Projectile.velocity.X < 0 ? -1 : 1;
+    internal int Sign => Projectile.velocity.X < 0 ? -1 : 1;
     private float Angle => Sign * MathHelper.ToRadians(70) * Math.Max(0, Age - Warning - 1) / (Duration - Warning - 1);
-    private Vector2 Axis(int index) => (Angle + index * MathHelper.PiOver2).ToRotationVector2();
+    internal Vector2 Axis(int index) => (Angle + index * MathHelper.PiOver2).ToRotationVector2();
 
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
