@@ -127,6 +127,7 @@ if (args is ["--map", var destination])
     HarborPreview.Export(destination);
     return;
 }
+FinishTests.Run(system, starSea);
 Require(StarTide.Submerged(new Vector2(Main.spawnTileX * 16, (Main.spawnTileY - 1) * 16)), "Stranding");
 Require((Main.spawnTileX, Main.spawnTileY) == (2756, 1052) && HarborCity.Berth == new Point(3693, 1044),
     "Thousand Sails spawn and berth");
@@ -729,8 +730,14 @@ for (int version = 1; version <= 6; version++)
         ["HarborVersion"] = version, ["Closed"] = 1024, ["Built"] = true, ["Core"] = true,
         ["Sail"] = (byte)2, ["Hull"] = (byte)2, ["Wear"] = (byte)1
     });
+    Tile mast = Main.tile[3156, 774];
+    ushort gilt = mast.WallType;
+    mast.WallType = WallID.GoldBrick;
+    HarborSystem.RefreshFinishes();
     var saved = new TagCompound();
     system.SaveWorldData(saved);
+    Require(mast.WallType == gilt && gilt != WallID.GoldBrick && saved.GetBool("HarborFinishes"),
+        $"Beacon mast refresh v{version}");
     Require(saved.GetInt("HarborVersion") == version, $"Saved layout v{version}");
     system.ClearWorld();
     system.LoadWorldData(saved);

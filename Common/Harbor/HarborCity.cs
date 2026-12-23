@@ -7,7 +7,7 @@ using static FracturedRefrain.Common.Harbor.HarborMap;
 
 namespace FracturedRefrain.Common.Harbor;
 
-internal static partial class HarborCity
+internal sealed partial class HarborCity
 {
     // The index is the persistent address. The final two columns describe version 1 interiors.
     internal readonly record struct House(int OldX, int QuayX, int Rise, int Radius, int Floors, int Crown,
@@ -165,18 +165,52 @@ internal static partial class HarborCity
             p.X + (Houses[id].SideOnRight ? -6 : 6), p.Y);
     }
 
+    private readonly Dictionary<Point, Finish> replacements;
+
+    private HarborCity(Dictionary<Point, Finish> replacements = null) => this.replacements = replacements;
+
     internal static void Generate()
     {
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
+        new HarborCity().PaintCity();
+    }
+
+    // Replay the painter into a temporary plan. Commit only the final layer at
+    // each address: a staircase can overwrite an arch, then a shop can cover both.
+    internal static void RefreshFinishes()
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+
+        Dictionary<Point, Finish> plan = new();
+        new HarborCity(plan).PaintCity();
+        foreach (var (p, finish) in plan)
+        {
+            Tile t = Main.tile[p.X, p.Y];
+            t.WallType = finish.Wall;
+            t.WallColor = finish.Paint;
+            Framing.WallFrame(p.X, p.Y);
+        }
+    }
+
+    private void PaintCity()
+    {
         Streets();
         for (int id = 0; id < Count; id++)
         {
             Facade(id);
-            Room(id);
+            // The original and expanded halls used different furnishing plans.
+            if (replacements == null || !(HarborSystem.LegacyRooms || HarborSystem.ExpandedRooms))
+                Room(id);
             foreach (var cell in Perimeter(id))
-                cell.Place();
+            {
+                if (replacements == null)
+                    cell.Place();
+                else if (cell.Wall)
+                    replacements.Remove(new Point(cell.X, cell.Y));
+            }
         }
     }
 

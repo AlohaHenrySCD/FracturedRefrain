@@ -46,6 +46,7 @@ public sealed class StarSeaSubworld : Subworld, IHarborTravel
             !(Main.worldSurface >= HarborMap.Floor && Main.worldSurface < Main.rockLayer &&
               Main.rockLayer < Main.UnderworldLayer))
             SetWorldLayers();
+        HarborSystem.RefreshFinishes();
         SkyAiWorldSystem.EnsureNeon();
         base.PostReadFile();
     }

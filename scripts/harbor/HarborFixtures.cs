@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using FracturedRefrain.Common.Harbor;
 using FracturedRefrain.Common.Systems.SkyAi;
 using FracturedRefrain.Content.Items.ShamanGrove;
 using FracturedRefrain.Content.Items.Tools;
+using FracturedRefrain.Content.Walls.Harbor;
 using FracturedRefrain.Content.Walls.SkyAi.Arcade;
 using Terraria;
 using Terraria.ID;
@@ -12,6 +14,8 @@ using static FracturedRefrain.Common.Systems.SkyAi.SkyAiLayout;
 
 internal static class HarborFixtures
 {
+    internal static readonly Dictionary<ushort, HarborWall> Finishes = new();
+
     internal static void Register()
     {
         var stranger = new HarborStranger();
@@ -22,6 +26,13 @@ internal static class HarborFixtures
         RegisterItem(new RubyFlame(), ItemID.Ruby);
         RegisterWall(new ArcadeScreenWall(), WallID.RubyGemspark);
         RegisterWall(new ArcadeCasingWall(), WallID.RubyGemsparkOff);
+        RegisterWall(new AstrolabeGiltWall(), WallID.YellowStucco);
+        RegisterWall(new MarinerBrassWall(), WallID.CopperBrick);
+        RegisterWall(new TideShingleWall(), WallID.BluegreenWallpaper);
+        RegisterWall(new MadderSailWall(), WallID.RedStucco);
+        RegisterWall(new LanternAmberWall(), WallID.OrangeStainedGlass);
+        RegisterWall(new DawnGlassWall(), WallID.YellowStainedGlass);
+        RegisterWall(new StarlightOpalWall(), WallID.PlatinumBrick);
 
         // Distinct vanilla IDs preserve the cabinet's collision rules without
         // changing the SDK's shared tile tables or loading textures.
@@ -54,5 +65,7 @@ internal static class HarborFixtures
     {
         typeof(ModBlockType).GetProperty(nameof(ModBlockType.Type)).SetValue(wall, type);
         ContentInstance.Register(wall);
+        if (wall is HarborWall finish)
+            Finishes.Add(type, finish);
     }
 }

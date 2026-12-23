@@ -1,6 +1,7 @@
 // Optional offline map export. Terraria supplies tile colours and paint, the
 // mod supplies the layers that are deliberately absent from the vanilla map.
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -44,6 +45,9 @@ internal static class HarborPreview
             Main.Map.Update(x, y, 255);
             MapTile tile = Main.Map[x, y];
             map[row * width + col] = MapHelper.GetMapTileXnaColor(ref tile);
+            Tile t = Main.tile[x, y];
+            if (!t.HasTile && HarborFixtures.Finishes.TryGetValue(t.WallType, out var finish))
+                map[row * width + col] = finish.MapColor;
         }
         return map;
     }
@@ -180,6 +184,9 @@ internal static class HarborPreview
         internal void Render(Color[] map)
         {
             Background();
+            var finishes = new Dictionary<ushort, Color[]>();
+            foreach (var (type, wall) in HarborFixtures.Finishes)
+                finishes[type] = ReadPng($"Content/Walls/Harbor/{wall.GetType().Name}.png", 468, 180);
             // Draw actual walls (including the towers, orrery and slipway)
             // first. All real blocks, platforms and torches remain in front.
             foreach (bool foreground in new[] { false, true })
@@ -192,6 +199,22 @@ internal static class HarborPreview
                     Tile t = Main.tile[x, y];
                     if (foreground ? !t.HasTile : t.WallType == WallID.None)
                         continue;
+                    if (!foreground && finishes.TryGetValue(t.WallType, out var atlas))
+                    {
+                        // Fixture IDs stand in for ModWalls, so run their frame hook explicitly.
+                        int style = 0, n = 0;
+                        HarborFixtures.Finishes[t.WallType].WallFrame(x, y, false, ref style, ref n);
+                        t.WallFrameNumber = n;
+                        Framing.WallFrame(x, y);
+                        for (int j = 0; j < 16; j++)
+                        for (int i = 0; i < 16; i++)
+                        {
+                            var texel = atlas[(t.WallFrameY + 2 * j) * 468 + t.WallFrameX + 2 * i];
+                            if (texel.A != 0)
+                                Pixels[(Y(y) + j - 4) * W + X(x) + i - 4] = texel;
+                        }
+                        continue;
+                    }
                     Color color = map[(y - Top) * Width + x - Left];
                     // MapHelper picks a single colour per cell. Restore the
                     // wall under platforms before drawing their thinner treads.
@@ -252,10 +275,13 @@ internal static class HarborPreview
         }
     }
 
-    private static Color[] Art(string name, int width, int height)
+    private static Color[] Art(string name, int width, int height) =>
+        ReadPng($"Assets/Backgrounds/Harbor/{name}.png", width, height);
+
+    private static Color[] ReadPng(string name, int width, int height)
     {
         var info = new ProcessStartInfo("magick") { UseShellExecute = false, RedirectStandardOutput = true };
-        info.ArgumentList.Add(Path.GetFullPath($"Assets/Backgrounds/Harbor/{name}.png"));
+        info.ArgumentList.Add(Path.GetFullPath(name));
         info.ArgumentList.Add("-depth");
         info.ArgumentList.Add("8");
         info.ArgumentList.Add("rgba:-");

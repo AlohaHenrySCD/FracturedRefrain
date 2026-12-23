@@ -6,7 +6,7 @@ using Terraria.ObjectData;
 
 namespace FracturedRefrain.Common.Harbor;
 
-internal static partial class HarborCity
+internal sealed partial class HarborCity
 {
     // Start is the last flat tile before the first step, measured from the left.
     // In narrow rooms climb inward over the door to keep the entrance clear.
@@ -30,7 +30,7 @@ internal static partial class HarborCity
         _ => (14, -1, 0, 0)
     };
 
-    private static void Room(int id)
+    private void Room(int id)
     {
         Rectangle bounds = Interior(id);
         Rectangle hall = bounds;
@@ -42,7 +42,8 @@ internal static partial class HarborCity
                 Wall(x, y, Limestone);
             else
             {
-                Main.tile[x, y].ResetToType(TileID.MarbleBlock);
+                if (replacements == null)
+                    Main.tile[x, y].ResetToType(TileID.MarbleBlock);
                 Wall(x, y, Slate);
             }
         }
@@ -88,7 +89,7 @@ internal static partial class HarborCity
 
     // Use real glass. Its two tints mark sky and water even after a reload.
     // The client follows each surviving pane, including in the tall atria.
-    private static void SeaWindow(int x, int floor, int radius = 5, int height = 10)
+    private void SeaWindow(int x, int floor, int radius = 5, int height = 10)
     {
         int sill = floor - 3, horizon = floor - height / 3 - 2;
         int rise = Math.Min(radius, height / 2);
@@ -113,7 +114,7 @@ internal static partial class HarborCity
         Panel(x - radius - 1, sill + 1, x + radius + 1, sill + 1, WallID.SmoothSandstone);
     }
 
-    private static void Porthole(int x, int y, int radius)
+    private void Porthole(int x, int y, int radius)
     {
         Disc(x, y, radius, Brass);
         Disc(x, y, radius - 1, WallID.BlueStarryGlassWall);
@@ -121,7 +122,7 @@ internal static partial class HarborCity
         Wall(x - 1, y - 1, Star);
     }
 
-    private static void Vine(int x, int top, int length, Finish petals)
+    private void Vine(int x, int top, int length, Finish petals)
     {
         for (int i = 0; i < length; i++)
         {
@@ -136,12 +137,14 @@ internal static partial class HarborCity
 
     // Furniture X is the leftmost tile relative to the hall. Floor is the
     // absolute supporting row, including tables used as display surfaces.
-    private static void Furnish(int id, Rectangle hall)
+    private void Furnish(int id, Rectangle hall)
     {
         int left = hall.Left, c = hall.Center.X, y = hall.Bottom, up = y - StoreyHeight;
         int high = up - StoreyHeight, attic = high - StoreyHeight, roof = hall.Top;
         void Place(int offset, int floor, ushort type, int direction = -1)
         {
+            if (replacements != null)
+                return;
             TileObjectData data = TileObjectData.GetTileData(type, 0);
             int x = left + offset, top = floor - data.Height;
             if (hall.Contains(new Rectangle(x, top, data.Width, data.Height)) &&

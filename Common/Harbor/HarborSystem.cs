@@ -25,6 +25,7 @@ public sealed class HarborSystem : ModSystem
 {
     internal const string Key = "Mods.FracturedRefrain.Harbor.";
     private static bool generated;
+    private static bool refreshFinishes;
     private const byte CurrentLayout = 6;
     internal static bool HasArcade => generated && layout >= 6;
     internal static bool HasGrove { get; private set; }
@@ -61,7 +62,7 @@ public sealed class HarborSystem : ModSystem
 
     internal static void ResetWorld()
     {
-        LeafPlaced = HasGrove = generated = Built = Core = false;
+        refreshFinishes = LeafPlaced = HasGrove = generated = Built = Core = false;
         layout = CurrentLayout;
         damage = Hull = Sail = Wear = 0;
         HarborShip.Reset();
@@ -94,6 +95,8 @@ public sealed class HarborSystem : ModSystem
             tag["ShamanGroveLeafPlaced"] = LeafPlaced;
         }
         tag["HarborVersion"] = (int)layout;
+        if (!refreshFinishes)
+            tag["HarborFinishes"] = true;
         tag["Closed"] = (int)damage;
         tag["Built"] = Built;
         tag["Core"] = Core;
@@ -109,6 +112,7 @@ public sealed class HarborSystem : ModSystem
         if (version is < 1 or > CurrentLayout)
             return;
         layout = (byte)version;
+        refreshFinishes = !tag.GetBool("HarborFinishes");
         HasGrove = version >= 4 && tag.GetBool("ShamanGrove");
         LeafPlaced = HasGrove && tag.GetBool("ShamanGroveLeafPlaced");
         generated = true;
@@ -119,6 +123,15 @@ public sealed class HarborSystem : ModSystem
         Hull = (byte)(tag.GetByte("Hull") % 3);
         Sail = (byte)(tag.GetByte("Sail") % 4);
         Wear = Math.Min(tag.GetByte("Wear"), (byte)3);
+    }
+
+    // Only during Star Sea file load, before clients receive their sections.
+    internal static void RefreshFinishes()
+    {
+        if (!generated || !refreshFinishes || Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+        HarborCity.RefreshFinishes();
+        refreshFinishes = false;
     }
 
     public override void NetSend(BinaryWriter writer)
