@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using FracturedRefrain.Common.Harbor;
 using FracturedRefrain.Common.Subworlds;
 using FracturedRefrain.Common.Systems.SkyAi.GlitchKing;
 using Microsoft.Xna.Framework;
@@ -51,8 +52,19 @@ public sealed class SkyAiWorldSystem : ModSystem
         return true;
     }
 
+    // The harbor owns this display cabinet. Only materials and structure protection
+    // use its coordinates. It never becomes a registered encounter or a sky save entry.
+    internal static bool BuildHarborArcade() =>
+        Main.netMode != NetmodeID.MultiplayerClient && HarborMap.Active && BuildSite(SkyAiKind.Claude, HarborArcade.Center);
+
     internal static bool TryGetSite(int x, int y, out SkyAiKind kind, out Point offset)
     {
+        if (HarborSystem.HasArcade && HarborMap.Active && Building(HarborArcade.Center).Contains(x, y))
+        {
+            kind = SkyAiKind.Claude;
+            offset = new Point(x, y) - HarborArcade.Center;
+            return true;
+        }
         if (usable != 0 && InSky)
             foreach (SkyAiKind k in Kinds)
             {

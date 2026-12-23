@@ -287,8 +287,8 @@ FirmamentDebugPrism: {
     Tooltip:
         '''
         Left click to shatter the sky or replay the event
-        Right click to reach the rift, then again to cross it
-        Right click beyond the firmament to return
+        Right click to reach the rift, then again to land at Thousand Sails
+        Right click in the Star Sea to return
         '''
 }
 
@@ -322,4 +322,9 @@ LucidSnapshotCase: {
 		Hold [C] for 0.75 seconds to turn the page and tear through nearby foes and shots (shared 14s cooldown)
 		"If you remember me when you wake up, that means I've been to your world, too."
 		'''
+}
+
+RubyFlame: {
+    DisplayName: Ruby Flame
+    Tooltip: Fits a hollow behind the western beacon. It returns to your palm as you pass through.
 }
