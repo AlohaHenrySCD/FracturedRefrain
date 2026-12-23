@@ -1,4 +1,5 @@
 using System;
+using FracturedRefrain.Common.Systems;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -115,7 +116,11 @@ public sealed class GrandLibraryView : ModSystem
             Main.spriteBatch.Draw(texture, new Rectangle(hall.Right, hall.Y + beam.Y, 32, 16), beam, tint);
 
             if (cutaway > 0f)
-                DrawRoomBackdrop(texture, hall, roofHeight / 16, Color.White * cutaway);
+            {
+                Color indoor = Color.White * cutaway;
+                DrawRoomBackdrop(texture, hall, roofHeight / 16, indoor);
+                DrawWashstand(texture, indoor);
+            }
             DrawFacade(Main.spriteBatch, hall, foreground: false);
         }
         finally
@@ -149,6 +154,31 @@ public sealed class GrandLibraryView : ModSystem
                 start = col + 1;
             }
         }
+    }
+
+    private static void DrawWashstand(Texture2D texture, Color tint)
+    {
+        int x = SurfaceBounds.Center.X, y = SurfaceBounds.Bottom - 1;
+        if (!LibraryWashbasin.HasCabinet(x, y))
+            return;
+
+        int left = x + LibraryWashbasin.Left, top = y + LibraryWashbasin.Top;
+        Rectangle cabinet = Screen(new Rectangle(left, top, LibraryWashbasin.Width, LibraryWashbasin.Height));
+
+        // Match the adjacent brass post caps and the drawers under the attic books.
+        // Leave the entire 48px opening to Terraria's platforms and animated liquid.
+        Rectangle cap = new(0, 274, 16, 16);
+        Main.spriteBatch.Draw(texture, new Vector2(cabinet.X, cabinet.Y), cap, tint);
+        Main.spriteBatch.Draw(texture, new Vector2(cabinet.Right - 16, cabinet.Y), cap, tint);
+
+        // A pump may lower the water below the platform. Expose the lower row
+        // instead of hiding the last of the liquid behind a false drawer front.
+        for (int i = left + 1; i < left + LibraryWashbasin.Width - 1; i++)
+            if (Main.tile[i, top].LiquidAmount < byte.MaxValue && Main.tile[i, top + 1].LiquidAmount > 0)
+                return;
+
+        Main.spriteBatch.Draw(texture, new Vector2(cabinet.X, cabinet.Y + 16),
+            new Rectangle(160, 238, 80, 16), tint);
     }
 
     private Rectangle FacadeArea(Rectangle hall)

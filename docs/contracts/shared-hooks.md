@@ -41,7 +41,7 @@
 
 - 主世界碎穹后的[失梦回廊](../features/shattered-firmament.md)由客户端 `MainWorldFirmamentScene` 读取现有碎穹标记，与饰品共用 `LucidDreamcoreBackgroundStyle` 的地表背景槽。仅在本机主世界绘制，给饰品可见背景、摄影、菲尔星空和三龙天空让位。双人分别检查地表、地下、切图和饰品开关，背景状态不发包、不存档。
 
-- [图书馆洗笔池](../features/grand-library.md#洗笔池)由 `GrandLibraryBuilder.Hall` 随馆建造。独立的 `LibraryWashbasin.PostWorldLoad` 只在主世界权威端对缺少 `LibraryWashbasinChecked` 的旧馆检查一次空位。有馆时世界存档写入该布尔键，补装失败也不重试。水量与平台走原版地形存储和同步，不改变 WorldData 字段。纸条只在本机显示。
+- [图书馆洗笔池](../features/grand-library.md#洗笔池)由 `GrandLibraryBuilder.Hall` 随馆建造。`LibraryWashbasin.PostWorldLoad` 只在主世界权威端处理缺少 `LibraryWashbasinFitted` 的标准旧馆。完整悬空池按原液量迁到窗下，缺少旧键 `LibraryWashbasinChecked` 的原样空位可补装。存档时保留旧键并写入新布尔键，避免重复装水。若仅因 NPC 占位跳过，保留原检查状态待下一次载入。液体、平台和纸条走原版地形存储与同步，不改变 WorldData 字段。纸条留言只在本机显示。
 
 ## 不死之龙 V2
 
