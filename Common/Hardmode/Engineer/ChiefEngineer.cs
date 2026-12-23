@@ -52,6 +52,10 @@ public sealed partial class ChiefEngineer : EngineerPart
     private EngineerCycle Cycle => EngineerCycle.Decode((int)NPC.ai[1]);
     private int Clock => Cycle.Tick;
     internal int Phase => Cycle.Phase;
+    private Vector2 CoreCenter => NPC.Center + new Vector2(0, 18);
+    internal Vector2 Shoulder(int sign) => NPC.Center + new Vector2(sign * 116, -10);
+    private static Vector2 StackOffset(int sign, bool secondary) =>
+        secondary ? new Vector2(sign * 104, -88) : new Vector2(sign * 72, -110);
     private int Broken { get => (int)NPC.ai[2]; set => NPC.ai[2] = value; }
     private int Absent { get => (int)NPC.ai[3]; set => NPC.ai[3] = value; }
     internal bool Running => NPC.active && NPC.life > 0 && Clock >= 0 && Absent == 0;
@@ -67,8 +71,8 @@ public sealed partial class ChiefEngineer : EngineerPart
 
     public override void SetDefaults()
     {
-        NPC.width = 146;
-        NPC.height = 112;
+        NPC.width = 232;
+        NPC.height = 178;
         NPC.lifeMax = 24000;
         NPC.defense = 30;
         NPC.knockBackResist = 0;
@@ -206,7 +210,7 @@ public sealed partial class ChiefEngineer : EngineerPart
         }
         if (cycle.Volley)
         {
-            Vector2 muzzle = NPC.Center + new Vector2(0, 14);
+            Vector2 muzzle = CoreCenter;
             Vector2 lead = focus.velocity * 48;
             if (lead.LengthSquared() > 740 * 740) lead = Vector2.Normalize(lead) * 740;
             Vector2 aim = (focus.Center + lead - muzzle).SafeNormalize(Vector2.UnitY);
@@ -223,11 +227,11 @@ public sealed partial class ChiefEngineer : EngineerPart
     private void VentSteam(int phase)
     {
         SoundEngine.PlaySound(SoundID.Item37 with { Pitch = phase == 3 ? -.5f : -.2f }, NPC.Center);
-        for (int i = 0; i < 32; i++)
+        for (int i = 0; i < 24; i++)
         {
             int side = i % 2 == 0 ? -1 : 1;
-            Vector2 vent = NPC.Center + new Vector2(side * 46, -70);
-            Vector2 velocity = new(side * Main.rand.NextFloat(0, 4), Main.rand.NextFloat(-9, -2));
+            Vector2 vent = NPC.Center + StackOffset(side, phase == 3 && i % 4 >= 2);
+            Vector2 velocity = new(side * Main.rand.NextFloat(0, 6), Main.rand.NextFloat(-12, -3));
             Dust.NewDustPerfect(vent, i % 3 == 0 ? DustID.Torch : DustID.Smoke,
                 velocity, 70, default, 1.8f).noGravity = true;
         }
@@ -261,7 +265,13 @@ public sealed partial class ChiefEngineer : EngineerPart
             Vector2 position = Socket(side);
             int index = NPC.NewNPC(NPC.GetSource_FromAI(), (int)position.X, (int)position.Y, type,
                 ai0: NPC.whoAmI, ai1: Encounter);
-            if (index < Main.maxNPCs) Main.npc[index].netUpdate = true;
+            if (index < Main.maxNPCs)
+            {
+                // NewNPC accepts a bottom coordinate. Align the first snapshot
+                // to the same center that FactoryArm.AI will follow.
+                Main.npc[index].Center = position;
+                Main.npc[index].netUpdate = true;
+            }
         }
     }
 
@@ -269,14 +279,15 @@ public sealed partial class ChiefEngineer : EngineerPart
     {
         EngineerCycle cycle = Cycle;
         int sign = side == Rail ? -1 : 1;
-        if (cycle.Tick <= 0) return NPC.Center + new Vector2(sign * 138, 58);
-        int start = side == Rail ? 1 : cycle.HammerStart;
-        int lift = side == Rail ? 72 : 54;
-        int age = cycle.Tick - start;
-        float extension = side == Rail && cycle.CrossRound ? 0 :
-            Math.Clamp(Math.Min(age / (float)lift, (lift + 12 - age) / 12f), 0, 1);
-        return NPC.Center + new Vector2(sign * (154 + 24 * extension), 44 - 44 * extension);
+        if (cycle.Tick <= 0) return NPC.Center + new Vector2(sign * 216, 90);
+        (int age, int lift) = ArmTiming(cycle, side);
+        float extension = Math.Clamp(Math.Min(age / (lift - 1f), (lift + 12 - age) / 12f), 0, 1);
+        return NPC.Center + new Vector2(sign * (242 + 34 * extension), 68 - 68 * extension);
     }
+
+    private static (int Age, int Lift) ArmTiming(EngineerCycle cycle, int side) => side == Rail
+        ? (cycle.CrossRound ? -1 : cycle.Tick - 1, 72)
+        : (cycle.Tick - cycle.HammerStart, 54);
 
     internal void LoseArm(FactoryArm arm)
     {

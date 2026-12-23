@@ -32,25 +32,23 @@ public sealed partial class ChiefEngineer
         lastVisualPhase = cycle.Phase;
         lastVisualBroken = Broken;
         if (cycle.Tick < 0 || burstLeft > 0)
-            Lighting.AddLight(NPC.Center, .9f, .46f, .16f);
+            Lighting.AddLight(CoreCenter, .9f, .46f, .16f);
     }
 
     private void BreakSparks(int side)
     {
-        Vector2 joint = NPC.Center + new Vector2(side * 62, 0);
+        Vector2 joint = Shoulder(side);
         for (int i = 0; i < 16; i++)
         {
-            Vector2 kick = new Vector2(side * (3 + i % 6), 0).RotatedBy(i * .16f - 1.4f);
-            Dust.NewDustPerfect(joint, DustID.Torch, kick, 20, default, 1.4f);
+            Vector2 kick = new Vector2(side * (4 + i % 8), 0).RotatedBy(i * .16f - 1.4f);
+            Dust.NewDustPerfect(joint, DustID.Torch, kick, 20, default, 1.8f);
         }
     }
 
     internal float ArmCharge(int side)
     {
-        EngineerCycle cycle = Cycle;
-        if (!Working(side) || (side == Rail && cycle.CrossRound)) return 0;
-        int age = cycle.Tick - (side == Rail ? 1 : cycle.HammerStart);
-        int duration = side == Rail ? 72 : 54;
+        if (!Working(side)) return 0;
+        (int age, int duration) = ArmTiming(Cycle, side);
         return age < 0 || age >= duration ? 0 : (age + 1f) / duration;
     }
 
@@ -70,9 +68,9 @@ public sealed partial class ChiefEngineer
             var steam = PartTexture("Exhaust");
             for (int sign = -1; sign <= 1; sign += 2)
             {
-                Vent(steam, center + new Vector2(sign * 46, -70), sign, 0f);
+                Vent(steam, center + StackOffset(sign, false), sign, 0f);
                 if (Phase == 3 || open)
-                    Vent(steam, center + new Vector2(sign * 66, -56), sign, .5f);
+                    Vent(steam, center + StackOffset(sign, true), sign, .5f);
             }
         }
 
@@ -87,7 +85,7 @@ public sealed partial class ChiefEngineer
             spriteBatch.Draw(wheel, center, null, brass, -spread * 1.7f,
                 wheel.Size() / 2, .8f + .95f * spread, 0, 0);
         }
-        spriteBatch.Draw(wheel, center - new Vector2(0, 22), null, Color.White, WheelAngle,
+        spriteBatch.Draw(wheel, center - new Vector2(0, 34), null, Color.White, WheelAngle,
             wheel.Size() / 2, 1f, 0, 0);
         var texture = TextureAssets.Npc[Type].Value;
         Rectangle frame = texture.Frame(1, Main.npcFrameCount[Type], 0, open ? 1 : 0);
@@ -99,50 +97,50 @@ public sealed partial class ChiefEngineer
             spriteBatch.Draw(PartTexture("FurnaceSeams"), center, null, Color.White * heat, 0,
                 frame.Size() / 2, 1f, 0, 0);
         }
-        Vector2 core = center + new Vector2(0, 11);
+        Vector2 core = CoreCenter - screenPos;
         if (open)
         {
-            EngineerFX.Glow(core, 78, Color.Orange * .65f);
-            EngineerFX.Star(core, 52, Color.LightYellow, Main.GlobalTimeWrappedHourly * .6f);
+            EngineerFX.Glow(core, 120, Color.Orange * .65f);
+            EngineerFX.Star(core, 80, Color.LightYellow, Main.GlobalTimeWrappedHourly * .6f);
             if (Clock >= -45)
             {
                 for (int i = 0; i < 15; i++)
                 {
                     Vector2 ray = (MathHelper.TwoPi * i / 15 - MathHelper.PiOver2).ToRotationVector2();
                     Color light = i * 3 <= Clock + 45 ? Color.LightGoldenrodYellow : Color.LightCyan * .28f;
-                    EngineerFX.Line(core + ray * 31, core + ray * 40, 3, light);
+                    EngineerFX.Line(core + ray * 48, core + ray * 62, 4, light);
                 }
             }
         }
         if (burstLeft > 0)
         {
-            EngineerFX.Glow(core, 115, Color.Orange * flare);
-            EngineerFX.Star(core, 110 * MathF.Sqrt(flare), Color.LightGoldenrodYellow * flare);
+            EngineerFX.Glow(core, 160, Color.Orange * flare);
+            EngineerFX.Star(core, 162 * MathF.Sqrt(flare), Color.LightGoldenrodYellow * flare);
         }
         return false;
 
         void Vent(Texture2D puff, Vector2 stack, int side, float offset)
         {
             Color heat = open ? Color.LightCyan : Phase == 3 ? Color.OrangeRed : Color.Orange;
-            EngineerFX.Glow(stack, 35, heat * .72f);
+            EngineerFX.Glow(stack, 52, heat * .72f);
             for (int i = 0; i < 5; i++)
             {
                 float age = (Main.GlobalTimeWrappedHourly * 1.5f + (i + offset) * .2f) % 1f;
                 Vector2 drift = open
-                    ? new(side * age * 104, -age * (92 - offset * 76) + age * age * 42)
-                    : new(side * (age * age * 28 + MathF.Sin(age * 9) * 3), -age * 65);
+                    ? new(side * age * 160, -age * (142 - offset * 118) + age * age * 64)
+                    : new(side * (age * age * 44 + MathF.Sin(age * 9) * 5), -age * 100);
                 Color color = Color.Lerp(heat, open ? Color.White : Color.Gray, age);
                 spriteBatch.Draw(puff, stack + drift, null, color * (.93f * (1 - age)), side * age,
-                    puff.Size() / 2, .34f + age * (open ? 1.6f : 1f), 0, 0);
+                    puff.Size() / 2, .52f + age * (open ? 2.45f : 1.55f), 0, 0);
             }
             if (open || Phase != 3) return;
             for (int i = 0; i < 2; i++)
             {
                 float t = (Main.GlobalTimeWrappedHourly * 1.25f + (i + offset) * .5f) % 1f;
-                Vector2 tangent = new(side * 62, 296 * t - 116);
-                Vector2 ember = stack + new Vector2(side * 62 * t, (148 * t - 116) * t);
-                EngineerFX.Line(ember - tangent * .065f, ember, 2, Color.Gold * (1 - t));
-                EngineerFX.Glow(ember, 13, Color.OrangeRed * (1 - t));
+                Vector2 tangent = new(side * 96, 456 * t - 180);
+                Vector2 ember = stack + new Vector2(side * 96 * t, (228 * t - 180) * t);
+                EngineerFX.Line(ember - tangent * .065f, ember, 3, Color.Gold * (1 - t));
+                EngineerFX.Glow(ember, 20, Color.OrangeRed * (1 - t));
             }
         }
     }

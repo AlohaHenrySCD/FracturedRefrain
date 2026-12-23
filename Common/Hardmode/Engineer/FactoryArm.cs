@@ -15,7 +15,7 @@ public abstract class FactoryArm : EngineerPart
 
     public override void SetDefaults()
     {
-        NPC.width = NPC.height = 78;
+        NPC.width = NPC.height = 122;
         NPC.lifeMax = 1800;
         NPC.defense = 22;
         NPC.knockBackResist = NPC.npcSlots = NPC.value = 0;
@@ -48,17 +48,18 @@ public abstract class FactoryArm : EngineerPart
         var link = ChiefEngineer.PartTexture("ArmLink");
         var wheel = ChiefEngineer.PartTexture("Flywheel");
         int side = Side == ChiefEngineer.Rail ? -1 : 1;
-        Vector2 shoulder = boss.NPC.Center - screenPos + new Vector2(side * 62, 0);
-        Vector2 wrist = NPC.Center - screenPos - new Vector2(0, 20);
-        Vector2 elbow = Vector2.Lerp(shoulder, wrist, .56f) - new Vector2(0, 33);
+        Vector2 shoulder = boss.Shoulder(side) - screenPos;
+        Vector2 center = NPC.Center - screenPos;
+        Vector2 wrist = center - new Vector2(0, 32);
+        Vector2 elbow = Vector2.Lerp(shoulder, wrist, .56f) - new Vector2(0, 52);
         Color tint = NPC.dontTakeDamage ? Color.Gray : Color.White;
         Piston(shoulder, elbow);
         Piston(elbow, wrist);
-        spriteBatch.Draw(wheel, shoulder, null, tint, (elbow - shoulder).ToRotation(), wheel.Size() / 2, .26f, 0, 0);
-        spriteBatch.Draw(wheel, elbow, null, tint, side * boss.WheelAngle, wheel.Size() / 2, .34f, 0, 0);
-        spriteBatch.Draw(texture, NPC.Center - screenPos, null, tint, 0, texture.Size() / 2, 1f, 0, 0);
+        spriteBatch.Draw(wheel, shoulder, null, tint, (elbow - shoulder).ToRotation(), wheel.Size() / 2, 52f / wheel.Width, 0, 0);
+        spriteBatch.Draw(wheel, elbow, null, tint, side * boss.WheelAngle, wheel.Size() / 2, 66f / wheel.Width, 0, 0);
+        spriteBatch.Draw(texture, center, null, tint, 0, texture.Size() / 2, 1f, 0, 0);
         float charge = boss.ArmCharge(Side);
-        if (charge > 0) DrawCharge(shoulder, elbow, wrist, charge);
+        if (charge > 0) DrawCharge(shoulder, elbow, wrist, center, charge);
         return false;
 
         void Piston(Vector2 start, Vector2 end)
@@ -69,7 +70,7 @@ public abstract class FactoryArm : EngineerPart
         }
     }
 
-    private void DrawCharge(Vector2 shoulder, Vector2 elbow, Vector2 wrist, float charge)
+    private void DrawCharge(Vector2 shoulder, Vector2 elbow, Vector2 wrist, Vector2 center, float charge)
     {
         bool rail = Side == ChiefEngineer.Rail;
         Color color = rail ? Color.Cyan : Color.OrangeRed;
@@ -77,28 +78,28 @@ public abstract class FactoryArm : EngineerPart
         {
             float head = (charge * 2 + i / 3f) % 1f;
             Vector2 pulse = AlongArm(head);
-            EngineerFX.Line(AlongArm(System.Math.Max(0, head - .09f)), pulse, 3, color);
-            EngineerFX.Glow(pulse, 16, color * .8f);
+            EngineerFX.Line(AlongArm(System.Math.Max(0, head - .09f)), pulse, 4, color);
+            EngineerFX.Glow(pulse, 24, color * .8f);
         }
 
-        Vector2 hub = wrist + new Vector2(0, rail ? 26 : 34);
-        EngineerFX.Glow(hub, 28 + 25 * charge, color * (.4f + .6f * charge));
-        EngineerFX.Star(hub, 36 * charge, Color.White * charge);
+        Vector2 hub = center + new Vector2(0, rail ? 10 : 22);
+        EngineerFX.Glow(hub, 43 + 38 * charge, color * (.4f + .6f * charge));
+        EngineerFX.Star(hub, 54 * charge, Color.White * charge);
         if (rail)
         {
-            Vector2 point = hub + new Vector2(-15, 27);
+            Vector2 point = center + new Vector2(-24, 52);
             for (int i = 1; i <= 6; i++)
             {
-                float jump = i == 6 ? 0 : 5 * System.MathF.Sin(i * 11 + charge * 50);
-                Vector2 next = hub + new Vector2(i * 5 - 15, 27 + jump);
-                EngineerFX.Line(point, next, 2, Color.LightCyan * charge);
+                float jump = i == 6 ? 0 : 8 * System.MathF.Sin(i * 11 + charge * 50);
+                Vector2 next = center + new Vector2(i * 8 - 24, 52 + jump);
+                EngineerFX.Line(point, next, 3, Color.LightCyan * charge);
                 point = next;
             }
         }
         else
         {
-            Vector2 edge = hub + new Vector2(0, 22);
-            EngineerFX.Line(edge - Vector2.UnitX * 30, edge + Vector2.UnitX * 30, 3, Color.Gold * charge);
+            Vector2 edge = center + new Vector2(0, 56);
+            EngineerFX.Line(edge - Vector2.UnitX * 46, edge + Vector2.UnitX * 46, 4, Color.Gold * charge);
         }
 
         Vector2 AlongArm(float t) => t < .5f
