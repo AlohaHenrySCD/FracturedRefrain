@@ -20,7 +20,19 @@ public sealed class StarTideSystem : ModSystem
     internal static bool Outdoors => Main.netMode != NetmodeID.Server && !Main.gameMenu
         && HarborMap.InRegion(Main.LocalPlayer.Center) && Main.LocalPlayer.GetModPlayer<HarborPlayer>() is { Room: < 0, InAnyArcade: false };
 
-    public override void Load() => Overlays.Scene[Key] = new StarTideBackdrop();
+    public override void Load()
+    {
+        Overlays.Scene[Key] = new StarTideBackdrop();
+        On_Main.DrawBlack += DrawBlack;
+    }
+
+    public override void Unload() => On_Main.DrawBlack -= DrawBlack;
+
+    // The seabed is below the map midpoint but above worldSurface. Vanilla can
+    // skip the entire black mask there, while TileDrawing skips unlit solids.
+    // Bypass only the depth cutoff, keeping vanilla light and visibility tests.
+    internal static void DrawBlack(On_Main.orig_DrawBlack orig, Main main, bool force) =>
+        orig(main, force || Outdoors);
 
     public override void PostUpdateEverything()
     {
