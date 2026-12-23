@@ -12,5 +12,7 @@
     <Reference Include="$(TML_SDK_DIR)/SubworldLibrary.dll" Condition="'$(SUBWORLD_LIB_DLL)' == '' and Exists('$(TML_SDK_DIR)/SubworldLibrary.dll')" />
     <Reference Include="$(TML_SDK_DIR)/../mod-kb/repos/wrath-of-the-gods/lib/refs/SubworldLibrary.dll" Condition="'$(SUBWORLD_LIB_DLL)' == '' and !Exists('$(TML_SDK_DIR)/SubworldLibrary.dll')" />
     <Compile Include="../../Common/**/*.cs;../../Content/**/*.cs;../../DrawLayers/**/*.cs;../../FracturedRefrain.cs" />
+    <None Include="../../Content/*/ShamanGrove/*.png" Link="Grove/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Localization/**/Mods.FracturedRefrain.ShamanGrove.hjson" Link="Grove/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

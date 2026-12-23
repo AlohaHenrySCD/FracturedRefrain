@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using FracturedRefrain.Common.Net;
+using FracturedRefrain.Common.ShamanGrove;
 using FracturedRefrain.Content.Items.Tools;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -16,7 +17,8 @@ internal enum HarborAction : byte
 {
     // Action 0 was the retired manual entry button. Keep the other wire IDs stable.
     Return = 1, Door, LeaveRoom, Restore, Service, Board, Sail, Turn, Land, Course, Ferry,
-    TradeLeaf, TradeFlame, Socket, EnterArcade, LeaveArcade
+    TradeLeaf, TradeFlame, Socket, EnterArcade, LeaveArcade,
+    LeafAltar = 17, LeaveNeon = 18
 }
 
 public sealed class HarborSystem : ModSystem
@@ -25,6 +27,8 @@ public sealed class HarborSystem : ModSystem
     private static bool generated;
     private const byte CurrentLayout = 6;
     internal static bool HasArcade => generated && layout >= 6;
+    internal static bool HasGrove { get; private set; }
+    internal static bool LeafPlaced { get; private set; }
     private static byte layout = CurrentLayout;
     internal static bool LegacyRooms => layout == 1;
     internal static bool Terraced => layout >= 3;
@@ -37,14 +41,14 @@ public sealed class HarborSystem : ModSystem
     internal static byte Sail { get; private set; }
     internal static byte Wear { get; private set; }
 
-    internal static bool Broken(int id) => (damage & (1 << id)) != 0;
+    internal static bool Broken(int id) => (uint)id < HarborMap.Count && (damage & (1 << id)) != 0;
     internal static void MarkGenerated(bool arcade)
     {
         layout = arcade ? CurrentLayout : (byte)5;
-        generated = true;
+        HasGrove = generated = true;
     }
 
-    // Development access while the grove quest is on its own branch.
+    // Keep the debug recipe available for testing and older harbors without a grove.
     public override void AddRecipes() => Recipe.Create(HarborArcade.LeafType)
         .AddIngredient(ItemID.Emerald).AddIngredient(ItemID.Waterleaf)
         .AddCondition(new Condition(Key + "PrismRecipe", () => Main.LocalPlayer.HasItem(
@@ -55,10 +59,22 @@ public sealed class HarborSystem : ModSystem
 
     internal static void ResetWorld()
     {
-        generated = Built = Core = false;
+        LeafPlaced = HasGrove = generated = Built = Core = false;
         layout = CurrentLayout;
         damage = Hull = Sail = Wear = 0;
         HarborShip.Reset();
+    }
+
+    public override void OnWorldUnload()
+    {
+        if (!HasGrove)
+            return;
+        foreach (Player player in Main.ActivePlayers)
+        {
+            var traveler = player.GetModPlayer<HarborPlayer>();
+            if (traveler.InNeonArcade)
+                traveler.BeginVisit();
+        }
     }
 
     public override void SaveWorldData(TagCompound tag)
@@ -66,6 +82,11 @@ public sealed class HarborSystem : ModSystem
         // SubworldLibrary can already point at the next world when saving the source.
         if (!generated)
             return;
+        if (HasGrove)
+        {
+            tag["ShamanGrove"] = true;
+            tag["ShamanGroveLeafPlaced"] = LeafPlaced;
+        }
         tag["HarborVersion"] = (int)layout;
         tag["Closed"] = (int)damage;
         tag["Built"] = Built;
@@ -81,6 +102,8 @@ public sealed class HarborSystem : ModSystem
         if (version is < 1 or > CurrentLayout)
             return;
         layout = (byte)version;
+        HasGrove = version >= 4 && tag.GetBool("ShamanGrove");
+        LeafPlaced = HasGrove && tag.GetBool("ShamanGroveLeafPlaced");
         generated = true;
         damage = (ushort)(tag.GetInt("Closed") & ((1 << HarborMap.Count) - 1));
         Built = tag.GetBool("Built");
@@ -103,7 +126,7 @@ public sealed class HarborSystem : ModSystem
         writer.Write(Wear);
         HarborShip.Write(writer);
         // Preserve the old one-byte flag values (v1 = true, v2 = false).
-        writer.Write(layout == 2 ? (byte)0 : layout);
+        writer.Write((byte)((layout == 2 ? 0 : layout) | (HasGrove ? 0x80 : 0) | (LeafPlaced ? 0x40 : 0)));
     }
 
     public override void NetReceive(BinaryReader reader)
@@ -120,8 +143,22 @@ public sealed class HarborSystem : ModSystem
         Hull = reader.ReadByte();
         Sail = reader.ReadByte();
         Wear = reader.ReadByte();
-        HarborShip.Read(reader);
-        layout = reader.ReadByte() switch { 0 => 2, 1 => 1, 3 => 3, 4 => 4, 6 => 6, _ => 5 };
+        HarborShip.Read(reader, worldData: true);
+        byte encoded = reader.ReadByte();
+        int version = encoded & 0x3f;
+        layout = version switch { 0 => 2, 1 => 1, 3 => 3, 4 => 4, 6 => 6, _ => 5 };
+        HasGrove = (encoded & 0x80) != 0 && version is >= 4 and <= CurrentLayout;
+        LeafPlaced = HasGrove && (encoded & 0x40) != 0;
+        if (HarborShip.Region >= HarborMap.Regions)
+            HarborShip.Reset();
+    }
+
+    internal static void PlaceLeaf()
+    {
+        if (LeafPlaced || !Grove.Active || Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+        LeafPlaced = true;
+        Changed();
     }
 
     private static void Changed()
@@ -144,7 +181,7 @@ public sealed class HarborSystem : ModSystem
             if (generated)
                 traveler.Arrive();
             traveler.Constrain();
-            if (Main.netMode != NetmodeID.MultiplayerClient && traveler.Room >= 0)
+            if (Main.netMode != NetmodeID.MultiplayerClient && (uint)traveler.Room < HarborMap.Count)
                 Inspect(traveler.Room);
         }
         if (Main.netMode != NetmodeID.MultiplayerClient)
@@ -183,6 +220,9 @@ public sealed class HarborSystem : ModSystem
 
     internal static void ReturnToMain(Player player)
     {
+        var traveler = player.GetModPlayer<HarborPlayer>();
+        if (traveler.InNeonArcade)
+            traveler.ReleaseToStarSea();
         if (Main.netMode == NetmodeID.Server)
             PacketHandler.Notify(PacketType.HarborExit, player.whoAmI);
         else if (Main.netMode == NetmodeID.SinglePlayer)
@@ -195,13 +235,24 @@ public sealed class HarborSystem : ModSystem
             player.CCed || (Main.netMode == NetmodeID.Server && Netplay.Clients[player.whoAmI].State != 10))
             return;
         HarborPlayer traveler = player.GetModPlayer<HarborPlayer>();
-        if (traveler.Delay > 0 || !HarborMap.Active || !generated || action is < HarborAction.Return or > HarborAction.LeaveArcade)
+        if (traveler.Delay > 0 || !HarborMap.Active || !generated || action is < HarborAction.Return or > HarborAction.LeaveNeon)
             return;
         traveler.Delay = 10;
         if (traveler.InArcade)
         {
             if (action == HarborAction.LeaveArcade && argument == 0 && Near(player, HarborArcade.Entry))
                 traveler.Leave();
+            return;
+        }
+        if (traveler.InNeonArcade)
+        {
+            if (action == HarborAction.LeaveNeon && argument == 0 && Near(player, Grove.NeonExit))
+                traveler.ReturnToGrove();
+            return;
+        }
+        if (action == HarborAction.LeafAltar && argument == 0)
+        {
+            traveler.UseAltar();
             return;
         }
         if (traveler.Room >= 0)
@@ -215,9 +266,9 @@ public sealed class HarborSystem : ModSystem
                 HarborArcade.Trade(player, action);
                 return;
             }
-            if (action == HarborAction.LeaveRoom && (Broken(id) || Near(player, HarborCity.Entry(id))))
+            if (action == HarborAction.LeaveRoom && (Broken(id) || Near(player, HarborRooms.Entry(id))))
                 traveler.Leave();
-            if (action == HarborAction.Service && id >= 8 && Near(player, HarborCity.Resident(id), 10))
+            if (action == HarborAction.Service && id is >= 8 and < HarborMap.Count && Near(player, HarborCity.Resident(id), 10))
             {
                 Inspect(id);
                 if (!Broken(id) && HarborResident.OnDuty(id))
@@ -229,6 +280,12 @@ public sealed class HarborSystem : ModSystem
             or HarborAction.Course or HarborAction.Ferry)
         {
             HarborShip.Handle(traveler, action, argument);
+            return;
+        }
+        if (!traveler.Sailing && action == HarborAction.Door && argument >= HarborMap.Count &&
+            HarborRooms.Belongs(argument, traveler.Region) && Grove.NearDoor(player, argument))
+        {
+            traveler.Enter(argument);
             return;
         }
         if (traveler.Sailing || traveler.Region != 0)

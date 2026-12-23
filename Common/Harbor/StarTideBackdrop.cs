@@ -1,4 +1,5 @@
 using System;
+using FracturedRefrain.Common.ShamanGrove;
 using FracturedRefrain.Common.Visuals;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -17,7 +18,7 @@ public sealed class StarTideSystem : ModSystem
     internal const string Key = "FracturedRefrain:StarTide";
 
     internal static bool Outdoors => Main.netMode != NetmodeID.Server && !Main.gameMenu
-        && HarborMap.InTide(Main.LocalPlayer.Center) && Main.LocalPlayer.GetModPlayer<HarborPlayer>().Room < 0;
+        && HarborMap.InRegion(Main.LocalPlayer.Center) && Main.LocalPlayer.GetModPlayer<HarborPlayer>() is { Room: < 0, InAnyArcade: false };
 
     public override void Load() => Overlays.Scene[Key] = new StarTideBackdrop();
 
@@ -44,6 +45,11 @@ public sealed class StarTideSystem : ModSystem
             return;
         float depth = (Main.LocalPlayer.Center.Y - StarTide.Surface) / 640f;
         tileColor = Color.Lerp(new Color(170, 183, 211), new Color(91, 137, 192), Math.Clamp(depth, 0f, 1f));
+        if (GroveView.Mist > 0)
+        {
+            tileColor = Color.Lerp(tileColor, new Color(154, 130, 166), GroveView.Mist);
+            backgroundColor = Color.Lerp(backgroundColor, new Color(65, 47, 84), GroveView.Mist);
+        }
     }
 }
 
@@ -51,7 +57,9 @@ public sealed class StarTideSystem : ModSystem
 // but precedes walls, solid terrain, platforms, NPCs and both player draw passes.
 internal sealed class StarTideBackdrop : Overlay
 {
-    internal const int Period = HarborMap.Loop * 16;
+    internal static int Period => HarborSystem.HasGrove &&
+        Main.LocalPlayer.Center.X / 16 is >= Grove.West and < Grove.East
+        ? Grove.Current * 16 : HarborMap.Loop * 16;
     internal static ReadOnlySpan<(int X, int Floor, int Width, bool Mirror)> Hills =>
         HarborSystem.CompactQuay ? QuayHills : OldHills;
 
@@ -100,10 +108,13 @@ internal sealed class StarTideBackdrop : Overlay
         // Each layer advances by a whole number of repeats over one current.
         float turn = (Main.screenPosition.X + view.Center.X) % Period / Period;
         float time = Main.GlobalTimeWrappedHourly;
-        if (sea > view.Top)
+        float mist = GroveView.Mist;
+        if (mist < 1 && sea > view.Top)
             DrawHorizon(batch, view, sea, turn, time);
-        if (sea < view.Bottom + 4)
+        if (mist < 1 && sea < view.Bottom + 4)
             DrawDepths(batch, view, sea, turn, time);
+        if (mist > 0)
+            GroveView.Background(batch, view, mist);
         if (HarborSystem.Terraced)
         {
             // Feet disappear behind the quay or inside a gallery's solid spandrel.

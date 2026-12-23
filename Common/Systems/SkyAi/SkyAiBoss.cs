@@ -77,13 +77,13 @@ public abstract class SkyAiBoss : ModNPC
 
     public sealed override void OnSpawn(IEntitySource source) => ApplyMode();
     public sealed override bool CheckActive() => false;
-    public sealed override bool CanChat() => SkyAiWorldSystem.ChallengesOpen && Mode is 0 or 1;
+    public sealed override bool CanChat() => SkyAiWorldSystem.IsSiteOpen(Kind) && Mode is 0 or 1;
     public sealed override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;
     public sealed override bool CanBeHitByNPC(NPC attacker) => false;
 
     public sealed override void BossHeadSlot(ref int index)
     {
-        if (Mode != 2)
+        if (Mode != 2 || Main.netMode != NetmodeID.Server && !SkyAiWorldSystem.Admitted(Main.LocalPlayer, Kind))
             index = -1;
     }
 
@@ -142,7 +142,7 @@ public abstract class SkyAiBoss : ModNPC
 
     public sealed override void AI()
     {
-        if (!SkyAiWorldSystem.ChallengesOpen)
+        if (!SkyAiWorldSystem.IsSiteOpen(Kind))
         {
             if (Main.netMode != NetmodeID.MultiplayerClient)
                 SkyAiWorldSystem.Remove(NPC);
@@ -312,7 +312,7 @@ public abstract class SkyAiBoss : ModNPC
 
     public sealed override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
     {
-        if (Main.netMode == NetmodeID.Server)
+        if (Main.netMode == NetmodeID.Server || !SkyAiWorldSystem.Admitted(Main.LocalPlayer, Kind))
             return false;
         Texture2D body = TextureAssets.Npc[Type].Value;
         Texture2D glow = ModContent.Request<Texture2D>(Texture + "_Glow").Value;

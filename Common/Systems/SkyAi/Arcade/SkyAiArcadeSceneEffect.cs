@@ -1,5 +1,4 @@
 using FracturedRefrain.Common.Visuals;
-using FracturedRefrain.Content.NPCs.Bosses.Orbit;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Graphics.Effects;
@@ -26,8 +25,8 @@ public sealed class SkyAiArcadeSceneEffect : ModSceneEffect
     internal void ResetSky() => sky.Reset();
     public override void Unload() => ResetSky();
 
-    internal static bool InRange(Player player) => !Main.gameMenu && SkyAiWorldSystem.InSky &&
-        player.active && player.Center.Y > SkySatellite.EngagementY;
+    internal static bool InRange(Player player) => !Main.gameMenu && player.active &&
+        !player.dead && !player.ghost && Nearby(player, out _, out _);
 
     internal static bool Nearby(Player player, out SkyAiKind kind, out Point center)
     {
@@ -36,7 +35,7 @@ public sealed class SkyAiArcadeSceneEffect : ModSceneEffect
         float closest = float.MaxValue;
         foreach (SkyAiKind k in SkyAiLayout.Kinds)
         {
-            if (!SkyAiWorldSystem.TryGetCenter(k, out Point c) ||
+            if (!SkyAiWorldSystem.Admitted(player, k) || !SkyAiWorldSystem.TryGetCenter(k, out Point c) ||
                 !SkyAiLayout.Protection(c).Contains(player.Center.ToTileCoordinates()))
                 continue;
             float distance = player.DistanceSQ(SkyAiLayout.World(c));

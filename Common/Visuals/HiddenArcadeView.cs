@@ -2,7 +2,7 @@ using System;
 using FracturedRefrain.Common.Subworlds;
 using FracturedRefrain.Common.Harbor;
 using FracturedRefrain.Common.Systems.SkyAi;
-using FracturedRefrain.Common.Systems.SkyAi.Arcade;
+using FracturedRefrain.Common.ShamanGrove;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -18,6 +18,7 @@ public sealed class HiddenArcadeView : ModSystem
 {
     public override void Load()
     {
+        On_Main.DrawMap += DrawMap;
         On_WorldMap.UpdateLighting += UpdateLighting;
         On_WorldMap.UpdateType += UpdateType;
         On_ScreenDarkness.DrawFront += DrawFront;
@@ -28,13 +29,29 @@ public sealed class HiddenArcadeView : ModSystem
         On_ScreenDarkness.DrawFront -= DrawFront;
         On_WorldMap.UpdateType -= UpdateType;
         On_WorldMap.UpdateLighting -= UpdateLighting;
+        On_Main.DrawMap -= DrawMap;
     }
 
     // Lighting workers can sample off-screen, even before the first player update.
     // Skip new samples and tile refreshes without clearing previously explored cells.
-    private static bool Hidden(int x, int y) => y < FirmamentTerrain.SkyTop && SkyAiWorldSystem.HiddenArcades ||
-        y < 500 && HarborMap.Active && (HarborCity.RoomAt(x, y) >= 0 ||
-            HarborSystem.HasArcade && SkyAiLayout.Protection(HarborArcade.Center).Contains(x, y));
+    internal static bool Hidden(int x, int y) => y < FirmamentTerrain.SkyTop && SkyAiWorldSystem.HiddenArcades ||
+        y < 500 && HarborMap.Active && (HarborRooms.RoomAt(x, y) >= 0 ||
+            HarborArcade.Protected(new Point(x, y)) || HarborSystem.HasGrove && Grove.NeonRoom.Contains(x, y));
+
+    private static bool InNeon => Grove.Active && Main.LocalPlayer.GetModPlayer<HarborPlayer>().InNeonArcade;
+
+    public override void PostUpdateEverything()
+    {
+        if (!Main.gameMenu && Main.mapFullscreen && InNeon)
+            Main.mapFullscreen = false;
+    }
+
+    private static void DrawMap(On_Main.orig_DrawMap orig, Main main, GameTime time)
+    {
+        // All three map styles share this entry point, including the fullscreen map.
+        if (Main.gameMenu || !InNeon)
+            orig(main, time);
+    }
 
     private static bool UpdateLighting(On_WorldMap.orig_UpdateLighting orig, WorldMap map, int x, int y, byte light) =>
         !Hidden(x, y) && orig(map, x, y, light);
@@ -51,29 +68,20 @@ public sealed class HiddenArcadeView : ModSystem
     private static Rectangle LocalRoom(out int cutaway)
     {
         cutaway = -1;
-        if (HarborMap.Active)
-        {
-            HarborPlayer visit = Main.LocalPlayer.GetModPlayer<HarborPlayer>();
-            if (visit.InArcade && HarborSystem.HasArcade)
-                return RoomBounds(HarborArcade.Center);
-            int id = visit.Room;
-            if (id < 0)
-                return Rectangle.Empty;
-            if (!HarborSystem.LegacyRooms)
-                cutaway = id;
-            Rectangle room = HarborCity.Interior(id);
-            return new(room.X * 16, room.Y * 16, room.Width * 16, room.Height * 16);
-        }
-
-        // A portal can move the client above the boundary before the server corrects it.
-        // Position alone must not reveal a room while its entrance is closed.
-        if (!SkyAiWorldSystem.ChallengesOpen)
+        if (!HarborMap.Active)
             return Rectangle.Empty;
-        Player player = Main.LocalPlayer;
-        if (!player.active || player.dead || player.ghost || player.Center.Y >= FirmamentTerrain.SkyTop * 16 ||
-            !SkyAiArcadeSceneEffect.Nearby(player, out _, out Point center))
+        HarborPlayer visit = Main.LocalPlayer.GetModPlayer<HarborPlayer>();
+        if (visit.InArcade && HarborSystem.HasArcade)
+            return RoomBounds(HarborArcade.Center);
+        if (visit.InNeonArcade && HarborSystem.HasGrove)
+            return RoomBounds(Grove.NeonCenter);
+        int id = visit.Room;
+        if (id < 0)
             return Rectangle.Empty;
-        return RoomBounds(center);
+        if (!HarborSystem.LegacyRooms)
+            cutaway = id;
+        Rectangle room = HarborRooms.Interior(id);
+        return new(room.X * 16, room.Y * 16, room.Width * 16, room.Height * 16);
     }
 
     public override void ModifyScreenPosition()
@@ -85,7 +93,7 @@ public sealed class HiddenArcadeView : ModSystem
         Vector2 inset = Main.GameViewMatrix.Translation;
         if (room.IsEmpty)
         {
-            if (!HarborMap.Active || HarborMap.InTide(Main.LocalPlayer.Center))
+            if (!HarborMap.Active || HarborMap.InRegion(Main.LocalPlayer.Center))
                 Main.screenPosition.Y = Math.Max(Main.screenPosition.Y, MathF.Ceiling((HarborMap.Active ? 500 : FirmamentTerrain.SkyTop) * 16 - inset.Y));
             return;
         }
@@ -144,6 +152,12 @@ public sealed class HiddenArcadeView : ModSystem
 
         if (HarborMap.Active)
         {
+            if (HarborSystem.HasGrove)
+            {
+                Rectangle arcade = RoomBounds(Grove.NeonCenter);
+                arcade.Offset(-x, -y);
+                Cover(arcade);
+            }
             if (Main.Camera.ScaledPosition.Y < 500 * 16)
             {
                 if (HarborSystem.HasArcade)
@@ -152,9 +166,9 @@ public sealed class HiddenArcadeView : ModSystem
                     arcade.Offset(-x, -y);
                     Cover(arcade);
                 }
-                for (int id = 0; id < HarborMap.Count; id++)
+                for (int id = 0; id < HarborRooms.Count; id++)
                 {
-                    Rectangle r = HarborCity.Interior(id);
+                    Rectangle r = HarborRooms.Interior(id);
                     Cover(new(r.X * 16 - x, r.Y * 16 - y, r.Width * 16, r.Height * 16));
                 }
             }

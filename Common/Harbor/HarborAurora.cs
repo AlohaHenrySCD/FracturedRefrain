@@ -8,7 +8,7 @@ namespace FracturedRefrain.Common.Harbor;
 
 internal static class HarborAurora
 {
-    private const int Period = StarTideBackdrop.Period;
+    private static int Period => StarTideBackdrop.Period;
     private const float Tau = MathHelper.TwoPi;
 
     // The current moves the camera by one period. Keep both colour and brightness

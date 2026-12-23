@@ -63,7 +63,7 @@ public sealed class SkyAiSession
     public bool WaitingForAck { get; internal set; }
     public int RecruitTicks => Mode == 1 ? Math.Max(0, 120 - Tick) : 0;
     public bool Valid => Boss.NPC.active && Main.npc[BossSlot] == Boss.NPC && Boss.NPC.ModNPC == Boss &&
-        SkyAiEncounterSystem.Get(Kind) == this && SkyAiWorldSystem.InSky;
+        SkyAiEncounterSystem.Get(Kind) == this && SkyAiWorldSystem.IsSiteOpen(Kind);
     public Vector2 At(int u, int v) => SkyAiLayout.World(Center, u, v);
     public bool Inside(Vector2 position) => SkyAiLayout.Arena(Center).Contains(position.ToTileCoordinates());
     internal readonly byte[] Bits = new byte[32];

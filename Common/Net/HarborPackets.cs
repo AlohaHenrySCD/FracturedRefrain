@@ -1,5 +1,7 @@
 using System.IO;
 using FracturedRefrain.Common.Harbor;
+using FracturedRefrain.Common.ShamanGrove;
+using FracturedRefrain.Common.Systems.SkyAi;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -39,7 +41,7 @@ internal static class HarborPackets
                 return;
             HarborPlayer visitor = Main.player[id].GetModPlayer<HarborPlayer>();
             var (west, east) = HarborMap.Limits(visitor.Region);
-            if (visitor.Room < 0 && !visitor.InArcade && !visitor.Sailing && x >= west * 16 && x < east * 16 &&
+            if (visitor.Room < 0 && !visitor.InAnyArcade && !visitor.Sailing && x >= west * 16 && x < east * 16 &&
                 y >= HarborMap.Ceiling * 16 && y < HarborMap.Floor * 16)
                 visitor.Shift(new(x, y));
         }
@@ -47,21 +49,30 @@ internal static class HarborPackets
         {
             int id = reader.ReadByte(), room = reader.ReadByte() - 1;
             byte region = reader.ReadByte(), flags = reader.ReadByte();
-            if (id >= Main.maxPlayers || room >= HarborMap.Count || region > 2)
+            if (id >= Main.maxPlayers || region >= HarborMap.Regions ||
+                room >= 0 && !HarborRooms.Belongs(room, region))
                 return;
-            bool special = (flags & 24) != 0;
-            if (special && (!HarborSystem.HasArcade || room >= 0 || region != 0 || flags is not (10 or 14 or 18)))
-                return;
+            var visitor = Main.player[id].GetModPlayer<HarborPlayer>();
+            bool claude = HarborSystem.HasArcade && room == -1 && region == 0;
             if (size == 13)
             {
                 float x = reader.ReadSingle(), y = reader.ReadSingle();
-                if (flags is 6 or 14 && region == 0 && Main.player[id].active && float.IsFinite(x) && float.IsFinite(y))
-                    Main.player[id].GetModPlayer<HarborPlayer>().ReceiveDoor(room, new(x, y), flags == 14);
+                if ((flags == 6 || flags == 14 && claude) && region == visitor.Region &&
+                    Main.player[id].active && float.IsFinite(x) && float.IsFinite(y))
+                    visitor.ReceiveDoor(room, new(x, y), flags == 14);
                 return;
             }
-            if (flags > 3 && flags is not (10 or 18) || room >= 0 && ((flags & 1) != 0 || region != 0))
+            bool valid = flags switch
+            {
+                <= 3 => room < 0 || (flags & 1) == 0,
+                10 or 18 => claude,
+                34 => room == -1 && region == Grove.Region && HarborSystem.LeafPlaced &&
+                    SkyAiWorldSystem.IsSiteOpen(SkyAiKind.Neon),
+                _ => false
+            };
+            if (!valid)
                 return;
-            Main.player[id].GetModPlayer<HarborPlayer>().ReceiveVisit(room, region, flags);
+            visitor.ReceiveVisit(room, region, flags);
         }
     }
 }

@@ -5,6 +5,7 @@ using System.IO;
 using System.Reflection;
 using FracturedRefrain.Common.Harbor;
 using FracturedRefrain.Common.Net;
+using FracturedRefrain.Common.ShamanGrove;
 using FracturedRefrain.Common.Subworlds;
 using FracturedRefrain.Common.Systems;
 using FracturedRefrain.Common.Systems.SkyAi;
@@ -54,6 +55,9 @@ ContentInstance.Register(new HarborPlayer());
 var travelerTemplate = new FirmamentTraveler();
 typeof(ModPlayer).GetProperty("Index").SetValue(travelerTemplate, (ushort)1);
 ContentInstance.Register(travelerTemplate);
+var groveTemplate = new GrovePlayer();
+typeof(ModPlayer).GetProperty("Index").SetValue(groveTemplate, (ushort)2);
+ContentInstance.Register(groveTemplate);
 var prism = new FirmamentDebugPrism();
 typeof(ModType<Item, ModItem>).GetProperty("Entity").SetValue(prism, new Item { type = ItemID.Count });
 ContentInstance.Register(prism);
@@ -64,7 +68,7 @@ static HarborPlayer MakePlayer(int slot)
     var player = new Player { active = true, whoAmI = slot };
     Main.player[slot] = player;
     var visit = new HarborPlayer();
-    ModPlayer[] mods = [visit, new FirmamentTraveler()];
+    ModPlayer[] mods = [visit, new FirmamentTraveler(), new GrovePlayer()];
     foreach (ModPlayer mod in mods)
         typeof(ModType<Player, ModPlayer>).GetProperty("Entity").SetValue(mod, player);
     typeof(Player).GetField("modPlayers", BindingFlags.NonPublic | BindingFlags.Instance)
@@ -90,9 +94,11 @@ Require(travel.Entries == 0, "Below the rift");
 a.Player.position.Y = 760;
 sky.PostUpdateEverything();
 Require(travel.Entries == 1 && travel.Slot == 0 && HarborMap.Active, "Sky must lead straight to Star Sea");
+NeonTests.RegisterTiles();
 foreach (GenPass pass in starSea.Tasks)
     pass.Apply(new GenerationProgress(), null);
 WorldGen.gen = false;
+NeonTests.VerifyMap();
 WorldGen.Hooks.Initialize();
 WorldGen.Hooks.WorldLoaded();
 WorldGen.mysticLogsEvent.StartNight();
@@ -110,6 +116,12 @@ Require((Main.worldSurface, Main.rockLayer) == layers, "Invalid saved Star Sea l
 WorldGen.Hooks.WorldLoaded();
 WorldGen.mysticLogsEvent.StartNight();
 WorldGen.RangeFrame(HarborMap.Left - 1, 700, HarborMap.Right + 1, HarborMap.Ground + 1);
+WorldGen.RangeFrame(Grove.West, 900, Grove.East, 1120);
+if (args is ["--grove-map", var groveDestination])
+{
+    GrovePreview.Export(groveDestination);
+    return;
+}
 if (args is ["--map", var destination])
 {
     HarborPreview.Export(destination);
@@ -391,7 +403,7 @@ void CheckCrossing(int room, Vector2 target)
     Require(a.Room == room && a.Player.position == target + stride && a.Player.velocity.X == 3f,
         $"Door position and velocity {room}");
     Require(a.Player.Bottom - Main.screenPosition == camera && a.Player.Bottom - Main.screenLastPosition == previous &&
-        Main.BlackFadeIn == 0, $"Door camera {room}");
+        Main.BlackFadeIn == 0, $"Door camera {room}: current={a.Player.Bottom - Main.screenPosition}, previous={a.Player.Bottom - Main.screenLastPosition}, fade={Main.BlackFadeIn}");
 }
 for (byte i = 0; i < HarborMap.Count; i++)
 {
@@ -665,6 +677,8 @@ static void Visit(params byte[] payload) =>
     HarborPackets.Handle(new BinaryReader(new MemoryStream(payload)), 0, PacketType.HarborVisit, payload.Length + 1);
 static void DoorVisit(byte encodedRoom, Vector2 feet, byte flags = 6, byte region = 0) =>
     Visit([0, encodedRoom, region, flags, .. BitConverter.GetBytes(feet.X), .. BitConverter.GetBytes(feet.Y)]);
+Visit(0, 0, 0, 10);
+Require(a.InArcade && !a.InNeonArcade && !a.Lit, "Claude join snapshot");
 Visit(0, 0, 0, 18);
 Require(a.Lit && !a.InArcade, "Socket sync");
 DoorVisit(0, portal, 14);
@@ -702,10 +716,236 @@ Require(a.Room == 5 && a.Player.Bottom == insideFeet, "Door entry reply");
 a.Player.Bottom = outsideFeet;
 a.Constrain();
 Require(a.Room == 5 && a.Player.Bottom == insideFeet, "Delayed street coordinates after door reply");
+// Worlds without a generated grove still expose only their original three routes.
+Main.netMode = NetmodeID.SinglePlayer;
+Require(HarborMap.Regions == 3 && HarborRooms.Count == 14, "No landfall in earlier saves");
+generated["Built"] = generated["Core"] = true;
+system.ClearWorld();
+system.LoadWorldData(generated);
+using (var bytes = new MemoryStream())
+{
+    system.NetSend(new BinaryWriter(bytes));
+    system.ClearWorld();
+    bytes.Position = 0;
+    system.NetReceive(new BinaryReader(bytes));
+    Require(bytes.Position == bytes.Length && bytes.ToArray()[^1] == 0x86 && HarborSystem.HasArcade &&
+        HarborMap.Regions == 4 && HarborRooms.Count == 20 &&
+        HarborMap.Limits(3) == (4050, 5060), "New grove save and WorldData");
+}
+Require(Main.tile[Grove.Fire.X, Grove.Fire.Y - 1].TileType == TileID.Campfire, "Village campfire");
+Require(!Main.tile[Grove.West - 1, HarborMap.Floor - 1].HasTile &&
+    !Main.tile[Grove.East, HarborMap.Floor - 1].HasTile && Grove.Sanctuary(Grove.Fire) &&
+    Grove.Mist(Grove.Fire.X) == 1 && Grove.Mist(HarborShip.Marker(3) / 16) == 0, "Grove edges and atmosphere");
+NeonTests.VerifyMap();
+for (int x = Grove.West; x < Grove.East; x++)
+{
+    int ground = Grove.Surface(x);
+    Require(WorldGen.SolidTile(x, ground) && Main.tile[x, HarborMap.Floor - 1].HasTile, $"Grove floor {x}");
+    Require(HarborMap.InRegion(new Vector2(x * 16, 1000 * 16)) &&
+        StarTide.Submerged(new Vector2(x * 16, 1051 * 16)) == (!Grove.Forest(x) && ground > 1051), $"Tide {x}");
+    if (Grove.Village(x))
+        Require(ground == HarborMap.Ground &&
+            !Collision.SolidCollision(new Vector2(x * 16, ground * 16 - 42), 16, 42), $"Village street {x}");
+}
+foreach (var (left, right, depth) in Grove.Pools)
+{
+    int x = (left + right) / 2;
+    Require(Main.tile[x, Grove.Water].LiquidAmount == 255 && Main.tile[x, Grove.Water + depth].HasTile &&
+        !StarTide.Submerged(new Vector2(x * 16, (Grove.Water + 4) * 16)) &&
+        !Grove.Sanctuary(new(x, Grove.Water)), $"Swamp pool {x}");
+}
+foreach (int direction in new[] { -1, 1 })
+{
+    int start = Grove.Center - direction * (Grove.Stair + 3);
+    Vector2 feet = new(start * 16 + 8, HarborMap.Ground * 16);
+    feet = Walk(feet, direction, 260);
+    Require(feet.Y == Grove.Deck * 16, $"Climb {direction}, {feet}");
+    feet = Walk(feet, direction, 1010);
+    Require(feet.Y == Grove.Deck * 16 && (feet.X / 16 - Grove.Center) * direction > 90, $"Bridge {direction}, {feet}");
+    feet = Walk(feet, direction, 290);
+    Require(feet.Y == HarborMap.Ground * 16 && (feet.X / 16 - Grove.Center) * direction > Grove.Stair,
+        $"Descend {direction}, {feet}");
+    Vector2 lower = Walk(new((Grove.Center - direction * 134) * 16 + 8, HarborMap.Ground * 16), direction, 1420);
+    Require(lower.Y == HarborMap.Ground * 16 && (lower.X / 16 - Grove.Center) * direction > 130, $"Lower street {direction}");
+}
+
+void Voyage(byte target)
+{
+    HarborShip.Handle(a, HarborAction.Board, 0);
+    HarborShip.Handle(b, HarborAction.Board, 0);
+    Require(a.Sailing && b.Sailing && HarborShip.Pilot == 0, "Grove boarding");
+    HarborShip.Handle(a, HarborAction.Sail, 0);
+    for (int tick = 0; tick < 1400; tick++)
+    {
+        HarborShip.Update();
+        a.Constrain();
+        b.Constrain();
+    }
+    Require(HarborShip.AtMarker && HarborShip.Heading == 0, "Grove buoy");
+    HarborShip.Handle(a, HarborAction.Course, 4);
+    Require(a.Sailing && b.Sailing, "Reject route 4");
+    HarborShip.Handle(a, HarborAction.Course, target);
+    Require(HarborShip.Docked && HarborShip.Region == target && a.Region == target && b.Region == target &&
+        !a.Sailing && !b.Sailing && HarborSystem.Near(a.Player, HarborMap.Landing(target)) &&
+        HarborSystem.Near(b.Player, HarborMap.Landing(target)), "Grove shared voyage");
+}
+a.Shore(0);
+b.Shore(0);
+Voyage(3);
+var groveGuard = new GroveGuard();
+Require(!groveGuard.CanPlace(Grove.Pier.X, Grove.Pier.Y - 1, TileID.WoodBlock), "Unobstructed pier");
+static void ShipReply(byte region, float x)
+{
+    byte[] packet = [region, HarborShip.Nobody, 0, .. BitConverter.GetBytes(x)];
+    HarborPackets.Handle(new BinaryReader(new MemoryStream(packet)), 0, PacketType.HarborShip, 8);
+}
+Main.netMode = NetmodeID.MultiplayerClient;
+HarborShip.Reset();
+ShipReply(3, HarborShip.Mooring(3));
+ShipReply(3, HarborShip.Marker(3) + 1);
+ShipReply(3, HarborShip.Mooring(3) - 1);
+ShipReply(4, HarborShip.Mooring(4));
+Require(HarborShip.Region == 3 && HarborShip.Docked, "Ship reply range and region");
+Visit(0, 1, 3, 2);
+Visit(0, 15, 3, 3);
+Visit(0, 21, 3, 2);
+Visit(0, 15, 4, 2);
+Require(a.Room == -1 && a.Region == 3, "Reject unknown, sailing and cross-region rooms");
+Main.netMode = NetmodeID.SinglePlayer;
+Main.myPlayer = 0;
+Require(StarTideBackdrop.Period == Grove.Current * 16 &&
+    HarborAurora.Light(4130 * 16, 1) == HarborAurora.Light((4130 + Grove.Current) * 16, 1), "Grove sky period");
+Require(HarborShip.Mooring(3) > Grove.Pier.X * 16 && HarborShip.Marker(3) > HarborShip.Mooring(3) &&
+    StarTide.Submerged(new(HarborShip.Mooring(3), HarborShip.Waterline)), "East mooring");
+HarborShip.Handle(a, HarborAction.Board, 0);
+HarborShip.Handle(a, HarborAction.Land, 0);
+Require(!a.Sailing && HarborSystem.Near(a.Player, Grove.Pier), "Disembark");
+foreach (int x in new[] { Grove.West + 79, Grove.East - 79 })
+{
+    a.Player.Center = new(x * 16, 1052 * 16);
+    a.Constrain();
+    Require(Math.Abs(a.Player.Center.X - x * 16) == Grove.Current * 16 && a.Player.Center.Y == 1052 * 16 &&
+        Grove.Surface(x) == Grove.Surface((int)a.Player.Center.X / 16), "Grove current");
+}
+a.Player.Bottom = Grove.Fire.ToWorldCoordinates(8, 0);
+HarborShip.Handle(a, HarborAction.Board, 0);
+HarborShip.Handle(a, HarborAction.Ferry, 0);
+Require(a.Region == 3 && !a.Sailing, "Reject boat away from pier");
+// Previous long teleports set the vanilla fade. This fixture has no render ticks to clear it.
+Main.BlackFadeIn = 0;
+for (byte id = HarborMap.Count; id <= Grove.Secret; id++)
+{
+    Rectangle outer = Grove.Interior(id);
+    WorldGen.RangeFrame(outer.Left, outer.Top, outer.Right, outer.Bottom);
+    Require(outer.Top >= 0 && outer.Bottom < 500 && outer.Left >= 4300 && outer.Right <= 5600 &&
+        HarborRooms.RoomAt(outer.Left, outer.Top) == id && HarborRooms.RoomAt(outer.Right - 1, outer.Bottom - 1) == id,
+        $"Tree house bounds {id}");
+    for (int other = 0; other < id; other++)
+        Require(!outer.Intersects(HarborRooms.Interior(other)), "Tree house overlap");
+    Point entry = Grove.Entry(id), door = Grove.Door(id);
+    bool damaged = false;
+    Require(!groveGuard.CanKillTile(entry.X, entry.Y, TileID.LivingWood, ref damaged) &&
+        !groveGuard.CanPlace(door.X, door.Y - 2, TileID.WoodBlock) && !groveGuard.Slope(door.X, door.Y, TileID.Platforms) &&
+        Grove.Sanctuary(entry), $"Grove shell and landing protections {id}");
+    int furniture = 0;
+    for (int x = outer.Left; x < outer.Right; x++)
+    for (int y = outer.Top; y < outer.Bottom; y++)
+    {
+        Tile t = Main.tile[x, y];
+        if (t.HasTile && t.TileType != TileID.Torches && TileObjectData.GetTileData(t) != null && TileObjectData.IsTopLeft(x, y))
+            furniture++;
+    }
+    Require(furniture >= 2 && !guard.CanPlace(entry.X, entry.Y - 2, TileID.WoodBlock), $"Interior furniture and guard {id}");
+    Require(a.FindFloor(door, out Vector2 street), $"Tree door {id}");
+    Require(a.FindFloor(entry, out Vector2 insideSpot), $"Tree house {id}");
+    a.Player.position = street + stride;
+    a.Player.velocity = new(3, 0);
+    Main.screenPosition = a.Player.Bottom - camera;
+    Main.screenLastPosition = a.Player.Bottom - previous;
+    a.Delay = 0;
+    HarborSystem.Handle(a.Player, HarborAction.Door, id);
+    CheckCrossing(id, insideSpot);
+    Rectangle netRoom = outer;
+    netRoom.Inflate(-5, -5);
+    Require(HarborCity.VisibleInterior(id, a.Player.Hitbox) == netRoom, $"Grove cutaway {id}");
+    if (Grove.Treehouse(id))
+    {
+        var house = Grove.Building(id);
+        Require(netRoom.Width == house.Span && netRoom.Height == house.Ridge &&
+            netRoom.Center.X == entry.X && netRoom.Bottom == entry.Y, $"Grove doorway alignment {id}");
+        for (int x = netRoom.Left; x < netRoom.Right; x++)
+        {
+            int h = house.Ceiling(x - entry.X), roof = entry.Y - h - 1;
+            Require(WorldGen.SolidTile(x, roof) && !WorldGen.SolidTile(x, roof + 1) &&
+                !groveGuard.CanKillTile(x, roof, TileID.LivingWood, ref damaged) &&
+                Main.tile[door.X + x - entry.X, door.Y - h].WallType == WallID.Planked,
+                $"Grove profile {id}, column {x}");
+        }
+    }
+    a.Delay = 0;
+    HarborSystem.Handle(a.Player, HarborAction.Service, id);
+    Require(a.Room == id && !HarborSystem.Broken(id), "No ship services or damage flags in a tree house");
+    byte otherId = id == Grove.Secret ? (byte)14 : (byte)(id + 1);
+    b.Player.Bottom = Grove.Door(otherId).ToWorldCoordinates(8, 0);
+    b.Delay = 0;
+    HarborSystem.Handle(b.Player, HarborAction.Door, otherId);
+    Require(b.Room == otherId && HarborRooms.Interior(b.Room).Contains(b.Player.Center.ToTileCoordinates()) &&
+        !a.CanBeTeleportedTo(b.Player.position, "test"), "Grove room isolation");
+    a.Delay = 0;
+    HarborSystem.Handle(a.Player, HarborAction.LeaveRoom, id);
+    CheckCrossing(-1, street);
+    Require(b.Room == otherId && b.Region == 3, "Grove separate exits");
+    b.Leave();
+    Main.netMode = NetmodeID.MultiplayerClient;
+    Vector2 target = entry.ToWorldCoordinates(8, 0);
+    DoorVisit((byte)(id + 1), target, region: 0);
+    Require(a.Room == -1, "Reject grove room in harbour");
+    DoorVisit((byte)(id + 1), target, region: 3);
+    Visit(1, (byte)(otherId + 1), 3, 2);
+    Require(a.Room == id && a.Player.Bottom == target && b.Room == otherId, $"Grove door packets {id}");
+    DoorVisit(0, door.ToWorldCoordinates(8, 0), region: 3);
+    Require(a.Room == -1 && b.Room == otherId && a.Region == 3, "Grove exit packet");
+    Visit(1, 0, 3, 2);
+    Main.netMode = NetmodeID.SinglePlayer;
+}
+GrovePreview.CheckSurround();
+a.Player.Bottom = Grove.Door(Grove.Secret).ToWorldCoordinates(8 + 4 * 16, 0);
+a.Delay = 0;
+HarborSystem.Handle(a.Player, HarborAction.Door, Grove.Secret);
+Require(a.Room == -1, "Secret door discovery range");
+a.Player.Bottom = Grove.Door(14).ToWorldCoordinates(8, 0);
+a.Enter(14);
+for (int dx = -7; dx <= 7; dx++)
+    Main.tile[Grove.Door(14).X + dx, HarborMap.Ground].ClearTile();
+a.Leave();
+Require(a.Room == -1 && a.Region == 3 && HarborSystem.Near(a.Player, Grove.Pier), "Obstructed return to grove pier");
+Main.netMode = NetmodeID.MultiplayerClient;
+Grove.Generate();
+Require(!Main.tile[Grove.Door(14).X, HarborMap.Ground].HasTile, "Client must not regenerate the village");
+Main.netMode = NetmodeID.SinglePlayer;
+Require(WorldGen.SolidTile(Grove.Altar.X, Grove.Altar.Y) &&
+    !Main.tile[Grove.Altar.X, Grove.Altar.Y - 1].HasTile, "Empty leaf altar");
+a.Shore(3);
+b.Shore(3);
+HarborShip.Handle(b, HarborAction.Ferry, 0);
+Require(b.Region == 0 && a.Region == 3 && HarborShip.Region == 3, "Solo ferry");
+b.Shore(3);
+Voyage(0);
+Console.WriteLine("PASS  Grove shores, marshes, tide boundary, both stairs and bridge, six interiors, door packets, two players, ship and ferry");
+
+GroveTests.Run(a, b);
+NeonTests.Run(a, b, starSea);
+
 foreach (string lang in new[] { "zh-Hans", "en-US" })
     foreach (string module in new[] { "Harbor", "HarborResidents", "ShamanGrove", "Items", "Subworlds" })
-        Hjson.HjsonValue.Load($"Localization/{lang}/Mods.FracturedRefrain.{module}.hjson");
-Console.WriteLine("PASS  Star Sea bounds, world load, night scan, saved layers, sky and prism, return gate and cooldown, localization, street and indoor stairs, star tide, 14 terraces, furnished rooms and cutaways, door camera and packets, six save and WorldData layouts, tavern trades, Claude arcade, pier surfacing, crossing and boarding, two travellers, currents and three routes");
+    {
+        var root = Hjson.HjsonValue.Load($"Localization/{lang}/Mods.FracturedRefrain.{module}.hjson");
+        if (module == "Harbor")
+            foreach (string key in new[] { "Socket", "EnterArcade", "LeaveArcade", "TradeLeaf", "TradeFlame",
+                "LeafSlot", "PlaceLeaf", "EnterNeon", "LeaveNeon" })
+                Require(!string.IsNullOrWhiteSpace(root[key]), $"Missing {lang} Harbor.{key}");
+    }
+Console.WriteLine("PASS  Star Sea bounds, world load, night scan, saved layers, sky and prism, return gate and cooldown, localization, street and indoor stairs, star tide, 14 terraces, furnished rooms and cutaways, door camera and packets, six save and WorldData layouts, tavern trades, Claude arcade, pier surfacing, crossing and boarding, two travellers, currents and four routes");
 
 sealed class Travel : IHarborTravel, IFirmamentTravel
 {

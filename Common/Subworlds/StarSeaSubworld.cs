@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using FracturedRefrain.Common.Harbor;
 using FracturedRefrain.Common.Systems;
+using FracturedRefrain.Common.Systems.SkyAi;
 using SubworldLibrary;
 using Terraria;
 using Terraria.GameContent.Generation;
@@ -27,6 +28,7 @@ public sealed class StarSeaSubworld : Subworld, IHarborTravel
         SetWorldLayers();
         HarborMap.Generate();
         HarborMap.BuildLandfalls();
+        SkyAiWorldSystem.EnsureNeon();
         progress.Set(1);
     })];
 
@@ -44,6 +46,7 @@ public sealed class StarSeaSubworld : Subworld, IHarborTravel
             !(Main.worldSurface >= HarborMap.Floor && Main.worldSurface < Main.rockLayer &&
               Main.rockLayer < Main.UnderworldLayer))
             SetWorldLayers();
+        SkyAiWorldSystem.EnsureNeon();
         base.PostReadFile();
     }
 
@@ -61,6 +64,7 @@ public sealed class StarSeaSubworld : Subworld, IHarborTravel
 
     public override void CopyMainWorldData() => SubworldSystem.CopyWorldData(Key, new TagCompound
     {
+        ["SkyAiGoodWorld"] = Main.getGoodWorld,
         ["Mode"] = Main.GameMode, ["Hardmode"] = Main.hardMode, ["MoonLord"] = NPC.downedMoonlord
     });
 
@@ -69,6 +73,7 @@ public sealed class StarSeaSubworld : Subworld, IHarborTravel
         if (!HarborMap.Active)
             return;
         TagCompound data = SubworldSystem.ReadCopiedWorldData<TagCompound>(Key);
+        SkyAiWorldSystem.SkyAiGoodWorld = data.GetBool("SkyAiGoodWorld");
         Main.GameMode = data.GetInt("Mode");
         Main.hardMode = data.GetBool("Hardmode");
         NPC.downedMoonlord = data.GetBool("MoonLord");

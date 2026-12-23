@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using FracturedRefrain.Common.ShamanGrove;
+using FracturedRefrain.Content.Items.ShamanGrove;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.GameContent;
@@ -74,11 +76,15 @@ public sealed class HarborInterface : ModSystem
         {
             HarborAction.Socket or HarborAction.EnterArcade => HarborArcade.Door,
             HarborAction.LeaveArcade => HarborArcade.Entry,
-            HarborAction.Door => HarborCity.Door(id),
-            _ => HarborCity.Entry(id)
+            HarborAction.LeafAltar => Grove.Altar,
+            HarborAction.LeaveNeon => Grove.NeonExit,
+            HarborAction.Door => HarborRooms.Door(id),
+            _ => HarborRooms.Entry(id)
         };
         Vector2 delta = cursor - door.ToWorldCoordinates(8, 0);
-        if (Math.Abs(delta.X) > 52 || delta.Y is < -130 or > 0)
+        if (action == HarborAction.LeafAltar
+            ? Math.Abs(delta.X) > 64 || delta.Y is < -56 or > 32
+            : Math.Abs(delta.X) > 52 || delta.Y is < -130 or > 0)
             return;
         Main.mouseRightRelease = false;
         Main.LocalPlayer.mouseInterface = true;
@@ -108,10 +114,23 @@ public sealed class HarborInterface : ModSystem
                 DoorButton(cx, y, width, Text("LeaveArcade"), HarborAction.LeaveArcade, 0);
             return true;
         }
+        if (visit.InNeonArcade)
+        {
+            if (HarborSystem.Near(player, Grove.NeonExit))
+                DoorButton(cx, y, width, Text("LeaveNeon"), HarborAction.LeaveNeon, 0);
+            return true;
+        }
+        if (visit.Room == Grove.Secret && HarborSystem.Near(player, Grove.Altar))
+        {
+            string key = HarborSystem.LeafPlaced ? "EnterNeon" :
+                player.HasItem(ModContent.ItemType<EmeraldLeaf>()) ? "PlaceLeaf" : "LeafSlot";
+            DoorButton(cx, y, width, Text(key), HarborAction.LeafAltar, 0);
+            return true;
+        }
         if (visit.Room >= 0)
         {
             int room = visit.Room;
-            if (HarborSystem.Broken(room) || HarborSystem.Near(player, HarborCity.Entry(room)))
+            if (HarborSystem.Broken(room) || HarborSystem.Near(player, HarborRooms.Entry(room)))
                 DoorButton(cx, y, width, Text("LeaveRoom"), HarborAction.LeaveRoom, room);
             return true;
         }
@@ -122,6 +141,13 @@ public sealed class HarborInterface : ModSystem
             Button(cx, y, width, Text("Board"), HarborAction.Board);
             return true;
         }
+        if (visit.Region == Grove.Region)
+            for (int id = HarborMap.Count; id < HarborRooms.Count; id++)
+                if (Grove.NearDoor(player, id))
+                {
+                    DoorButton(cx, y, width, Text("Visit") + "  " + Text("Grove" + id), HarborAction.Door, id);
+                    break;
+                }
         if (visit.Region != 0)
             return true;
         if (HarborSystem.HasArcade && visit.CanLight)
@@ -137,7 +163,7 @@ public sealed class HarborInterface : ModSystem
         }
         for (int id = 0; id < HarborMap.Count; id++)
         {
-            if (!HarborSystem.Near(player, HarborCity.Door(id)))
+            if (!HarborSystem.Near(player, HarborRooms.Door(id)))
                 continue;
             bool closed = HarborSystem.Broken(id);
             string title = Text(closed ? "Restore" : "Visit") + "  " + HarborResident.NameOf(id);
@@ -153,10 +179,10 @@ public sealed class HarborInterface : ModSystem
         if (HarborShip.AtMarker && HarborShip.Heading == 0 && captain)
         {
             int top = Main.screenHeight / 2 - 82;
-            Fill(new(x - width / 2 - 9, top - 24, width + 18, 191), Ink * .92f);
+            Fill(new(x - width / 2 - 9, top - 24, width + 18, 191 + (HarborMap.Regions - 3) * 43), Ink * .92f);
             Label(Text("Chart"), x, top, Foam, width);
             int row = top + 39;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < HarborMap.Regions; i++)
             {
                 if (i == visit.Region)
                     continue;

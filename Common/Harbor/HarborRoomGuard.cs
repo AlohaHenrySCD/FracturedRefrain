@@ -18,15 +18,15 @@ public sealed class HarborRoomGuard : GlobalTile
             return true;
         if (HarborArcade.Protected(new Point(x, y)))
             return false;
-        int id = HarborCity.RoomAt(x, y, 5);
+        int id = HarborRooms.RoomAt(x, y, 5);
         if (id < 0)
             return true;
-        Point door = HarborCity.Entry(id);
+        Point door = HarborRooms.Entry(id);
         if (x >= door.X - 3 && x <= door.X + 3 && y >= door.Y - 5 && y <= door.Y)
             return false;
         if (type == TileID.Platforms || !Main.tileFrameImportant[type])
             return true;
-        Rectangle inner = HarborCity.Interior(id);
+        Rectangle inner = HarborRooms.Interior(id);
         inner.Inflate(-5, -5);
         return inner.Contains(x, y);
     }

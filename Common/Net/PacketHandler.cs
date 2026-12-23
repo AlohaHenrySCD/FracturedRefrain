@@ -137,6 +137,11 @@ internal static class PacketHandler
             return;
 
         PacketType type = (PacketType)reader.ReadByte();
+        if (type is PacketType.GroveTalk or PacketType.GroveResult or PacketType.GroveLoad)
+        {
+            GrovePackets.Handle(reader, whoAmI, type, size);
+            return;
+        }
         if (type is PacketType.HarborRequest or PacketType.HarborVisit or
             PacketType.HarborShip or PacketType.HarborExit or PacketType.HarborCurrent)
         {

@@ -136,7 +136,7 @@ internal static partial class HarborCity
     // opens a recess, before an occupant or an item can fall behind the mask.
     internal static Rectangle VisibleInterior(int id, Rectangle occupant)
     {
-        Rectangle room = Interior(id);
+        Rectangle room = HarborRooms.Interior(id);
         Rectangle hall = room;
         hall.Inflate(-Shell, -Shell);
         Rectangle pixels = new(hall.X * 16, hall.Y * 16, hall.Width * 16, hall.Height * 16);

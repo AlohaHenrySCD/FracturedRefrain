@@ -34,4 +34,7 @@ internal enum PacketType : byte
     HarborShip = 30,
     HarborExit = 31,
     HarborCurrent = 32,
+    GroveTalk = 33,
+    GroveResult = 34,
+    GroveLoad = 35,
 }
