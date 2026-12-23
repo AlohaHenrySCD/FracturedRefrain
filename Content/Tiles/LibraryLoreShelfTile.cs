@@ -1,3 +1,4 @@
+using FracturedRefrain.Common.Players;
 using FracturedRefrain.Common.Systems;
 using Terraria;
 using Terraria.ID;
@@ -6,8 +7,6 @@ namespace FracturedRefrain.Content.Tiles;
 
 public sealed class LibraryLoreShelfTile : LibraryFurniture
 {
-    private int page;
-
     public override void SetStaticDefaults()
     {
         base.SetStaticDefaults();
@@ -18,8 +17,7 @@ public sealed class LibraryLoreShelfTile : LibraryFurniture
     {
         if (Main.netMode == NetmodeID.Server)
             return false;
-        GrandLibraryWorldSystem.Tell(Main.LocalPlayer, "Lore" + page);
-        page = (page + 1) % 9;
+        Main.LocalPlayer.GetModPlayer<PrehardmodeCluesPlayer>().Browse(i, j);
         return true;
     }
 }

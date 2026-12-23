@@ -1,3 +1,7 @@
+RehearsalBall.DisplayName: Rehearsal Ball
+BellStep.DisplayName: Bell Pad
+ChalkStroke.DisplayName: Chalk Stroke
+ClockworkPlaneMinion.DisplayName: Clockwork Plane
 FrostForkProj.DisplayName: Frost Fork
 LoongThunderOrb.DisplayName: Thunder Pearl
 LoongLightningStrike.DisplayName: Skybolt
@@ -83,3 +87,8 @@ GlitchBomb.DisplayName: "Cross Bomb"
 GlitchCoin.DisplayName: "Spinning Arcade Token"
 GlitchBeam.DisplayName: "Distortion Beam"
 LucidRetakeStar.DisplayName: Return to Sender
+
+SodaMarble.DisplayName: Soda Marble
+ClockworkRabbitPet.DisplayName: Little Clockwork Rabbit
+
+ShakingSoda.DisplayName: Shaking Soda

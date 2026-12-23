@@ -1,3 +1,8 @@
+ClockworkPlaneBuff: {
+    DisplayName: 发条小飞机
+    Description: 小飞机正在为你护航
+}
+
 ThunderInfusionBuff: {
     DisplayName: "雷元灌注"
     Description: "全伤害提高 5%，带有雷属性标记"
@@ -41,4 +46,9 @@ OverdueSlowBuff: {
 FadedDraftBuff: {
     DisplayName: "褪色草稿"
     Description: "防御降低 25，伤害减免降低 10 个百分点"
+}
+
+ClockworkRabbitPetBuff: {
+    DisplayName: 小发条兔
+    Description: 它一步也没落下
 }

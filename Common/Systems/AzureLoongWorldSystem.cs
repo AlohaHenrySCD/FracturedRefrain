@@ -3,7 +3,9 @@ using FracturedRefrain.Content.NPCs.Bosses.AzureLoong;
 using FracturedRefrain.Content.NPCs.Town;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Chat;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
@@ -40,8 +42,14 @@ public sealed class AzureLoongWorldSystem : ModSystem
             return;
 
         Fate = choice;
+        string line = "Mods.FracturedRefrain.LoongStory." + (choice == AzureLoongFate.Slain ? "Farewell" : "Shelter");
         if (Main.netMode == NetmodeID.Server)
+        {
             NetMessage.SendData(MessageID.WorldData);
+            ChatHelper.BroadcastChatMessage(NetworkText.FromKey(line), Color.Aquamarine);
+        }
+        else
+            Main.NewText(Language.GetTextValue(line), Color.Aquamarine);
 
         if (choice == AzureLoongFate.Slain)
         {

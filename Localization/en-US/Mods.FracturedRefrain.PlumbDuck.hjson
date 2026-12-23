@@ -1,0 +1,16 @@
+Items: {
+    PlumbDuck: {
+        DisplayName: Plumb Duck
+        Tooltip:
+            '''
+            Left-click a clear spot in sight within 12 tiles to set the reel. Right-click to reel it in
+            Counts whole tiles down to the first block, platform or liquid surface
+            54+ means the line ran out. A reading doesn't guarantee a safe landing
+            One per player. Lasts 12 seconds. Reusable
+            '''
+    }
+}
+
+Projectiles: {
+    DuckPlummet.DisplayName: Duck Plummet
+}

@@ -1,0 +1,21 @@
+Items: {
+    LateInvitation: {
+        DisplayName: 迟到请柬
+        Tooltip:
+            '''
+            击败世界吞噬怪或克苏鲁之脑后，在主世界地表召唤发条兔先生
+            昼夜皆可，不会消耗
+            “请准时迟到。”
+            '''
+    }
+}
+
+NPCs: {
+    ClockworkRabbitBoss.DisplayName: 发条兔先生
+}
+
+Projectiles: {
+    RabbitButton.DisplayName: 黄铜纽扣
+}
+
+Bestiary: 他总是赶得太急，连马甲上的纽扣都跟不上。只要倒着再走一遍，就能赶上昨天的约会了。

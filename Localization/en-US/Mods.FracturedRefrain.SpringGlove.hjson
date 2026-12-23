@@ -1,0 +1,15 @@
+Items: {
+    SpringGlove: {
+        DisplayName: Spring Glove
+        Tooltip:
+            '''
+            Hold to throw punches up to 8 tiles away
+            First contact while the white star shines deals 50% more damage and extra knockback
+            Each punch hits an enemy only once and deals no damage on the way back
+            '''
+    }
+}
+
+Projectiles: {
+    SpringFist.DisplayName: Spring Punch
+}

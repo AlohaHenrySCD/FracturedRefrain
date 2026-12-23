@@ -1,3 +1,34 @@
+BounceBell: {
+    DisplayName: 弹跳铃
+    Tooltip:
+        '''
+        在光标处、地面上方 3 格内放一枚踏点，持续 4 秒，每人限放 1 枚
+        自己或友军从上方落下可踩响一次，向上弹约 5 格
+        每次弹起后要先落地，再等 12 秒才能踩响下一枚
+        不会恢复额外跳跃次数，也不防摔
+        “铃响了，轮到你上场啦！”
+        '''
+}
+
+TruantChalk: {
+    DisplayName: 逃课粉笔
+    Tooltip:
+        '''
+        按住画一笔，松开或画满后朝光标发射，轻点可射出短横线
+        最多画 10 格或 0.7 秒，笔迹飞行 18 格，每个敌人只会被同一笔击中一次
+        “严禁在墙上乱涂乱画。”
+        '''
+}
+
+ClockworkPlane: {
+    DisplayName: 发条小飞机
+    Tooltip:
+        '''
+        召唤小飞机编队俯冲，右键指定攻击目标
+        “起飞前请确认附近没有吊扇。”
+        '''
+}
+
 RefrainBlade: {
     DisplayName: 回响之刃
     Tooltip: 刃上一线薄霜，挥过仍有余音
@@ -322,4 +353,38 @@ LucidSnapshotCase: {
 		长按 [C] 0.75 秒翻过这一页，撕掉附近敌人和敌弹（与摄影共享 14 秒冷却）
 		“要是醒来以后你还记得我，那就算我也去过你的世界了。”
 		'''
+}
+
+ClockworkRabbitBag: {
+    DisplayName: 宝藏袋（发条兔先生）
+    Tooltip: 右键打开
+}
+
+ClockworkRabbitEars: {
+    DisplayName: 发条兔耳
+    Tooltip: 每晚都得把左耳掰正
+}
+
+RabbitWindingKey: {
+    DisplayName: 兔子发条钥匙
+    Tooltip: 召唤一只小发条兔跟着你
+}
+
+StoppedPocketWatch: {
+    DisplayName: 停摆怀表
+    Tooltip:
+        '''
+        表链完好无缺
+        在微光水边右键背包里的怀表，试着打开表盖
+        '''
+}
+
+MarbleSoda: {
+    DisplayName: 弹珠汽水
+    Tooltip:
+        '''
+        不消耗弹药。弹珠碰到实墙可反弹一次，反弹后伤害提高 40%
+        按住右键摇晃 0.9 秒，听到叮声后松手，散射 5 颗伤害为 55% 的弹珠
+        每个敌人最多被同一波散射击中两次，开瓶后消气 1 秒
+        '''
 }

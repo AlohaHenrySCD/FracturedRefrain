@@ -1,0 +1,21 @@
+Items: {
+    LateInvitation: {
+        DisplayName: Late Invitation
+        Tooltip:
+            '''
+            Summons Mr. Clockwork Rabbit on the surface of the main world after defeating the Eater of Worlds or Brain of Cthulhu
+            Works day or night. Not consumable
+            'Please be late on time.'
+            '''
+    }
+}
+
+NPCs: {
+    ClockworkRabbitBoss.DisplayName: Mr. Clockwork Rabbit
+}
+
+Projectiles: {
+    RabbitButton.DisplayName: Brass Button
+}
+
+Bestiary: He's in such a hurry that even his waistcoat buttons can't keep up. One more trip backwards and he'll be just in time for yesterday's appointment.

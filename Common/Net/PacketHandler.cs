@@ -4,6 +4,7 @@ using FracturedRefrain.Common.Players;
 using FracturedRefrain.Common.Systems;
 using FracturedRefrain.Common.Visuals;
 using FracturedRefrain.Content.Items.Tools;
+using FracturedRefrain.Content.Items.Consumables;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -137,6 +138,34 @@ internal static class PacketHandler
             return;
 
         PacketType type = (PacketType)reader.ReadByte();
+        if (type == PacketType.LibraryReadShelf)
+        {
+            if (size == 5 && Main.netMode == NetmodeID.Server && Netplay.Clients[whoAmI].State == 10)
+                Main.player[whoAmI].GetModPlayer<PrehardmodeCluesPlayer>().ReadShelf(reader.ReadInt16(), reader.ReadInt16());
+            return;
+        }
+        if (type == PacketType.PersonalClueScene)
+        {
+            if (size == 2 && Main.netMode == NetmodeID.MultiplayerClient)
+                Main.LocalPlayer.GetModPlayer<PrehardmodeCluesPlayer>().ReceiveScene((InvestigationClue)reader.ReadByte());
+            return;
+        }
+        if (type is PacketType.RehearsalJoin or PacketType.BellPlace or PacketType.BellBounce)
+        {
+            RehearsalPackets.Handle(reader, whoAmI, type, size);
+            return;
+        }
+        if (type is PacketType.RabbitWatchInspect or PacketType.RabbitWatchOpen)
+        {
+            if (size == 2)
+                RabbitWatchSystem.Handle(type, whoAmI, reader.ReadByte());
+            return;
+        }
+        if (type is PacketType.LoongInspect or PacketType.LoongReflection)
+        {
+            LoongInvestigationSystem.Handle(reader, whoAmI, type, size);
+            return;
+        }
         if (type is PacketType.LucidBossBar or PacketType.LucidPage or PacketType.LucidMetaResult or PacketType.LucidRetake)
         {
             LucidMetaPackets.Handle(reader, whoAmI, type, size);
@@ -154,6 +183,8 @@ internal static class PacketHandler
                 FirmamentEffects.Play();
             else if (size == 1 && type == PacketType.FirmamentExit)
                 ShatteredFirmamentSystem.Exit();
+            else if (size == 1 && type == PacketType.MidnightTrain)
+                Main.LocalPlayer.GetModPlayer<MidnightTrainPlayer>().ReceiveTicket();
             else if (size == 2 && type == PacketType.LucidRealityShutter)
             {
                 byte casterWhoAmI = reader.ReadByte();
@@ -244,6 +275,9 @@ internal static class PacketHandler
     {
         switch (type)
         {
+            case PacketType.ClockworkRabbitSummon:
+                LateInvitation.TrySummon(player);
+                break;
             case PacketType.BlankNotebookSummon:
                 GrandLibraryWorldSystem.TrySummonBlankNotebook(player);
                 break;

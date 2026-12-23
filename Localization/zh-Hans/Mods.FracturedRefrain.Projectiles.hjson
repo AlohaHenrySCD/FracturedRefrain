@@ -1,3 +1,7 @@
+RehearsalBall.DisplayName: 彩排花球
+BellStep.DisplayName: 响铃踏点
+ChalkStroke.DisplayName: 粉笔笔迹
+ClockworkPlaneMinion.DisplayName: 发条小飞机
 FrostForkProj.DisplayName: 寒冰叉
 LoongThunderOrb.DisplayName: 龙珠雷球
 LoongLightningStrike.DisplayName: 青霄落雷
@@ -83,3 +87,8 @@ GlitchBomb.DisplayName: "十字炸弹"
 GlitchCoin.DisplayName: "旋转街机币"
 GlitchBeam.DisplayName: "失真光柱"
 LucidRetakeStar.DisplayName: 寄回上一页
+
+SodaMarble.DisplayName: 汽水弹珠
+ClockworkRabbitPet.DisplayName: 小发条兔
+
+ShakingSoda.DisplayName: 摇晃的汽水
