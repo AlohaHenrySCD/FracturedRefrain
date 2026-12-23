@@ -16,7 +16,10 @@ public sealed class InvestigationGuideGlobalNPC : GlobalNPC
             return;
 
         InvestigationHint hint = InvestigationWorldSystem.GuideHint;
-        if (hint != InvestigationHint.None && Main.rand.NextBool(4))
-            chat = Language.GetTextValue($"Mods.FracturedRefrain.Investigation.Guide.{hint}");
+        if (hint == InvestigationHint.None)
+            return;
+
+        string aside = Language.GetTextValue($"Mods.FracturedRefrain.Investigation.Guide.{hint}");
+        chat = string.IsNullOrWhiteSpace(chat) ? aside : $"{chat} {aside}";
     }
 }
