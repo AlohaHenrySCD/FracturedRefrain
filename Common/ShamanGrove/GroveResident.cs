@@ -1,6 +1,7 @@
 using System;
 using FracturedRefrain.Common.Harbor;
 using FracturedRefrain.Common.Net;
+using FracturedRefrain.Content.Items.ShamanGrove;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -174,16 +175,28 @@ internal abstract class GroveResident(byte id) : ModNPC
     public override bool PreHoverInteract(bool mouseIntersects) => SameSpace(Main.LocalPlayer);
     public override bool CanChat() => Main.netMode != NetmodeID.Server && CanTalk(Main.LocalPlayer);
 
+    private const string Apothecary = "Herbs";
+
+    public override void AddShops()
+    {
+        if (Id == 0)
+            new NPCShop(Type, Apothecary).Add<MiasmaPotion>().Register();
+    }
+
     public override void SetChatButtons(ref string button, ref string button2)
     {
         button = Language.GetTextValue("Mods.FracturedRefrain.ShamanGrove.Listen");
-        button2 = "";
+        button2 = Id == 0 ? Language.GetTextValue("Mods.FracturedRefrain.ShamanGrove.Buy") : "";
     }
 
     public override void OnChatButtonClicked(bool firstButton, ref string shopName)
     {
-        if (firstButton && CanChat())
+        if (!CanChat())
+            return;
+        if (firstButton)
             Main.npcChatText = GetChat();
+        else if (Id == 0)
+            shopName = Apothecary;
     }
 
     private int line;

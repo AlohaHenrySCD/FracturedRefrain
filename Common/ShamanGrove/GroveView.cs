@@ -18,8 +18,15 @@ public sealed class GroveView : ModSystem
     {
         private readonly Dictionary<Image, Texture2D> cache = new();
 
-        internal Texture2D Get(Image image)
+        private bool wide;
+
+        private Texture2D Get(Image image)
         {
+            if (wide != HarborSystem.WideShore)
+            {
+                Dispose();
+                wide = HarborSystem.WideShore;
+            }
             if (!cache.TryGetValue(image, out Texture2D texture) || texture.IsDisposed)
             {
                 texture = new Texture2D(Main.instance.GraphicsDevice, image.Width, image.Height);
@@ -41,7 +48,7 @@ public sealed class GroveView : ModSystem
     }
 
     private static readonly Scene Village = new();
-    internal static float Mist => HarborSystem.HasGrove ? Grove.Mist(Main.LocalPlayer.Center.X / 16) : 0;
+    internal static float Mist => HarborSystem.HasGrove ? Grove.Mist(Main.LocalPlayer.Center) : 0;
 
     public override void Unload() => Main.QueueMainThreadAction(Village.Dispose);
 
@@ -51,18 +58,7 @@ public sealed class GroveView : ModSystem
         if (view.Top < area.Top)
             batch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(view.X, view.Y, view.Width, area.Top - view.Top),
                 new Color(20, 23, 45) * mist);
-        if (view.Bottom > area.Bottom)
-            batch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(view.X, area.Bottom, view.Width, view.Bottom - area.Bottom),
-                new Color(38, 19, 47) * mist);
-        Texture2D image = Village.Get(new(GroveScene.Plate.Sky));
-        for (int i = -1; i <= 1; i++)
-        {
-            Rectangle panel = area;
-            panel.X += i * area.Width;
-            if (view.Intersects(panel))
-                batch.Draw(image, panel, null, Color.White * mist, 0, Vector2.Zero,
-                    i == 0 ? SpriteEffects.None : SpriteEffects.FlipHorizontally, 0);
-        }
+        Village.Sky(Main.screenPosition.ToPoint(), view, mist);
     }
 
     private static Rectangle View => Rectangle.Union(new Rectangle(0, 0, Main.screenWidth, Main.screenHeight),
@@ -136,34 +132,79 @@ public sealed class GroveView : ModSystem
         Lighting.AddLight(Grove.Fire.ToWorldCoordinates(8, -36), 1.4f, .66f, .21f);
         for (int id = HarborMap.Count; id < Grove.Secret; id++)
             Lighting.AddLight(Grove.Door(id).ToWorldCoordinates(8, -48), .98f, .52f, .21f);
-        foreach (var (left, right, _) in Grove.Pools)
-            for (int x = left + 4; x < right; x += 9)
-                Lighting.AddLight(x, Grove.Water, .35f, .08f, .53f);
+        if (Main.LocalPlayer.GetModPlayer<HarborPlayer>().Sailing)
+            return;
+        foreach (Rectangle line in Surfaces(Main.screenPosition.ToPoint()))
+        {
+            if (line.X / 16 % 5 == 0)
+                Lighting.AddLight(line.Center.ToVector2(), .075f, .23f, .16f);
+            if (!Main.gamePaused && Main.rand.NextBool(160))
+            {
+                Dust bubble = Dust.NewDustPerfect(line.Center.ToVector2(), DustID.BubbleBurst_Green,
+                    new Vector2(.15f, -.55f), 80, Scale: .65f);
+                bubble.noGravity = true;
+            }
+        }
     }
 
-    // Tint only the remaining water. Draining a basin exposes its real bottom.
+    // Only an exposed waterline can emit light, vapour or particles.
+    internal static Rectangle Waterline(int x, int y)
+    {
+        if (!Grove.IsCursedWater(new(x, y)))
+            return default;
+        Tile above = Main.tile[x, y - 1], tile = Main.tile[x, y];
+        if (above.LiquidAmount != 0 || above.HasUnactuatedTile &&
+            Main.tileSolid[above.TileType] && !Main.tileSolidTop[above.TileType])
+            return default;
+        if (tile.HasUnactuatedTile && tile.BottomSlope && Main.tileSolid[tile.TileType] &&
+            !Main.tileSolidTop[tile.TileType])
+            return default;
+        int top = 16 - Grove.WaterHeight(tile);
+        int left = 16, right = 0, height = 2;
+        for (int u = 0; u < 16; u++)
+        {
+            var (start, end) = Grove.WaterSpan(tile, u);
+            if (start != top || end <= top)
+                continue;
+            left = Math.Min(left, u);
+            right = u + 1;
+            height = Math.Min(height, end - top);
+        }
+        return left >= right ? default : new(x * 16 + left, y * 16 + top, right - left, height);
+    }
+
+    private static IEnumerable<Rectangle> Surfaces(Point camera)
+    {
+        Rectangle view = View;
+        view.Offset(camera);
+        foreach (var (left, right, depth) in Grove.Pools)
+        for (int x = Math.Max(left, view.Left / 16); x <= Math.Min(right, view.Right / 16); x++)
+        for (int y = Grove.Water; y < Grove.Water + depth; y++)
+        {
+            Rectangle line = Waterline(x, y);
+            if (!line.IsEmpty && line.Intersects(view))
+                yield return line;
+        }
+    }
+
     internal static void Pools(SpriteBatch batch, Point camera, float time)
     {
+        if (Main.netMode == NetmodeID.Server || !Grove.Active || Main.LocalPlayer.GetModPlayer<HarborPlayer>().Sailing)
+            return;
         Texture2D pixel = TextureAssets.MagicPixel.Value;
-        foreach (var (left, right, depth) in Grove.Pools)
-        for (int x = left; x <= right; x++)
+        foreach (Rectangle surface in Surfaces(camera))
         {
-            int u = x * 16 - camera.X;
-            if (u < -16 || u > Main.screenWidth)
-                continue;
-            for (int y = Grove.Water; y < Grove.Water + depth; y++)
-            {
-                Tile t = Main.tile[x, y];
-                if (t.LiquidType != LiquidID.Water || t.LiquidAmount == 0)
-                    continue;
-                int height = (t.LiquidAmount + 15) / 16, top = (y + 1) * 16 - height - camera.Y;
-                batch.Draw(pixel, new Rectangle(u, top, 16, height), new Color(68, 17, 87) * .69f);
-                if (Main.tile[x, y - 1].LiquidAmount == 0)
-                {
-                    float glow = .63f + .32f * MathF.Sin(time * 2 + x * .62f);
-                    batch.Draw(pixel, new Rectangle(u, top, 16, 3), new Color(219, 122, 253) * glow);
-                }
-            }
+            Rectangle line = surface;
+            line.Offset(-camera.X, -camera.Y);
+            float phase = time * 2 + surface.X * .038f;
+            float pulse = .5f + .5f * MathF.Sin(phase);
+            batch.Draw(pixel, line, new Color(100, 238, 163) * (.19f + .42f * pulse));
+            int wave = (int)(line.Width * (.2f + .55f * pulse));
+            batch.Draw(pixel, new Rectangle(line.X, line.Y, wave, 1), new Color(123, 248, 184, 0) * .4f);
+            int haze = 3 + (int)(6 * pulse);
+            for (int j = 1; j <= haze; j++)
+                batch.Draw(pixel, new Rectangle(line.X, line.Y - j, line.Width, 1),
+                    new Color(88, 181, 137) * (.155f * (1 - j / (haze + 1f))));
         }
     }
 }

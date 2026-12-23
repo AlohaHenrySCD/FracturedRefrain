@@ -75,3 +75,17 @@ CursedBoneArrow.DisplayName: 诅咒骨箭
 CursedOrb.DisplayName: 诅咒法球
 CursedFamiliar.DisplayName: 诅咒小灵仆
 CursedLash.DisplayName: 荆咒长鞭
+
+Buy: 买药
+MiasmaPotion: {
+	DisplayName: 抗瘴药剂
+	Tooltip: 解除林泽侵蚀，并在 5 分钟内免疫
+}
+MiasmaWard: {
+	DisplayName: 抗瘴
+	Description: 免疫林泽侵蚀
+}
+GroveErosion: {
+	DisplayName: 林泽侵蚀
+	Description: 移动速度降低 12%，停止自然回血，每秒损失 6 点生命
+}

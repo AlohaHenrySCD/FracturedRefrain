@@ -19,7 +19,7 @@ internal static class GrovePreview
         HarborPreview.Save(map, Grove.East - Grove.West, Top + Depth, Path.Combine(folder, "map.png"));
         var scene = new Preview(Width, Height, Scale);
         Point camera = new(left * 16, top * 16);
-        scene.Sky(camera);
+        scene.Sky(camera, GroveScene.Landscape(camera), 1);
         scene.Street(camera, new(0, 0, Width * 16 / Scale, Height * 16 / Scale));
         var pixels = scene.Pixels;
         var random = new Random(745);
@@ -43,9 +43,13 @@ internal static class GrovePreview
                 ref Color p = ref pixels[index];
                 if (y >= HarborMap.Sea && !Grove.Forest(x))
                     p = j == 0 && y == HarborMap.Sea ? new(107, 215, 232) : new(25, 47, 84);
-                if (tile.LiquidAmount > 0)
-                    p = j == 0 && y == Grove.Water ? new(192, 106, 215) :
-                        Color.Lerp(p, new Color(70, 20, 92), .81f);
+                if (tile.LiquidAmount > 0 && Grove.IsCursedWater(new(x, y)))
+                {
+                    var span = Grove.WaterSpan(tile, i * 16 / Scale);
+                    if (j * 16 / Scale >= span.Top && j * 16 / Scale < span.Bottom)
+                        p = j == 0 && !GroveView.Waterline(x, y).IsEmpty ? new(106, 219, 169) :
+                            Color.Lerp(p, new Color(52, 26, 72), .81f);
+                }
                 if (!tile.HasTile || tile.TileType == TileID.Campfire)
                     continue;
                 if (tile.TileType == TileID.Platforms)
@@ -65,6 +69,28 @@ internal static class GrovePreview
         }
         HarborPreview.Save(pixels, Width, Height, Path.Combine(folder, "grove.png"));
         Cutaway(folder);
+    }
+
+    internal static void CheckStreet()
+    {
+        var scene = new Preview(Width, Height, Scale);
+        Point camera = new((Grove.Center - GroveArt.Half) * 16, (HarborMap.Ground - Top) * 16);
+        Rectangle view = GroveScene.Landscape(camera);
+        scene.Sky(camera, view, 1);
+        scene.Street(camera, view);
+        for (int col = 0; col < Width; col++)
+        {
+            int x = Grove.Center - GroveArt.Half + col / Scale;
+            int floor = (Grove.Surface(x) - HarborMap.Ground + Top) * Scale;
+            if (scene.Pixels[(floor - 1) * Width + col].A == 0)
+                throw new InvalidDataException($"Empty street at {x}");
+            for (int row = floor; row < Height; row++)
+                if (scene.Pixels[row * Width + col].A != 0)
+                    throw new InvalidDataException($"Buried exterior at {x}, {row}");
+        }
+        if (Panel > 4096 || Height > 4096 || Grove.Mist(Grove.Fire.ToWorldCoordinates()) < .99f ||
+            Grove.Mist(Grove.Fire.ToWorldCoordinates(8, 14 * 16)) != 0)
+            throw new InvalidDataException("Landscape dimensions or underground mist");
     }
 
     // Paint over a sentinel background, as if an adjacent room filled the
@@ -117,7 +143,7 @@ internal static class GrovePreview
                 Array.Fill(scene.Pixels, Color.Magenta);
                 if (row == 0)
                 {
-                    scene.Sky(camera);
+                    scene.Sky(camera, GroveScene.Landscape(camera), 1);
                     scene.Street(camera, view);
                     scene.Ground(camera);
                 }
@@ -141,16 +167,6 @@ internal static class GrovePreview
     {
         private readonly Dictionary<Image, Color[]> cache = new();
         internal readonly Color[] Pixels = new Color[width * height];
-        internal void Sky(Point camera) =>
-            Draw(new(Plate.Sky), Landscape(camera), new(0, 0, Width, Height), Color.White);
-
-        internal void Ground(Point camera)
-        {
-            Rectangle area = Landscape(camera);
-            Draw(new(Plate.Soil), new(area.X, HarborMap.Ground * 16 - camera.Y, area.Width, Depth * 16),
-                new(0, 0, Width, Depth * Scale), Color.White);
-        }
-
         protected override void Draw(Image image, Rectangle dest, Rectangle source, Color tint)
         {
             if (!cache.TryGetValue(image, out Color[] pixels))

@@ -1,4 +1,5 @@
 using System;
+using FracturedRefrain.Common.Harbor;
 using Microsoft.Xna.Framework;
 using static FracturedRefrain.Common.ShamanGrove.Grove.House;
 
@@ -47,6 +48,8 @@ internal sealed partial class GroveFacade : GroveCanvas
         Portal(false);
         Roof();
         Dress();
+        if (house.Floor == HarborMap.Ground)
+            Array.Clear(Pixels, Top * Scale * Width, (Height - Top * Scale) * Width);
     }
 
     // Pixel rectangles, relative to the street camera. Integer tile boundaries

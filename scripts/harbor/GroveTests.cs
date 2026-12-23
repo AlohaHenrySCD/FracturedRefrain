@@ -54,6 +54,7 @@ internal static class GroveTests
         for (int i = 0; i < Main.maxItems; i++)
             Main.item[i] = new Item();
         Routes(residents, a, b);
+        GroveWaterTests.Run(residents, a, b);
         Gift(residents, a, b);
         Spawns(a, b);
         Flight(a);
@@ -195,26 +196,27 @@ internal static class GroveTests
         a.Room = b.Room = -1;
         for (int x = 4405; x < 4706; x++)
             Safe(new(x, Grove.Deck));
-        foreach (int x in new[] { 4280, 4404, 4706, 4815 })
+        foreach (int x in new[] { 4216, 4280, 4404, 4706, 4815, 4893 })
         {
             player.Center = new Point(x, 1041).ToWorldCoordinates();
             int rate = 600, cap = 6;
             spawn.EditSpawnRate(player, ref rate, ref cap);
             int side = x < 4405 ? -1 : 1;
-            Check(Grove.Swamp(player) == side && rate == 165 && cap == 5, $"Marsh {x}");
+            Check(Grove.Swamp(player) == side && rate == 82 && cap == 6, $"Marsh {x}");
             At(x, 1044);
             Check(pool.Count == 2 && pool[arm.Type] == 1.3f && pool[wraith.Type] == 1, "Dry pool");
             At(x, 1049, true);
-            Check(pool.Count == 2 && pool[arm.Type] == .35f && pool[wraith.Type] == 1, "Wet pool");
+            Check(pool.Count == 2 && pool[arm.Type] == .55f && pool[wraith.Type] == 1, "Wet pool");
             At(side == -1 ? 4800 : 4300, 1044);
             Check(pool.Count == 0, "Other shore");
             At(4405, 1044);
             Check(pool.Count == 0, "Village landing");
-            At(4816, 1044);
+            At(4894, 1044);
             Check(pool.Count == 0, "Offshore landing");
         }
+        GroveWaterTests.Shores(spawn, a, b);
         player.Center = Grove.Pier.ToWorldCoordinates();
-        At(4279, 1044);
+        At(4215, 1044);
         Check(pool.ContainsKey(0), "Keep ocean pool");
         Main.netMode = NetmodeID.Server;
         var bolt = new WraithBolt();
@@ -819,6 +821,16 @@ internal static class GroveTests
         Sheet("WhipHandle", 14, 34, 1, true);
         Sheet("Knuckles", 14, 12, 1, true);
         Sheet("EmeraldLeaf", 32, 32, 1);
+        Sheet("GroveErosion", 32, 32, 1);
+        Sheet("MiasmaWard", 32, 32, 1);
+        Sheet("MiasmaPotion", 24, 32, 1);
+        keys.UnionWith(["Buy", "GroveErosion.Description", "MiasmaWard.Description", "MiasmaPotion.Tooltip"]);
+        foreach (var (name, width, height) in new[] { ("CursedWaterStyle", 48, 1360),
+            ("CursedWaterStyle_Block", 306, 16), ("CursedWaterStyle_Slope", 72, 16), ("CursedWaterfallStyle", 512, 40) })
+        {
+            Sheet(name, width, height, 1);
+            keys.Remove(name + ".DisplayName");
+        }
         Sheet("CursedZombieArm", 56, 36, 6);
         Sheet("CursedWraith", 64, 56, 4);
         Sheet("WraithBolt", 28, 28, 4);

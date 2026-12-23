@@ -12,17 +12,17 @@ internal abstract class GroveScene
 
     internal readonly record struct Image(Plate Plate, int Id = 0)
     {
-        internal int Width => Plate <= Plate.Soil ? GroveArt.Width : GroveFacade.Width;
+        internal int Width => Plate <= Plate.Soil ? GroveArt.Panel : GroveFacade.Width;
         internal int Height => Plate switch
         {
             Plate.Sky or Plate.Village => GroveArt.Height,
-            Plate.Soil => GroveArt.Depth * GroveArt.Scale,
+            Plate.Soil => GroveSoil.Height,
             _ => GroveFacade.Height
         };
         internal Color[] Render() => Plate switch
         {
-            Plate.Sky or Plate.Village => new GroveArt(Plate == Plate.Sky).Pixels,
-            Plate.Soil => new GroveSoil().Pixels,
+            Plate.Sky or Plate.Village => new GroveArt(Id, Plate == Plate.Sky).Pixels,
+            Plate.Soil => new GroveSoil(Id).Pixels,
             _ => new GroveFacade(Id, Plate).Pixels
         };
     }
@@ -43,6 +43,25 @@ internal abstract class GroveScene
             dest.Width * image.Width / bounds.Width, dest.Height * image.Height / bounds.Height);
         Draw(image, dest, src, tint);
     }
+
+    private void Panorama(Plate layer, Rectangle area, Rectangle clip, Color tint, Rectangle? view = null)
+    {
+        if (layer == Plate.Soil)
+        {
+            area.Y += (GroveArt.Top - GroveSoil.Lip) * 16;
+            area.Height = (GroveArt.Depth + GroveSoil.Lip) * 16;
+        }
+        area.Width /= 2;
+        for (int panel = 0; panel < 2; panel++, area.X += area.Width)
+            if (area.Intersects(clip) && (!view.HasValue || area.Intersects(view.Value)))
+                Part(new(layer, panel), area, clip, tint);
+    }
+
+    internal void Sky(Point camera, Rectangle view, float opacity) =>
+        Panorama(Plate.Sky, Landscape(camera), Landscape(camera), Color.White * opacity, view);
+
+    internal void Ground(Point camera) =>
+        Panorama(Plate.Soil, Landscape(camera), Landscape(camera), Color.White);
 
     private void Facade(int id, Point camera, Rectangle clip, float reveal, Color tint)
     {
@@ -75,7 +94,7 @@ internal abstract class GroveScene
         Rectangle area = Landscape(camera);
         if (!area.Intersects(view))
             return;
-        Part(new(Plate.Village), area, area, Color.White);
+        Panorama(Plate.Village, area, area, Color.White, view);
         for (int id = HarborMap.Count; id < Grove.Secret; id++)
             if (GroveFacade.Bounds(id, camera).Intersects(view))
                 Facade(id, camera, area, 0, Color.White);
@@ -96,15 +115,14 @@ internal abstract class GroveScene
         int left = (h.Door.X - h.Span / 2) * 16 - camera.X;
         int right = left + h.Span * 16, floor = h.Floor * 16 - camera.Y;
         Rectangle area = Landscape(camera), bounds = GroveFacade.Bounds(id, camera);
-        Rectangle soil = new(area.X, HarborMap.Ground * 16 - camera.Y, area.Width, GroveArt.Depth * 16);
         Color tint = GroveFacade.SurroundTint(reveal);
         void Margin(Rectangle clip)
         {
             if (!clip.Intersects(view))
                 return;
-            Part(new(Plate.Sky), area, clip, tint);
-            Part(new(Plate.Village), area, clip, tint);
-            Part(new(Plate.Soil), soil, clip, tint);
+            Panorama(Plate.Sky, area, clip, tint);
+            Panorama(Plate.Village, area, clip, tint);
+            Panorama(Plate.Soil, area, clip, tint);
             for (int other = HarborMap.Count; other < Grove.Secret; other++)
                 if (other != id)
                     Facade(other, camera, clip, 0, tint);

@@ -101,7 +101,7 @@ internal static class HarborMap
     {
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
-        HarborSystem.ResetWorld();
+        HarborSystem.ResetWorld(generating: true);
         Main.spawnTileX = Arrival.X;
         Main.spawnTileY = Arrival.Y;
         for (int region = 0; region <= 2; region++)

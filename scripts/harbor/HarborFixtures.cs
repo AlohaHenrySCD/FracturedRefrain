@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using FracturedRefrain.Common.Harbor;
 using FracturedRefrain.Common.Systems.SkyAi;
+using FracturedRefrain.Content.Buffs.ShamanGrove;
 using FracturedRefrain.Content.Items.ShamanGrove;
 using FracturedRefrain.Content.Items.Tools;
 using FracturedRefrain.Content.Walls.Harbor;
@@ -24,6 +25,9 @@ internal static class HarborFixtures
         typeof(ModType<NPC, ModNPC>).GetProperty("Entity").SetValue(stranger,
             new NPC { type = NPCID.SkeletonMerchant });
         ContentInstance.Register(stranger);
+        RegisterItem(new MiasmaPotion(), ItemID.ObsidianSkinPotion);
+        RegisterBuff(new GroveErosion(), BuffID.Poisoned);
+        RegisterBuff(new MiasmaWard(), BuffID.ObsidianSkin);
         RegisterItem(new EmeraldLeaf(), ItemID.Emerald);
         RegisterItem(new RubyFlame(), ItemID.Ruby);
         RegisterWall(new ArcadeScreenWall(), WallID.RubyGemspark);
@@ -98,6 +102,12 @@ internal static class HarborFixtures
             ContentSamples.ItemsByType[item.Type] = item.Item;
         typeof(TileLoader).GetMethod("FinishSetup", hidden).Invoke(null, null);
         ContentSamples.ItemsByType = samples;
+    }
+
+    private static void RegisterBuff(ModBuff buff, int type)
+    {
+        typeof(ModBuff).GetProperty("Type").SetValue(buff, type);
+        ContentInstance.Register(buff);
     }
 
     private static void RegisterItem(ModItem item, int type)

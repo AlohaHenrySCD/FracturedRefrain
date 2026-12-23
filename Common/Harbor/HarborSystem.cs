@@ -35,6 +35,10 @@ public sealed class HarborSystem : ModSystem
     internal static bool Terraced => layout >= 3;
     internal static bool ExpandedRooms => layout == 3;
     internal static bool CompactQuay => layout >= 5;
+    // The fourteen room bits predate the grove. Keep the layout byte and packet size intact.
+    private const ushort WideShoreBit = 1 << 14;
+    private const ushort RoomMask = (1 << HarborMap.Count) - 1;
+    internal static bool WideShore { get; private set; }
     private static ushort damage;
     internal static bool Built { get; private set; }
     internal static bool Core { get; private set; }
@@ -46,7 +50,7 @@ public sealed class HarborSystem : ModSystem
     internal static void MarkGenerated(bool arcade)
     {
         layout = arcade ? CurrentLayout : (byte)5;
-        HasGrove = generated = true;
+        WideShore = HasGrove = generated = true;
     }
 
     // Keep the debug recipe available for testing and older harbors without a grove.
@@ -60,10 +64,12 @@ public sealed class HarborSystem : ModSystem
 
     public override void ClearWorld() => ResetWorld();
 
-    internal static void ResetWorld()
+    internal static void ResetWorld(bool generating = false)
     {
         insetWalls = refreshFurnishings = refreshFinishes = LeafPlaced = HasGrove = generated = Built = Core = false;
         layout = CurrentLayout;
+        WideShore = generating;
+        GroveSpawn.Reset();
         damage = Hull = Sail = Wear = 0;
         HarborShip.Reset();
         Shipyard.Reset();
@@ -92,6 +98,8 @@ public sealed class HarborSystem : ModSystem
         if (HasGrove)
         {
             tag["ShamanGrove"] = true;
+            if (WideShore)
+                tag["ShamanGroveVersion"] = 1;
             tag["ShamanGroveLeafPlaced"] = LeafPlaced;
         }
         tag["HarborVersion"] = (int)layout;
@@ -120,9 +128,10 @@ public sealed class HarborSystem : ModSystem
         refreshFurnishings = !tag.GetBool("HarborFurnishings");
         insetWalls = !LegacyRooms && !tag.GetBool("HarborInsetWalls");
         HasGrove = version >= 4 && tag.GetBool("ShamanGrove");
+        WideShore = HasGrove && tag.GetInt("ShamanGroveVersion") == 1;
         LeafPlaced = HasGrove && tag.GetBool("ShamanGroveLeafPlaced");
         generated = true;
-        damage = (ushort)(tag.GetInt("Closed") & ((1 << HarborMap.Count) - 1));
+        damage = (ushort)(tag.GetInt("Closed") & RoomMask);
         Built = tag.GetBool("Built");
         ShipModRegistry.Load(tag);
         Core = Built && tag.GetBool("Core");
@@ -154,7 +163,7 @@ public sealed class HarborSystem : ModSystem
         writer.Write(generated);
         if (!generated)
             return;
-        writer.Write(damage);
+        writer.Write((ushort)(damage | (HasGrove && WideShore ? WideShoreBit : 0)));
         writer.Write(Built);
         writer.Write(Core);
         writer.Write(Hull);
@@ -174,7 +183,8 @@ public sealed class HarborSystem : ModSystem
             return;
         }
         generated = true;
-        damage = reader.ReadUInt16();
+        ushort rooms = reader.ReadUInt16();
+        damage = (ushort)(rooms & RoomMask);
         Built = reader.ReadBoolean();
         Core = reader.ReadBoolean();
         Hull = (byte)(reader.ReadByte() % 3);
@@ -186,6 +196,7 @@ public sealed class HarborSystem : ModSystem
         int version = encoded & 0x3f;
         layout = version switch { 0 => 2, 1 => 1, 3 => 3, 4 => 4, 6 => 6, _ => 5 };
         HasGrove = (encoded & 0x80) != 0 && version is >= 4 and <= CurrentLayout;
+        WideShore = HasGrove && (rooms & WideShoreBit) != 0;
         LeafPlaced = HasGrove && (encoded & 0x40) != 0;
         if (HarborShip.From >= HarborMap.Regions || HarborShip.To >= HarborMap.Regions)
             HarborShip.Reset();

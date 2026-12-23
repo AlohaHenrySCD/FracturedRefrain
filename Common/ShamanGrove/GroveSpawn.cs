@@ -15,34 +15,145 @@ internal static partial class Grove
     internal static int Swamp(Point tile) => tile.Y is < HarborMap.Ceiling or >= HarborMap.Floor ||
         !Forest(tile.X) || Village(tile.X) ? 0 : Math.Sign(tile.X - Center);
 
-    internal static int Swamp(Player player) => player.GetModPlayer<HarborPlayer>() is
-        { Region: Region, Room: -1, Sailing: false, InHarbor: true } ? Swamp(player.Center.ToTileCoordinates()) : 0;
+    internal static int Swamp(Player player) => player.active && !player.dead && !player.ghost &&
+        player.GetModPlayer<HarborPlayer>() is
+        { Region: Region, Room: -1, Sailing: false, InHarbor: true, InAnyArcade: false } ? Swamp(player.Center.ToTileCoordinates()) : 0;
 
     internal static int VillageEdge(int side) => (Center + side * Radius + (side > 0 ? 1 : 0)) * 16;
 }
 
 public sealed class GroveSpawn : GlobalNPC
 {
+    private const int Range = 96, Safe = 54, Limit = 7, Interval = 82;
+    private const int ReliefDistance = 40;
+    private static readonly ulong[] NextSpawn = new ulong[2];
+    internal static void Reset() => Array.Clear(NextSpawn);
+
+    private static bool Repellent(Player player) => player.calmed || player.sunflower || player.invis ||
+        player.anglerSetSpawnReduction || player.ZonePeaceCandle || player.HeldItem.type == ItemID.PeaceCandle ||
+        player.isNearFairy();
+
+    private static int Population(int side)
+    {
+        int count = 0;
+        foreach (NPC npc in Main.ActiveNPCs)
+            if (npc.ModNPC is SwampEnemy && Math.Sign(npc.ai[3]) == side)
+                count++;
+        return count;
+    }
+
     public override void EditSpawnRate(Player player, ref int spawnRate, ref int maxSpawns)
     {
         if (!Grove.Active)
             return;
-        if (Grove.Sanctuary(player.Center.ToTileCoordinates()))
+        int side = Grove.Swamp(player);
+        if (Grove.Sanctuary(player.Center.ToTileCoordinates()) || side != 0 && Population(side) >= Limit)
             maxSpawns = 0;
-        else if (Grove.Swamp(player) != 0)
+        else if (side != 0 && maxSpawns > 0 && !Repellent(player))
         {
-            spawnRate = Math.Min(spawnRate, 165);
-            maxSpawns = Math.Min(maxSpawns, 5);
+            spawnRate = Math.Min(spawnRate, Interval);
+            maxSpawns = Math.Clamp(maxSpawns, 6, Limit);
         }
     }
 
     public override void EditSpawnRange(Player player, ref int spawnRangeX, ref int spawnRangeY,
         ref int safeRangeX, ref int safeRangeY)
     {
-        // Tighten the tile exclusion. Vanilla still checks the screen area of every player.
-        if (Grove.Active && Grove.Swamp(player) != 0)
-            safeRangeX = Math.Min(safeRangeX, 38);
+        if (!Grove.Active || Grove.Swamp(player) == 0)
+            return;
+        spawnRangeX = Range;
+        safeRangeX = Safe;
+        // This hook only runs after vanilla passes its cap and interval roll.
+        TryRelief(player, safeRangeY);
     }
+
+    // The second NPC.SpawnNPC exclusion expands the screen by safeRange
+    // pixels, not tiles, for every active player.
+    internal static bool ScreenClear(Point ground, int safeY)
+    {
+        Rectangle tile = new(ground.X * 16, ground.Y * 16, 16, 16);
+        foreach (Player p in Main.ActivePlayers)
+        {
+            Rectangle screen = new((int)p.Center.X - NPC.sWidth / 2 - Safe,
+                (int)p.Center.Y - NPC.sHeight / 2 - safeY, NPC.sWidth + 2 * Safe, NPC.sHeight + 2 * safeY);
+            if (screen.Intersects(tile))
+                return false;
+        }
+        return true;
+    }
+
+    private static bool Landing(Point ground)
+    {
+        int x = ground.X, y = ground.Y;
+        if (!WorldGen.SolidTile(x, y))
+            return false;
+        for (int i = x - 1; i <= x + 1; i++)
+        for (int j = y - 3; j < y; j++)
+        {
+            Tile tile = Main.tile[i, j];
+            if (tile.HasUnactuatedTile && Main.tileSolid[tile.TileType] ||
+                tile.LiquidAmount > 0 && tile.LiquidType != LiquidID.Water)
+                return false;
+        }
+        return !Main.wallHouse[Main.tile[x, y - 1].WallType];
+    }
+
+    internal static bool TryRelief(Player player, int safeY)
+    {
+        int side = Grove.Swamp(player);
+        if (side == 0 || !Grove.Active || Main.netMode == NetmodeID.MultiplayerClient)
+            return false;
+        ref ulong next = ref NextSpawn[side < 0 ? 0 : 1];
+        if (Main.GameUpdateCount < next || Population(side) >= Limit ||
+            Math.Abs(player.Center.Y / 16 - HarborMap.Ground) > 24)
+            return false;
+        int players = 0;
+        foreach (Player p in Main.ActivePlayers)
+            if (Grove.Swamp(p) == side)
+            {
+                if (Repellent(p))
+                    return false;
+                players++;
+            }
+        if (players < 2)
+            return false;
+
+        int origin = (int)(player.position.X / 16);
+        Point choice = default;
+        int choices = 0;
+        for (int x = origin - Range; x < origin + Range; x++)
+        {
+            Point ground = new(x, Grove.Surface(x));
+            if (Grove.Swamp(ground) != side)
+                continue;
+            // Be conservative. Any uncovered column could support a natural
+            // spawn (including platforms above the water or player builds).
+            if (ScreenClear(ground, safeY))
+                return false;
+            if (Math.Abs(x * 16 + 8 - Grove.VillageEdge(side)) < 13 * 16 || !Landing(ground))
+                continue;
+            bool clear = true;
+            foreach (Player p in Main.ActivePlayers)
+                if (Math.Abs(p.Center.X - (x * 16 + 8)) < ReliefDistance * 16)
+                    clear = false;
+            if (clear && Main.rand.Next(++choices) == 0)
+                choice = ground;
+        }
+        if (choices == 0)
+            return false;
+        bool water = Grove.IsCursedWater(choice - new Point(0, 2));
+        float weight = ArmWeight(water);
+        int type = Main.rand.NextFloat(1 + weight) < weight
+            ? ModContent.NPCType<CursedZombieArm>() : ModContent.NPCType<CursedWraith>();
+        int slot = NPC.NewNPC(Entity.GetSource_NaturalSpawn(), choice.X * 16 + 8, choice.Y * 16, type);
+        if (slot >= Main.maxNPCs)
+            return false;
+        Main.npc[slot].netUpdate = true;
+        next = Main.GameUpdateCount + 180;
+        return true;
+    }
+
+    private static float ArmWeight(bool water) => water ? .55f : 1.3f;
 
     public override void EditSpawnPool(IDictionary<int, float> pool, NPCSpawnInfo spawnInfo)
     {
@@ -54,9 +165,9 @@ public sealed class GroveSpawn : GlobalNPC
         if (side == 0 && hunter == 0 && !Grove.Sanctuary(tile))
             return;
         pool.Clear();
-        if (side == 0 || side != hunter)
+        if (side == 0 || side != hunter || Population(side) >= Limit)
             return;
-        pool[ModContent.NPCType<CursedZombieArm>()] = spawnInfo.Water ? .35f : 1.3f;
+        pool[ModContent.NPCType<CursedZombieArm>()] = ArmWeight(spawnInfo.Water);
         pool[ModContent.NPCType<CursedWraith>()] = 1;
     }
 }
@@ -89,7 +200,7 @@ internal abstract class SwampEnemy : ModNPC
         if (Side == 0)
             return;
         Player target = null;
-        float nearest = 1600 * 1600;
+        float nearest = 2000 * 2000;
         foreach (Player player in Main.ActivePlayers)
         {
             if (player.dead || player.ghost || Grove.Swamp(player) != Side)

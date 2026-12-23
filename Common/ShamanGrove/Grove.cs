@@ -13,11 +13,14 @@ internal static partial class Grove
 {
     internal const byte Region = 3;
     internal static bool Active => HarborMap.Active && HarborSystem.HasGrove;
-    internal const int West = 4050, East = 5060, Current = 96;
+    internal const int West = 4050, East = 5060;
+    internal static int Current => HarborSystem.WideShore ? 32 : 96;
     internal const int Center = 4555, Radius = 150, Stair = 142, Rise = 40, Deck = Ground - Rise;
-    internal const int ShoreLeft = 4280, ShoreRight = 4816, Water = Ground + 3;
+    internal static int ShoreLeft => HarborSystem.WideShore ? 4216 : 4280;
+    internal static int ShoreRight => HarborSystem.WideShore ? 4894 : 4816;
+    internal const int Water = Ground + 3;
     internal const int Secret = Count + 5;
-    internal static Point Pier => new(4830, Ground);
+    internal static Point Pier => new(ShoreRight + 14, Ground);
     internal static Point Fire => new(Center + 16, Ground);
     internal static Point Altar => new(Interior(Secret).Center.X, Entry(Secret).Y - 2);
     internal static Point NeonCenter => new(6400, 220);
@@ -36,6 +39,13 @@ internal static partial class Grove
     internal static bool Forest(int x) => x >= ShoreLeft && x < ShoreRight;
     internal static float Mist(float x) => MathHelper.SmoothStep(0, 1,
         Math.Clamp(1 + Math.Min(x - ShoreLeft, ShoreRight - x) / 42f, 0, 1));
+
+    internal static float Mist(Vector2 center)
+    {
+        float x = center.X / 16;
+        float depth = center.Y / 16 - Surface((int)x);
+        return Mist(x) * MathHelper.SmoothStep(1, 0, Math.Clamp(depth / 14, 0, 1));
+    }
 
     internal static bool NearDoor(Player player, int id) =>
         HarborSystem.Near(player, Door(id), id == Secret ? 3 : 6);
@@ -78,10 +88,15 @@ internal static partial class Grove
     internal static Point Entry(int id) => new(Interior(id).Center.X - (id == Secret ? 16 : 0), 235);
 
     // Closed basins keep vanilla water out of the village and away from the star tide.
-    internal static readonly (int Left, int Right, int Depth)[] Pools =
+    private static readonly (int Left, int Right, int Depth)[] OriginalPools =
     [
         (4298, 4331, 9), (4350, 4395, 12), (4714, 4752, 10), (4771, 4802, 8)
     ];
+
+    private static readonly (int Left, int Right, int Depth)[] ExtendedPools =
+        [(4228, 4262, 6), .. OriginalPools, (4830, 4868, 6)];
+    internal static (int Left, int Right, int Depth)[] Pools =>
+        HarborSystem.WideShore ? ExtendedPools : OriginalPools;
 
     internal static int Surface(int x)
     {

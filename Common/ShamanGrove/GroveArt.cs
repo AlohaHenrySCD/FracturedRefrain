@@ -1,4 +1,5 @@
 using System;
+using FracturedRefrain.Common.Harbor;
 using Microsoft.Xna.Framework;
 using static FracturedRefrain.Common.Harbor.HarborMap;
 
@@ -8,15 +9,28 @@ namespace FracturedRefrain.Common.ShamanGrove;
 // Coordinates below are in tiles relative to the fire clearing, positive Y upwards.
 internal sealed partial class GroveArt : GroveCanvas
 {
-    internal const int Scale = 6, Half = 300, Top = 156, Depth = 40;
+    internal const int Scale = 6, Half = 480, Top = 156, Depth = 40;
     internal const int Width = Half * Scale * 2, Height = (Top + Depth) * Scale;
-    internal GroveArt(bool background) : base(Width, Height, Scale, Half * Scale, Top * Scale, 593)
+    internal const int Panel = Width / 2;
+    internal GroveArt(int panel, bool background) : base(Panel, Height, Scale, (1 - panel) * Panel, Top * Scale, 593)
     {
         if (background)
-        {
             Forest();
-            return;
+        else
+            Village();
+
+        // Bake the generated contour once, independent of what players later excavate.
+        for (int i = 0; i < Half; i++)
+        {
+            int x = Grove.Center + (panel - 1) * Half + i;
+            int row = (Top + Grove.Surface(x) - Ground) * Scale;
+            for (; row < Height; row++)
+                Array.Clear(Pixels, row * Panel + i * Scale, Scale);
         }
+    }
+
+    private void Village()
+    {
         Marsh();
         Giant(-1);
         Giant(1);
@@ -37,7 +51,7 @@ internal sealed partial class GroveArt : GroveCanvas
             float t = row / (float)Height;
             Color sky = t < .64f ? Color.Lerp(Ink(0x14172d), Ink(0x47768b), t / .64f) :
                 Color.Lerp(Ink(0x47768b), Ink(0x522b68), (t - .64f) / .36f);
-            Run(0, row, Width, sky);
+            Run(0, row, Panel, sky);
         }
         for (int i = 0; i < 550; i++)
             Oval(J(Half), 122 + J(32), .11, .11, 0x7da2b2);
@@ -101,6 +115,9 @@ internal sealed partial class GroveArt : GroveCanvas
                 Oval(x + J(3), y, 1.6, .5, 0x863651);
             }
         }
+        if (HarborSystem.WideShore)
+            foreach (int x in new[] { -334, -286, -279, 263, 270, 319, 333 })
+                Snag(x, Ground - Grove.Surface(Grove.Center + x), 36 + J(17), 0x211b31, true);
         foreach (var (left, right, _) in Grove.Pools)
         {
             for (int x = left + 3; x <= right - 3; x++)
@@ -112,8 +129,9 @@ internal sealed partial class GroveArt : GroveCanvas
                 Box(u, -1.4, 1, .9, 0x4d3036);
                 if (span is 3 or 10)
                 {
-                    Box(u, 1, 1, 15, 0x321e31);
-                    Box(u, 1, .32, 15, 0x945742);
+                    int length = Grove.Surface(x) - Ground + 1;
+                    Box(u, 1, 1, length, 0x321e31);
+                    Box(u, 1, .32, length, 0x945742);
                     Box(u - .2, 1, 1.4, .4, 0xe2985a);
                 }
             }
@@ -143,8 +161,9 @@ internal sealed partial class GroveArt : GroveCanvas
 // Reconstruct the soil and the same roots without reading any remote tiles.
 internal sealed class GroveSoil : GroveCanvas
 {
-    internal GroveSoil() : base(GroveArt.Width, GroveArt.Depth * GroveArt.Scale,
-        GroveArt.Scale, GroveArt.Width / 2, 0, 193)
+    internal const int Lip = 6, Height = (GroveArt.Depth + Lip) * GroveArt.Scale;
+    internal GroveSoil(int panel) : base(GroveArt.Panel, Height,
+        GroveArt.Scale, (1 - panel) * GroveArt.Panel, Lip * GroveArt.Scale, 193)
     {
         for (int x = -GroveArt.Half; x < GroveArt.Half; x++)
         {

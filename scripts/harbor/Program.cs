@@ -44,7 +44,7 @@ Array.Fill(Main.projectile, new Projectile());
 Array.Fill(Main.dust, new Dust());
 
 // In a regular game ModLoader initializes these tables before WorldGen.
-foreach (Type loader in new[] { typeof(TileLoader), typeof(WallLoader) })
+foreach (Type loader in new[] { typeof(TileLoader), typeof(WallLoader), typeof(BuffLoader) })
     foreach (var field in loader.GetFields(Hidden))
         if (field.Name.StartsWith("Hook") && field.FieldType.IsArray)
             field.SetValue(null, Array.CreateInstance(field.FieldType.GetElementType(), 0));
@@ -831,6 +831,25 @@ Require(a.Room == 5 && a.Player.Bottom == insideFeet, "Delayed street coordinate
 // Worlds without a generated grove still expose only their original three routes.
 Main.netMode = NetmodeID.SinglePlayer;
 Require(HarborMap.Regions == 3 && HarborRooms.Count == 14, "No landfall in earlier saves");
+var legacyGrove = new TagCompound { ["HarborVersion"] = 6, ["ShamanGrove"] = true,
+    ["Closed"] = 0x3fff, ["ShamanGroveLeafPlaced"] = true };
+system.LoadWorldData(legacyGrove);
+using (var bytes = new MemoryStream())
+{
+    system.NetSend(new BinaryWriter(bytes));
+    system.LoadWorldData(generated);
+    bytes.Position = 0;
+    system.NetReceive(new BinaryReader(bytes));
+    Require(bytes.Position == bytes.Length && bytes.ToArray()[^1] == 0xc6 && HarborSystem.LeafPlaced &&
+        Grove.ShoreLeft == 4280 && Grove.ShoreRight == 4816 && Grove.Current == 96 && Grove.Pools.Length == 4 &&
+        Grove.Pier.X == 4830 && HarborShip.Mooring(3) == 4856 * 16 && HarborShip.Marker(3) == 4932 * 16 &&
+        HarborSystem.Broken(13) && Grove.Surface(4240) > HarborMap.Sea, "Old grove save and WorldData");
+    var roundTrip = new TagCompound();
+    system.SaveWorldData(roundTrip);
+    Require(!roundTrip.ContainsKey("ShamanGroveVersion") && roundTrip.GetInt("Closed") == 0x3fff,
+        "No layout migration or room flag changes");
+    GrovePreview.CheckStreet();
+}
 generated["Built"] = generated["Core"] = true;
 system.ClearWorld();
 system.LoadWorldData(generated);
@@ -844,6 +863,12 @@ using (var bytes = new MemoryStream())
         HarborMap.Regions == 4 && HarborRooms.Count == 20 &&
         HarborMap.Limits(3) == (4050, 5060), "New grove save and WorldData");
 }
+Require(generated.GetInt("ShamanGroveVersion") == 1 && Grove.ShoreLeft == 4216 &&
+    Grove.ShoreRight == 4894 && Grove.Current == 32 && Grove.Pools.Length == 6 && Grove.Pier.X == 4908 &&
+    HarborShip.Mooring(3) == 4934 * 16 && HarborShip.Marker(3) == 4964 * 16 &&
+    Grove.ShoreLeft - Grove.West == 166 && Grove.East - Grove.ShoreRight == 166 &&
+    Grove.Pools[0] == (4228, 4262, 6) && Grove.Pools[^1] == (4830, 4868, 6), "Extended coasts and dock");
+GrovePreview.CheckStreet();
 Require(Main.tile[Grove.Fire.X, Grove.Fire.Y - 1].TileType == TileID.Campfire, "Village campfire");
 Require(!Main.tile[Grove.West - 1, HarborMap.Floor - 1].HasTile &&
     !Main.tile[Grove.East, HarborMap.Floor - 1].HasTile && Grove.Sanctuary(Grove.Fire) &&
