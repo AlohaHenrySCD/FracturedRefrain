@@ -2169,7 +2169,19 @@ public sealed partial class Fer : ModNPC
             return;
         }
 
-        Main.npcChatText = Language.GetTextValue("Mods.FracturedRefrain.NPCs.Fer.MysteryBox.OpenPrompt");
+        const string prefix = "Mods.FracturedRefrain.NPCs.Fer.MysteryBox.";
+        string notice = Language.GetTextValue(prefix + "Closed");
+        if (RehearsalSystem.Available(NPC))
+        {
+            notice += "\n" + Language.GetTextValue(prefix + "RehearseNow");
+        }
+        else if (ShatteredFirmamentSystem.InMainWorld && NPC.active && !IsRetreating &&
+                 !NPC.downedBoss1 && !NPC.downedMoonlord)
+        {
+            notice += "\n" + Language.GetTextValue(prefix + "RehearseAfterEye");
+        }
+
+        Main.npcChatText = notice + "\n" + Language.GetTextValue(prefix + "OpenPrompt");
     }
 
     public override void AddShops()
