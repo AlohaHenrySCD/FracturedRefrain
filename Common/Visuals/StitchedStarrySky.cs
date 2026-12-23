@@ -75,7 +75,8 @@ public sealed class StitchedStarrySky : ModSystem
 
     public override void PostDrawTiles()
     {
-        if (Main.netMode == NetmodeID.Server || Main.gameMenu || dome == null || wind == null)
+        if (Main.netMode == NetmodeID.Server || Main.gameMenu || dome == null || wind == null ||
+            LucidDreamcoreSkySystem.HasSkyPriority)
             return;
 
         Span<int> remaining = stackalloc int[Main.maxPlayers];

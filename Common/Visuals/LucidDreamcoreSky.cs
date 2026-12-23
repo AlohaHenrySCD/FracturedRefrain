@@ -24,8 +24,40 @@ public sealed class LucidDreamcoreSkySystem : ModSystem
         {
             _sky = new LucidDreamcoreSky();
             SkyManager.Instance[Key] = _sky;
+            On_Main.GetPreferredBGStyleForPlayer += ChooseBackground;
+            On_SkyManager.DrawDepthRange += DrawSky;
+            On_SkyManager.ProcessTileColor += ProcessTileColor;
+            On_SkyManager.ProcessCloudAlpha += ProcessCloudAlpha;
         }
     }
+
+    // Leave the active list and updates intact so competing skies can resume at their current frame.
+    private static LucidDreamcoreSky ExclusiveSky(SkyManager manager) =>
+        manager == SkyManager.Instance && _sky is { Enabled: true } sky && OwnsSky(Main.LocalPlayer) ? sky : null;
+
+    internal static bool HasSkyPriority => ExclusiveSky(SkyManager.Instance) is not null;
+
+    private static int ChooseBackground(On_Main.orig_GetPreferredBGStyleForPlayer orig)
+    {
+        // Run all GlobalBackgroundStyle hooks before resolving ties for this viewer.
+        int style = orig();
+        return HasSkyPriority ? ModContent.GetInstance<LucidDreamcoreBackgroundStyle>().Slot : style;
+    }
+
+    private static void DrawSky(On_SkyManager.orig_DrawDepthRange orig, SkyManager self,
+        SpriteBatch batch, float minDepth, float maxDepth)
+    {
+        if (ExclusiveSky(self) is { } sky)
+            sky.Draw(batch, minDepth, maxDepth);
+        else
+            orig(self, batch, minDepth, maxDepth);
+    }
+
+    private static Color ProcessTileColor(On_SkyManager.orig_ProcessTileColor orig, SkyManager self, Color color) =>
+        ExclusiveSky(self) is { } sky ? sky.OnTileColor(color) : orig(self, color);
+
+    private static float ProcessCloudAlpha(On_SkyManager.orig_ProcessCloudAlpha orig, SkyManager self) =>
+        ExclusiveSky(self) is { } sky ? sky.GetCloudAlpha() : orig(self);
 
     internal static float SurfaceLight(Player player)
     {
@@ -71,6 +103,10 @@ public sealed class LucidDreamcoreSkySystem : ModSystem
     {
         if (Interlocked.Exchange(ref _sky, null) is { } sky)
         {
+            On_Main.GetPreferredBGStyleForPlayer -= ChooseBackground;
+            On_SkyManager.DrawDepthRange -= DrawSky;
+            On_SkyManager.ProcessTileColor -= ProcessTileColor;
+            On_SkyManager.ProcessCloudAlpha -= ProcessCloudAlpha;
             sky.Reset();
             // Reload can run on a worker. Release this sky's star and city textures on the main thread.
             Main.QueueMainThreadAction(sky.Dispose);
@@ -82,6 +118,7 @@ public sealed class LucidDreamcoreSkySystem : ModSystem
 public sealed class LucidDreamcoreSceneEffect : ModSceneEffect
 {
     public override SceneEffectPriority Priority => SceneEffectPriority.BossHigh;
+    public override float GetWeight(Player player) => 1f;
     public override ModSurfaceBackgroundStyle SurfaceBackgroundStyle => ModContent.GetInstance<LucidDreamcoreBackgroundStyle>();
     public override bool IsSceneEffectActive(Player player) => LucidDreamcoreSkySystem.OwnsSky(player);
     public override void SpecialVisuals(Player player, bool isActive) => LucidDreamcoreSkySystem.SetActive(player, isActive);
