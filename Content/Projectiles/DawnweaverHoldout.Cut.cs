@@ -45,15 +45,6 @@ public sealed partial class DawnweaverHoldout
         }
     }
 
-    private void CancelCombo()
-    {
-        if (!Combo || ActionFrame > ComboFinalFrame)
-            return;
-        stitchCount = returnCount = 0;
-        Projectile.ai[2] = 0f;
-        Projectile.netUpdate = true;
-    }
-
     private void FreezeThread()
     {
         // Repeated knots preserve the stitch count. Their zero-length segments deal no return hits.
@@ -76,18 +67,23 @@ public sealed partial class DawnweaverHoldout
         if (ActionFrame == CutFrame)
             FreezeThread();
         bool finisher = Combo && ActionFrame == ComboFinalFrame;
-        int divisor = !Combo ? 1 : finisher ? 2 : 5;
+        int beat = (ActionFrame - CutFrame) / ComboInterval;
+        int bladePercent = !Combo ? 350 : finisher ? 300 : 120 + 20 * beat;
         int damage = Owner.GetWeaponDamage(Owner.HeldItem);
+        // Scale from the unrounded blade percentage. Precision adds 20%, each thread deals 60%.
+        int bladeDamage = damage * bladePercent / 100;
+        int precisionDamage = damage * (bladePercent * 6 / 5) / 100;
+        int stitchDamage = damage * (bladePercent * 3 / 5) / 100;
         Span<bool> swept = stackalloc bool[Main.maxNPCs];
         swept.Clear();
 
         // Pick both return contacts before the last cut can move, split or kill anything.
         NPC first = null, second = null;
-        if (finisher && ReturnPathClear())
+        if (finisher && returnCount > 1 && ReturnPathClear())
         {
             Span<bool> excluded = stackalloc bool[Main.maxNPCs];
             excluded.Clear();
-            foreach (var target in comboTargets)
+            foreach (var target in comboTargets.AsSpan(0, returnCount - 1))
                 excluded[target.Slot] = excluded[target.Root] = true;
             for (int i = 0; i < stitchCount; i++)
                 excluded[StitchRoot(i)] = true;
@@ -106,7 +102,7 @@ public sealed partial class DawnweaverHoldout
             if (swept[root] || !IsPrecision(i))
                 continue;
             swept[root] = true;
-            DawnweaverStrike.Hit(Owner, stitches[i].Target, damage * 6 / divisor, melee: true);
+            DawnweaverStrike.Hit(Owner, stitches[i].Target, precisionDamage, melee: true);
         }
         foreach (NPC npc in Main.ActiveNPCs)
         {
@@ -116,22 +112,23 @@ public sealed partial class DawnweaverHoldout
             if (swept[root])
                 continue;
             swept[root] = true;
-            DawnweaverStrike.Hit(Owner, npc, damage * 5 / divisor, melee: true);
+            DawnweaverStrike.Hit(Owner, npc, bladeDamage, melee: true);
         }
 
         for (int i = 0; i < stitchCount; i++)
-            DawnweaverStrike.Hit(Owner, stitches[i].Target, damage * 3 / divisor);
+            DawnweaverStrike.Hit(Owner, stitches[i].Target, stitchDamage);
         if (Combo && !finisher)
             return;
 
-        int returnDamage = damage * 3 / 2;
+        int returnDamage = damage * 2;
         if (first != null)
             DawnweaverStrike.Hit(Owner, first, returnDamage);
         if (second != null)
             DawnweaverStrike.Hit(Owner, second, returnDamage);
 
         stitchCount = 0;
-        Projectile.ai[2] = 0f;
+        if (!Combo)
+            Projectile.ai[2] = 0f;
         Projectile.netUpdate = true;
     }
 
