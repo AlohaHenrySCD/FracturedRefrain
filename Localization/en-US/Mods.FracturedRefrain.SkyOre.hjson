@@ -1,0 +1,45 @@
+Arrival: Aetherglint Ore glimmers in the clouds near the Floating Islands...
+
+Tiles: {
+    AetherglintOreTile: {
+        MapEntry: Aetherglint Ore
+    }
+}
+
+Items: {
+    AetherglintOre: {
+        DisplayName: Aetherglint Ore
+        Tooltip: Smelt 4 Aetherglint Ore into 1 Aetherglint Bar at a Furnace
+    }
+    AetherglintBar: {
+        DisplayName: Aetherglint Bar
+        Tooltip: Craft a Skywatch Badge, Cloudcity Probe or Windturn Rudder at a Mythril or Orichalcum Anvil
+    }
+    SkywatchBadge: {
+        DisplayName: Skywatch Badge
+        Tooltip:
+            '''
+            Increases all damage by 12%, rising to 20% while ascending or falling
+            The bonus stays at 12% while mounted, climbing ropes or grappling
+            '''
+    }
+    CloudcityProbe: {
+        DisplayName: Cloudcity Probe
+        Tooltip:
+            '''
+            Displays the most valuable item nearby, even from your inventory
+            Equipping grants Spelunker at any depth and increases mining speed by 25%
+            Extends mining and placement range by 3 tiles
+            Range does not stack with the Extendo Grip or its upgrades
+            '''
+    }
+    WindturnRudder: {
+        DisplayName: Windturn Rudder
+        Tooltip:
+            '''
+            Increases horizontal acceleration by 35% while rising or falling
+            Increases horizontal deceleration by 45% while falling
+            Has no effect while mounted, climbing ropes or grappling
+            '''
+    }
+}
