@@ -157,6 +157,8 @@ public sealed partial class Expedition
     }
 
     private static bool CanReadPortrait => Has(Record.Notebook) || !HasLibrary || DownedBlankNotebook;
+    // Crafting adjacency also includes paper furniture. Only these shelves hold lending records.
+    private static bool IsReadingShelf(int type) => type == TileID.Bookcases || type == ModContent.TileType<LibraryLoreShelfTile>();
     internal static bool IsDesk(int type) => type == TileID.Tables || type == ModContent.TileType<SketchTableTile>();
     internal static bool CanOverlay(Player p) => ShatteredFirmamentSystem.InMainWorld && Main.hardMode &&
         NPC.downedGolemBoss && CanReadPortrait && Has(Record.Archive | Record.Captain) &&
@@ -233,7 +235,7 @@ public sealed partial class Expedition
         int type = tile.TileType;
         if (action == ExpeditionAction.Archives)
         {
-            if (type != ModContent.TileType<LibraryComputerTile>() && (held is not ReaderIndex || type != TileID.Bookcases))
+            if (type != ModContent.TileType<LibraryComputerTile>() && (held is not ReaderIndex || !IsReadingShelf(type)))
             {
                 Tell(player, "Start");
                 return;
@@ -265,7 +267,7 @@ public sealed partial class Expedition
             ? type == ModContent.TileType<SlidingBookshelfTile>() && BookshelfOpen &&
                 new Rectangle(BookshelfOrigin.X, BookshelfOrigin.Y, 4, 5).Contains(x,y) &&
                 player.Center.Y >= (BookshelfOrigin.Y + 5) * 16
-            : type == TileID.Bookcases;
+            : IsReadingShelf(type);
         if (!correct) { Tell(player, original ? "Behind" : "LostShelf"); return; }
         Mark(Record.Reader);
         Tell(player, "Borrower");

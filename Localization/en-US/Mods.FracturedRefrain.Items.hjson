@@ -554,7 +554,7 @@ RepairProbe: {
 }
 ReaderIndex: {
     DisplayName: "Readers’ Register"
-    Tooltip: "Left-click a bookcase to search. Right-click to browse the shared journal.\nTry holding it when you talk to Fer."
+    Tooltip: "Left-click a regular bookcase or a Reading Shelf in the Grand Library.\nRight-click empty space to browse the shared journal.\nTry holding it when you talk to Fer."
 }
 UnfinishedPortrait: {
     DisplayName: "An Unfinished Portrait"
