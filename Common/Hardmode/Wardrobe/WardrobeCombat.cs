@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Graphics;
@@ -121,7 +122,7 @@ public sealed partial class WardrobePlayer
                 break;
             case Suit.Art:
                 hitDelay = 24;
-                Fire(target, Player.Center + InkOffset, Math.Clamp((int)(damage * .35f), 1, 240), Shot.Ink);
+                Fire(target, Player.Center + InkOffset, Math.Max(1, (int)(damage * 7L / 20)), Shot.Ink);
                 break;
         }
     }
@@ -214,6 +215,25 @@ public sealed class ParasiticBud : WardrobeProjectile
 public sealed class WardrobeBolt : WardrobeProjectile
 {
     private Shot Kind => (Shot)Projectile.ai[1];
+
+    // SyncProjectile narrows both damage fields to Int16 before server-side dodge and reflection checks.
+    public override void SendExtraAI(BinaryWriter writer)
+    {
+        if (Kind != Shot.Ink)
+            return;
+        writer.Write(Projectile.damage);
+        writer.Write(Projectile.originalDamage);
+    }
+
+    public override void ReceiveExtraAI(BinaryReader reader)
+    {
+        if (Kind != Shot.Ink)
+            return;
+        int damage = reader.ReadInt32();
+        int originalDamage = reader.ReadInt32();
+        Projectile.damage = damage;
+        Projectile.originalDamage = originalDamage;
+    }
 
     public override void AI()
     {

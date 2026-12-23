@@ -31,7 +31,7 @@ Items: {
     }
     StormscaleBoots: {
         DisplayName: "Stormscale Boots"
-        Tooltip: "+12% movement speed and +6% melee speed"
+        Tooltip: "+6% melee speed"
     }
     StormcallerHelm: {
         DisplayName: "Stormcaller Helm"
@@ -44,7 +44,7 @@ Items: {
     }
     StormcallerBoots: {
         DisplayName: "Stormcaller Boots"
-        Tooltip: "8% reduced mana usage and +6% movement speed"
+        Tooltip: "8% reduced mana usage"
     }
     DeepDiverHelm: {
         DisplayName: "Deep Diver Helm"
@@ -57,7 +57,7 @@ Items: {
     }
     DeepDiverBoots: {
         DisplayName: "Deep Diver Boots"
-        Tooltip: "+15% movement speed"
+        Tooltip: "Equip the full Deep Diver set to unlock the pressure dash"
     }
     SirenHelm: {
         DisplayName: "Siren Helm"
@@ -70,7 +70,7 @@ Items: {
     }
     SirenBoots: {
         DisplayName: "Siren Boots"
-        Tooltip: "+10% movement speed"
+        Tooltip: "Equip the full Siren set to build up protective pearls"
     }
     DoomworksHelm: {
         DisplayName: "Doomworks Helm"
@@ -83,7 +83,7 @@ Items: {
     }
     DoomworksBoots: {
         DisplayName: "Doomworks Boots"
-        Tooltip: "+6% melee speed and movement speed"
+        Tooltip: "+6% melee speed"
     }
     MagneticHelm: {
         DisplayName: "Magnetic Helm"
@@ -96,7 +96,7 @@ Items: {
     }
     MagneticBoots: {
         DisplayName: "Magnetic Boots"
-        Tooltip: "+10% movement speed"
+        Tooltip: "With the full Magnetic set, projectile hits can trigger twin arcs"
     }
     SymbioticHelm: {
         DisplayName: "Symbiotic Helm"
@@ -109,7 +109,7 @@ Items: {
     }
     SymbioticBoots: {
         DisplayName: "Symbiotic Boots"
-        Tooltip: "+8% movement speed"
+        Tooltip: "With the full Symbiotic set, hits can implant thorny buds"
     }
     SunPriestHelm: {
         DisplayName: "Sun Priest Helm"
@@ -122,7 +122,7 @@ Items: {
     }
     SunPriestBoots: {
         DisplayName: "Sun Priest Boots"
-        Tooltip: "+40 maximum mana and +6% movement speed"
+        Tooltip: "+40 maximum mana"
     }
     UndertakerHelm: {
         DisplayName: "Undertaker's Hunting Hat"
@@ -135,11 +135,11 @@ Items: {
     }
     UndertakerBoots: {
         DisplayName: "Undertaker Boots"
-        Tooltip: "+8% movement speed and +4 armor penetration"
+        Tooltip: "+4 armor penetration"
     }
     UndertakerMourningVeil: {
         DisplayName: "Undertaker Mourning Veil"
-        Tooltip: "+6 armor penetration and +6% movement speed"
+        Tooltip: "+6 armor penetration"
         SetBonus: "+6% damage\nHits collect up to one soul per second, up to three. Spend one per hit taken for 30% damage reduction"
     }
     MasqueradeHelm: {
@@ -153,7 +153,7 @@ Items: {
     }
     MasqueradeBoots: {
         DisplayName: "Masquerade Boots"
-        Tooltip: "+10% movement speed and +6% damage"
+        Tooltip: "+6% damage"
     }
     MasqueradeWitchMask: {
         DisplayName: "Masquerade Witch Mask"
@@ -173,7 +173,7 @@ Items: {
     MasterpieceHelm: {
         DisplayName: "Masterpiece Helm"
         Tooltip: "+7% critical strike chance"
-        SetBonus: "+8% damage\nA sketch double echoes your hits in ink at 35% damage, up to 240 every 0.4s"
+        SetBonus: "+8% damage\nA sketch double echoes your hits in ink at 35% damage, at most once every 0.4s"
     }
     MasterpieceCoat: {
         DisplayName: "Masterpiece Coat"
@@ -181,7 +181,7 @@ Items: {
     }
     MasterpieceBoots: {
         DisplayName: "Masterpiece Boots"
-        Tooltip: "+8% movement speed and +6 armor penetration"
+        Tooltip: "+6 armor penetration"
     }
     ProofreaderHelm: {
         DisplayName: "Proofreader Helm"
@@ -194,7 +194,7 @@ Items: {
     }
     ProofreaderBoots: {
         DisplayName: "Proofreader Boots"
-        Tooltip: "+12% movement speed"
+        Tooltip: "Equip the full Proofreader set to rewind your position and recover lost life"
     }
     InfernalPlateHelm: {
         DisplayName: "Infernal Plate Helm"
@@ -220,7 +220,7 @@ Items: {
     }
     DemonPactBoots: {
         DisplayName: "Demon Pact Boots"
-        Tooltip: "+8% movement speed and 6% reduced mana usage"
+        Tooltip: "6% reduced mana usage"
     }
     SpringShoes: {
         DisplayName: "Spring Shoes"
