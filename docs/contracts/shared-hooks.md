@@ -5,9 +5,9 @@
 - [旧借阅卡、微光菲尔和熄灯铃](../features/prehardmode-clues.md)由 `PrehardmodeCluesPlayer` 接收普通架右键，在 `PostUpdate` 检查向导补读、微光见证和地牢实格。仅权威端记录 01、02、05。向导对话与菲尔台词保持原有入口，验证双人各自触发和旧档拆除补查。
 
 - [发条兔先生](../features/clockwork-rabbit.md)由 `LateInvitation.TrySummon` 在权威端校验后生成。战局由独立 Boss AI 维护，换段、转向、易伤和退场沿用原生同步，弹幕按 Boss 槽及战局号清理。`ModifyNPCLoot` 委托 `ClockworkRabbitLoot.Register`，团灭不结算，击杀本身不记调查线索。见[包登记](packets.md)。
-- [发条兔战利品](../features/clockwork-rabbit-loot.md)由普通直掉和专家袋共用固定四件表。`RabbitWatchSystem` 验证背包右键与 `ShimmerShore` 后尝试记录 04，展示只给查看者。`MarbleSodaPlayer` 独立处理蓄力、消气和每波共享生命池的命中上限。`ClockworkRabbitPetBuff` 走原版宠物槽。双人核对袋、照水、换物、同目标散射与宠物显隐。
+- [发条兔战利品](../features/clockwork-rabbit-loot.md)由普通直掉和专家袋共用固定五件表。`RabbitCufflink.UpdateAccessory` 按原生同步的可用功能槽、玩家距离和敌对状态判定配对，仅改变佩戴者自身属性。`RabbitWatchSystem` 验证背包右键与 `ShimmerShore` 后尝试记录 04，展示只给查看者。`MarbleSodaPlayer` 独立处理蓄力、消气和每波共享生命池的命中上限。`ClockworkRabbitPetBuff` 走原版宠物槽。双人核对袋、袖扣配对、照水、换物、同目标散射与宠物显隐。
 
-- [隐藏调查](../features/investigation.md)的进度由 `InvestigationWorldSystem` 统一保存。后续模块在权威端核实触发条件后调用 `TryRecord(InvestigationClue)`，复用 `HasClue`、`CanEnterReality`、`CanReachTrueEnding`。编号固定，雷龙两条路线共用 6。向导闲聊由 `InvestigationGuideGlobalNPC.GetChat` 提供，只读取入口提示，不能按真结局资格改词、改概率或增加演出。
+- [隐藏调查](../features/investigation.md)的进度由 `InvestigationWorldSystem` 统一保存。肉前核实事件后调用 `TryRecord(InvestigationClue)`，雷龙两条路线共用 6。肉后在 `Expedition.Mark` 同步前和 `PostWorldLoad` 调用 `ImportEvidence`，按见闻补记 7～18，双岸合计一项，击杀标记不计入。保留调查册原计数与用途。`ReaderIndexMarginalia` 为借阅索引附上固定页边小字。向导闲聊由 `InvestigationGuideGlobalNPC.GetChat` 提供，只读取入口提示，不能按真结局资格改词、改概率或增加演出。
 - [镀银水罐](../features/silver-jug.md)由 `SilverJugPlayer` 核对请求，`SilverJugPool` 在单机或服务端以六格为单位操作真实微光。原生液体更新和 TileSquare 同步，不直接调用隐藏调查。验证双人同取、同倒、换槽与回执超时，见[包登记](packets.md)。
 - [发条小飞机](../features/clockwork-plane.md)的 `ClockworkPlaneBuff` 只检查所属玩家的同型仆从。飞机与[粉笔](../features/truant-chalk.md)由持有者发射，按每次掠过或每笔独立处理多体节命中，不能让一位玩家的命中阻止队友输出。
 

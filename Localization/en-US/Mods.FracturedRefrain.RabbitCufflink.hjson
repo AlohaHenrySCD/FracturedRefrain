@@ -1,0 +1,12 @@
+Items: {
+    RabbitCufflink: {
+        DisplayName: Cufflink in Time
+        Tooltip:
+            '''
+            6% increased damage and 8% increased movement speed
+            If you and a friendly player within 30 tiles wear these in vanilla accessory slots, you each gain 2 defense
+            No team required. Extra partners do not stack.
+            "Why, the one you found is a perfect match for mine."
+            '''
+    }
+}

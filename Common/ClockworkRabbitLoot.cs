@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FracturedRefrain.Content.Items.Accessories;
 using FracturedRefrain.Content.Items.Consumables;
 using FracturedRefrain.Content.Items.Tools;
 using FracturedRefrain.Content.Items.Vanity;
@@ -25,5 +26,6 @@ internal static class ClockworkRabbitLoot
         yield return ItemDropRule.Common(ModContent.ItemType<ClockworkRabbitEars>());
         yield return ItemDropRule.Common(ModContent.ItemType<RabbitWindingKey>());
         yield return ItemDropRule.Common(ModContent.ItemType<StoppedPocketWatch>());
+        yield return ItemDropRule.Common(ModContent.ItemType<RabbitCufflink>());
     }
 }

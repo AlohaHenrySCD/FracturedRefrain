@@ -6,7 +6,7 @@ using Terraria.ModLoader.IO;
 
 namespace FracturedRefrain.Common.Systems;
 
-public sealed class InvestigationWorldSystem : ModSystem
+public sealed partial class InvestigationWorldSystem : ModSystem
 {
     private const string SaveKey = "InvestigationClues";
     private static InvestigationProgress progress;

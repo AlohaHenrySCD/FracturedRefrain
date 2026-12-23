@@ -10,7 +10,7 @@
 
 ## 余梦碎片与隐藏调查
 
-[余梦碎片](../features/dream-remnant.md)复用隐藏调查模块的 `InvestigationWorldSystem`。世界存档键 `InvestigationClues` 与该系统的 WorldData 段均为一个小端 Int32，低 18 位依次对应线索 1～18。旧档缺键按零处理，子世界发送零。首次记录、加入与重连沿用原生 WorldData。客户端与服务端须一起更新。隐藏调查只写一份世界数据段，独立于肉后调查册的 `HardmodeEvidence`。
+[余梦碎片](../features/dream-remnant.md)复用隐藏调查模块的 `InvestigationWorldSystem`。世界存档键 `InvestigationClues` 与该系统的 WorldData 段均为一个小端 Int32，低 18 位依次对应线索 1～18。子世界发送零。主世界旧档缺键从零开始，单机或服务端载入后按[证据对照表](../features/investigation.md#肉后补查)补记。肉后调查册的 `HardmodeEvidence` 仍单独存储。每次新增肉后记录先合并对应见闻，再沿用调查册的一次 WorldData 同步。加入与重连沿用原生 WorldData。客户端与服务端须一起更新。
 
 碎片不另存进度，不增加 PacketType。开袋走原生物品掉落，微光在单机或服务端转换并同步物品。双人测试需覆盖跨昼夜、晚加入、切换世界和重新连接。
 

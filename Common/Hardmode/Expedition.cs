@@ -39,6 +39,7 @@ public sealed partial class Expedition : ModSystem
         if (Main.netMode == NetmodeID.MultiplayerClient || !ShatteredFirmamentSystem.InMainWorld || Has(flag))
             return;
         Records |= flag;
+        InvestigationWorldSystem.ImportEvidence(Records);
         if (Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.WorldData);
     }
