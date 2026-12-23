@@ -68,7 +68,14 @@ public sealed partial class DawnweaverHoldout
             FreezeThread();
         bool finisher = Combo && ActionFrame == ComboFinalFrame;
         int beat = (ActionFrame - CutFrame) / ComboInterval;
-        int bladePercent = !Combo ? 350 : finisher ? 300 : 120 + 20 * beat;
+        int bladePercent = !Combo ? 350 : beat switch
+        {
+            0 => 115,
+            1 => 135,
+            2 => 150,
+            3 => 170,
+            _ => 285
+        };
         int damage = Owner.GetWeaponDamage(Owner.HeldItem);
         // Scale from the unrounded blade percentage. Precision adds 20%, each thread deals 60%.
         int bladeDamage = damage * bladePercent / 100;
