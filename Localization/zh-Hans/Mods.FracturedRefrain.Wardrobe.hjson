@@ -31,7 +31,7 @@ Items: {
     }
     StormscaleBoots: {
         DisplayName: "雷鳞战铠胫甲"
-        Tooltip: "+12% 移动速度，+6% 近战攻速"
+        Tooltip: "+6% 近战攻速"
     }
     StormcallerHelm: {
         DisplayName: "御雷道冠"
@@ -44,7 +44,7 @@ Items: {
     }
     StormcallerBoots: {
         DisplayName: "御雷云履"
-        Tooltip: "-8% 魔力消耗，+6% 移动速度"
+        Tooltip: "-8% 魔力消耗"
     }
     DeepDiverHelm: {
         DisplayName: "深潜者头盔"
@@ -57,7 +57,7 @@ Items: {
     }
     DeepDiverBoots: {
         DisplayName: "深潜者胫甲"
-        Tooltip: "+15% 移动速度"
+        Tooltip: "穿齐深潜者套装可发动水压冲刺"
     }
     SirenHelm: {
         DisplayName: "海妖祭司头盔"
@@ -70,7 +70,7 @@ Items: {
     }
     SirenBoots: {
         DisplayName: "海妖祭司胫甲"
-        Tooltip: "+10% 移动速度"
+        Tooltip: "穿齐海妖祭司套装可积累护身珍珠"
     }
     DoomworksHelm: {
         DisplayName: "末日重工头盔"
@@ -83,7 +83,7 @@ Items: {
     }
     DoomworksBoots: {
         DisplayName: "末日重工胫甲"
-        Tooltip: "+6% 近战攻速和移动速度"
+        Tooltip: "+6% 近战攻速"
     }
     MagneticHelm: {
         DisplayName: "电磁统御头盔"
@@ -96,7 +96,7 @@ Items: {
     }
     MagneticBoots: {
         DisplayName: "电磁统御胫甲"
-        Tooltip: "+10% 移动速度"
+        Tooltip: "穿齐电磁统御套装后，弹幕命中可触发双重电弧"
     }
     SymbioticHelm: {
         DisplayName: "万物共生头盔"
@@ -109,7 +109,7 @@ Items: {
     }
     SymbioticBoots: {
         DisplayName: "万物共生胫甲"
-        Tooltip: "+8% 移动速度"
+        Tooltip: "穿齐万物共生套装后，命中可植入寄生芽"
     }
     SunPriestHelm: {
         DisplayName: "太阳神官头盔"
@@ -122,7 +122,7 @@ Items: {
     }
     SunPriestBoots: {
         DisplayName: "太阳神官胫甲"
-        Tooltip: "+40 最大魔力，+6% 移动速度"
+        Tooltip: "+40 最大魔力"
     }
     UndertakerHelm: {
         DisplayName: "送葬人追魂礼帽"
@@ -135,11 +135,11 @@ Items: {
     }
     UndertakerBoots: {
         DisplayName: "送葬人胫甲"
-        Tooltip: "+8% 移动速度，+4 护甲穿透"
+        Tooltip: "+4 护甲穿透"
     }
     UndertakerMourningVeil: {
         DisplayName: "送葬人守灵面纱"
-        Tooltip: "+6 护甲穿透，+6% 移动速度"
+        Tooltip: "+6 护甲穿透"
         SetBonus: "+6% 所有伤害\n命中积魂，每秒至多一枚，最多 3 枚。每次受击消耗一枚减伤 30%"
     }
     MasqueradeHelm: {
@@ -153,7 +153,7 @@ Items: {
     }
     MasqueradeBoots: {
         DisplayName: "假面舞会胫甲"
-        Tooltip: "+10% 移动速度，+6% 所有伤害"
+        Tooltip: "+6% 所有伤害"
     }
     MasqueradeWitchMask: {
         DisplayName: "假面舞会女巫面具"
@@ -181,7 +181,7 @@ Items: {
     }
     MasterpieceBoots: {
         DisplayName: "未完成的杰作胫甲"
-        Tooltip: "+8% 移动速度，+6 护甲穿透"
+        Tooltip: "+6 护甲穿透"
     }
     ProofreaderHelm: {
         DisplayName: "初版校对员头盔"
@@ -194,7 +194,7 @@ Items: {
     }
     ProofreaderBoots: {
         DisplayName: "初版校对员胫甲"
-        Tooltip: "+12% 移动速度"
+        Tooltip: "穿齐初版校对员套装可发动回溯"
     }
     InfernalPlateHelm: {
         DisplayName: "炼狱铸甲头盔"
@@ -220,7 +220,7 @@ Items: {
     }
     DemonPactBoots: {
         DisplayName: "恶魔契约胫甲"
-        Tooltip: "+8% 移动速度，-6% 魔力消耗"
+        Tooltip: "-6% 魔力消耗"
     }
     SpringShoes: {
         DisplayName: "弹簧鞋"
