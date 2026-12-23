@@ -344,10 +344,12 @@ DawnweaversShears: {
 		Benefits from both melee and ranged damage bonuses. Attack speed is fixed
 		Hold right-click to fire needles up to 48 tiles for 150% ranged damage, leaving up to three stitches
 		Walls break the thread. All stitches come loose 3 seconds after the last hit
-		Left-click to cut up to 16 tiles ahead for 500% melee damage plus 300% ranged damage per stitch
-		Aim at a stitched enemy 12–16 tiles away to turn the tip gold and cut for 600% melee damage
-		Cut three stitches to make the thread sing and dawn burst forth
-		The returning needle pierces up to two unstitched enemies along the thread for 150% ranged damage each
+		Left-click to sweep a 140° arc up to 40 tiles for 500% melee damage plus 300% ranged damage per stitch
+		Hold movement keys toward your aim as you wind up to lunge up to 8 tiles. Release to stop
+		Aim at a stitched enemy 30–40 tiles away to turn the tip gold and cut for 600% melee damage
+		With three stitches, one left-click unleashes five cuts, each setting the thread ringing
+		The first four deal 20% each and the last deals 50%, totaling 130% of normal blade and thread damage
+		Dawn breaks on the final cut. The returning needle hits up to two unstitched enemies for 150% ranged damage each
 		'Daybreak is near. Snip this thread and let the sun out.'
 		'''
 }

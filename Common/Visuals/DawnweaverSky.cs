@@ -63,12 +63,17 @@ public sealed class DawnweaverSky : ModSystem
     private void DrawDawn(SpriteBatch batch, Texture2D bloom, Player player, int age)
     {
         // Use the replicated swing clock, including for a teammate joining halfway through the cut.
-        int after = age - DawnweaverHoldout.CutFrame;
+        int beat = age - DawnweaverHoldout.CutFrame;
+        int after = age - DawnweaverHoldout.ComboFinalFrame;
+        const int recovery = DawnweaverHoldout.CutDuration - DawnweaverHoldout.ComboFinalFrame;
         float charge = MathHelper.SmoothStep(0f, 1f, age / (float)DawnweaverHoldout.CutFrame);
-        float flash = after < 0 ? 0f : MathHelper.SmoothStep(1f, 0f, after / 6f);
-        float split = 1f - MathF.Pow(1f - MathHelper.Clamp((after + 1) / 10f, 0f, 1f), 3f);
+        // Four small glimmers travel along the horizon. Only the final hit opens the clouds.
+        float pulse = beat >= 0 && after < 0 && beat % DawnweaverHoldout.ComboInterval == 0
+            ? .15f + .025f * (beat / DawnweaverHoldout.ComboInterval) : 0f;
+        float flash = after < 0 ? pulse : MathHelper.SmoothStep(1f, 0f, after / (recovery - 1f));
+        float split = 1f - MathF.Pow(1f - MathHelper.Clamp((after + 1) / 3f, 0f, 1f), 3f);
         float opacity = MathHelper.SmoothStep(0f, 1f, age / 7f) *
-            MathHelper.SmoothStep(0f, 1f, (DawnweaverHoldout.CutDuration - 1 - age) / 9f) *
+            MathHelper.SmoothStep(0f, 1f, (DawnweaverHoldout.CutDuration - 1 - age) / (recovery - 2f)) *
             (player.whoAmI == Main.myPlayer ? 1f : .35f);
         Vector2 center = player.MountedCenter - Main.screenPosition;
         Vector2 drift = Vector2.Clamp(player.velocity, new Vector2(-16), new Vector2(16));
@@ -122,7 +127,8 @@ public sealed class DawnweaverSky : ModSystem
         {
             for (int side = -1; side <= 1; side += 2)
             {
-                Vector2 spark = horizon + new Vector2(side * (32f + 196f * split), 0f);
+                float offset = after < 0 ? 32f + 13f * beat : 32f + 196f * split;
+                Vector2 spark = horizon + new Vector2(side * offset, 0f);
                 batch.Draw(flare, spark, null, new Color(255, 239, 195, 0) * (opacity * flash),
                     0f, flare.Size() * .5f, new Vector2(.7f, .36f), SpriteEffects.None, 0f);
             }

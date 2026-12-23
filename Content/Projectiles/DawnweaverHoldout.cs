@@ -15,9 +15,11 @@ public sealed partial class DawnweaverHoldout : ModProjectile
     internal const int CutDuration = 30;
     private const int SewDuration = 16;
     internal const int CutFrame = 16;
-    private const float Reach = 16 * 16f;
-    private const float PrecisionStart = Reach - 4 * 16f;
-    private const float HalfAngle = 0.72f;
+    internal const int ComboInterval = 2;
+    internal const int ComboFinalFrame = 24;
+    private const float Reach = 40 * 16f;
+    private const float PrecisionStart = Reach * 0.75f;
+    private static readonly float HalfAngle = MathHelper.ToRadians(70f);
     private const int Capacity = 3;
 
     // ai[0] aim angle, ai[1] signed one-based frame (+cut, -sew), ai[2] thread lifetime.
@@ -27,7 +29,8 @@ public sealed partial class DawnweaverHoldout : ModProjectile
     private bool Cutting => Projectile.ai[1] > 0;
     private bool Sewing => Projectile.ai[1] < 0;
     private int ActionFrame => (int)MathF.Abs(Projectile.ai[1]) - 1;
-    private int ReturnAge => returnCount > 0 && Cutting ? ActionFrame - CutFrame : -1;
+    private bool Combo => Cutting && returnCount == Capacity + 1;
+    private int ReturnAge => returnCount > 0 && Cutting ? ActionFrame - (Combo ? ComboFinalFrame : CutFrame) : -1;
     // Remote clients may advance to impact just before the frozen path arrives.
     internal int DawnAge => Cutting && (returnCount == 0 ? stitchCount == Capacity : returnCount == Capacity + 1)
         ? ActionFrame : -1;
@@ -38,7 +41,8 @@ public sealed partial class DawnweaverHoldout : ModProjectile
     private readonly Stitch[] stitches = new Stitch[Capacity];
     private readonly Vector2[] returnPath = new Vector2[Capacity + 1];
     private int stitchCount, returnCount;
-    private bool queuedCut, stitchesChanged, playedCut, playedBurst;
+    private bool queuedCut, stitchesChanged;
+    private int lastCutSound = -1;
     private uint lastStitchTick;
     private float sentAngle;
     private int aimTimer;
@@ -93,7 +97,8 @@ public sealed partial class DawnweaverHoldout : ModProjectile
             UpdateInput();
             if (stitchCount > 0)
                 UpdateThread();
-            if (Cutting && ActionFrame == CutFrame)
+            if (Cutting && (ActionFrame == CutFrame || (Combo && ActionFrame > CutFrame &&
+                ActionFrame <= ComboFinalFrame && (ActionFrame - CutFrame) % ComboInterval == 0)))
                 Cut();
 
             // A needle may have landed after this projectile's previous update.
@@ -126,24 +131,26 @@ public sealed partial class DawnweaverHoldout : ModProjectile
     {
         if (!Cutting || ActionFrame < CutFrame)
         {
-            playedCut = playedBurst = false;
+            lastCutSound = -1;
             if (DawnAge == 4)
                 SoundEngine.PlaySound(SoundID.Item29 with { Pitch = -0.25f, Volume = 0.28f * volume }, Mouth);
             if (Cutting && ActionFrame == CutFrame - 6)
                 SoundEngine.PlaySound(SoundID.Item71 with { Pitch = -0.32f, Volume = 0.42f * volume }, Mouth);
             return;
         }
-        if (!playedCut)
+        bool rapid = DawnAge >= 0;
+        int beat = rapid ? Math.Min(ActionFrame, ComboFinalFrame) : CutFrame;
+        beat -= (beat - CutFrame) % ComboInterval;
+        if (beat > lastCutSound)
         {
-            SoundEngine.PlaySound(SoundID.Tink with { Pitch = -0.5f, Volume = 0.56f * volume }, Mouth);
-            playedCut = true;
+            bool light = rapid && beat < ComboFinalFrame;
+            float pitch = light ? 0.05f * (beat - CutFrame) : -0.5f;
+            SoundEngine.PlaySound(SoundID.Tink with { Pitch = pitch, Volume = (light ? 0.28f : 0.56f) * volume }, Mouth);
+            if (beat == ComboFinalFrame)
+                SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.42f, Volume = 0.38f * volume }, Mouth);
+            lastCutSound = beat;
         }
-        if (!playedBurst && returnCount == Capacity + 1)
-        {
-            SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.42f, Volume = 0.38f * volume }, Mouth);
-            playedBurst = true;
-        }
-        if (ReturnAge == 5 && returnCount == Capacity + 1)
+        if (Combo && ReturnAge == 3)
             SoundEngine.PlaySound(SoundID.Item4 with { Pitch = 0.23f, Volume = 0.28f * volume }, Mouth);
     }
 
@@ -151,6 +158,8 @@ public sealed partial class DawnweaverHoldout : ModProjectile
     {
         if (Owner.noItems || Owner.CCed)
         {
+            StopLunge();
+            CancelCombo();
             if (ActionFrame >= 0)
                 Projectile.netUpdate = true;
             Projectile.ai[1] = 0;
@@ -162,6 +171,8 @@ public sealed partial class DawnweaverHoldout : ModProjectile
             Main.gameMenu || Main.ingameOptionsWindow || PlayerInput.WritingText || Main.drawingPlayerChat ||
             Owner.talkNPC >= 0 || Owner.chest != -1)
         {
+            StopLunge();
+            CancelCombo();
             queuedCut = false;
             return;
         }
@@ -177,6 +188,8 @@ public sealed partial class DawnweaverHoldout : ModProjectile
 
         if (Sewing && PlayerInput.Triggers.JustPressed.MouseLeft)
             queuedCut = true;
+        if (Cutting)
+            UpdateLunge();
         if (ActionFrame >= 0)
             return;
 
@@ -188,7 +201,11 @@ public sealed partial class DawnweaverHoldout : ModProjectile
         Projectile.ai[1] = cut ? 1 : -1;
         Projectile.netUpdate = true;
         if (cut)
+        {
+            lungeClosed = false;
+            lungeTravel = 0;
             return;
+        }
 
         Item weapon = Owner.HeldItem;
         Projectile.NewProjectile(Owner.GetSource_ItemUse(weapon), Owner.MountedCenter,
@@ -203,7 +220,7 @@ public sealed partial class DawnweaverHoldout : ModProjectile
 
     internal void AddStitch(NPC target, Vector2 point)
     {
-        if (Owner.dead || Owner.HeldItem.ModItem is not DawnweaversShears)
+        if (Combo || Owner.dead || Owner.HeldItem.ModItem is not DawnweaversShears)
             return;
         bool filling = stitchCount == Capacity - 1;
         if (stitchCount == Capacity)
@@ -250,7 +267,7 @@ public sealed partial class DawnweaverHoldout : ModProjectile
     {
         int before = stitchCount;
         // A lower-index needle can run before the holdout on its impact tick.
-        if (lastStitchTick != Main.GameUpdateCount && --Projectile.ai[2] <= 0f)
+        if (!Combo && lastStitchTick != Main.GameUpdateCount && --Projectile.ai[2] <= 0f)
             stitchCount = 0;
         else
             TrimThread();
