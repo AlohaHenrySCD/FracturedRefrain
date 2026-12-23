@@ -633,7 +633,7 @@ internal static class GroveTests
     private static void Assets(GroveResident[] residents)
     {
         string folder = Path.Combine(AppContext.BaseDirectory, "Grove");
-        var keys = new HashSet<string> { "Listen", "EmeraldLeaf.Tooltip" };
+        var keys = new HashSet<string> { "Listen", "PortInfo", "EmeraldLeaf.Tooltip" };
         void Sheet(string name, int width, int height, int frames, bool weapon = false)
         {
             var png = File.ReadAllBytes(Path.Combine(weapon ? "Assets/Textures/ShamanGrove" : folder, name + ".png"));

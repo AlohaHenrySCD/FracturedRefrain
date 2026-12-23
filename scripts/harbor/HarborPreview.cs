@@ -172,8 +172,9 @@ internal static class HarborPreview
                 Fill(x, y - 14, 2, 28, c);
                 Fill(x - 4, y - 4, 8, 8, Color.FloralWhite);
             }
-            HarborView.DrawShip(HarborShip.Mooring(0) - Left * 16, (HarborMap.Sea - Top) * 16,
-                0, Fill, Stroke, Star);
+            int ship = HarborShip.Mooring(0) - Left * 16, sea = (HarborMap.Sea - Top) * 16;
+            HarborView.Gangplank(ship, sea, 0, 0, 1, Fill, Stroke);
+            HarborView.DrawShip(ship, sea, 0, default, Fill, Stroke, Star);
         }
 
         internal void Render(Color[] map)

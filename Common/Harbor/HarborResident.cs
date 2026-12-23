@@ -108,15 +108,17 @@ internal abstract class HarborResident(byte id, short appearance) : ModNPC
         if (!CanServe(Main.LocalPlayer))
             return;
         button = this is HarborVendor ? Language.GetTextValue("LegacyInterface.28") :
-            this.GetLocalizedValue(Id == 8 && HarborSystem.Built ? "Repair" : "Work");
-        button2 = this.GetLocalizedValue("Ask");
+            this.GetLocalizedValue("Work");
+        button2 = this.GetLocalizedValue(Id == Shipyard.Room ? "Yard" : "Ask");
     }
 
     public override void OnChatButtonClicked(bool firstButton, ref string shopName)
     {
         if (!CanServe(Main.LocalPlayer))
             return;
-        if (!firstButton)
+        if (!firstButton && Id == Shipyard.Room && Main.netMode != NetmodeID.Server)
+            HarborInterface.OpenYard();
+        else if (!firstButton)
             Main.npcChatText = this.GetLocalizedValue("Reply");
         else if (this is HarborVendor)
             shopName = "Shop";
@@ -129,11 +131,13 @@ internal abstract class HarborVendor(byte id, short appearance, params int[] goo
 {
     [CloneByReference] private readonly int[] stock = goods;
 
+    protected virtual int[] Stock() => stock;
+
     public override void AddShops()
     {
         NPCShop shop = new(Type);
         NPCShopDatabase.NoPylons.Add(shop.FullName);
-        foreach (int type in stock)
+        foreach (int type in Stock())
         {
             Item item = new(type);
             if (item.value <= 0)
@@ -160,7 +164,10 @@ internal sealed class HarborIsaac() : HarborVendor(6, NPCID.Wizard,
     ItemID.StarinaBottle, ItemID.Glass, ItemID.NightOwlPotion, ItemID.FeatherfallPotion);
 internal sealed class HarborVera() : HarborVendor(7, NPCID.Steampunker,
     ItemID.Book, ItemID.Bookcase, ItemID.Candle, ItemID.PaperAirplaneB);
-internal sealed class HarborBruno() : HarborResident(8, NPCID.Demolitionist);
+internal sealed class HarborBruno() : HarborVendor(Shipyard.Room, NPCID.Demolitionist)
+{
+    protected override int[] Stock() => System.Array.ConvertAll(Shipyard.Materials, material => material.Type);
+}
 internal sealed class HarborCecil() : HarborResident(9, NPCID.Painter);
 internal sealed class HarborLia() : HarborResident(10, NPCID.Stylist);
 internal sealed class HarborMori() : HarborResident(11, NPCID.Mechanic);

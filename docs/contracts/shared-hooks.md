@@ -178,6 +178,8 @@
 
 ## 星海 · 千帆港
 
+- `HarborInterface` 在客户端 UpdateUI 关闭布鲁诺对话，按开放航区绘制海图和船坞。ModifyScreenPosition 仅为乘员平滑前移镜头。乘员过场使用界面末层，隐藏 HUD 时由成对挂接和解除的 On_ScreenDarkness.DrawFront 补绘。HarborPlayer.SetControls / CanUseItem 限制航行和船坞确认期间的操作，ShipyardPickup.CanPickup 在普通角色本人已就绪时暂缓拾取，避免占用回收空格。服务端和客户端需同步更新港口包及 WorldData。
+
 - `HarborPlayer` 在 PostUpdateEquips 和 PreUpdateMovement 限制本海区飞行，`StarTidePlayer` 处理浮潜。`HarborSystem.PostUpdatePlayers` 校正船、乘员、边界和进出屋状态，并在权威端巡检房屋。星海其他区域通过 ReleaseToStarSea 接收玩家。`HarborRoomGuard` 限制星海已登记室内的门口、外圈及 Claude 机台保护区置物。
 - [诅咒林泽](../features/shaman-grove.md)沿用港口的镜头、过门、航船和地图遮挡。航区 3 室外禁空，两个街机厅内均可自由飞行。林泽陆地禁用星汐和极光。客户端 GroveView 复用背景层和墙后立面，并按水量绘制染色。GroveGuard 保护门槛、码头落点、室内外壳与叶座，成对挂接和解除 On_Wiring.DeActive / ReActive，拦截保护格致动。GroveSpawn 在 EditSpawnRate 和 EditSpawnPool 排除村内和室内的自然刷新。双人分别留在沼泽、村内和不同树屋验证。
 - `HiddenArcadeView` 复用地图采样、镜头和 ScreenDarkness 绘制钩子，在星海遮挡港区、林泽室内与 Claude、Neon 两处保护区。成对挂接和解除 `On_Main.DrawMap`，仅在 Neon 厅内跳过原版小地图、透明地图和全屏地图。旧天穹仍按原有街机规则。`StarTideSystem` 在本地海区激活 Background 层，`HarborView` 和 `HarborInterface` 分别绘制世界标记、船和交互界面。画面效果不决定登船与传送结果。

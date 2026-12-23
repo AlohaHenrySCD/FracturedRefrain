@@ -18,7 +18,7 @@ internal enum HarborAction : byte
     // Action 0 was the retired manual entry button. Keep the other wire IDs stable.
     Return = 1, Door, LeaveRoom, Restore, Service, Board, Sail, Turn, Land, Course, Ferry,
     TradeLeaf, TradeFlame, Socket, EnterArcade, LeaveArcade,
-    LeafAltar = 17, LeaveNeon = 18
+    LeafAltar = 17, LeaveNeon = 18, Build, Install, Remove, Quote, Confirm, Ready, Abort, Result, Commit, Applied, ApplyFailed
 }
 
 public sealed class HarborSystem : ModSystem
@@ -55,6 +55,8 @@ public sealed class HarborSystem : ModSystem
             ModContent.ItemType<FirmamentDebugPrism>())))
         .Register();
 
+    public override void Unload() => ShipModRegistry.Unload();
+
     public override void ClearWorld() => ResetWorld();
 
     internal static void ResetWorld()
@@ -63,16 +65,20 @@ public sealed class HarborSystem : ModSystem
         layout = CurrentLayout;
         damage = Hull = Sail = Wear = 0;
         HarborShip.Reset();
+        Shipyard.Reset();
+        ShipModRegistry.Clear();
     }
 
     public override void OnWorldUnload()
     {
-        if (!HasGrove)
+        if (!generated)
             return;
+        HarborShip.Reset();
+        Shipyard.Reset();
         foreach (Player player in Main.ActivePlayers)
         {
             var traveler = player.GetModPlayer<HarborPlayer>();
-            if (traveler.InNeonArcade)
+            if (traveler.InNeonArcade || traveler.Sailing)
                 traveler.BeginVisit();
         }
     }
@@ -94,6 +100,7 @@ public sealed class HarborSystem : ModSystem
         tag["Hull"] = Hull;
         tag["Sail"] = Sail;
         tag["Wear"] = Wear;
+        ShipModRegistry.Save(tag);
     }
 
     public override void LoadWorldData(TagCompound tag)
@@ -107,6 +114,7 @@ public sealed class HarborSystem : ModSystem
         generated = true;
         damage = (ushort)(tag.GetInt("Closed") & ((1 << HarborMap.Count) - 1));
         Built = tag.GetBool("Built");
+        ShipModRegistry.Load(tag);
         Core = Built && tag.GetBool("Core");
         Hull = (byte)(tag.GetByte("Hull") % 3);
         Sail = (byte)(tag.GetByte("Sail") % 4);
@@ -125,6 +133,7 @@ public sealed class HarborSystem : ModSystem
         writer.Write(Sail);
         writer.Write(Wear);
         HarborShip.Write(writer);
+        ShipModRegistry.Write(writer);
         // Preserve the old one-byte flag values (v1 = true, v2 = false).
         writer.Write((byte)((layout == 2 ? 0 : layout) | (HasGrove ? 0x80 : 0) | (LeafPlaced ? 0x40 : 0)));
     }
@@ -140,16 +149,17 @@ public sealed class HarborSystem : ModSystem
         damage = reader.ReadUInt16();
         Built = reader.ReadBoolean();
         Core = reader.ReadBoolean();
-        Hull = reader.ReadByte();
-        Sail = reader.ReadByte();
-        Wear = reader.ReadByte();
+        Hull = (byte)(reader.ReadByte() % 3);
+        Sail = (byte)(reader.ReadByte() % 4);
+        Wear = Math.Min(reader.ReadByte(), (byte)3);
         HarborShip.Read(reader, worldData: true);
+        ShipModRegistry.Read(reader);
         byte encoded = reader.ReadByte();
         int version = encoded & 0x3f;
         layout = version switch { 0 => 2, 1 => 1, 3 => 3, 4 => 4, 6 => 6, _ => 5 };
         HasGrove = (encoded & 0x80) != 0 && version is >= 4 and <= CurrentLayout;
         LeafPlaced = HasGrove && (encoded & 0x40) != 0;
-        if (HarborShip.Region >= HarborMap.Regions)
+        if (HarborShip.From >= HarborMap.Regions || HarborShip.To >= HarborMap.Regions)
             HarborShip.Reset();
     }
 
@@ -161,7 +171,21 @@ public sealed class HarborSystem : ModSystem
         Changed();
     }
 
-    private static void Changed()
+    internal static void Build()
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+        Built = true;
+        Wear = 0;
+    }
+
+    internal static void CancelBuild()
+    {
+        if (Main.netMode == NetmodeID.Server)
+            Built = false;
+    }
+
+    internal static void Changed()
     {
         if (Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.WorldData);
@@ -172,6 +196,7 @@ public sealed class HarborSystem : ModSystem
         if (!HarborMap.Active || Main.gameMenu && Main.netMode != NetmodeID.Server)
             return;
 
+        Shipyard.Update();
         HarborShip.Update();
         foreach (Player player in Main.ActivePlayers)
         {
@@ -221,7 +246,7 @@ public sealed class HarborSystem : ModSystem
     internal static void ReturnToMain(Player player)
     {
         var traveler = player.GetModPlayer<HarborPlayer>();
-        if (traveler.InNeonArcade)
+        if (traveler.InNeonArcade || traveler.Sailing)
             traveler.ReleaseToStarSea();
         if (Main.netMode == NetmodeID.Server)
             PacketHandler.Notify(PacketType.HarborExit, player.whoAmI);
@@ -235,7 +260,7 @@ public sealed class HarborSystem : ModSystem
             player.CCed || (Main.netMode == NetmodeID.Server && Netplay.Clients[player.whoAmI].State != 10))
             return;
         HarborPlayer traveler = player.GetModPlayer<HarborPlayer>();
-        if (traveler.Delay > 0 || !HarborMap.Active || !generated || action is < HarborAction.Return or > HarborAction.LeaveNeon)
+        if (traveler.Delay > 0 || !HarborMap.Active || !generated || action is < HarborAction.Return or > HarborAction.Remove)
             return;
         traveler.Delay = 10;
         if (traveler.InArcade)
@@ -258,6 +283,12 @@ public sealed class HarborSystem : ModSystem
         if (traveler.Room >= 0)
         {
             int id = traveler.Room;
+            if (id == Shipyard.Room && action is HarborAction.Build or HarborAction.Install or HarborAction.Remove)
+            {
+                Inspect(id);
+                Shipyard.Start(player, action, argument);
+                return;
+            }
             if (argument != id)
                 return;
             if (id == HarborStranger.Inn && action is HarborAction.TradeLeaf or HarborAction.TradeFlame)
@@ -276,7 +307,7 @@ public sealed class HarborSystem : ModSystem
             }
             return;
         }
-        if (action is HarborAction.Board or HarborAction.Sail or HarborAction.Turn or HarborAction.Land
+        if (action is HarborAction.Board or HarborAction.Land
             or HarborAction.Course or HarborAction.Ferry)
         {
             HarborShip.Handle(traveler, action, argument);
@@ -328,12 +359,17 @@ public sealed class HarborSystem : ModSystem
 
     private static void Service(Player player, int id)
     {
+        if (Shipyard.AwaitingApplication)
+        {
+            Tell(player, "Pending");
+            return;
+        }
         if (id == 13)
         {
             Tell(player, !Built ? "NeedHull" : !Core ? "NeedCore" : "Directions");
             return;
         }
-        if (id != 8 && !Built)
+        if (!Built)
         {
             Tell(player, "NeedHull");
             return;
@@ -346,8 +382,7 @@ public sealed class HarborSystem : ModSystem
         switch (id)
         {
             case 8:
-                Tell(player, !Built ? "Built" : "Repaired");
-                Built = true;
+                Tell(player, "Repaired");
                 Wear = 0;
                 break;
             case 9:

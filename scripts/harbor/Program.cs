@@ -624,6 +624,7 @@ for (int version = 1; version <= 6; version++)
     Require(saved.GetInt("HarborVersion") == version, $"Saved layout v{version}");
     system.ClearWorld();
     system.LoadWorldData(saved);
+    Require(!HarborShip.CanSail(0, 3) && ShipModRegistry.Key(ShipSlot.Hull) == "", "Legacy chart and slots");
     CheckWorldState(version, 1);
     CheckWorldData(version, 1);
 }
@@ -655,19 +656,7 @@ foreach (byte dst in new byte[] { 1, 2, 0 })
     HarborShip.Handle(a, HarborAction.Board, 0);
     HarborShip.Handle(b, HarborAction.Board, 0);
     Require(a.Sailing && b.Sailing && HarborShip.Pilot == 0, "Board");
-    HarborShip.Handle(b, HarborAction.Sail, 0);
-    Require(HarborShip.Heading == 0, "Passenger control");
-    HarborShip.Handle(a, HarborAction.Sail, 0);
-    for (int tick = 0; tick < 1400; tick++)
-    {
-        HarborShip.Update();
-        a.Constrain();
-        b.Constrain();
-    }
-    Require(HarborShip.AtMarker, "Buoy");
-    HarborShip.Handle(a, HarborAction.Course, 14);
-    Require(a.Sailing, "Invalid course");
-    HarborShip.Handle(a, HarborAction.Course, dst);
+    PassageTests.Sail(a, b, dst);
     Require(a.Region == dst && b.Region == dst && !a.Sailing && !b.Sailing, "Arrival");
 }
 
@@ -774,17 +763,7 @@ void Voyage(byte target)
     HarborShip.Handle(a, HarborAction.Board, 0);
     HarborShip.Handle(b, HarborAction.Board, 0);
     Require(a.Sailing && b.Sailing && HarborShip.Pilot == 0, "Grove boarding");
-    HarborShip.Handle(a, HarborAction.Sail, 0);
-    for (int tick = 0; tick < 1400; tick++)
-    {
-        HarborShip.Update();
-        a.Constrain();
-        b.Constrain();
-    }
-    Require(HarborShip.AtMarker && HarborShip.Heading == 0, "Grove buoy");
-    HarborShip.Handle(a, HarborAction.Course, 4);
-    Require(a.Sailing && b.Sailing, "Reject route 4");
-    HarborShip.Handle(a, HarborAction.Course, target);
+    PassageTests.Sail(a, b, target);
     Require(HarborShip.Docked && HarborShip.Region == target && a.Region == target && b.Region == target &&
         !a.Sailing && !b.Sailing && HarborSystem.Near(a.Player, HarborMap.Landing(target)) &&
         HarborSystem.Near(b.Player, HarborMap.Landing(target)), "Grove shared voyage");
@@ -794,17 +773,16 @@ b.Shore(0);
 Voyage(3);
 var groveGuard = new GroveGuard();
 Require(!groveGuard.CanPlace(Grove.Pier.X, Grove.Pier.Y - 1, TileID.WoodBlock), "Unobstructed pier");
-static void ShipReply(byte region, float x)
+static void ShipReply(byte region, byte frame)
 {
-    byte[] packet = [region, HarborShip.Nobody, 0, .. BitConverter.GetBytes(x)];
-    HarborPackets.Handle(new BinaryReader(new MemoryStream(packet)), 0, PacketType.HarborShip, 8);
+    byte[] packet = [region, HarborShip.Nobody, 0, 0, 0, 0, region, region, 0, frame];
+    HarborPackets.Handle(new BinaryReader(new MemoryStream(packet)), 0, PacketType.HarborShip, 11);
 }
 Main.netMode = NetmodeID.MultiplayerClient;
 HarborShip.Reset();
-ShipReply(3, HarborShip.Mooring(3));
-ShipReply(3, HarborShip.Marker(3) + 1);
-ShipReply(3, HarborShip.Mooring(3) - 1);
-ShipReply(4, HarborShip.Mooring(4));
+ShipReply(3, 0);
+ShipReply(0, 1);
+ShipReply(4, 0);
 Require(HarborShip.Region == 3 && HarborShip.Docked, "Ship reply range and region");
 Visit(0, 1, 3, 2);
 Visit(0, 15, 3, 3);
@@ -933,8 +911,11 @@ b.Shore(3);
 Voyage(0);
 Console.WriteLine("PASS  Grove shores, marshes, tide boundary, both stairs and bridge, six interiors, door packets, two players, ship and ferry");
 
+PassageTests.Handover(a, b);
 GroveTests.Run(a, b);
 PacketTests.Run();
+PassageTests.ShipyardOrders(system, a, b);
+PassageTests.Landings(system, generated, a, travel);
 NeonTests.Run(a, b, starSea);
 
 foreach (string lang in new[] { "zh-Hans", "en-US" })
