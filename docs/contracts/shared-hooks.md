@@ -148,3 +148,8 @@
 - [浮光矿](../features/aetherglint.md)由单机或服务端的 `AetherglintSystem.PostUpdateWorld` 在困难模式主世界首次生成，后续黎明余量低于目标一半时最多补 3 簇。协作者请留意新增世界键 `AetherglintSeeded`，仅首次成功后存 true，缺键的旧档可补生。每簇走原生 7×7 图格同步，首次提示走本地化聊天。采矿由 tML 放置物映射掉落单件，无新增自定义包或 WorldData 字段。
 - 巡空徽章在 `UpdateAccessory` 加一次通用伤害，常驻 12%，竖直速度绝对值超过 0.5 时改为 20%。云城探针用 `UpdateInfoAccessory` 保留金属探测，在 `UpdateAccessory` 开启全深度原版探宝、`pickSpeed` 减 0.25，并置 `equippedAnyTileRangeAcc`，与加长握爪及其升级品共用 3 格距离加成。
 - 折风舵由 `WindturnRudderPlayer.ResetEffects` 每帧清空装备标记，`UpdateAccessory` 重设后在 `PostUpdateRunSpeeds` 按当前重力判断升降。竖直速度非零时 `runAcceleration` 乘 1.35，仅下落时 `runSlowdown` 乘 1.45，不改水平速度上限。骑乘、攀绳或抓钩固定时，徽章保留 12%，折风舵无效。双人核对首次提示、黎明补矿、重连、独立装备和反重力方向判定。
+
+## 四职业成长饰品
+
+- [职业饰品](../features/class-accessories.md)的 `ScopeCriticalRoll` 在攻击者本机的 `IL_Projectile.Damage` 普通暴击分支按开火位置到受击点的距离调整原始单次判定阈值，保留召唤标记及碰撞钩子。`ClassAccessoryPlayer`、`ClassAccessoryShot` 在归属端记录余温、开火点、魔法扣费与命中，按发射来源及同玩家父弹关联，魔力原生同步。
+- [指挥铃](../features/conductor-bells.md)在 `On_Player.MinionNPCTargetAim` 原生选敌完成后或本人弹幕命中时开演。`WhipTagBalance` 在同一次晨星和迪朗达尔暴击判定中加入本人的合奏概率，保留鞭炮必暴。灾厄启用时仅由 `ConductorRoll` 尝试扩展原生晨星判定，与本模组鞭标平衡互斥。四条线均未增加网络包或存档字段。

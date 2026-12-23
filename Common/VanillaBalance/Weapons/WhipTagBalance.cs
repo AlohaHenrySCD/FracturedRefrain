@@ -1,3 +1,4 @@
+using FracturedRefrain.Common.Hardmode.ClassAccessories;
 using Mono.Cecil.Cil;
 using MonoMod.Cil;
 using Terraria;
@@ -30,11 +31,11 @@ public sealed class WhipTagBalance : ModSystem
         int durendal = ReplaceTag(9, 4);
         int morningStar = ReplaceTag(8, 0);
 
-        // Reuse Morning Star's single native roll for either tag, adding the
-        // two chances when both are present. No second client-side roll.
+        // Keep the single native roll, including when the bell is the only bonus.
         c.Index -= 5;
         c.EmitLdloc(durendal);
         c.EmitOr();
+        int bell = ConductorRoll.IncludeBell(il, c);
         int crit = -1;
         c.GotoNext(i => i.MatchLdcI4(12) && i.Previous.MatchCallvirt<UnifiedRandom>(nameof(UnifiedRandom.Next)),
             i => i.MatchBge(out _), i => i.MatchLdcI4(1), i => i.MatchStloc(out crit));
@@ -45,6 +46,8 @@ public sealed class WhipTagBalance : ModSystem
         c.EmitLdloc(durendal);
         c.EmitLdcI4(5);
         c.EmitMul();
+        c.EmitAdd();
+        c.EmitLdloc(bell);
         c.EmitAdd();
 
         // Kaleidoscope stores its bonus in a temporary variable first.

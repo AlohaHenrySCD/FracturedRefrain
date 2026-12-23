@@ -1,0 +1,62 @@
+Items: {
+    HearthWatch: {
+        DisplayName: "Hearthside Watch"
+        Tooltip: "13% increased melee damage\nMelee hits within 16 tiles grant or refresh Afterheat for 2.5 seconds\nAfterheat grants 6% melee critical strike chance and 7% damage reduction"
+    }
+    TemperedWatch: {
+        DisplayName: "Tempered Watch"
+        Tooltip: "15% increased melee damage\nMelee hits within 16 tiles grant or refresh Afterheat for 3 seconds\nAfterheat grants 8% melee critical strike chance and 11% damage reduction"
+    }
+    SolarBracer: {
+        DisplayName: "Solar Flare Bracer"
+        Tooltip: "Melee hits grant knockback immunity for 1 second"
+    }
+    CoronaWatch: {
+        DisplayName: "Corona Watch"
+        Tooltip: "16% increased melee damage and 1 second of knockback immunity on melee hits\nMelee hits within 16 tiles grant or refresh Afterheat for 3.5 seconds\nAfterheat grants 10% melee critical strike chance,\n15% damage reduction and knockback immunity"
+    }
+    BrassScope: {
+        DisplayName: "Brass Viewfinder"
+        Tooltip: "13% increased ranged damage\nDepth of Field scales with shot distance between 8 and 24 tiles\nRanged damage multiplier rises from 1.02× to 1.052×\nBonus ranged critical strike chance falls from 8% to 4%"
+    }
+    CanopyScope: {
+        DisplayName: "Canopy Viewfinder"
+        Tooltip: "15% increased ranged damage\nDepth of Field scales with shot distance between 8 and 24 tiles\nRanged damage multiplier rises from 1.025× to 1.065×\nBonus ranged critical strike chance falls from 10% to 5%"
+    }
+    PrismLens: {
+        DisplayName: "Prismatic Lens"
+        Tooltip: "15% increased ranged projectile speed"
+    }
+    MidnightScope: {
+        DisplayName: "Midnight Viewfinder"
+        Tooltip: "16% increased ranged damage and 15% increased ranged projectile speed\nRanged hits illuminate enemies for 3 seconds\nDepth of Field scales with shot distance between 8 and 24 tiles\nRanged damage multiplier rises from 1.03× to 1.078×\nBonus ranged critical strike chance falls from 12% to 6%"
+    }
+    TideBottle: {
+        DisplayName: "Whispering Tide Bottle"
+        Tooltip: "13% increased magic damage, plus 7% while full\nSpells that hit store 30% of the mana spent, up to 12% of maximum mana\nStop casting for 0.8 seconds to recover the stored mana"
+    }
+    DewdropBottle: {
+        DisplayName: "Dewdrop Bottle"
+        Tooltip: "15% increased magic damage, plus 9% while full\nSpells that hit store 30% of the mana spent, up to 15% of maximum mana\nStop casting for 0.8 seconds to recover the stored mana"
+    }
+    StarPendant: {
+        DisplayName: "Starcall Pendant"
+        Tooltip: "Increases pickup range for mana stars"
+    }
+    MoontideBottle: {
+        DisplayName: "Moontide Bottle"
+        Tooltip: "16% increased magic damage, plus 11% while full\nSpells that hit store 30% of the mana spent, up to 18% of maximum mana\nStop casting for 0.8 seconds to recover the stored mana\nAttracts mana stars and stores their excess mana"
+    }
+    GardenBell: {
+        DisplayName: "Conservatory Bell"
+        Tooltip: "15% increased summon damage and 1 extra sentry\nHit with a whip or designate a target with a summoning staff to start a 3-second Ensemble\nYour minions and sentries gain 12% critical strike chance against enemies within 10 tiles of the target\nRecharges for 4 seconds after the Ensemble ends\nOnce ready for 2 seconds, a minion or sentry hit can start the Ensemble"
+    }
+    BeaconWick: {
+        DisplayName: "Guiding Wick"
+        Tooltip: "12% increased whip range"
+    }
+    MidnightBell: {
+        DisplayName: "Midnight Conductor's Bell"
+        Tooltip: "16% increased summon damage, 1 extra sentry and 12% increased whip range\nHit with a whip or designate a target with a summoning staff to start a 4-second Ensemble\nYour minions and sentries gain 20% critical strike chance against enemies within 10 tiles of the target\nOnce per Ensemble, a fallen target passes the song to the nearest enemy within 24 tiles, adding 1 second\nRecharges for 4 seconds after the Ensemble ends\nOnce ready for 2 seconds, a minion or sentry hit can start the Ensemble"
+    }
+}
