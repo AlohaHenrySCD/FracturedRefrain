@@ -553,7 +553,7 @@ RepairProbe: {
 }
 ReaderIndex: {
     DisplayName: "借阅索引"
-    Tooltip: "左键查书架，右键翻阅全队调查册。\n也可以拿在手里找菲尔聊聊。"
+    Tooltip: "左键查原版书架或大图书馆的藏书架。\n右键空处翻阅全队调查册。\n也可以拿在手里找菲尔聊聊。"
 }
 UnfinishedPortrait: {
     DisplayName: "没有画完的画"
