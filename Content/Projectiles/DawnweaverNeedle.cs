@@ -25,7 +25,7 @@ public sealed partial class DawnweaverNeedle : ModProjectile
         Projectile.usesLocalNPCImmunity = true;
         Projectile.localNPCHitCooldown = -1;
         Projectile.penetrate = 1;
-        Projectile.extraUpdates = 3;
+        Projectile.extraUpdates = 2;
         Projectile.timeLeft = 48; // 48 updates at one tile per update.
     }
 

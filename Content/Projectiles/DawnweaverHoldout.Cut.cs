@@ -19,7 +19,7 @@ public sealed partial class DawnweaverHoldout
     {
         Vector2 origin = Owner.MountedCenter;
         float distance = Entry(stitches[i].Target, origin, Aim);
-        return distance >= 128f && distance <= Reach && Visible(origin, origin + Aim * distance);
+        return distance >= PrecisionStart && distance <= Reach && Visible(origin, origin + Aim * distance);
     }
 
     private bool InSweep(NPC npc)
@@ -50,18 +50,15 @@ public sealed partial class DawnweaverHoldout
         swept.Clear();
         excluded.Clear();
         bool full = stitchCount == Capacity;
+        // Repeated knots preserve the stitch count. Their zero-length segments deal no return hits.
+        returnPath[0] = Mouth;
+        returnCount = stitchCount == 0 ? 0 : stitchCount + 1;
         int previous = -1;
-        if (full)
-        {
-            returnPath[0] = Mouth;
-            returnCount = 1;
-        }
         for (int i = 0; i < stitchCount; i++)
         {
             int root = StitchRoot(i);
             excluded[root] = true;
-            if (full && root != previous)
-                returnPath[returnCount++] = StitchPoint(i);
+            returnPath[i + 1] = root == previous ? returnPath[i] : StitchPoint(i);
             previous = root;
         }
 
@@ -78,7 +75,7 @@ public sealed partial class DawnweaverHoldout
             if (swept[root] || !IsPrecision(i))
                 continue;
             swept[root] = true;
-            DawnweaverStrike.Hit(Owner, stitches[i].Target, damage * 7 / 2, melee: true);
+            DawnweaverStrike.Hit(Owner, stitches[i].Target, damage * 6, melee: true);
         }
         foreach (NPC npc in Main.ActiveNPCs)
         {
@@ -88,16 +85,16 @@ public sealed partial class DawnweaverHoldout
             if (swept[root])
                 continue;
             swept[root] = true;
-            DawnweaverStrike.Hit(Owner, npc, damage * 3, melee: true);
+            DawnweaverStrike.Hit(Owner, npc, damage * 5, melee: true);
         }
 
-        int ranged = damage * 3 / 2;
         for (int i = 0; i < stitchCount; i++)
-            DawnweaverStrike.Hit(Owner, stitches[i].Target, ranged);
+            DawnweaverStrike.Hit(Owner, stitches[i].Target, damage * 3);
+        int returnDamage = damage * 3 / 2;
         if (first != null)
-            DawnweaverStrike.Hit(Owner, first, ranged);
+            DawnweaverStrike.Hit(Owner, first, returnDamage);
         if (second != null)
-            DawnweaverStrike.Hit(Owner, second, ranged);
+            DawnweaverStrike.Hit(Owner, second, returnDamage);
 
         stitchCount = 0;
         Projectile.ai[2] = 0f;
