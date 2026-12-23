@@ -1,0 +1,21 @@
+Items: {
+    GuestWhistle: {
+        DisplayName: Guest Whistle
+        Tooltip:
+            '''
+            Blow at the beach during the day in Hardmode to invite Captain Puff
+            The court spans 70 tiles at your feet. A row of platforms helps
+            Jump as the white ring closes. A teammate can follow up at the green ring
+            Jump over waves if you miss. Attack while the captain is belly up
+            Reusable
+            '''
+    }
+}
+
+NPCs: {
+    PuffCaptain.DisplayName: Captain Puff
+}
+
+Projectiles: {
+    Breaker.DisplayName: Breaker
+}

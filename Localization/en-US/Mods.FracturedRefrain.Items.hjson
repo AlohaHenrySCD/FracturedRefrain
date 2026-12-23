@@ -71,7 +71,7 @@ AzureLoongBag: {
 
 AzureLoongScale: {
     DisplayName: "Storm Loong Scale"
-    Tooltip: "A future recipe will combine these scales with Adamantite or Titanium Bars to forge Stormscale Armor"
+    Tooltip: "Combine with Adamantite or Titanium Bars in Hardmode to forge storm armor"
 }
 
 LoongScaleWhip: {
@@ -328,6 +328,43 @@ FirmamentShardBlock: {
     Tooltip: "A cold glimmer lingers in its facets"
 }
 
+DreamRemnant: {
+	DisplayName: Dream Remnant
+	Tooltip:
+		'''
+		In a world where the Moon Lord has fallen, recover enough memories and immerse this remnant in Shimmer
+		By day it becomes Dawnweaver’s Shears. By night it becomes the Stitched Starlight Valise
+		'''
+}
+
+DawnweaversShears: {
+	DisplayName: Dawnweaver’s Shears
+	Tooltip:
+		'''
+		Benefits from both melee and ranged damage bonuses. Attack speed is fixed
+		Hold right-click to fire silver needles for 150% ranged damage, leaving up to three stitches
+		Walls break the thread. All stitches come loose 3 seconds after the last hit
+		Left-click to snip for 300% melee damage plus 150% ranged damage per stitch
+		Aim at a stitched enemy 8–11 tiles away to turn the tip gold and snip for 350% melee damage
+		With three stitches, the needle runs back along the thread and pierces up to two unstitched enemies
+		'Daybreak is near. Snip this thread and let the sun out.'
+		'''
+}
+
+StitchedStarlightValise: {
+	DisplayName: Stitched Starlight Valise
+	Tooltip:
+		'''
+		Benefits from both magic and summon damage bonuses
+		Fire a star and a crescent to call three Kaltons without using minion slots
+		Shots and Kalton strikes splash up to two nearby enemies
+		Kaltons hunt on their own until you put the valise away
+		Right-click for Little Encore, sending all three to the cursor to attack three times as fast for 5 seconds
+		12 second cooldown
+		'Tonight, I'll keep watch with you.'
+		'''
+}
+
 StarryEncoreValise: {
 	DisplayName: Starry Encore Valise
 	Tooltip:
@@ -385,4 +422,149 @@ MarbleSoda: {
         Hold right click for 0.9 seconds and release after the chime to fire 5 marbles at 55% damage each
         Each burst hits an enemy at most twice. The bottle vents for 1 second after a burst
         '''
+}
+
+WreckBrass: {
+    DisplayName: "Wreck Brass"
+    Tooltip: "Sharks and hardmode ocean crates"
+}
+MarineCrystal: {
+    DisplayName: "Sea Spirit Crystal"
+    Tooltip: "A treasure of squid, pink jellyfish and hardmode ocean crates"
+}
+AncientPollen: {
+    DisplayName: "Ancient Pollen"
+    Tooltip: "Gathered from moss hornets after the mechanical trio"
+}
+SymbioticSpore: {
+    DisplayName: "Symbiotic Spore"
+    Tooltip: "Thrives on giant tortoises and arapaimas"
+}
+SunPrism: {
+    DisplayName: "Solar Prism"
+    Tooltip: "Recovered from temple guardians after Plantera"
+}
+TrapRubbing: {
+    DisplayName: "Trap Rubbing"
+    Tooltip: "Trace a trap with a book and a Lihzahrd Power Cell in your inventory"
+}
+FoundryBlueprint: {
+    DisplayName: "Seventh Foundry Survey Plan"
+    Tooltip: "Left-click to locate the foundry or preview a site in the Underworld\nAim at the air above the west entrance floor, 4–6 tiles to your right\nRight-click the same tile within 15 seconds to build once per world"
+}
+PatrolReport: {
+    DisplayName: "Last Patrol"
+    Tooltip: "Read the last entry. Shimmer may reveal the reverse."
+}
+ParkRoster: {
+    DisplayName: "Park Roster"
+    Tooltip: "Read the shift assignments"
+}
+BrokenNeedle: {
+    DisplayName: "Broken Giant Needle"
+    Tooltip: "The eye reflects a pool of Shimmer"
+}
+OldNeedle: {
+    DisplayName: "Old Sewing Needle"
+    Tooltip: "Use to inspect the thread"
+}
+DeepPearl: {
+    DisplayName: "Deepwater Pearl"
+    Tooltip: "A muffled round of applause comes from inside"
+}
+TideSilk: {
+    DisplayName: "Tidal Silk"
+    Tooltip: "Salt white when dry, blue as the sea when wet"
+}
+ServicePart: {
+    DisplayName: "Service Part"
+    Tooltip: "Recovered from the night shift"
+}
+OverloadCore: {
+    DisplayName: "Overload Reactor"
+    Tooltip: "Do not allow anyone to leave the premises."
+}
+DriveShaft: {
+    DisplayName: "Precision Driveshaft"
+    Tooltip: "Perfectly balanced"
+}
+OriginalInk: {
+    DisplayName: "Original Ink"
+    Tooltip: "A dragon stirs on the surface"
+}
+LooseCover: {
+    DisplayName: "Unbound Cover"
+    Tooltip: "The title has yet to be written"
+}
+FilmScrap: {
+    DisplayName: "Film Scrap"
+    Tooltip: "Hold up to a dark sun"
+}
+HarvestWax: {
+    DisplayName: "Harvest Wax"
+    Tooltip: "Smells of burnt sugar"
+}
+FrostGear: {
+    DisplayName: "Frost Gear"
+    Tooltip: "Still ticking at thirty below"
+}
+EmberAsh: {
+    DisplayName: "Soul Cinders"
+    Tooltip: "Burns beneath the ash"
+}
+KilnGlass: {
+    DisplayName: "Kiln Glass"
+    Tooltip: "Heatproof glass from the Hellforge"
+}
+DemonIchor: {
+    DisplayName: "Devil Blood"
+    Tooltip: "Seethes in the vial"
+}
+LivingMagma: {
+    DisplayName: "Living Magma"
+    Tooltip: "Too restless to cool"
+}
+InfernalSteel: {
+    DisplayName: "Infernal Steel"
+    Tooltip: "A stripe of molten light runs through it"
+}
+SignedBall: {
+    DisplayName: "Signed Beach Ball"
+    Tooltip: "A paper stub peeks through the seam. Try Shimmer."
+}
+OldAdmission: {
+    DisplayName: "Old Admission Ticket"
+    Tooltip: "Left-click to read the pencilled note on the back. Keep it for the reading table."
+}
+WorkOrder: {
+    DisplayName: "Maintenance Order 07"
+    Tooltip: "Hang on a wall and inspect. No one may leave."
+}
+SurveyLens: {
+    DisplayName: "Survey Lens"
+    Tooltip: "Use at both beaches to triangulate. Survey again for directions."
+}
+RepairProbe: {
+    DisplayName: "Maintenance Probe"
+    Tooltip: "Wire to a switch near the survey point and flip it."
+}
+ReaderIndex: {
+    DisplayName: "Readers’ Register"
+    Tooltip: "Left-click a bookcase to search. Right-click to browse the shared journal.\nTry holding it when you talk to Fer."
+}
+UnfinishedPortrait: {
+    DisplayName: "An Unfinished Portrait"
+    Tooltip: "Use on a table with the old ticket. Right-click rotates the ticket."
+}
+BarnabyCard: {
+    DisplayName: "Barnaby’s Library Card"
+    Tooltip: "Reveals treasure when equipped. Show it to Fer."
+}
+SkyOptic: {
+    DisplayName: "Firmament Viewer"
+    Tooltip: "Return to the powered survey site and focus on the thread."
+}
+UnderworldPass: {
+    DisplayName: "Underworld Express Pass"
+    Tooltip: "Right-click on safe ground in the Underworld to set the world station\nUse out of combat to travel there"
 }

@@ -19,6 +19,7 @@
 - NPC 生成、世界修改、掉落和核心随机只在 `Main.netMode != NetmodeID.MultiplayerClient` 执行。掉落规则只注册一次，不能再在命中逻辑重复发放。
 - 弹幕和 NPC 先明确状态的写入方与 `ai[]` 槽位。额外状态用 `SendExtraAI` 和 `ReceiveExtraAI` 成对读写，关键变更在权威端设置 `netUpdate = true`，避免逐帧强制同步。
 - 新增时在这里标明归属、叠加或互斥规则、触发时机和联机验证方法。发包另查 [包登记](packets.md)。
+- [余梦碎片](../features/dream-remnant.md)由 `DreamRemnantBagLoot.ModifyItemLoot` 只向月亮领主宝藏袋追加一次固定掉落。不要在月亮领主死亡或开袋回调里再次发放。`DreamRemnantShimmerSystem` 只维护碎片自己的原生微光转化目标，读取本世界月亮领主击败标志和 `InvestigationWorldSystem.CanReachTrueEnding`。双人核对各自开袋、昼夜兑换、未达标时原物捡回及换世界后资格重置。
 - 青霄雷龙的 `ThunderInfusionBuff` 持续 8 分钟，同名药剂刷新时间。由 `AzureLoongPlayer.PostUpdateEquips` 按标记加一次 5% 通用伤害，与其他加法增益叠加。双人分别饮用、续时、取消，核对各自面板和到期恢复。御风踏云靴在同一钩子免疫 WindPushed 并清除当帧风推标记。
 - 青霄雷龙奖励由龙头死亡时按斩杀分支和非切磋状态判定，经典直掉和专家袋共用奖励表。龙鳞鞭标记持续 240 帧，同名刷新，`LoongWhipTagNPC` 按原版召唤标记倍率加 7，可与其他标记叠加。
 - [雷符照水](../features/azure-loong.md)用 `LoongSummonCharm.RightClick` 发起，`ConsumeItem` 返回 false。`ShimmerShore.TryFind` 只找玩家中心 96 像素内最近的可见微光液面格，调用方另查身份、主世界及阶段。`LoongInvestigationSystem` 在权威端尝试记录 06，单独回执后由查看者的 `LoongReflection.PostDrawTiles` 播放倒影或残图。复看替换本机演出，不改雷龙分支。双人核对进度共享、演出独立和换图清理。
@@ -37,6 +38,8 @@
 - 碎穹由 `ShatteredFirmamentSystem.PostUpdateEverything` 在单人或服务端检测月总进度、触顶、触底和返回落点。仅主世界能生成残岛，`FirmamentTraveler` 按玩家维护冷却。可选子世界独立保存，主世界进度只向子世界复制。地形版本 4 起，天穹生成、圣殿和祭坛选址、卫星轨道与镜头共用 `FirmamentTerrain.SkyTop`，版本 5 起顶部 500 格为[室内隐藏区](../features/city-interiors.md)，暂不开放入口。版本随 WorldData 同步，旧图不迁移。`FirmamentScene` 管理独立天空，`FirmamentEffects` 在客户端叠加震屏和碎裂界面。双人验证一次生成、同屏演出、独立往返和重连，见[碎穹](../features/shattered-firmament.md)。
 
 - 钢铁卫星由碎穹系统在子世界权威端生成，NPC ai[0..1] 为轨道和射击计时。狙击弹 ai[0..2] 为卫星槽、玩家槽和帧数，位置与速度同步锁定点和方向。服务端通过 ExtraAI 同步 32 字节命中位图，每人每束只确认一次。卫星死亡清弹并同步世界数据。FirmamentTraveler.PostUpdateEquips 在子世界设置 slowFall，与原有羽落共用同一标记。双人验证轮选、穿线、清场和重进，见[碎穹](../features/shattered-firmament.md)。
+
+- 主世界碎穹后的[失梦回廊](../features/shattered-firmament.md)由客户端 `MainWorldFirmamentScene` 读取现有碎穹标记，与饰品共用 `LucidDreamcoreBackgroundStyle` 的地表背景槽。仅在本机主世界绘制，给饰品可见背景、摄影、菲尔星空和三龙天空让位。双人分别检查地表、地下、切图和饰品开关，背景状态不发包、不存档。
 
 - [图书馆洗笔池](../features/grand-library.md#洗笔池)由 `GrandLibraryBuilder.Hall` 随馆建造。独立的 `LibraryWashbasin.PostWorldLoad` 只在主世界权威端对缺少 `LibraryWashbasinChecked` 的旧馆检查一次空位。有馆时世界存档写入该布尔键，补装失败也不重试。水量与平台走原版地形存储和同步，不改变 WorldData 字段。纸条只在本机显示。
 
@@ -90,8 +93,44 @@
 - `LucidBattleDialogue` 只管理当前客户端的喊话。由 `LucidRealityVisualSystem` 更新，独立界面层将伴灵投影到屏幕坐标后绘制，换世界时清空。喊话与伤害结算相互独立，不发送新网络包。
 - 权威端对翻页、摄影和 `LucidSnapshotBurstSystem` 每段爆裂按 realLife 主体去重。圣殿 Boss 复用 SkyAiBoss.Allows，拖拽目的地也须在场内。所有消弹均核验圣殿弹幕所处战局与施放者成员资格、场区。双人核对普通城镇 NPC、旁观与离场、锁血、重复触发、多人连续摄影、掉线换人和沉默结束后 AI 恢复。
 
+## 缝星巡夜匣
+
+- [缝星巡夜匣](../features/stitched-starlight-valise.md)的 `StitchedStarlightPlayer` 只在归属端处理右键、冷却与收匣后的攻击进度。弹幕由归属端创建，星月弹的 `ai[0..2]` 记录发射侧、目标槽加一与已修正帧数。卡尔顿记录编号、目标槽加一和安可剩余帧，ExtraAI 顺序为 Single 攻击进度和 Byte 绕飞帧。星屑记录半径和两个副目标槽加一，仅归属端在产生时结算一次。
+- `StitchedStarrySky.PostDrawTiles` 仅在客户端按玩家汇总安可计时，不激活完整版天空。无新增自定义包、世界数据或玩家存档字段。复测双人切武器、转火、安可、掉线重连与多节敌人溅射。
+
 ## 原版物品平衡
 
 - [原版物品平衡](../features/vanilla-balance.md) 由 `Common/VanillaBalance/` 管理，同开 `CalamityMod` 时整组不注册。物品默认值、装备、Buff 和提示由各组 GlobalItem、GlobalBuff 和 ModPlayer 调整。冷却使用原生 Buff 同步，攻击者本机按命中时手持物结算召唤惩罚。冲击枪激光用原生 27 号包同步的 `ai[2]` 记录上次伤害，负值表示十倍已触发，命中设 `netUpdate`。鞭炮复用原生标记移除，幽灵面具仅处理原生套装来源的追踪弹。无新包号、ExtraAI 或存档字段。
 - `VanillaWeaponProjectiles` 在 `IL_Projectile.VanillaAI` 中只调整乌鸦追敌时的目标速度，保留原版转向惯性和 DeepSeek 治疗钩子。`WhipTagBalance` 修改 `IL_Projectile.Damage` 的原生召唤标记累加，保留 Gemini 和乱码王碰撞过滤。饰品在非专服端过滤 `IL_Player.Hurt` 的两处随机闪避，本机 `ConsumableDodge` 处理共用冷却。`ArmorBalanceSystem` 修改 `IL_Player.UpdateManaRegen` 星云计数阈值与 `IL_Player.DashMovement` 耀斑冲刺，匹配失败记录警告并保留对应原值。
 - `UtilityBalancePlayer` 挂接 `On_Player.ItemCheck_UseTeleportRod`，原生传送和图书馆校验通过后才延长混沌。借 `On_Player.CanNPCBeHitByPlayerOrPlayerProjectile` 拦盾冲和踩踏，配合玩家与 NPC 命中钩子禁止 Boss 战打假人，不覆盖其他免疫。所有手动挂接在卸载时解除。双人重载后复测闪避、套装、叠鞭、切武器、假人和传送，见功能文档。
+
+## 肉后至月初可选支线
+
+协作者注意，本次追加了[包 64～66](packets.md)、世界数据、物品同步和全局掉落。两端需同步更新。旧世界缺键从零开始，已存在的建筑不自动改造。新增代码位于 Common/Hardmode，设计与测试索引见[交付清单](../features/hardmode-delivery.md)。
+
+| 世界系统 | 存档键 | WorldData 顺序 |
+| --- | --- | --- |
+| Expedition | HardmodeEvidence，Int32 位集，按 Record 定义 | UInt16 证据，世界共享 |
+| UnderworldTransit | HellStation，Point 像素坐标 | 仅权威端 |
+| NightShiftSystem | NightShiftUsed，bool | bool 当夜使用、byte 阶段、打卡、配额、UInt16 间歇、Vector2 工钟及西东两站，共 30 B。读档不续战 |
+| FoundryWorld | SeventhFoundryBounds，Rectangle | X、Y、宽、高各 Int16 格，空矩形表示未建 |
+| FoundryAccess | SeventhFoundryPatterns，byte | byte 位 0～4 分别为刀、枪、风箱、吊灯、泵 |
+| Workshop | ForgeJobs、ForgeProduction 为 Int32，ForgeAir、ForgeStock 为 byte | UInt16 工序、byte 风压、库存、工位、锻造剩余帧，共 6 B。锻造中读档退回已上坯 |
+| Salvage | ScrapQueue、ScrapDelay，Int32 | 仅权威端轮转与计时 |
+
+- SupplyDrops、Witnesses 为全局掉落和击杀记录入口。空白笔记本补给包含在馆内参战者，每人发放后恢复原币值。ArchiveComputer 只追加调查，不替换原电脑交互。调查、泵站、锻造、发奖与出生点位均由单机或服务端判定。
+- 调查册使用 HardmodeEvidence 原有的最高两位。位 14 记录菲尔的门窗对白，位 15 记录旧门票。旧档已有叠票密文时补记门票，保存键、WorldData 长度和顺序不变。借阅索引翻页、票面朝向和读数界面只在本机处理。联机双方需支持包 65 的动作 14、15。
+- 泡芙船长 ai 为球场中心 X、基准 Y、回合计时、腹部状态。ExtraAI 顺序为场次、生命上限、生命、轮次四个 Int32，待发第二球、漏接两个 bool，接球数 Int32，再写两球。每球 byte 阶段，非空时追加 byte 年龄、起终两 Vector2、byte 接手人和 bool 接力。海浪绑定槽和场次。
+- 午夜工队 ai[3] 负数标记班次，正数为工程师槽加一。总工程师 ai 为场次、时钟、断臂位集、离场计时，负时钟表示过载。双臂 ai[0..1] 绑定本体槽和场次。本体与双臂各追加两个 Int32 传生命上限和生命。清场只认本次归属。
+- 高炉守卫的 WeaponBlank 用 ai[0..2] 同步图纸、耐久、计时，StrayGear 用 ai[0..1] 绑定武器坯和速度。参与名单仅权威端保留。ForgeWeapon 以 ForgeRefit 和 1 B 同步改造。TrialStamp 只附于四把地狱武器，键 Trial、同步 bool。仅标记品禁出售与微光。紧急停机和宠物使用原生 Buff。
+- 其他玩家主动武器由持有端创建弹幕，装备连击与操作计时不写入世界。多人重点测晚加入、死亡退场、存盘重载、重复领取、改造期间换槽、跨阶段补查和旧档空地二次验空。
+- WeaponPoses 仅在客户端绘制时调整本支线武器的唯一手持图层。WeaponTrace 仅在客户端为 ArsenalShot、ForgeShot 采样轨迹与绘制特效，瞬移超过 96 像素时截断。弹幕和直接近战命中共用 WeaponImpact 的本地短闪，不写入攻击状态、网络包或存档。
+
+## 闭园后的郊游线
+
+协作者注意，本轮新增[包 67 和 65 的两种动作](packets.md)、WorldData 字段及世界键 ParkStamps。两端一起更新。[游园手册](../features/park-outings.md)只开放本支线配方，不参与原本的结局和月后入口。
+
+- OutingLog 存一个 byte，缺省零，位 0～2 为灯塔三场，3～5 为地下沙漠、雪原、丛林。第六枚后的总奖由低六位全亮推导。WorldData 同顺序一个 byte，无角色存档。
+- TrailRoutes 临时状态不存盘。WorldData 先写 byte 活跃位图，再按沙、冰、林顺序各写一份对应的活跃线路快照，格式为包 67 除类型外的 31 B。局中只在变化时发单条。寻址不改图格，沙堆答案仅在权威端。
+- PierLantern 由权威端生成友方投影，ai[0..2] 是难度、局号和帧龄，ExtraAI 依序为雾位图 byte、6 个方向 byte、6 个 UInt16 修订号、3 个曝光 byte，共 22 B。无掉落。午夜大检修、泡芙船长和高炉失控均检查灯塔占用。
+- TrailRoute 在 PostUpdatePlayers 记录本机短期轨迹，TrailGuide 与 TrailSign 是持有者生成的无伤弹幕，原生同步。指引 ai[0] 表示探测标识或引路剩余帧，ai[1..2] 为第二段终点，路牌 ai[0] 为八方朝向。手册页、纪念灯箱小车及读票提示只在本机显示。

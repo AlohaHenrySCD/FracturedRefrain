@@ -1,0 +1,43 @@
+Items: {
+    ShiftBell: {
+        DisplayName: "Night Shift Bell"
+        Tooltip: "Ring on the surface between dusk and midnight after defeating all mechanical bosses\nOne call per night. Clear gold-tagged workers and touch a gold ring each shift."
+    }
+}
+NPCs: {
+    LineRoller: {
+        DisplayName: "Cable Roller"
+    }
+    RivetGunner: {
+        DisplayName: "Rivet Gunner"
+    }
+    WelderDrone: {
+        DisplayName: "Welding Drone"
+    }
+    LadderCart: {
+        DisplayName: "Ladder Cart"
+    }
+    ChalkSurveyor: {
+        DisplayName: "Chalk Surveyor"
+    }
+}
+Projectiles: {
+    HotRivet: {
+        DisplayName: "Hot Rivet"
+    }
+    SteamVent: {
+        DisplayName: "Steam Vent"
+    }
+}
+Closed: "After all three mechanical bosses, ring on the surface between dusk and midnight."
+Busy: "The night shift is unavailable. Try a quiet evening."
+Blocked: "Find open ground on both sides of the bell."
+Start: "Midnight Maintenance! Target the workers with golden tags."
+Ready: "Work orders complete. Step into either gold ring!"
+Chief: "Who stamped these orders? The Chief Engineer is here!"
+Break: "Shift cleared. Ten seconds until the next crew."
+Win: "Maintenance complete. The last work order points up."
+End: "The crew has packed up."
+Rest: "Next shift in {0}s"
+Count: "Shift {0}/3    Orders {1}/{2}"
+CheckOut: "Clock out"

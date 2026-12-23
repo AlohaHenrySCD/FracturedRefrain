@@ -1,2 +1,6 @@
 LucidDreamDrag.DisplayName: 梦境拖拽与拎取血条（世界仅供参考）
 LucidRealityShutter.DisplayName: 轻按摄影 · 长按翻页（世界仅供参考）
+
+FoundryEmergency: {
+    DisplayName: "紧急停机按钮"
+}

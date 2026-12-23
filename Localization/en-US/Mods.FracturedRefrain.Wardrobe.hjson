@@ -1,0 +1,277 @@
+Slay: The Azure Storm Loong was slain or its fate is undecided
+Spare: The Azure Storm Loong was spared or its fate is undecided
+Charged: Lightning charged
+Fired: Furnace ignited
+Pact0: Greed
+Pact1: Pride
+Pact2: Gluttony
+
+Buffs: {
+    SpentPage: {
+        DisplayName: Spent Page
+        Description: The Last Page cannot rewind your death yet
+    }
+}
+
+Projectiles: {
+    OrbitingPearl.DisplayName: Orbiting Pearl
+    ParasiticBud.DisplayName: Parasitic Bud
+    WardrobeBolt.DisplayName: Armor Echo
+}
+
+Items: {
+    StormscaleHelm: {
+        DisplayName: "Stormscale Helm"
+        Tooltip: "5% increased damage and 5% critical strike chance"
+        SetBonus: "Move to charge. At full charge, double tap left or right to dash and release three lightning bolts"
+    }
+    StormscaleCoat: {
+        DisplayName: "Stormscale Coat"
+        Tooltip: "5% increased damage and 20 maximum life"
+    }
+    StormscaleBoots: {
+        DisplayName: "Stormscale Boots"
+        Tooltip: "5% increased damage and 10% movement speed"
+    }
+    StormcallerHelm: {
+        DisplayName: "Stormcaller Helm"
+        Tooltip: "5% increased damage and 5% critical strike chance"
+        SetBonus: "Three orbiting orbs strike foes within 25 tiles in turn. Grants 60 mana and one minion slot"
+    }
+    StormcallerCoat: {
+        DisplayName: "Stormcaller Coat"
+        Tooltip: "5% increased damage and 20 maximum life"
+    }
+    StormcallerBoots: {
+        DisplayName: "Stormcaller Boots"
+        Tooltip: "5% increased damage and 10% movement speed"
+    }
+    DeepDiverHelm: {
+        DisplayName: "Deep Diver Helm"
+        Tooltip: "5% increased damage and 5% critical strike chance"
+        SetBonus: "Breathe and move freely in water. Double tap left or right for a pressure dash that recharges faster underwater"
+    }
+    DeepDiverCoat: {
+        DisplayName: "Deep Diver Coat"
+        Tooltip: "5% increased damage and 20 maximum life"
+    }
+    DeepDiverBoots: {
+        DisplayName: "Deep Diver Boots"
+        Tooltip: "5% increased damage and 10% movement speed"
+    }
+    SirenHelm: {
+        DisplayName: "Siren Helm"
+        Tooltip: "5% increased damage and 5% critical strike chance"
+        SetBonus: "Two extra minions. Grow a pearl every 4s, up to three. Spend one when hit to take 25% less damage and gain 20% damage for 4s"
+    }
+    SirenCoat: {
+        DisplayName: "Siren Coat"
+        Tooltip: "5% increased damage and 20 maximum life"
+    }
+    SirenBoots: {
+        DisplayName: "Siren Boots"
+        Tooltip: "5% increased damage and 10% movement speed"
+    }
+    DoomworksHelm: {
+        DisplayName: "Doomworks Helm"
+        Tooltip: "7% increased damage and 5% critical strike chance"
+        SetBonus: "Immune to knockback. Every 120 damage taken fires up the furnace for 8s, reducing damage by 15% and firing molten bolts"
+    }
+    DoomworksCoat: {
+        DisplayName: "Doomworks Coat"
+        Tooltip: "7% increased damage and 20 maximum life"
+    }
+    DoomworksBoots: {
+        DisplayName: "Doomworks Boots"
+        Tooltip: "7% increased damage and 10% movement speed"
+    }
+    MagneticHelm: {
+        DisplayName: "Magnetic Helm"
+        Tooltip: "7% increased damage and 5% critical strike chance"
+        SetBonus: "Charge the rails with three projectile hits to arc twice at the target. Counts one hit every 0.2s"
+    }
+    MagneticCoat: {
+        DisplayName: "Magnetic Coat"
+        Tooltip: "7% increased damage and 20 maximum life"
+    }
+    MagneticBoots: {
+        DisplayName: "Magnetic Boots"
+        Tooltip: "7% increased damage and 10% movement speed"
+    }
+    SymbioticHelm: {
+        DisplayName: "Symbiotic Helm"
+        Tooltip: "7% increased damage and 5% critical strike chance"
+        SetBonus: "Two extra minions. Hits implant thorny buds that wound their host for 5s. Up to three buds boost your life regeneration"
+    }
+    SymbioticCoat: {
+        DisplayName: "Symbiotic Coat"
+        Tooltip: "7% increased damage and 20 maximum life"
+    }
+    SymbioticBoots: {
+        DisplayName: "Symbiotic Boots"
+        Tooltip: "7% increased damage and 10% movement speed"
+    }
+    SunPriestHelm: {
+        DisplayName: "Sun Priest Helm"
+        Tooltip: "7% increased damage and 5% critical strike chance"
+        SetBonus: "Day grants 15% damage, night grants 12 defense and life regeneration. An eclipse grants both and fires sun rays"
+    }
+    SunPriestCoat: {
+        DisplayName: "Sun Priest Coat"
+        Tooltip: "7% increased damage and 20 maximum life"
+    }
+    SunPriestBoots: {
+        DisplayName: "Sun Priest Boots"
+        Tooltip: "7% increased damage and 10% movement speed"
+    }
+    UndertakerHelm: {
+        DisplayName: "Undertaker's Hunting Hat"
+        Tooltip: "8% increased damage and 5% critical strike chance"
+        SetBonus: "Hits collect up to one soul per second. Three souls launch a volley at your target"
+    }
+    UndertakerCoat: {
+        DisplayName: "Undertaker Coat"
+        Tooltip: "8% increased damage and 20 maximum life"
+    }
+    UndertakerBoots: {
+        DisplayName: "Undertaker Boots"
+        Tooltip: "8% increased damage and 10% movement speed"
+    }
+    UndertakerMourningVeil: {
+        DisplayName: "Undertaker Mourning Veil"
+        Tooltip: "8% increased damage and 5% critical strike chance"
+        SetBonus: "Hits collect up to one soul per second, up to three. Spend one per hit taken for 30% damage reduction"
+    }
+    MasqueradeHelm: {
+        DisplayName: "Masquerade Werewolf Mask"
+        Tooltip: "8% increased damage and 5% critical strike chance"
+        SetBonus: "The werewolf mask grants 20% melee damage and 12% melee speed"
+    }
+    MasqueradeCoat: {
+        DisplayName: "Masquerade Coat"
+        Tooltip: "8% increased damage and 20 maximum life"
+    }
+    MasqueradeBoots: {
+        DisplayName: "Masquerade Boots"
+        Tooltip: "8% increased damage and 10% movement speed"
+    }
+    MasqueradeWitchMask: {
+        DisplayName: "Masquerade Witch Mask"
+        Tooltip: "8% increased damage and 5% critical strike chance"
+        SetBonus: "The witch mask grants 20% magic damage and reduces mana usage by 18%"
+    }
+    MasqueradeScarecrowMask: {
+        DisplayName: "Masquerade Scarecrow Mask"
+        Tooltip: "8% increased damage and 5% critical strike chance"
+        SetBonus: "The scarecrow mask grants 20% ranged damage and 10% ranged critical chance"
+    }
+    MasqueradePumpkingMask: {
+        DisplayName: "Masquerade Pumpking Mask"
+        Tooltip: "8% increased damage and 5% critical strike chance"
+        SetBonus: "The Pumpking mask grants 20% summon damage and three minion slots"
+    }
+    MasterpieceHelm: {
+        DisplayName: "Masterpiece Helm"
+        Tooltip: "8% increased damage and 5% critical strike chance"
+        SetBonus: "A sketch double echoes your hits in ink at 35% damage, up to 240 every 0.4s"
+    }
+    MasterpieceCoat: {
+        DisplayName: "Masterpiece Coat"
+        Tooltip: "8% increased damage and 20 maximum life"
+    }
+    MasterpieceBoots: {
+        DisplayName: "Masterpiece Boots"
+        Tooltip: "8% increased damage and 10% movement speed"
+    }
+    ProofreaderHelm: {
+        DisplayName: "Proofreader Helm"
+        Tooltip: "8% increased damage and 5% critical strike chance"
+        SetBonus: "Double tap {0} to return to safety about 3s ago and restore up to 80 life lost since. Recharges in 30s"
+    }
+    ProofreaderCoat: {
+        DisplayName: "Proofreader Coat"
+        Tooltip: "8% increased damage and 20 maximum life"
+    }
+    ProofreaderBoots: {
+        DisplayName: "Proofreader Boots"
+        Tooltip: "8% increased damage and 10% movement speed"
+    }
+    InfernalPlateHelm: {
+        DisplayName: "Infernal Plate Helm"
+        Tooltip: "6% increased damage and 5% critical strike chance"
+        SetBonus: "Double tap {0} to stoke the furnace for 10s. Gain 30% damage, lose 16 defense and ignite foes. Recharges in 24s"
+    }
+    InfernalPlateCoat: {
+        DisplayName: "Infernal Plate Coat"
+        Tooltip: "6% increased damage and 20 maximum life"
+    }
+    InfernalPlateBoots: {
+        DisplayName: "Infernal Plate Boots"
+        Tooltip: "6% increased damage and 10% movement speed"
+    }
+    DemonPactHelm: {
+        DisplayName: "Demon Pact Helm"
+        Tooltip: "6% increased damage and 5% critical strike chance"
+        SetBonus: "Double tap {0} to change pact. Greed grants 12% critical chance and pickup range, Pride grants 25% damage at a cost of 12 defense, Gluttony boosts regeneration and grants 8% damage reduction"
+    }
+    DemonPactCoat: {
+        DisplayName: "Demon Pact Coat"
+        Tooltip: "6% increased damage and 20 maximum life"
+    }
+    DemonPactBoots: {
+        DisplayName: "Demon Pact Boots"
+        Tooltip: "6% increased damage and 10% movement speed"
+    }
+    SpringShoes: {
+        DisplayName: "Spring Shoes"
+        Tooltip: "Hold jump on landing to bounce. Negates fall damage"
+    }
+    SpareLadder: {
+        DisplayName: "Spare Ladder"
+        Tooltip: "Includes Spring Shoes. You and teammates within 12 tiles of one another can make one extra jump in midair"
+    }
+    SkyStroll: {
+        DisplayName: "Sky Stroll"
+        Tooltip: "Includes Spring Shoes and Spare Ladder. Hold up while falling to walk on air for 1.5s. Recharges on landing"
+    }
+    HoneyHarness: {
+        DisplayName: "Honey Harness"
+        Tooltip: "When hurt, share drops of honey with teammates within 30 tiles, granting Honey for 6s. Recharges in 10s"
+    }
+    IdleFlywheel: {
+        DisplayName: "Flywheel"
+        Tooltip: "Stand still for 1s to boost running speed and acceleration for 3s after moving"
+    }
+    LeadBookmark: {
+        DisplayName: "Dog-Eared Bookmark"
+        Tooltip: "Hold down to fall faster. Negates fall damage"
+    }
+    LastPage: {
+        DisplayName: "The Last Page"
+        Tooltip: "Includes Honey Harness, Flywheel and Dog-Eared Bookmark. On death, rewind to safety about 3s ago with up to 100 life. Recharges in 2 minutes. Does not work in PvP"
+    }
+    SharedSky: {
+        DisplayName: "Under One Sky"
+        Tooltip: "You and teammates within 32 tiles of one another take 6% less damage. Does not stack"
+    }
+    SecondHeart: {
+        DisplayName: "Second Heart"
+        Tooltip: "Below 35% life, absorb up to 80 damage from the next hit, leaving at least one damage. Recharges in 25s"
+    }
+    FrameThirteen: {
+        DisplayName: "Frame Thirteen"
+        Tooltip: "Double tap left or right to dash and hold down to return to your starting point on frame 13. Recharges in 3s"
+    }
+    PermafrostCore: {
+        DisplayName: "Permafrost Core"
+        Tooltip: "Each second, launch frostbite shards at up to three enemies within 20 tiles"
+    }
+    DevilDice: {
+        DisplayName: "The Devil's Dice"
+        Tooltip: "Every 20s roll for Wrath, Rage, Ironskin, Endurance, Regeneration or Swiftness"
+    }
+    MagmaVentricle: {
+        DisplayName: "Magma Ventricle"
+        Tooltip: "Double tap left or right to dash and briefly shield against up to 50 damage from one hit. Recharges in 5s"
+    }
+}

@@ -73,3 +73,13 @@ GlitchBrickTile.MapEntry: "乱码砖"
 GlitchBrickTile.DisplayName: "{$Mods.FracturedRefrain.Tiles.GlitchBrickTile.MapEntry}"
 GlitchLampTile.MapEntry: "乱码霓虹灯"
 GlitchLampTile.DisplayName: "{$Mods.FracturedRefrain.Tiles.GlitchLampTile.MapEntry}"
+
+FoundryStation: {
+    MapEntry: "第七铸造厂工位"
+}
+OrderPrint: {
+    MapEntry: "七号施工图"
+}
+SurveyRelay: {
+    MapEntry: "维修探针"
+}

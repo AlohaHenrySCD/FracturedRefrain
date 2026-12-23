@@ -1,0 +1,43 @@
+Items: {
+    ShiftBell: {
+        DisplayName: "夜班工钟"
+        Tooltip: "三王全灭后，夜晚至午夜前在地表敲响，每夜一次\n击败黄签工人，收齐工单后进入金圈交班"
+    }
+}
+NPCs: {
+    LineRoller: {
+        DisplayName: "巡线滚轮"
+    }
+    RivetGunner: {
+        DisplayName: "高空铆钉手"
+    }
+    WelderDrone: {
+        DisplayName: "焊接维修机"
+    }
+    LadderCart: {
+        DisplayName: "折梯盾车"
+    }
+    ChalkSurveyor: {
+        DisplayName: "粉笔测绘蜂"
+    }
+}
+Projectiles: {
+    HotRivet: {
+        DisplayName: "灼热铆钉"
+    }
+    SteamVent: {
+        DisplayName: "高压蒸汽"
+    }
+}
+Closed: "机械三王全败后，从入夜至午夜前，在地表敲响。"
+Busy: "本夜已开工或有战斗。请在平静的夜晚再试。"
+Blocked: "请给两侧打卡点留出空地。"
+Start: "午夜大检修！优先击败挂着黄签的工人。"
+Ready: "工单已齐，进入任一金圈打卡！"
+Chief: "谁盖的验收章？总工程师亲自来查了！"
+Break: "本班收工，下一班十秒后抵达。"
+Win: "检修结束。最后一份订单的交付地点写着「上方」。"
+End: "检修班组已撤离。"
+Rest: "距换班 {0} 秒"
+Count: "第 {0}/3 班    工单 {1}/{2}"
+CheckOut: "打卡"

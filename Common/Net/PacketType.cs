@@ -42,4 +42,8 @@ internal enum PacketType : byte
     RabbitWatchOpen = 38,
     LibraryReadShelf = 39,
     PersonalClueScene = 40,
+    UnderworldTransit = 64,
+    ExpeditionRequest = 65,
+    RefitGrant = 66,
+    TrailState = 67,
 }

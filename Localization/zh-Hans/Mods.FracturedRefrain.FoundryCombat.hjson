@@ -1,0 +1,29 @@
+NPCs: {
+    FurnaceWorker.DisplayName: 熔炉工人
+    RunawayPress.DisplayName: 失控冲压机
+    IronPorter.DisplayName: 铁水搬运工
+    SlagSlime.DisplayName: 炉渣史莱姆
+    SlagDroplet.DisplayName: 碎渣史莱姆
+    IronDemon.DisplayName: 铸铁恶魔
+    ScrapReclaimer.DisplayName: 报废品回收机
+    FoundryForeman.DisplayName: 铸造厂监工
+    WeaponBlank.DisplayName: 烧红的武器坯
+    StrayGear.DisplayName: 飞脱的齿轮
+}
+
+Projectiles: {
+    CastSpear.DisplayName: 钢矛
+    SpilledIron.DisplayName: 泼洒的铁水
+    LooseScrap.DisplayName: 机械残件
+    TrialHammer.DisplayName: 高炉锻锤
+    TrialPour.DisplayName: 熔铁雨
+}
+
+Busy: 高炉正在冷却，或另有战斗正在进行。
+Locked: 击败任意机械首领并学会至少一张武器图纸后，才可点燃高炉。
+Start: 高炉失控！守住武器坯 60 秒。击碎飞来的齿轮，避开金色警戒线。死亡或离开武器坯 27 格即出局。
+Out: 你已退出本次守炉。等高炉冷却后可以再次挑战。
+Success: 武器已成型！到炉前领取你的成品。高炉将在 30 秒后冷却。
+Failed: 炉火熄灭，铸造中断。5 秒后可再次挑战。
+Count: "耐久 {0}/5   剩余 {1} 秒"
+Stamp: 守炉纪念钢印 · 无法出售或用微光拆解

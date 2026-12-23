@@ -1,0 +1,89 @@
+{
+  "Items": {
+    "ParkAlbum": {
+      "DisplayName": "After-hours Album",
+      "Tooltip": "Hold to read your world’s stamps. Left-click forward, right-click back\nCraft a Mirror Crank and an Outing Route Card at a work bench to start"
+    },
+    "FerryBox": {
+      "DisplayName": "Lightbox 1 · Last Ferry",
+      "Tooltip": "Hang on a wall. Right-click to read the ticket."
+    },
+    "PrismBox": {
+      "DisplayName": "Lightbox 2 · A Pair of Seats",
+      "Tooltip": "Hang on a wall. Right-click to read the ticket."
+    },
+    "HorizonBox": {
+      "DisplayName": "Lightbox 3 · Where Sky Meets Sea",
+      "Tooltip": "Hang on a wall. Right-click to read the ticket."
+    },
+    "DuneBox": {
+      "DisplayName": "Lightbox 4 · Buried Stop",
+      "Tooltip": "Hang on a wall. Right-click to read the ticket."
+    },
+    "FootprintBox": {
+      "DisplayName": "Lightbox 5 · The Extra Footprints",
+      "Tooltip": "Hang on a wall. Right-click to read the ticket."
+    },
+    "PicnicBox": {
+      "DisplayName": "Lightbox 6 · Picnic Basket",
+      "Tooltip": "Hang on a wall. Right-click to read the ticket."
+    }
+  },
+  "Tiles": {
+    "WindowBox": {
+      "MapEntry": "Souvenir lightbox"
+    }
+  },
+  "Flip": "Left / right click to turn pages · Put away to close",
+  "Complete": "All six stamps! Read the last page of the After-hours Album.",
+  "Train": "Two seats have been kept dry. One cushion is barely bigger than a button.",
+  "Passenger": "Conductor’s note — Miss, your friend can ride for free. Mr. Barnaby insists on paying, so we punched his library card.",
+  "Page0": "1 · Last Ferry",
+  "Hint0": "Turn the mirrors to light each ride. Wipe away fog.",
+  "Access0": "At either beach, select Refraction with the Mirror Crank.",
+  "Note0": "One lamp kept burning until the last boat came in.",
+  "Reward0": "Folding Lens and lightbox I",
+  "Gate0": "Complete “Last Ferry”",
+  "Award0": "Stamped — Last Ferry. Unlocked Folding Lens and lightbox I.",
+  "Page1": "2 · A Pair of Seats",
+  "Hint1": "Light two rides at once. A friend can tend the other mirror.",
+  "Access1": "After all three mechanical bosses, select Split Light.",
+  "Note1": "Two tickets share one seat number. Both were punched.",
+  "Reward1": "Lightbox II",
+  "Gate1": "Complete “A Pair of Seats”",
+  "Award1": "Stamped — A Pair of Seats. Unlocked Lightbox II.",
+  "Page2": "3 · Where Sky Meets Sea",
+  "Hint2": "Aim both beams at the same ride. Watch the lower route.",
+  "Access2": "After Plantera, select Twin Beams at the beach.",
+  "Note2": "From the top of the wheel, the seam looked like a horizon.",
+  "Reward2": "Lightbox III",
+  "Gate2": "Complete “Where Sky Meets Sea”",
+  "Award2": "Stamped — Where Sky Meets Sea. Unlocked Lightbox III.",
+  "Page3": "4 · Buried Stop",
+  "Hint3": "Compare the three readings to find the buried sign.",
+  "Access3": "Use the Outing Route Card in the Underground Desert.",
+  "Note3": "Someone crossed out “Terminus” and wrote “Rest stop”.",
+  "Reward3": "Two-way Sign and lightbox IV",
+  "Gate3": "Complete “Buried Stop”",
+  "Award3": "Stamped — Buried Stop. Unlocked Two-way Sign and lightbox IV.",
+  "Page4": "5 · The Extra Footprints",
+  "Hint4": "Read the direction and stride left by the last print.",
+  "Access4": "Use the Outing Route Card in the underground snow biome.",
+  "Note4": "The little tracks disappear. A pair of boots sinks deeper.",
+  "Reward4": "Return Spool and lightbox V",
+  "Gate4": "Complete “The Extra Footprints”",
+  "Award4": "Stamped — The Extra Footprints. Unlocked Return Spool and lightbox V.",
+  "Page5": "6 · Picnic Basket",
+  "Hint5": "Use short and long pulls to keep the basket level.",
+  "Access5": "Use the Outing Route Card in the Underground Jungle.",
+  "Note5": "A tea stain on the menu circles a tiny drawing of a bear.",
+  "Reward5": "Lightbox VI",
+  "Gate5": "Complete “Picnic Basket”",
+  "Award5": "Stamped — Picnic Basket. Unlocked Lightbox VI.",
+  "Page6": "7 · The Last Ride",
+  "Hint6": "Collect the six stamps in any order.",
+  "Access6": "The pier and the three underground routes share this album.",
+  "Note6": "Hang lightboxes I–VI side by side and inspect a window.",
+  "Reward6": "Night Watch Lantern and the last ride",
+  "Gate6": "Collect all six outing stamps"
+}

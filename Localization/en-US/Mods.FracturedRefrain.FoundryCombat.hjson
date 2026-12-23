@@ -1,0 +1,29 @@
+NPCs: {
+    FurnaceWorker.DisplayName: Furnace Worker
+    RunawayPress.DisplayName: Runaway Press
+    IronPorter.DisplayName: Molten Iron Porter
+    SlagSlime.DisplayName: Slag Slime
+    SlagDroplet.DisplayName: Slag Droplet
+    IronDemon.DisplayName: Cast Iron Demon
+    ScrapReclaimer.DisplayName: Scrap Reclaimer
+    FoundryForeman.DisplayName: Foundry Foreman
+    WeaponBlank.DisplayName: Red-Hot Weapon Blank
+    StrayGear.DisplayName: Stray Gear
+}
+
+Projectiles: {
+    CastSpear.DisplayName: Steel Spear
+    SpilledIron.DisplayName: Spilled Iron
+    LooseScrap.DisplayName: Machine Scrap
+    TrialHammer.DisplayName: Forge Hammer
+    TrialPour.DisplayName: Molten Iron Rain
+}
+
+Busy: The furnace is cooling or a fight is already in progress.
+Locked: Defeat any mechanical boss and learn at least one weapon pattern to fire up the furnace.
+Start: Furnace Runaway! Protect the blank for 60 seconds. Break incoming gears and dodge the gold warning lines. Dying or moving over 27 tiles away knocks you out.
+Out: You are out of this trial. Try again once the furnace cools.
+Success: Forging complete! Pick up your weapon at the furnace. It will cool in 30 seconds.
+Failed: The fire went out. You can try again in 5 seconds.
+Count: "Integrity {0}/5   {1}s left"
+Stamp: Furnace trial stamp · Cannot be sold or dismantled in Shimmer

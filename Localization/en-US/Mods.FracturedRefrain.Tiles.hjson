@@ -73,3 +73,13 @@ GlitchBrickTile.MapEntry: "Glitch Brick"
 GlitchBrickTile.DisplayName: "{$Mods.FracturedRefrain.Tiles.GlitchBrickTile.MapEntry}"
 GlitchLampTile.MapEntry: "Glitch Neon Lamp"
 GlitchLampTile.DisplayName: "{$Mods.FracturedRefrain.Tiles.GlitchLampTile.MapEntry}"
+
+FoundryStation: {
+    MapEntry: "Seventh Foundry workstation"
+}
+OrderPrint: {
+    MapEntry: "Order 07"
+}
+SurveyRelay: {
+    MapEntry: "Probe"
+}

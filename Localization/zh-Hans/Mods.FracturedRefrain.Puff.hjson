@@ -1,0 +1,21 @@
+Items: {
+    GuestWhistle: {
+        DisplayName: 贵宾哨
+        Tooltip:
+            '''
+            困难模式白天，在海边吹响，邀请泡芙船长登场
+            脚下划出 70 格宽的球场，建议先铺一排平台
+            白圈快收拢时迎球起跳，伙伴可在绿圈接力
+            漏接就跳过海浪，船长翻肚时趁机追打
+            可重复使用
+            '''
+    }
+}
+
+NPCs: {
+    PuffCaptain.DisplayName: 泡芙船长
+}
+
+Projectiles: {
+    Breaker.DisplayName: 破岸浪
+}

@@ -13,6 +13,5 @@ public sealed class AzureLoongScale : ModItem
         Item.maxStack = Item.CommonMaxStack;
         Item.rare = ItemRarityID.Orange;
         Item.value = Item.sellPrice(silver: 3);
-        // TODO: 雷鳞甲配方（精金锭或钛金锭）。
     }
 }

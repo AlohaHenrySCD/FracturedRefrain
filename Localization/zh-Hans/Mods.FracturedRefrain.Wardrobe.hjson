@@ -1,0 +1,277 @@
+Slay: 已斩杀青霄雷龙或尚未抉择
+Spare: 已放过青霄雷龙或尚未抉择
+Charged: 雷鳞充能完毕
+Fired: 炉火已燃
+Pact0: 契约·贪婪
+Pact1: 契约·傲慢
+Pact2: 契约·暴食
+
+Buffs: {
+    SpentPage: {
+        DisplayName: 纸页燃尽
+        Description: 最后一页尚无法再次回溯
+    }
+}
+
+Projectiles: {
+    OrbitingPearl.DisplayName: 环身宝珠
+    ParasiticBud.DisplayName: 寄生芽
+    WardrobeBolt.DisplayName: 甲胄回响
+}
+
+Items: {
+    StormscaleHelm: {
+        DisplayName: "雷鳞战铠头盔"
+        Tooltip: "5% 伤害，5% 暴击率"
+        SetBonus: "移动充能，满能后双击左右冲刺并向敌人释放三道闪电"
+    }
+    StormscaleCoat: {
+        DisplayName: "雷鳞战铠胸甲"
+        Tooltip: "5% 伤害，20 最大生命"
+    }
+    StormscaleBoots: {
+        DisplayName: "雷鳞战铠胫甲"
+        Tooltip: "5% 伤害，10% 移动速度"
+    }
+    StormcallerHelm: {
+        DisplayName: "御雷道冠"
+        Tooltip: "5% 伤害，5% 暴击率"
+        SetBonus: "三枚雷珠在身边轮流电击 25 格内的敌人，额外获得 60 魔力和 1 个仆从栏"
+    }
+    StormcallerCoat: {
+        DisplayName: "御雷道袍"
+        Tooltip: "5% 伤害，20 最大生命"
+    }
+    StormcallerBoots: {
+        DisplayName: "御雷云履"
+        Tooltip: "5% 伤害，10% 移动速度"
+    }
+    DeepDiverHelm: {
+        DisplayName: "深潜者头盔"
+        Tooltip: "5% 伤害，5% 暴击率"
+        SetBonus: "水下呼吸并自由活动，双击左右发动水压冲刺，入水后冲刺恢复加快"
+    }
+    DeepDiverCoat: {
+        DisplayName: "深潜者胸甲"
+        Tooltip: "5% 伤害，20 最大生命"
+    }
+    DeepDiverBoots: {
+        DisplayName: "深潜者胫甲"
+        Tooltip: "5% 伤害，10% 移动速度"
+    }
+    SirenHelm: {
+        DisplayName: "海妖祭司头盔"
+        Tooltip: "5% 伤害，5% 暴击率"
+        SetBonus: "增加 2 个仆从栏，每 4 秒积累一颗珍珠，上限 3 颗。受击消耗一颗减伤 25%，随后增伤 20% 持续 4 秒"
+    }
+    SirenCoat: {
+        DisplayName: "海妖祭司胸甲"
+        Tooltip: "5% 伤害，20 最大生命"
+    }
+    SirenBoots: {
+        DisplayName: "海妖祭司胫甲"
+        Tooltip: "5% 伤害，10% 移动速度"
+    }
+    DoomworksHelm: {
+        DisplayName: "末日重工头盔"
+        Tooltip: "7% 伤害，5% 暴击率"
+        SetBonus: "免疫击退。承受累计 120 点伤害自动开炉 8 秒，获得 15% 减伤并持续发射熔弹"
+    }
+    DoomworksCoat: {
+        DisplayName: "末日重工胸甲"
+        Tooltip: "7% 伤害，20 最大生命"
+    }
+    DoomworksBoots: {
+        DisplayName: "末日重工胫甲"
+        Tooltip: "7% 伤害，10% 移动速度"
+    }
+    MagneticHelm: {
+        DisplayName: "电磁统御头盔"
+        Tooltip: "7% 伤害，5% 暴击率"
+        SetBonus: "三个弹幕命中为磁轨充能，向目标释放双重电弧。每 0.2 秒最多记录一次"
+    }
+    MagneticCoat: {
+        DisplayName: "电磁统御胸甲"
+        Tooltip: "7% 伤害，20 最大生命"
+    }
+    MagneticBoots: {
+        DisplayName: "电磁统御胫甲"
+        Tooltip: "7% 伤害，10% 移动速度"
+    }
+    SymbioticHelm: {
+        DisplayName: "万物共生头盔"
+        Tooltip: "7% 伤害，5% 暴击率"
+        SetBonus: "增加 2 个仆从栏。命中可植入寄生芽，5 秒内反复刺伤目标，至多共生 3 株并提高生命再生"
+    }
+    SymbioticCoat: {
+        DisplayName: "万物共生胸甲"
+        Tooltip: "7% 伤害，20 最大生命"
+    }
+    SymbioticBoots: {
+        DisplayName: "万物共生胫甲"
+        Tooltip: "7% 伤害，10% 移动速度"
+    }
+    SunPriestHelm: {
+        DisplayName: "太阳神官头盔"
+        Tooltip: "7% 伤害，5% 暴击率"
+        SetBonus: "白昼增伤 15%，夜晚增加 12 防御和生命再生，日食期间兼得并发射日芒"
+    }
+    SunPriestCoat: {
+        DisplayName: "太阳神官胸甲"
+        Tooltip: "7% 伤害，20 最大生命"
+    }
+    SunPriestBoots: {
+        DisplayName: "太阳神官胫甲"
+        Tooltip: "7% 伤害，10% 移动速度"
+    }
+    UndertakerHelm: {
+        DisplayName: "送葬人追魂礼帽"
+        Tooltip: "8% 伤害，5% 暴击率"
+        SetBonus: "命中积魂，每秒至多一枚。集齐 3 枚魂灵追击敌人"
+    }
+    UndertakerCoat: {
+        DisplayName: "送葬人胸甲"
+        Tooltip: "8% 伤害，20 最大生命"
+    }
+    UndertakerBoots: {
+        DisplayName: "送葬人胫甲"
+        Tooltip: "8% 伤害，10% 移动速度"
+    }
+    UndertakerMourningVeil: {
+        DisplayName: "送葬人守灵面纱"
+        Tooltip: "8% 伤害，5% 暴击率"
+        SetBonus: "命中积魂，每秒至多一枚，最多 3 枚。每次受击消耗一枚减伤 30%"
+    }
+    MasqueradeHelm: {
+        DisplayName: "假面舞会狼人面具"
+        Tooltip: "8% 伤害，5% 暴击率"
+        SetBonus: "狼人面具提高 20% 近战伤害和 12% 近战攻速"
+    }
+    MasqueradeCoat: {
+        DisplayName: "假面舞会胸甲"
+        Tooltip: "8% 伤害，20 最大生命"
+    }
+    MasqueradeBoots: {
+        DisplayName: "假面舞会胫甲"
+        Tooltip: "8% 伤害，10% 移动速度"
+    }
+    MasqueradeWitchMask: {
+        DisplayName: "假面舞会女巫面具"
+        Tooltip: "8% 伤害，5% 暴击率"
+        SetBonus: "女巫面具提高 20% 魔法伤害，降低 18% 魔力消耗"
+    }
+    MasqueradeScarecrowMask: {
+        DisplayName: "假面舞会稻草人面具"
+        Tooltip: "8% 伤害，5% 暴击率"
+        SetBonus: "稻草人面具提高 20% 远程伤害和 10% 远程暴击率"
+    }
+    MasqueradePumpkingMask: {
+        DisplayName: "假面舞会南瓜王面具"
+        Tooltip: "8% 伤害，5% 暴击率"
+        SetBonus: "南瓜王面具提高 20% 召唤伤害并增加 3 个仆从栏"
+    }
+    MasterpieceHelm: {
+        DisplayName: "未完成的杰作头盔"
+        Tooltip: "8% 伤害，5% 暴击率"
+        SetBonus: "浮现素描分身，模仿你命中的攻击，以墨迹重现其 35% 伤害，每 0.4 秒至多一次，单次上限 240"
+    }
+    MasterpieceCoat: {
+        DisplayName: "未完成的杰作胸甲"
+        Tooltip: "8% 伤害，20 最大生命"
+    }
+    MasterpieceBoots: {
+        DisplayName: "未完成的杰作胫甲"
+        Tooltip: "8% 伤害，10% 移动速度"
+    }
+    ProofreaderHelm: {
+        DisplayName: "初版校对员头盔"
+        Tooltip: "8% 伤害，5% 暴击率"
+        SetBonus: "双击{0}回到约 3 秒前的安全位置，并恢复这段时间损失的至多 80 点生命。冷却 30 秒"
+    }
+    ProofreaderCoat: {
+        DisplayName: "初版校对员胸甲"
+        Tooltip: "8% 伤害，20 最大生命"
+    }
+    ProofreaderBoots: {
+        DisplayName: "初版校对员胫甲"
+        Tooltip: "8% 伤害，10% 移动速度"
+    }
+    InfernalPlateHelm: {
+        DisplayName: "炼狱铸甲头盔"
+        Tooltip: "6% 伤害，5% 暴击率"
+        SetBonus: "双击{0}开炉 10 秒，增加 30% 伤害，降低 16 防御，攻击点燃敌人。冷却 24 秒"
+    }
+    InfernalPlateCoat: {
+        DisplayName: "炼狱铸甲胸甲"
+        Tooltip: "6% 伤害，20 最大生命"
+    }
+    InfernalPlateBoots: {
+        DisplayName: "炼狱铸甲胫甲"
+        Tooltip: "6% 伤害，10% 移动速度"
+    }
+    DemonPactHelm: {
+        DisplayName: "恶魔契约头盔"
+        Tooltip: "6% 伤害，5% 暴击率"
+        SetBonus: "双击{0}切换契约。贪婪增加 12% 暴击和拾取范围，傲慢增伤 25% 但降低 12 防御，暴食提高生命再生和 8% 减伤"
+    }
+    DemonPactCoat: {
+        DisplayName: "恶魔契约胸甲"
+        Tooltip: "6% 伤害，20 最大生命"
+    }
+    DemonPactBoots: {
+        DisplayName: "恶魔契约胫甲"
+        Tooltip: "6% 伤害，10% 移动速度"
+    }
+    SpringShoes: {
+        DisplayName: "弹簧鞋"
+        Tooltip: "落地瞬间按住跳跃可弹起，免疫摔伤"
+    }
+    SpareLadder: {
+        DisplayName: "备用天梯"
+        Tooltip: "保留弹簧鞋效果。你和 12 格内的队友可借彼此之力在空中额外跳跃一次"
+    }
+    SkyStroll: {
+        DisplayName: "天空漫步"
+        Tooltip: "保留弹簧鞋与备用天梯效果。下落时按住上可踏空行走 1.5 秒，落地后恢复"
+    }
+    HoneyHarness: {
+        DisplayName: "蜜罐背带"
+        Tooltip: "受击后为自己和 30 格内队友分享蜜滴，获得 6 秒蜂蜜效果。冷却 10 秒"
+    }
+    IdleFlywheel: {
+        DisplayName: "飞轮"
+        Tooltip: "站定 1 秒蓄力，起步后 3 秒内大幅提高奔跑速度和加速度"
+    }
+    LeadBookmark: {
+        DisplayName: "折角书签"
+        Tooltip: "按住下加速下坠并免疫摔伤"
+    }
+    LastPage: {
+        DisplayName: "最后一页"
+        Tooltip: "保留蜜罐背带、飞轮与折角书签效果。濒死时回到约 3 秒前的安全位置，保留至多 100 点生命。冷却 2 分钟，无法抵挡玩家攻击"
+    }
+    SharedSky: {
+        DisplayName: "同一片天空"
+        Tooltip: "与队友相距 32 格以内时双方获得 6% 减伤，不叠加"
+    }
+    SecondHeart: {
+        DisplayName: "第二颗心脏"
+        Tooltip: "生命不足 35% 时抵消下一击至多 80 点伤害，至少受到 1 点。冷却 25 秒"
+    }
+    FrameThirteen: {
+        DisplayName: "第十三帧"
+        Tooltip: "双击左右冲刺，按住下可在第 13 帧返回起点。冷却 3 秒"
+    }
+    PermafrostCore: {
+        DisplayName: "永冻核心"
+        Tooltip: "每秒向 20 格内至多三名敌人射出冰刺，施加霜噬"
+    }
+    DevilDice: {
+        DisplayName: "魔鬼的骰子"
+        Tooltip: "每 20 秒掷骰，随机获得愤怒、怒气、铁皮、耐力、再生或敏捷效果"
+    }
+    MagmaVentricle: {
+        DisplayName: "熔岩心室"
+        Tooltip: "双击左右冲刺，短暂获得可抵消至多 50 点伤害的一次性护盾。冷却 5 秒"
+    }
+}

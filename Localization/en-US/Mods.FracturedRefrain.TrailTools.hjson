@@ -1,0 +1,54 @@
+Items: {
+    PrismClip: {
+        DisplayName: Folding Lens
+        Tooltip:
+            '''
+            Aim to spot dry openings behind walls up to 48 tiles away
+            Teal marks solid ground. Watch your step at amber lights
+            Left-click to measure distance and share directions for 6 seconds
+            '''
+    }
+    ReturnSpool: {
+        DisplayName: Return Spool
+        Tooltip:
+            '''
+            Records your recent underground trail while in your inventory
+            Click to toggle arrows showing your party the next two legs of the return trip
+            Hold Down and right-click to start over. Surfacing or warping far away breaks the thread
+            '''
+    }
+    ReversibleSign: {
+        DisplayName: Two-way Sign
+        Tooltip:
+            '''
+            Click a junction within 6 tiles to place a sign. Click the sign to flip it
+            Points the way you or a companion last went
+            One per player. Lasts 10 minutes or until you die or leave
+            '''
+    }
+    KeeperLantern: {
+        DisplayName: Night Watch Lantern
+        Tooltip:
+            '''
+            Hold to light companions within 20 tiles and spot dry openings behind walls up to 64 tiles away
+            Teal marks solid ground. Amber warns of a drop. Left-click to measure and share directions
+            Records underground trails in your inventory. Right-click to toggle return arrows
+            Hold Down and left-click to place or flip a sign, or right-click to start a new trail
+            '''
+    }
+}
+
+Projectiles: {
+    TrailGuide.DisplayName: Trail Guide
+    TrailSign.DisplayName: Trail Sign
+}
+
+Landing: "{0} tiles · Solid ground"
+Drop: "{0} tiles · Mind the drop"
+NoRoom: "No opening beyond the wall"
+Blocked: "Pick a visible opening within 6 tiles"
+Short: "Walk a little farther underground"
+Reset: "New thread started"
+Recording: "Recording your trail"
+Returning: "Follow the blue arrows back"
+Arrived: "End of the thread"

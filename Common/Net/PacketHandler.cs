@@ -134,7 +134,14 @@ internal static class PacketHandler
         stream.Position -= header;
         int size = reader.ReadUInt16() - header;
         stream.Position = start;
-        if (size is not (1 or 2 or 5 or 7 or 9 or 10 or 11 or 13 or 14 or 19) || start + size > stream.Length)
+        if (size == 32)
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient && start + size <= stream.Length &&
+                (PacketType)reader.ReadByte() == PacketType.TrailState)
+                Hardmode.Outings.TrailRoutes.Receive(reader);
+            return;
+        }
+        if (size is not (1 or 2 or 5 or 6 or 7 or 9 or 10 or 11 or 13 or 14 or 19) || start + size > stream.Length)
             return;
 
         PacketType type = (PacketType)reader.ReadByte();
@@ -169,6 +176,25 @@ internal static class PacketHandler
         if (type is PacketType.LoongInspect or PacketType.LoongReflection)
         {
             LoongInvestigationSystem.Handle(reader, whoAmI, type, size);
+            return;
+        }
+        if (type == PacketType.RefitGrant)
+        {
+            if (size == 6 && Main.netMode == NetmodeID.MultiplayerClient)
+                Hardmode.Foundry.Grimm.Grant(reader.ReadByte(), reader.ReadInt16(), reader.ReadInt16());
+            return;
+        }
+        if (type == PacketType.ExpeditionRequest)
+        {
+            if (size == 7 && Main.netMode == NetmodeID.Server && Netplay.Clients[whoAmI].State == 10)
+                Hardmode.Expedition.Handle(Main.player[whoAmI], (Hardmode.ExpeditionAction)reader.ReadByte(),
+                    reader.ReadByte(), reader.ReadInt16(), reader.ReadInt16());
+            return;
+        }
+        if (type == PacketType.UnderworldTransit)
+        {
+            if (size == 2 && Main.netMode == NetmodeID.Server && Netplay.Clients[whoAmI].State == 10)
+                Hardmode.UnderworldTransit.Use(Main.player[whoAmI], reader.ReadByte());
             return;
         }
         if (type is PacketType.LucidBossBar or PacketType.LucidPage or PacketType.LucidMetaResult or PacketType.LucidRetake)

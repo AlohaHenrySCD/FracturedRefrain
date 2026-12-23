@@ -1,0 +1,81 @@
+Restored: "Take over the Seventh Foundry"
+Greeting: "Don't tell the foreman I'm here. The furnace has gone cold twice. This pot of tea hasn't. Hold one of our weapons and I'll swap a part for you."
+Core: "That core… I gave it three hundred repair routines and forgot to teach it one thing. Some things ought to stay broken."
+Reopened: "Hear that? This time it's just the conveyor. Last time it made that noise, my bed went into the furnace again. Need furniture?"
+Fit: "Fit for free"
+Options: "Refit"
+Next: "Next"
+Instructions: "Hold the Great Furnace, Hell Bell, Furnace Bellows or Obsidian Chandelier in your hotbar. Once we have the pattern, refits are free."
+Locked: "Come back in Hardmode once the workshop has this weapon's pattern."
+Preview: "One part at a time for {0}.\nFitted  {1}\nOption  {2}\nNext returns to the shop after the last option."
+Wait: "Hold it steady while I check the pattern."
+Retry: "My wrench slipped. Let's try again."
+Installed: "There! {0}. I'll keep the old part for you."
+Unbound: "Unbound"
+Streak: "Streak ×{0}"
+Sorting: "Still sorting the scrap. Come back in {0} s."
+NPCs: {
+    Grimm: {
+        DisplayName: "Grimm the Old Smith"
+    }
+}
+Items: {
+    EmployeeBadge: {
+        DisplayName: "Employee of the Month"
+        Tooltip: "Each kill grants 4% movement speed, 2.5% attack speed and 4% mining speed\nStacks up to 5 times. Kill again within 6 seconds to keep the streak"
+    }
+    ForemanHorn: {
+        DisplayName: "Foreman's Megaphone"
+        Tooltip: "Increases your maximum number of sentries by 1\nIncreases summon damage by 12%"
+    }
+    EmergencyStop: {
+        DisplayName: "Emergency Stop Button"
+        Tooltip: "Press [X] between attacks to shut down for 1.5 seconds. 30 second cooldown\nReduces incoming damage by 85% but prevents movement, item use and hits on enemies"
+    }
+    ReverseJetpack: {
+        DisplayName: "Backwards Jetpack"
+        Tooltip: "Hold Down and Jump to plunge without fall damage\nWarranty void upon release"
+    }
+    StuckFlashlight: {
+        DisplayName: "Always-On Flashlight"
+        Tooltip: "Lights the way as long as it's in your inventory\nThe battery cover is welded shut"
+    }
+    OvertimeCoffee: {
+        DisplayName: "Overtime Coffee"
+        Tooltip: "Increases movement speed by 25% and mining speed by 20%, reduces defense by 10\n‘Just one more cup.’"
+    }
+    RejectedBomb: {
+        DisplayName: "Rejected Bomb"
+        Tooltip: "Harmless to people and tiles. Something's off about the sound"
+    }
+    MinersGel: {
+        DisplayName: "Miner's Gel"
+        Tooltip: "Summons a mining slime pet\nHasn't moved a single block in years of diligent work"
+    }
+}
+Buffs: {
+    MachineStopped: {
+        DisplayName: "Emergency Shutdown"
+        Description: "85% less damage taken. Unable to act or hit enemies"
+    }
+    MachineRestarting: {
+        DisplayName: "Resetting"
+        Description: "The emergency stop button is unavailable"
+    }
+    DoubleShift: {
+        DisplayName: "Double Shift"
+        Description: "25% faster movement, 20% faster mining, 10 less defense"
+    }
+    SlimeOnDuty: {
+        DisplayName: "Mining Slime"
+        Description: "It gets paid by the hour"
+    }
+}
+Projectiles: {
+    MiningSlime: {
+        DisplayName: "Mining Slime"
+    }
+    PartyDud: {
+        DisplayName: "Rejected Bomb"
+    }
+}
