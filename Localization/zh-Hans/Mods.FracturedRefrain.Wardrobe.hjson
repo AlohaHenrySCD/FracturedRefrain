@@ -173,7 +173,7 @@ Items: {
     MasterpieceHelm: {
         DisplayName: "未完成的杰作头盔"
         Tooltip: "+7% 暴击率"
-        SetBonus: "+8% 所有伤害\n素描分身以墨迹重现命中伤害的 35%，每 0.4 秒至多一次，单次上限 240"
+        SetBonus: "+8% 所有伤害\n素描分身以墨迹重现命中伤害的 35%，每 0.4 秒至多一次"
     }
     MasterpieceCoat: {
         DisplayName: "未完成的杰作胸甲"

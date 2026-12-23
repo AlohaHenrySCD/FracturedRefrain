@@ -121,7 +121,7 @@ public sealed partial class WardrobePlayer
                 break;
             case Suit.Art:
                 hitDelay = 24;
-                Fire(target, Player.Center + InkOffset, Math.Clamp((int)(damage * .35f), 1, 240), Shot.Ink);
+                Fire(target, Player.Center + InkOffset, Math.Max(1, (int)(damage * .35f)), Shot.Ink);
                 break;
         }
     }

@@ -173,7 +173,7 @@ Items: {
     MasterpieceHelm: {
         DisplayName: "Masterpiece Helm"
         Tooltip: "+7% critical strike chance"
-        SetBonus: "+8% damage\nA sketch double echoes your hits in ink at 35% damage, up to 240 every 0.4s"
+        SetBonus: "+8% damage\nA sketch double echoes your hits in ink at 35% damage, at most once every 0.4s"
     }
     MasterpieceCoat: {
         DisplayName: "Masterpiece Coat"
