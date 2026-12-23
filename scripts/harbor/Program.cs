@@ -152,6 +152,7 @@ for (int i = 0; i < 20; i++)
     a.Player.GetModPlayer<FirmamentTraveler>().PostUpdate();
 ShatteredFirmamentSystem.UsePrism(a.Player, true);
 Require(!HarborMap.Active && travel.Exits == 2, "Prism return");
+Require(!HarborSpawn.InCity(HarborCity.Door(0)), "Only protect Star Sea coordinates");
 ShatteredFirmamentSystem.UsePrism(a.Player, true);
 Require(travel.Entries == 2, "Prism delay");
 travel.Enter(0);
@@ -242,10 +243,114 @@ static Vector2 Walk(Vector2 feet, int dir, int frames)
     return position + new Vector2(10, 42);
 }
 
+static void CheckSpawn(Point tile, bool city)
+{
+    int slot = -1;
+    HarborSpawn.NaturalSpawns(() => slot = NPC.NewNPC(Entity.GetSource_NaturalSpawn(),
+        tile.X * 16 + 8, tile.Y * 16, NPCID.Zombie));
+    Require(slot >= 0 && slot < Main.maxNPCs && Main.npc[slot].active != city, $"Natural enemy at {tile}");
+    Main.npc[slot].active = false;
+}
+Array.Fill(NetMessage.buffer, new MessageBuffer());
+Array.Fill(Netplay.Clients, new RemoteClient());
+var observer = new GroveTests.Inbox();
+Netplay.Clients[1] = new RemoteClient { State = 10, Socket = observer };
+NetMessage.buffer[1] = new MessageBuffer { broadcast = true };
+foreach (int mode in new[] { NetmodeID.SinglePlayer, NetmodeID.Server })
+{
+    Main.netMode = mode;
+    Point street = HarborCity.Door(0);
+    int Spawn(int type) => NPC.NewNPC(Entity.GetSource_NaturalSpawn(), street.X * 16 + 8, street.Y * 16, type);
+    int existing = Spawn(NPCID.Zombie), bunny = -1, guide = -1, slime = -1;
+    HarborSpawn.NaturalSpawns(() =>
+    {
+        bunny = Spawn(NPCID.Bunny);
+        // Offline SDK has no random town name lists.
+        guide = 10;
+        Main.npc[guide] = new NPC { whoAmI = guide };
+        Main.npc[guide].SetDefaults(NPCID.Guide);
+        Main.npc[guide].Bottom = street.ToWorldCoordinates(8, 0);
+        slime = Spawn(NPCID.BlueSlime);
+        Main.npc[slime].SetDefaults(-3);
+    });
+    Require(Main.npc[existing].active && Main.npc[bunny].active && Main.npc[guide].active && !Main.npc[slime].active,
+        "Existing NPC, critter, town NPC and slime variant");
+    Main.npc[existing].active = Main.npc[bunny].active = Main.npc[guide].active = false;
+    CheckSpawn(new(HarborMap.Left, HarborMap.Ground), true);
+    CheckSpawn(new(HarborMap.PierEnd, HarborMap.Ground), true);
+    CheckSpawn(new(3156, 828), true);
+    CheckSpawn(HarborArcade.Entry, true);
+    for (int id = 0; id < HarborMap.Count; id++)
+    {
+        CheckSpawn(HarborCity.Door(id), true);
+        CheckSpawn(HarborCity.Interior(id).Center, true);
+    }
+    CheckSpawn(new(HarborMap.Left - 1, HarborMap.Ground), false);
+    CheckSpawn(new(HarborMap.PierEnd + 1, HarborMap.Ground), false);
+    CheckSpawn(new(HarborMap.PierEnd, HarborMap.Sea), false);
+    CheckSpawn(new(3156, HarborMap.Ceiling - 1), false);
+    CheckSpawn(HarborMap.Landing(1), false);
+    CheckSpawn(HarborMap.Landing(2), false);
+    CheckSpawn(new(Grove.Center - Grove.Radius - 1, HarborMap.Ground), false);
+}
+Require(observer.Frames.Count > 0 && observer.Frames.TrueForAll(p => p[2] == MessageID.SyncNPC), "City despawn sync");
+NetMessage.buffer[1].broadcast = false;
+Main.netMode = NetmodeID.MultiplayerClient;
+Main.npc[0].Bottom = HarborCity.Door(0).ToWorldCoordinates(8, 0);
+HarborSpawn.NaturalSpawns(() => Main.npc[0].active = true);
+Require(Main.npc[0].active, "Client leaves NPC slots to the server");
+Main.npc[0].active = false;
+Main.netMode = NetmodeID.SinglePlayer;
+
+var walker = MakePlayer(2);
+// Waiting on a landing must not consume the flight budget or block vanilla Down.
+void CheckDrop(Vector2 feet, int room = -1, byte region = 0, int? ground = null)
+{
+    walker.ReceiveVisit(room, region, 2);
+    Player player = walker.Player;
+    player.active = true;
+    player.Bottom = feet;
+    player.gravity = .4f;
+    player.velocity = Vector2.Zero;
+    player.grappling[0] = -1;
+    player.controlDown = false;
+    player.stairFall = false;
+    void Tick()
+    {
+        player.velocity.Y = Math.Min(10, player.velocity.Y + player.gravity);
+        walker.PreUpdateMovement();
+        player.DryCollision(player.controlDown, false);
+        player.SlopingCollision(player.controlDown, false);
+    }
+    for (int i = 0; i <= walker.FlightBudget; i++)
+        Tick();
+    Require(player.Bottom == feet && !walker.FlightExhausted, $"Unstable landing {feet}");
+    player.controlDown = true;
+    for (int i = 0; i < 10; i++)
+        Tick();
+    Require(player.Bottom.Y > feet.Y + 16 && !walker.FlightExhausted,
+        $"Down from {feet / 16} in room {room}: feet {player.Bottom / 16}, exhausted {walker.FlightExhausted}");
+    if (ground.HasValue)
+    {
+        for (int i = 0; i < 300 && player.Bottom.Y < ground * 16; i++)
+            Tick();
+        Require(player.Bottom.Y == ground * 16, $"Lower floor from {feet / 16} in room {room} ended at {player.Bottom / 16}");
+    }
+    player.active = false;
+}
 Require(HarborCity.Flights.Length == 8, "Compact street stairs");
 foreach (var (start, floor, dir) in HarborCity.Flights)
-    Require(Walk(new(start * 16 + 8 - 40 * dir, floor * 16), dir, 224).Y <= (floor - 36) * 16,
-        $"Stair at {start}");
+{
+    Vector2 approach = new(start * 16 + 8 - 40 * dir, floor * 16);
+    CheckDrop(Walk(approach, dir, 80));
+    Vector2 landing = Walk(approach, dir, 224);
+    Require(landing.Y <= (floor - 36) * 16, $"Stair at {start}");
+    CheckDrop(landing, ground: floor);
+}
+CheckDrop(new Point(3156, 828).ToWorldCoordinates(8, 0));
+CheckDrop(new Point(3010, HarborMap.Ground - 12).ToWorldCoordinates(8, 0), ground: HarborMap.Ground);
+CheckDrop(HarborCity.Berth.ToWorldCoordinates(8, 0));
+CheckDrop(new Point(Grove.Center, Grove.Deck).ToWorldCoordinates(8, 0), region: Grove.Region);
 
 foreach (var scene in HarborFacade.Quay)
 {
@@ -327,7 +432,7 @@ static void CheckFacade(int id)
     Require(HarborCity.Intact(id), $"Parapet repair {id}");
 }
 
-static void CheckHouse(int id, Rectangle room)
+void CheckHouse(int id, Rectangle room)
 {
     Rectangle hall = room;
     hall.Inflate(-5, -5);
@@ -385,6 +490,7 @@ static void CheckHouse(int id, Rectangle room)
         Require(Math.Abs(feet.X - approach) < 3 && feet.Y == floor * 16, $"Disconnected gallery {id}/{floor}");
         feet = Walk(feet, dir, 88);
         Require(feet.Y == (floor - rise) * 16, $"Indoor stair {id}/{floor}");
+        CheckDrop(feet, id, ground: hall.Bottom);
     }
 }
 
@@ -445,6 +551,7 @@ for (byte i = 0; i < HarborMap.Count; i++)
     Require(b.Room == other, "Independent return");
     b.Leave();
 }
+Console.WriteLine("PASS  Harbor spawn boundaries, street, terrace, beacon, pier, village and indoor platform drops");
 void Act(HarborPlayer visitor, HarborAction action, byte argument = 0)
 {
     visitor.Delay = 0;
@@ -570,6 +677,9 @@ static void CheckWorldState(int version, int wear)
         HarborSystem.Sail == 2 && HarborSystem.Hull == 2 && HarborSystem.Wear == wear, $"World state v{version}");
     Require(HarborSystem.HasArcade == (version == 6), $"Arcade availability v{version}");
     bool quay = version >= 5;
+    Require(HarborSpawn.InCity(HarborCity.Interior(0).Location) &&
+        HarborSpawn.InCity(HarborCity.Berth) && HarborSpawn.InCity(new(HarborMap.PierEnd, HarborMap.Ground)) == quay &&
+        HarborSpawn.InCity(HarborArcade.Entry) == (version == 6), $"Safe areas v{version}");
     Require(HarborSystem.CompactQuay == quay && HarborCity.Flights.Length == (quay ? 8 : 13) &&
         HarborCity.Galleries[0].Left == (quay ? 2946 : 2895) &&
         HarborCity.Door(0).X == (quay ? 2962 : 2842) && HarborCity.Door(8).X == (quay ? 3382 : 3420) &&

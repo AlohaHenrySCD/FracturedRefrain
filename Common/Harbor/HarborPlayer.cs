@@ -194,6 +194,25 @@ public sealed class HarborPlayer : ModPlayer
             Player.carpetTime = remaining;
     }
 
+    private bool OnGround()
+    {
+        if (Collision.SolidCollision(Player.BottomLeft, Player.width, 3, true))
+            return true;
+
+        // SolidCollision only accepts frameY == 0 for solid tops. Styled platforms
+        // use frameY for material, including the marble stairs and galleries.
+        Point foot = Player.BottomLeft.ToTileCoordinates();
+        for (int x = foot.X; x * 16 < Player.Right.X; x++)
+        {
+            if (!WorldGen.InWorld(x, foot.Y))
+                continue;
+            Tile tile = Main.tile[x, foot.Y];
+            if (tile.HasUnactuatedTile && TileID.Sets.Platforms[tile.TileType])
+                return true;
+        }
+        return false;
+    }
+
     public override void PreUpdateMovement()
     {
         if (!FlightRestricted)
@@ -202,7 +221,7 @@ public sealed class HarborPlayer : ModPlayer
             return;
         }
         int budget = FlightBudget;
-        bool grounded = Player.velocity.Y >= 0 && Collision.SolidCollision(Player.BottomLeft, Player.width, 3, true);
+        bool grounded = Player.velocity.Y >= 0 && OnGround();
         if (grounded || StarTide.Submerged(Player.Bottom - Vector2.UnitY))
             airborne = 0;
         else if (airborne < budget)
