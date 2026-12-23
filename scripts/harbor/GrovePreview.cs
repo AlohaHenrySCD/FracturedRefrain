@@ -15,7 +15,7 @@ internal static class GrovePreview
     internal static void Export(string folder)
     {
         Directory.CreateDirectory(folder);
-        const int left = Grove.Center - GroveArt.Half, top = HarborMap.Ground - Top;
+        int left = Grove.Center - GroveArt.Half, top = HarborMap.Ground - Top;
         var map = HarborPreview.MapColors(Grove.West, top, Grove.East - Grove.West, Top + Depth);
         HarborPreview.Save(map, Grove.East - Grove.West, Top + Depth, Path.Combine(folder, "map.png"));
         var scene = new Preview(Width, Height, Scale);
@@ -91,7 +91,7 @@ internal static class GrovePreview
                 if (scene.Pixels[row * Width + col].A != 0)
                     throw new InvalidDataException($"Buried exterior at {x}, {row}");
         }
-        if (Panel > 4096 || Height > 4096 || Grove.Mist(Grove.Fire.ToWorldCoordinates()) < .99f ||
+        if (Grove.Mist(Grove.Fire.ToWorldCoordinates()) < .99f ||
             Grove.Mist(Grove.Fire.ToWorldCoordinates(8, 14 * 16)) != 0)
             throw new InvalidDataException("Landscape dimensions or underground mist");
     }
@@ -176,6 +176,8 @@ internal static class GrovePreview
         internal readonly Color[] Pixels = new Color[width * height];
         protected override void Draw(Image image, Rectangle dest, Rectangle source, Color tint)
         {
+            if (image.Width > 2048 || image.Height > 2048)
+                throw new InvalidDataException($"Oversized layer {image}");
             if (!cache.TryGetValue(image, out Color[] pixels))
                 cache.Add(image, pixels = image.Render(ReadWall));
             int left = dest.Left * scale / 16, top = dest.Top * scale / 16;

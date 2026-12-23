@@ -104,7 +104,7 @@ NeonTests.VerifyMap();
 WorldGen.Hooks.Initialize();
 WorldGen.Hooks.WorldLoaded();
 WorldGen.mysticLogsEvent.StartNight();
-Require((Main.maxTilesX, Main.maxTilesY) == (7200, 1950) && Main.worldSurface == 1180 &&
+Require((Main.maxTilesX, Main.maxTilesY) == (8200, 1950) && Main.worldSurface == 1180 &&
     Main.rockLayer == 1462 && Main.rockLayer < Main.UnderworldLayer, "Star Sea dimensions and layers");
 var generated = new TagCompound();
 system.SaveWorldData(generated);
@@ -162,7 +162,7 @@ Require(!HarborSpawn.InCity(HarborCity.Door(0)), "Only protect Star Sea coordina
 ShatteredFirmamentSystem.UsePrism(a.Player, true);
 Require(travel.Entries == 2, "Prism delay");
 travel.Enter(0);
-Require(!StarTide.Submerged(new Vector2(6800 * 16, 1060 * 16)) && !Main.tile[6800, 1100].HasTile,
+Require(!StarTide.Submerged(new Vector2(4500 * 16, 1060 * 16)) && !Main.tile[4500, 1100].HasTile,
     "Tide outside coast");
 Require(HarborMap.Limits(0) == (2400, 4020) && HarborMap.Limits(1) == (288, 1312) &&
     HarborMap.Limits(2) == (5088, 6112) && HarborMap.Loop == 160 && HarborMap.Floor == 1180, "Coast limits");
@@ -672,9 +672,9 @@ a.Player.Bottom = HarborCity.Entry(2).ToWorldCoordinates(8, 0);
 a.Constrain();
 Require(a.Room == -1 && HarborSystem.Near(a.Player, HarborCity.Berth), "Hidden bed spawn");
 a.ReleaseToStarSea();
-a.Player.position = new Vector2(7000 * 16, 1000 * 16);
+a.Player.position = new Vector2(4500 * 16, 1000 * 16);
 a.Constrain();
-Require(!a.InHarbor && a.Player.position.X == 7000 * 16, "Other district");
+Require(!a.InHarbor && a.Player.position.X == 4500 * 16, "Other district");
 
 static void CheckWorldState(int version, int wear)
 {
@@ -833,7 +833,11 @@ Require(a.Room == 5 && a.Player.Bottom == insideFeet, "Delayed street coordinate
 // Worlds without a generated grove still expose only their original three routes.
 Main.netMode = NetmodeID.SinglePlayer;
 Require(HarborMap.Regions == 3 && HarborRooms.Count == 14, "No landfall in earlier saves");
-var legacyGrove = new TagCompound { ["HarborVersion"] = 6, ["ShamanGrove"] = true,
+Main.maxTilesX = 7200;
+system.LoadWorldData(generated);
+Require(HarborSystem.WideShore && Grove.ShoreLeft == 4216 && Grove.ShoreRight == 4894 &&
+    Grove.Pools.Length == 6 && Grove.Current == 32 && Grove.Pier.X == 4908, "Earlier 7200-wide expansion");
+var legacyGrove = new TagCompound { ["HarborVersion"] = 6, ["ShamanGrove"] = true, ["Built"] = true, ["Core"] = true,
     ["Closed"] = 0x3fff, ["ShamanGroveLeafPlaced"] = true };
 system.LoadWorldData(legacyGrove);
 using (var bytes = new MemoryStream())
@@ -842,7 +846,8 @@ using (var bytes = new MemoryStream())
     system.LoadWorldData(generated);
     bytes.Position = 0;
     system.NetReceive(new BinaryReader(bytes));
-    Require(bytes.Position == bytes.Length && bytes.ToArray()[^1] == 0xc6 && HarborSystem.LeafPlaced &&
+    Require(bytes.Position == bytes.Length && bytes.Length == 23 && bytes.ToArray()[^1] == 0xc6 && HarborSystem.LeafPlaced &&
+        HarborMap.Limits(3) == (4050, 5060) && Grove.Center == 4555 && !HarborSystem.WideShore &&
         Grove.ShoreLeft == 4280 && Grove.ShoreRight == 4816 && Grove.Current == 96 && Grove.Pools.Length == 4 &&
         Grove.Pier.X == 4830 && HarborShip.Mooring(3) == 4856 * 16 && HarborShip.Marker(3) == 4932 * 16 &&
         HarborSystem.Broken(13) && Grove.Surface(4240) > HarborMap.Sea, "Old grove save and WorldData");
@@ -851,11 +856,22 @@ using (var bytes = new MemoryStream())
     Require(!roundTrip.ContainsKey("ShamanGroveVersion") && roundTrip.GetInt("Closed") == 0x3fff,
         "No layout migration or room flag changes");
     GrovePreview.CheckStreet();
+    GrovePreview.CheckSurround();
     GrovePropTests.Regenerate();
     GrovePropTests.Run();
     Require(Grove.Pier.X == 4830 && Main.tile[4830, HarborMap.Ground].TileType == TileID.WoodBlock &&
         !Main.tile[4908, HarborMap.Ground].HasTile, "Narrow pier and coastline");
 }
+a.Shore(0);
+b.Shore(0);
+Voyage(3);
+GroveTests.Legacy(a);
+HarborShip.Handle(b, HarborAction.Ferry, 0);
+Require(b.Region == 0 && a.Region == 3 && HarborShip.Region == 3, "Old ferry");
+a.Shore(3);
+b.Shore(3);
+Voyage(0);
+Main.maxTilesX = starSea.Width;
 generated["Built"] = generated["Core"] = true;
 system.ClearWorld();
 system.LoadWorldData(generated);
@@ -865,15 +881,15 @@ using (var bytes = new MemoryStream())
     system.ClearWorld();
     bytes.Position = 0;
     system.NetReceive(new BinaryReader(bytes));
-    Require(bytes.Position == bytes.Length && bytes.ToArray()[^1] == 0x86 && HarborSystem.HasArcade &&
+    Require(bytes.Position == bytes.Length && bytes.Length == 23 && bytes.ToArray()[^1] == 0x86 && HarborSystem.HasArcade &&
         HarborMap.Regions == 4 && HarborRooms.Count == 20 &&
-        HarborMap.Limits(3) == (4050, 5060), "New grove save and WorldData");
+        HarborMap.Limits(3) == (6200, 8000) && Grove.Center == 7100 && HarborSystem.WideShore, "New grove save and WorldData");
 }
-Require(generated.GetInt("ShamanGroveVersion") == 1 && Grove.ShoreLeft == 4216 &&
-    Grove.ShoreRight == 4894 && Grove.Current == 32 && Grove.Pools.Length == 6 && Grove.Pier.X == 4908 &&
-    HarborShip.Mooring(3) == 4934 * 16 && HarborShip.Marker(3) == 4964 * 16 &&
-    Grove.ShoreLeft - Grove.West == 166 && Grove.East - Grove.ShoreRight == 166 &&
-    Grove.Pools[0] == (4228, 4262, 6) && Grove.Pools[^1] == (4830, 4868, 6), "Extended coasts and dock");
+Require(generated.GetInt("ShamanGroveVersion") == 1 && Grove.ShoreLeft == 6510 &&
+    Grove.ShoreRight == 7690 && Grove.Current == 96 && Grove.Pools.Length == 10 && Grove.Pier.X == 7704 &&
+    HarborShip.Mooring(3) == 7730 * 16 && HarborShip.Marker(3) == 7872 * 16 &&
+    Grove.ShoreLeft - Grove.West == 310 && Grove.East - Grove.ShoreRight == 310 &&
+    Grove.VillageEdge(-1) == 6950 * 16 && Grove.VillageEdge(1) == 7251 * 16, "Deep forest and dock");
 GrovePreview.CheckStreet();
 GrovePropTests.Regenerate();
 GrovePropTests.Run();
@@ -949,7 +965,7 @@ Require(a.Room == -1 && a.Region == 3, "Reject unknown, sailing and cross-region
 Main.netMode = NetmodeID.SinglePlayer;
 Main.myPlayer = 0;
 Require(StarTideBackdrop.Period == Grove.Current * 16 &&
-    HarborAurora.Light(4130 * 16, 1) == HarborAurora.Light((4130 + Grove.Current) * 16, 1), "Grove sky period");
+    HarborAurora.Light(6280 * 16, 1) == HarborAurora.Light((6280 + Grove.Current) * 16, 1), "Grove sky period");
 Require(HarborShip.Mooring(3) > Grove.Pier.X * 16 && HarborShip.Marker(3) > HarborShip.Mooring(3) &&
     StarTide.Submerged(new(HarborShip.Mooring(3), HarborShip.Waterline)), "East mooring");
 HarborShip.Handle(a, HarborAction.Board, 0);

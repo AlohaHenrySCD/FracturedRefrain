@@ -18,14 +18,14 @@ public sealed class GroveView : ModSystem
     {
         private readonly Dictionary<Image, Texture2D> cache = new();
 
-        private bool wide;
+        private int shoreLeft;
 
         private Texture2D Get(Image image)
         {
-            if (wide != HarborSystem.WideShore)
+            if (shoreLeft != Grove.ShoreLeft)
             {
                 Dispose();
-                wide = HarborSystem.WideShore;
+                shoreLeft = Grove.ShoreLeft;
             }
             if (!cache.TryGetValue(image, out Texture2D texture) || texture.IsDisposed)
             {

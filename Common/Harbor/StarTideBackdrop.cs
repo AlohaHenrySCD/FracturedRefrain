@@ -70,7 +70,7 @@ public sealed class StarTideSystem : ModSystem
 internal sealed class StarTideBackdrop : Overlay
 {
     internal static int Period => HarborSystem.HasGrove &&
-        Main.LocalPlayer.Center.X / 16 is >= Grove.West and < Grove.East
+        Grove.InRegion((int)(Main.LocalPlayer.Center.X / 16))
         ? Grove.Current * 16 : HarborMap.Loop * 16;
     internal static ReadOnlySpan<(int X, int Floor, int Width, bool Mirror)> Hills =>
         HarborSystem.CompactQuay ? QuayHills : OldHills;

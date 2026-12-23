@@ -16,11 +16,17 @@ internal static partial class Grove
 {
     internal const byte Region = 3;
     internal static bool Active => HarborMap.Active && HarborSystem.HasGrove;
-    internal const int West = 4050, East = 5060;
-    internal static int Current => HarborSystem.WideShore ? 32 : 96;
-    internal const int Center = 4555, Radius = 150, Stair = 142, Rise = 40, Deck = Ground - Rise;
-    internal static int ShoreLeft => HarborSystem.WideShore ? 4216 : 4280;
-    internal static int ShoreRight => HarborSystem.WideShore ? 4894 : 4816;
+    // WorldFile restores the saved width before mod data. The 7200-wide test
+    // maps with the same expansion bit still have their six-pool shoreline.
+    internal static bool DeepForest => HarborSystem.WideShore && Main.maxTilesX >= WorldWidth;
+    internal static int West => DeepForest ? 6200 : 4050;
+    internal static int East => DeepForest ? 8000 : 5060;
+    internal static int Center => (West + East) / 2;
+    internal const int Radius = 150, Stair = 142, Rise = 40, Deck = Ground - Rise;
+    internal static int Current => HarborSystem.WideShore && !DeepForest ? 32 : 96;
+    internal static int ShoreLeft => DeepForest ? 6510 : HarborSystem.WideShore ? 4216 : 4280;
+    internal static int ShoreRight => DeepForest ? 7690 : HarborSystem.WideShore ? 4894 : 4816;
+    internal static bool InRegion(int x) => x >= West && x < East;
     internal const int Water = Ground + 3;
     internal const int Secret = Count + 5;
     internal static Point Pier => new(ShoreRight + 14, Ground);
@@ -98,8 +104,13 @@ internal static partial class Grove
 
     private static readonly (int Left, int Right, int Depth)[] ExtendedPools =
         [(4228, 4262, 6), .. OriginalPools, (4830, 4868, 6)];
+    private static readonly (int Left, int Right, int Depth)[] ForestPools =
+    [
+        (6538, 6577, 6), (6608, 6664, 12), (6713, 6758, 8), (6788, 6850, 14), (6897, 6922, 5),
+        (7279, 7321, 7), (7356, 7425, 14), (7453, 7485, 5), (7534, 7586, 11), (7630, 7663, 6)
+    ];
     internal static (int Left, int Right, int Depth)[] Pools =>
-        HarborSystem.WideShore ? ExtendedPools : OriginalPools;
+        DeepForest ? ForestPools : HarborSystem.WideShore ? ExtendedPools : OriginalPools;
 
     internal static int Surface(int x)
     {
@@ -108,10 +119,21 @@ internal static partial class Grove
         int sea = Math.Max(ShoreLeft - x, x - ShoreRight + 1);
         if (sea > 0)
             return Ground + Math.Min(38, sea * 3 / 4);
+        int edge = Math.Min(Math.Abs(x - Center) - Radius, 1 - sea);
         foreach (var (left, right, depth) in Pools)
+        {
             if (x >= left && x <= right)
                 return Ground + Math.Min(depth + 3, Math.Min(x - left, right - x));
-        int edge = Math.Min(Math.Abs(x - Center) - Radius, 1 - sea);
+            if (DeepForest)
+                edge = Math.Min(edge, Math.Max(left - x, x - right));
+        }
+        if (DeepForest)
+        {
+            // Leave a level lip for reeds, then climb at most one tile per step.
+            int hill = (int)(2.5 + 2.7 * Math.Sin(x * .129) + 1.7 * Math.Sin(x * .283));
+            int rise = Math.Max(0, edge - 3) / 2;
+            return Ground - Math.Clamp(hill, -rise, rise);
+        }
         return Ground - Math.Min(edge / 3, (int)(3 + 1.6 * Math.Sin(x * .31) + 1.4 * Math.Sin(x * .17)));
     }
 
@@ -166,7 +188,7 @@ internal static partial class Grove
             for (int i = 0; i <= n; i++)
             {
                 double t = (double)i / n;
-                int x = Center + (int)Math.Round(limb.X + t * (limb.EndX - limb.X));
+                int x = (int)Math.Round(limb.X + t * (limb.EndX - limb.X));
                 int y = Ground - (int)Math.Round(limb.Y + t * (limb.EndY - limb.Y));
                 int r = Math.Max(1, (int)(limb.Radius + t * (limb.Tip - limb.Radius)) - 1);
                 for (int dx = -r; dx <= r; dx++)
@@ -179,7 +201,7 @@ internal static partial class Grove
         for (int dx = -r; dx <= r; dx++)
         for (int dy = -r / 2; dy <= r / 2; dy++)
             if (dx * dx + dy * dy * 4 < r * r)
-                yield return (new(Center + x * side + dx, Ground - y + dy), true);
+                yield return (new(x * side + dx, Ground - y + dy), true);
     }
 
     internal static int Root(int side, int i, int d) =>
@@ -208,7 +230,7 @@ internal static partial class Grove
                     depth < 9 ? PaintID.BrownPaint : PaintID.BlackPaint;
             }
         }
-        foreach (var (left, right, _) in Pools)
+        foreach (var (left, right, depth) in Pools)
         for (int x = left; x <= right; x++)
         {
             for (int y = Water; y < Surface(x); y++)
@@ -218,13 +240,30 @@ internal static partial class Grove
                 t.LiquidAmount = 255;
             }
             int span = x - left;
-            if (span >= 3 && x <= right - 3 && span % 13 < 11)
+            if (span < 3 || x > right - 3)
+                continue;
+            // Short broken runs over the shallows, staggered footholds in deep water.
+            int plank = Ground + 1;
+            bool post;
+            if (DeepForest)
             {
-                Platform(x, Ground + 1);
-                if (span % 13 is 3 or 10)
-                    for (int y = Ground + 2; y < Surface(x); y++)
-                        Main.tile[x, y].WallType = GetInstance<GroveBarkWall>().Type;
+                int length = depth >= 10 ? 4 : 6, stride = length + 4 + depth % 3;
+                int step = (span - 3) % stride;
+                if (step >= length)
+                    continue;
+                plank -= ((span - 3) / stride + depth) % 3;
+                post = step == 1;
             }
+            else
+            {
+                if (span % 13 >= 11)
+                    continue;
+                post = span % 13 is 3 or 10;
+            }
+            Platform(x, plank);
+            if (post)
+                for (int y = plank + 1; y < Surface(x); y++)
+                    Main.tile[x, y].WallType = GetInstance<GroveBarkWall>().Type;
         }
         for (int x = ShoreRight + 1; x <= Pier.X + 8; x++)
         {
@@ -255,13 +294,13 @@ internal static partial class Grove
             }
         }
         foreach (var (position, wall) in Structure.Value)
-            Main.tile[position.X, position.Y].WallType = wall;
+            Main.tile[Center + position.X, position.Y].WallType = wall;
         for (int id = Count; id <= Secret; id++)
             BuildRoom(id);
         FurnishStreet();
     }
 
-    // Protected street walls are identical on both shores. The cutaway also needs
+    // Cache X relative to the village so switching maps keeps the same walls. The cutaway needs
     // their profile when the multiplayer client has unloaded the street section.
     internal static readonly Lazy<Dictionary<Point, ushort>> Structure = new(() =>
     {
@@ -273,7 +312,7 @@ internal static partial class Grove
         for (int id = Count; id < Secret; id++)
         {
             House house = Building(id);
-            Point p = house.Door;
+            Point p = new(house.X, house.Floor);
             for (int dx = -house.Span / 2; dx <= house.Span / 2; dx++)
             for (int h = 1; h <= house.Ceiling(dx); h++)
                 cells[new(p.X + dx, p.Y - h)] = Front(house, dx, h);

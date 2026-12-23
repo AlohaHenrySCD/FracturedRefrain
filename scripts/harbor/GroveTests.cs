@@ -41,6 +41,43 @@ internal static class GroveTests
         return npc;
     }
 
+    internal static void Legacy(HarborPlayer a)
+    {
+        Check(Grove.Pools.SequenceEqual([(4298, 4331, 9), (4350, 4395, 12), (4714, 4752, 10), (4771, 4802, 8)]),
+            "Original pools");
+        foreach (var (left, right, _) in Grove.Pools)
+            Check(Grove.IsCursedWater(new((left + right) / 2, Grove.Water)), "Original cursed water");
+        foreach (int x in new[] { 4129, 4981 })
+        {
+            a.Player.Center = new(x * 16, 1052 * 16);
+            a.Constrain();
+            Check(Math.Abs(a.Player.Center.X - x * 16) == 96 * 16 &&
+                StarTide.Submerged(a.Player.Center), "Old tide wrap");
+        }
+        int[] doors = [4459, 4522, 4641, 4501, 4609, 4601];
+        for (int id = HarborMap.Count; id <= Grove.Secret; id++)
+        {
+            Point door = Grove.Door(id);
+            Check(door.X == doors[id - HarborMap.Count], "Original door");
+            a.Player.Bottom = door.ToWorldCoordinates(8, 0);
+            a.Enter(id);
+            Check(a.Room == id && a.Player.Bottom == Grove.Entry(id).ToWorldCoordinates(8, 0), "Old entry");
+            a.Leave();
+            Check(a.Room == -1 && a.Player.Bottom == door.ToWorldCoordinates(8, 0), "Old exit");
+        }
+        CheckRoutes(4555);
+        Console.WriteLine("PASS  7200-wide legacy tides, four original pools, six doors and eight routes");
+    }
+
+    private static void CheckRoutes(int center)
+    {
+        (int Left, int Right, int Floor)[] expected = [(4406,4406,235), (4604,4604,235), (4814,4814,235),
+            (5036,5036,235), (5246,5246,235), (center + 2,center + 12,1044), (center + 22,center + 37,1044),
+            (center - 23,center + 21,1004)];
+        for (int i = 0; i < expected.Length; i++)
+            Check(GroveResident.Route(i) == expected[i], $"Resident {i} at {center}");
+    }
+
     internal static void Run(HarborPlayer a, HarborPlayer b)
     {
         a.Shore(3);
@@ -67,8 +104,7 @@ internal static class GroveTests
     private static void Routes(GroveResident[] residents, HarborPlayer a, HarborPlayer b)
     {
         var guard = new GroveGuard();
-        (int Left, int Right, int Floor)[] expected = [(4406,4406,235), (4604,4604,235), (4814,4814,235),
-            (5036,5036,235), (5246,5246,235), (4557,4567,1044), (4577,4592,1044), (4532,4576,1004)];
+        CheckRoutes(7100);
         for (int i = 0; i < residents.Length; i++)
         {
             var resident = residents[i];
@@ -78,7 +114,7 @@ internal static class GroveTests
             npc.Bottom = GroveResident.Start(i);
             var (left, right, floor) = GroveResident.Route(i);
             Check(resident.Id == i && resident.Room == (i < 5 ? 14 + i : -1) &&
-                (left, right, floor) == expected[i] && npc.Bottom == new Vector2((left + right + 1) * 8, floor * 16), $"Route {i}");
+                npc.Bottom == new Vector2((left + right + 1) * 8, floor * 16), $"Route {i}");
             a.Room = resident.Room;
             a.Player.Bottom = b.Player.Bottom = npc.Bottom;
             b.Room = a.Room == 14 ? 15 : 14;
@@ -194,29 +230,29 @@ internal static class GroveTests
             Safe(Grove.Entry(id) - new Point(0, 2));
         }
         a.Room = b.Room = -1;
-        for (int x = 4405; x < 4706; x++)
+        for (int x = 6950; x < 7251; x++)
             Safe(new(x, Grove.Deck));
-        foreach (int x in new[] { 4216, 4280, 4404, 4706, 4815, 4893 })
+        foreach (int x in new[] { 6510, 6730, 6949, 7251, 7470, 7689 })
         {
             player.Center = new Point(x, 1041).ToWorldCoordinates();
             int rate = 600, cap = 6;
             spawn.EditSpawnRate(player, ref rate, ref cap);
-            int side = x < 4405 ? -1 : 1;
+            int side = x < 6950 ? -1 : 1;
             Check(Grove.Swamp(player) == side && rate == 82 && cap == 6, $"Marsh {x}");
             At(x, 1044);
             Check(pool.Count == 2 && pool[arm.Type] == 1.3f && pool[wraith.Type] == 1, "Dry pool");
             At(x, 1049, true);
             Check(pool.Count == 2 && pool[arm.Type] == .55f && pool[wraith.Type] == 1, "Wet pool");
-            At(side == -1 ? 4800 : 4300, 1044);
+            At(side == -1 ? 7490 : 6680, 1044);
             Check(pool.Count == 0, "Other shore");
-            At(4405, 1044);
+            At(6950, 1044);
             Check(pool.Count == 0, "Village landing");
-            At(4894, 1044);
+            At(7690, 1044);
             Check(pool.Count == 0, "Offshore landing");
         }
         GroveWaterTests.Shores(spawn, a, b);
         player.Center = Grove.Pier.ToWorldCoordinates();
-        At(4215, 1044);
+        At(6509, 1044);
         Check(pool.ContainsKey(0), "Keep ocean pool");
         Main.netMode = NetmodeID.Server;
         var bolt = new WraithBolt();
@@ -236,7 +272,7 @@ internal static class GroveTests
             Check((npc.lifeMax, npc.damage) == (enemy == arm ? (4500, 150) : (3150, 138)), "Master stats");
             foreach (int side in new[] { -1, 1 })
             {
-                int edge = (side < 0 ? 4405 : 4706) * 16;
+                int edge = (side < 0 ? 6950 : 7251) * 16;
                 player.Center = new(edge + side * 8, 1040 * 16);
                 b.Player.Center = new(edge - side * 8, 1040 * 16);
                 npc.Center = player.Center + new Vector2(side * 85, 0);
@@ -256,6 +292,13 @@ internal static class GroveTests
                 Check(npc.velocity.X * side > 0 && npc.ai[3] == side * 2, "Retreat");
                 npc.Center = new(edge + side * 16 * 17, 1040 * 16);
                 Check(!enemy.Repelled() && npc.ai[3] == side, "Resume pursuit");
+                npc.target = b.Player.whoAmI;
+                npc.Center = player.Center + new Vector2(side * 126 * 16, 0);
+                enemy.AI();
+                Check(npc.target == b.Player.whoAmI, "Ignore distant players");
+                npc.Center = player.Center + new Vector2(side * 124 * 16, 0);
+                enemy.AI();
+                Check(npc.target == player.whoAmI, "Pursue nearby players on home shore");
                 projectile.active = true;
                 projectile.ai[1] = side;
                 projectile.Center = player.Center + new Vector2(side * 16, 0);
@@ -412,7 +455,7 @@ internal static class GroveTests
         }
         for (int i = 0; i < 10; i++)
             Main.projectile[i] = new Projectile { whoAmI = i };
-        player.Center = new Point(4340, 1040).ToWorldCoordinates();
+        player.Center = new Point(6750, 1040).ToWorldCoordinates();
         village.Center = Grove.Fire.ToWorldCoordinates();
         npc.Center = player.Center + new Vector2(100, 0);
         int mask = 0;
@@ -613,7 +656,7 @@ internal static class GroveTests
         Mount.Initialize();
         var player = visit.Player;
         int capacity = player.rocketTimeMax;
-        player.Center = new Point(4340, 940).ToWorldCoordinates();
+        player.Center = new Point(6750, 940).ToWorldCoordinates();
         player.grappling[0] = -1;
         void Equip()
         {

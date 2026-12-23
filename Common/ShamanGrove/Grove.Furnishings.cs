@@ -69,14 +69,26 @@ internal static partial class Grove
         for (int dx = -28; dx <= 28; dx += 7)
             Install(Center + dx - 1, Deck + 5, TileType<GroveLanternTile>());
 
+        if (DeepForest)
+        {
+            // Isolated markers break up the longer ridges between crossings.
+            foreach (int x in new[] { 6520, 6679, 6866, 7331, 7500, 7600 })
+                for (int i = x; i < x + 12; i++)
+                    if (Install(i, Surface(i), TileType<GroveTotemTile>()))
+                        break;
+        }
+
         // Find short level patches on either bank without flattening spawn terrain.
         foreach (var (left, right, _) in Pools)
         foreach (int side in new[] { -1, 1 })
         {
             int edge = side < 0 ? left : right;
             int distance = 0;
-            foreach (int type in new[] { TileType<GroveReedsTile>(), TileType<GroveStumpTile>(),
-                TileType<GroveFungusTile>(), TileType<GroveHerbsTile>() })
+            int[] plants = [TileType<GroveReedsTile>(), TileType<GroveStumpTile>(),
+                TileType<GroveFungusTile>(), TileType<GroveHerbsTile>()];
+            if (DeepForest && (edge + side) % 3 != 0)
+                (plants[1], plants[2]) = (plants[2], plants[1]);
+            foreach (int type in plants)
             {
                 int width = TileObjectData.GetTileData(type, 0).Width;
                 for (; distance < 16; distance++)

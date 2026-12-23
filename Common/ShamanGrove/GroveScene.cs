@@ -43,9 +43,9 @@ internal abstract class GroveScene
         {
             if (!sheets.TryGetValue(type, out var sheet))
                 sheets.Add(type, sheet = wall(type));
-            int x = (p.X - Grove.Center + ExteriorHalf) * scale;
+            int x = (p.X + ExteriorHalf) * scale;
             int y = (p.Y - HarborMap.Ground + GroveArt.Top) * scale;
-            int u = 8 + (1 + GroveWall.Variant(p.X, p.Y)) * 36;
+            int u = 8 + (1 + GroveWall.Variant(p.X + Grove.Center, p.Y)) * 36;
             for (int j = 0; j < scale; j++)
             for (int i = 0; i < scale; i++)
                 pixels[(y + j) * width + x + i] = sheet[(44 + j * 16 / scale) * 468 + u + i * 16 / scale];
@@ -81,10 +81,15 @@ internal abstract class GroveScene
             area.Y += (GroveArt.Top - GroveSoil.Lip) * 16;
             area.Height = (GroveArt.Depth + GroveSoil.Lip) * 16;
         }
-        area.Width /= 2;
-        for (int panel = 0; panel < 2; panel++, area.X += area.Width)
+        area.Width = GroveArt.PanelTiles * 16;
+        for (int panel = 0; panel < GroveArt.Panels; panel++, area.X += area.Width)
+        {
+            // Only the centre panel has suspension ropes and the secret latch.
+            if (layer == Plate.Village && panel != GroveArt.Panels / 2)
+                continue;
             if (area.Intersects(clip) && (!view.HasValue || area.Intersects(view.Value)))
                 Part(new(layer, panel), area, clip, tint);
+        }
     }
 
     internal void Sky(Point camera, Rectangle view, float opacity) =>
@@ -148,9 +153,9 @@ internal abstract class GroveScene
         {
             if (!clip.Intersects(view))
                 return;
-            Panorama(Plate.Sky, area, clip, tint);
+            Panorama(Plate.Sky, area, clip, tint, view);
             Distant(camera, clip, tint);
-            Panorama(Plate.Soil, area, clip, tint);
+            Panorama(Plate.Soil, area, clip, tint, view);
             for (int other = HarborMap.Count; other < Grove.Secret; other++)
                 if (other != id)
                     Facade(other, camera, clip, 0, tint);

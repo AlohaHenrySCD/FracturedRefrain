@@ -58,7 +58,7 @@ public sealed class GroveGuard : GlobalTile
 
     private static bool Reserved(int x, int y, bool placing)
     {
-        if (WorldGen.gen || x < Grove.West || x >= 5600 || !HarborMap.Active || !HarborSystem.HasGrove)
+        if (WorldGen.gen || !Grove.Active || y >= 500 && !Grove.InRegion(x))
             return false;
         if (GroveResident.OnRoute(x, y, placing))
             return true;
@@ -109,7 +109,7 @@ public sealed class GroveWallGuard : GlobalWall
 
     private static bool Reserved(int x, int y)
     {
-        if (WorldGen.gen || x < Grove.West || x >= 5600 || !Grove.Active)
+        if (WorldGen.gen || !Grove.Active || y >= 500 && !Grove.InRegion(x))
             return false;
         if (y < 500)
         {
@@ -124,6 +124,6 @@ public sealed class GroveWallGuard : GlobalWall
             return h <= 0 || Math.Abs(dx) > house.Span / 2 || h >= house.Ceiling(dx) ||
                 Math.Abs(dx) <= 3 && h <= 8;
         }
-        return y < HarborMap.Ground && Grove.Structure.Value.ContainsKey(new(x, y));
+        return y < HarborMap.Ground && Grove.Structure.Value.ContainsKey(new(x - Grove.Center, y));
     }
 }

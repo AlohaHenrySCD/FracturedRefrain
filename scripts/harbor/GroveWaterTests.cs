@@ -75,7 +75,7 @@ internal static class GroveWaterTests
             Check(!scene.IsSceneEffectActive(player) && !Grove.TouchesCursedWater(player), "Other scenes");
         }
 
-        Point site = new(4245, Grove.Water);
+        Point site = new(6556, Grove.Water);
         Tile tile = Main.tile[site.X, site.Y];
         player.Bottom = site.ToWorldCoordinates(8, 2);
         bool Wet() => Grove.TouchesCursedWater(player);
@@ -173,14 +173,14 @@ internal static class GroveWaterTests
         Check(player.HasBuff(erosion), "Ward expiry");
         player.ClearBuff(erosion);
         state.OnEnterWorld();
-        Console.WriteLine("PASS  Six cursed basins, liquid occlusion, immersion, erosion, ward, six shops, full inventory and distance checks");
+        Console.WriteLine("PASS  Ten cursed basins, liquid occlusion, immersion, erosion, ward, six shops, full inventory and distance checks");
     }
 
     internal static void Shores(GroveSpawn spawn, HarborPlayer a, HarborPlayer b)
     {
         Player first = a.Player, second = b.Player;
         void Stand(Player p, int x) => p.Bottom = new Point(x, Grove.Surface(x)).ToWorldCoordinates(8, 0);
-        Stand(first, 4310);
+        Stand(first, 6730);
         second.active = false;
         int range = 84, safe = 62, yRange = 46, ySafe = 34;
         spawn.EditSpawnRange(first, ref range, ref yRange, ref safe, ref ySafe);
@@ -235,15 +235,32 @@ internal static class GroveWaterTests
             }
             return (left, right);
         }
+        int minimum = int.MaxValue, columns = 0;
+        for (int x = Grove.ShoreLeft; x < Grove.ShoreRight; x++)
+        {
+            if (Grove.Village(x))
+                continue;
+            Stand(first, x);
+            var (left, right) = Candidates(first);
+            minimum = Math.Min(minimum, left + right);
+            columns++;
+        }
+        Check(columns == 879 && minimum > 0, "Every forest column has at least one natural approach");
+        Stand(first, 6730);
         var solo = Candidates(first);
         second.active = true;
-        Stand(second, 4800);
+        Stand(second, 7470);
         var east = Candidates(second);
         Check(solo.left > 0 && solo.right > 0 && Candidates(first) == solo && east.left > 0 && east.right > 0 &&
             !GroveSpawn.TryRelief(first, ySafe), "Solo and opposite shores retain natural candidates");
-        Stand(first, 4263);
-        Stand(second, 4357);
-        Check(Candidates(first) == (0, 0) && Candidates(second) == (0, 0), "Overlapping screens cover the west");
+        Stand(second, 6824);
+        var sameA = Candidates(first);
+        var sameB = Candidates(second);
+        Check(sameA.left > 0 && sameA.right == 0 && sameB.left == 0 && sameB.right > 0 &&
+            !GroveSpawn.TryRelief(first, ySafe) && !GroveSpawn.TryRelief(second, ySafe), "Same-shore natural spawns");
+        Stand(first, 6557);
+        Stand(second, 6651);
+        Check(Candidates(first) == (0, 0) && Candidates(second).right > 0, "Covered outer player, open inner player");
         Main.netMode = NetmodeID.MultiplayerClient;
         Check(!GroveSpawn.TryRelief(first, ySafe), "No client spawns");
         Main.netMode = NetmodeID.Server;
@@ -263,14 +280,16 @@ internal static class GroveWaterTests
         originals.CopyTo(Main.npc, 20);
         var before = Main.npc.Where(n => n.active).ToHashSet();
         spawn.EditSpawnRange(first, ref range, ref yRange, ref safe, ref ySafe);
-        Check(!GroveSpawn.TryRelief(second, ySafe), "Same-shore shared cooldown");
+        Stand(first, 6651);
+        Stand(second, 6557);
+        Check(Candidates(second) == (0, 0) && !GroveSpawn.TryRelief(second, ySafe), "Same-shore shared cooldown");
         NPC created = Main.npc.Single(n => n.active && !before.Contains(n));
         Check(created.netUpdate && Grove.Swamp(created.Center.ToTileCoordinates()) == -1 &&
             Math.Abs(created.Center.X - first.Center.X) >= 40 * 16 &&
             Math.Abs(created.Center.X - second.Center.X) >= 40 * 16, "Safe fallback");
         created.active = false;
         Main.netMode = NetmodeID.SinglePlayer;
-        Console.WriteLine($"PASS  Natural columns left/right, solo west {solo}, split west {solo} east {east}, " +
-            "same-shore (0, 0) with one server spawn");
+        Console.WriteLine($"PASS  Natural columns left/right, minimum {minimum} across {columns} positions, solo west {solo}, split west {solo} east {east}, " +
+            $"same shore {sameA} / {sameB}, covered edge (0, 0) with one server spawn");
     }
 }

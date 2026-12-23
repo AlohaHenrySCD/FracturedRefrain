@@ -17,6 +17,7 @@ internal interface IHarborTravel
 
 internal static class HarborMap
 {
+    internal const int WorldWidth = 8200;
     internal const int Sea = 1050, Ground = 1044;
     internal const int Left = 2820, Right = 3600, Ceiling = 610, Count = 14;
     internal const int PierStart = 3584, PierEnd = 3696;
@@ -77,7 +78,7 @@ internal static class HarborMap
             return Sea + Math.Min(depth, shelfDepth + (Right + shelf - x) / 7);
         }
 
-        if (x >= Grove.West && x < Grove.East)
+        if (Grove.InRegion(x))
             return Grove.Surface(x);
         int distance = x < Left - Offshore ? Math.Abs(x - 800) - IslandRadius :
             x >= Right + Offshore ? Math.Abs(x - 5600) - IslandRadius : Math.Max(Left - x, x - Right);
