@@ -24,7 +24,7 @@
 - **处理**：在单机与服务端挂接自然刷新流程（`Common/Harbor/HarborSpawn.cs`），按生成后实际落脚格判定是否位于城区/室内/街机厅，在首次更新前静默移除新增敌怪，保留小动物、镇民与脚本生成 NPC；城外海域、岛屿与林泽不受影响。
 
 ### 5. 墙面材质与场景背景物件实体化规范
-- **墙面材质**：原版金砖/远古金砖黑缝过密、宝石墙色彩过刺眼，大面积用于弧线与建筑立面易破坏氛围。优先用标准 468×180 RGBA 帧表（13×5 格、36px 步长）自绘 `ModWall` 统一色板（如千帆港已落地的 `AstrolabeGiltWall`、`MarinerBrassWall`、`TideShingleWall`、`LanternAmberWall`、`DawnGlassWall`、`StarlightOpalWall`、`MadderSailWall`）。
+- **墙面材质（优先真实 `ModWall` 素材，少用代码硬画）**：原版金砖/远古金砖黑缝过密、宝石墙色彩过刺眼，大面积用于弧线与建筑立面易破坏氛围；同时应尽量避免用 C# 代码逐像素绘制整片背景贴图覆盖在墙面上（如 `GroveFacade.Section` 覆写室内背景墙、`GroveArt` 硬画树皮等）。优先用标准 468×180 RGBA 帧表（13×5 格、36px 步长）自绘独立 `ModWall` PNG 素材（如千帆港已落地的 `AstrolabeGiltWall`、`MarinerBrassWall`、`TideShingleWall`、`LanternAmberWall`、`DawnGlassWall`、`StarlightOpalWall`、`MadderSailWall`），让墙面走原生 tML 拼接与光照，并尽量配齐可放置的 `ModItem` 供玩家获取；代码立面仅保留给必须做透视侧墙或开门淡出过渡的薄层。
 - **场景物件实体化**：可行走地面、拱廊、码头与室内的花丛/盆栽、长椅/桌椅、路灯/吊灯笼、藤蔓等，优先做成真实 `ModTile` + `ModItem`（可交互、可带光源与电路、可挖取掉落，并挂靠对应居民商店出售），同步删除立面贴图与墙块里的同位重影像素；高处无实体落脚砖的屋顶/女儿墙远景装饰保留在立面图中。
 - **旧档刷新原则**：材质与物件升级优先使用独立可选存档标记（如 `HarborFinishes`）在首次读档时按原址安全匹配替换或空位补摆，不覆盖玩家自建结构，不改动既有 `HarborVersion` 与联机包格式。
 
