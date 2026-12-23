@@ -137,7 +137,8 @@ public sealed class GrandLibraryView : ModSystem
                 if (col < tiles.Width)
                 {
                     Tile tile = Main.tile[tiles.X + col, tiles.Y + row];
-                    if (!tile.HasTile || tile.TileType == TileID.WoodBlock)
+                    bool shimmer = tile.LiquidAmount > 0 && tile.LiquidType == LiquidID.Shimmer;
+                    if (!shimmer && (!tile.HasTile || tile.TileType == TileID.WoodBlock))
                         continue;
                 }
                 if (col > start)

@@ -36,6 +36,8 @@ internal enum PacketType : byte
     BellPlace = 32,
     BellBounce = 33,
     ClockworkRabbitSummon = 36,
+    SilverJugTransfer = 145,
+    SilverJugResult = 146,
     RabbitWatchInspect = 37,
     RabbitWatchOpen = 38,
     LibraryReadShelf = 39,

@@ -25,7 +25,7 @@ using Terraria.Utilities;
 namespace FracturedRefrain.Content.NPCs;
 
 [AutoloadHead]
-public sealed class Fer : ModNPC
+public sealed partial class Fer : ModNPC
 {
     public const string ShopName = "Shop";
 
@@ -283,6 +283,8 @@ public sealed class Fer : ModNPC
         {
             RunAuthorityDomainLoop(out bool hasThreatOrKalton);
             domainActiveForClient |= hasThreatOrKalton;
+            if (!domainActiveForClient)
+                TryStepBackFromJug();
         }
         else
         {
@@ -1930,6 +1932,9 @@ public sealed class Fer : ModNPC
             shimmerChat.Add(Language.GetTextValue(prefix + "Shimmer_5"));
             return shimmerChat;
         }
+
+        if (Main.netMode != NetmodeID.Server && CanReactToJug && HoldingFullJug(Main.LocalPlayer))
+            return JugGreeting();
 
         // Track rapid clicks for local pacing
         uint now = Main.GameUpdateCount;
