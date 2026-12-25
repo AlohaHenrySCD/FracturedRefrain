@@ -54,9 +54,9 @@
 
 | 已有内容 | 与提案的衔接 |
 | --- | --- |
-| [碎穹与穹顶之外](../docs/features/shattered-firmament.md) | 月总后自动碎穹，启用 Subworld Library 后可向上穿越。击落卫星能解除持续狙击。通往千帆港的入口尚未接入。 |
+| [碎穹与穹顶之外](../docs/dormant/shattered-firmament.md) | 月总后自动碎穹，启用 Subworld Library 后可向上穿越。击落卫星能解除持续狙击。通往千帆港的入口尚未接入。 |
 | [不死之龙](../docs/features/undying-wyrms.md) | 三魂骸契可重复使用。四职业武器、骸魂碎晶与三魂共鸣核可承接月后起步。碎晶用于补齐武器或制作防具仍是候选方案。 |
-| [四座圣殿与乱码王](../docs/features/sky-ai-sanctums.md) | 四座无固定顺序，也不要求先击落卫星。每次胜利全队共享一颗对应宝珠，祭坛集齐四珠召唤乱码王。 |
+| [四座圣殿与乱码王](../docs/dormant/sky-ai-sanctums.md) | 四座无固定顺序，也不要求先击落卫星。每次胜利全队共享一颗对应宝珠，祭坛集齐四珠召唤乱码王。 |
 | [菲尔与巴纳比](../docs/features/fer-npc.md) | 已有城镇交互与月后台词预留。分身沉睡、服务交接和雾城剧情尚未接入，空投奖池也未开放。 |
 | [星月夜巡匣](../docs/features/starry-encore-valise.md)与[梦醒留影匣](../docs/features/lucid-snapshot-case.md) | 两件均已实装，暂无正式配方。前者可作为终局魔法武器，后者可留给唤醒菲尔后的隐藏互动。 |
 

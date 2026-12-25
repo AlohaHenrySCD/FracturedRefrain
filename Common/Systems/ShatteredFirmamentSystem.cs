@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using FracturedRefrain.Common.Harbor;
 using FracturedRefrain.Common.Net;
 using FracturedRefrain.Common.Subworlds;
 using FracturedRefrain.Common.Visuals;
@@ -169,7 +168,7 @@ public sealed class ShatteredFirmamentSystem : ModSystem
         if (!FirmamentShattered && !InFirmament)
             return;
 
-        if (Travel == null || (InMainWorld && HarborMap.Travel == null))
+        if (Travel == null)
         {
             if (Main.netMode != NetmodeID.Server)
             {
@@ -248,8 +247,7 @@ public sealed class ShatteredFirmamentSystem : ModSystem
                 traveler.Cooldown--;
                 continue;
             }
-            if ((InMainWorld && player.position.Y <= Ceiling) ||
-                (InFirmament && player.position.Y >= (Main.maxTilesY - 60) * 16f))
+            if (InFirmament && player.position.Y >= (Main.maxTilesY - 60) * 16f)
                 Cross(player);
         }
     }
@@ -298,7 +296,7 @@ public sealed class ShatteredFirmamentSystem : ModSystem
         if (Main.netMode == NetmodeID.MultiplayerClient || !player.active || player.dead || player.CCed || player.noItems ||
             (Main.netMode == NetmodeID.Server && Netplay.Clients[player.whoAmI].State != 10) ||
             player.HeldItem.type != ModContent.ItemType<FirmamentDebugPrism>() ||
-            (!InMainWorld && !InFirmament && !HarborMap.Active))
+            (!InMainWorld && !InFirmament))
             return;
 
         FirmamentTraveler traveler = player.GetModPlayer<FirmamentTraveler>();
@@ -312,18 +310,14 @@ public sealed class ShatteredFirmamentSystem : ModSystem
             else
                 Announce(true);
         }
-        else if (HarborMap.Active)
-            HarborSystem.ReturnToMain(player);
         else if (InFirmament)
             Cross(player);
         else if (!FirmamentShattered)
             Tell(player, "Sealed");
         else if (InMainWorld && player.position.Y > 1280f)
             Land(player);
-        else if (Travel == null || HarborMap.Travel == null)
+        else if (Travel == null)
             Tell(player, "Missing");
-        else
-            Cross(player);
     }
 
     private static void Shatter()
@@ -376,15 +370,6 @@ public sealed class ShatteredFirmamentSystem : ModSystem
             }
             else
                 Exit();
-        }
-        else
-        {
-            HarborMap.Travel.Enter(player.whoAmI);
-            if (Main.netMode == NetmodeID.Server && !player.active)
-            {
-                Departures[player.whoAmI] = Netplay.Clients[player.whoAmI].Socket;
-                LeftMainServer[player.whoAmI] = false;
-            }
         }
     }
 

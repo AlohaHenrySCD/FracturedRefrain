@@ -218,17 +218,6 @@ internal static class PacketHandler
                 Hardmode.UnderworldTransit.Use(Main.player[whoAmI], reader.ReadByte());
             return;
         }
-        if (type is PacketType.GroveTalk or PacketType.GroveResult or PacketType.GroveLoad)
-        {
-            GrovePackets.Handle(reader, whoAmI, type, size);
-            return;
-        }
-        if (type is PacketType.HarborRequest or PacketType.HarborVisit or
-            PacketType.HarborShip or PacketType.HarborExit or PacketType.HarborCurrent)
-        {
-            HarborPackets.Handle(reader, whoAmI, type, size);
-            return;
-        }
         if (type is PacketType.LucidBossBar or PacketType.LucidPage or PacketType.LucidMetaResult or PacketType.LucidRetake)
         {
             LucidMetaPackets.Handle(reader, whoAmI, type, size);
