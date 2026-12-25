@@ -54,11 +54,11 @@
 - `CheckDead` 拦截第一次致死，120 帧后由书本唯一提交原版掉落、Boss 药水与 OnKill。各难度均掉一份图书馆纸材礼包，由 `LibraryPaperBundle.ModifyItemLoot` 注册拆包材料。`GrandLibraryWorldSystem.DownedBlankNotebook` 首次击杀写入并广播 WorldData，旧存档缺键默认 false。验证两人同帧致死、团灭不结算、重连和存档重进。
 - 菲尔的 `FerDrowsyGlobalNPC`（`Common/NPCs/FerDrowsyGlobalNPC.cs`，`InstancePerEntity = true`）仅挂载非友好/非小动物/非 Boss 敌怪，通过 `BitWriter`/`BitReader` 压缩同步 1 bit 打盹标记；`PreAI` 减速定身、`HitEffect` 在权威端触发 115px 范围 240 惊醒爆裂伤害（严格跳过 Boss 与 `realLife` Boss 体节）、`OnKill` 在菲尔常态星空领域内触发召唤/叠层卡尔顿。双人联机验证敌怪头顶困倦星尘、惊醒爆裂同步与领域内击杀长卡尔顿，见[菲尔](../features/fer-npc.md)。
 - 星月夜巡匣的 `StarryEncorePlayer`（`Common/Players/StarryEncorePlayer.cs`）按玩家维护 `EncoreCooldown`（1200 帧）、`AutoKaltonCooldown`（18 帧）与 `KaltonSustainTimer`（300 帧），不新增 `PacketType`；三技能领域锚点 `PlayerStarryDomain` 由归属客户端生成并走原生弹幕同步（`FerStarrySkySceneEffect` 据此在客户端触发安可星夜天穹）。`ModifyHurt` 与 `OnHurt` 仅在受击本机（`Main.myPlayer == Player.whoAmI`）查询归属活跃 `PlayerStarryDomain` 与最低耐久 `PlayerKalton`（`ai[1]`），将 70% 伤害转移并同步 `ai[1]`（归零炸开 1.8× 护主圆舞曲并 50% 重生，客户端绘制 22 帧替伤光丝）。双人联机验证各自冷却、队友侧低透明度界环、替伤与卡尔顿爆裂同步，见[星月夜巡匣](../features/starry-encore-valise.md)。
-- 碎穹由 `ShatteredFirmamentSystem.PostUpdateEverything` 在单人或服务端检测月总进度、触顶、触底和返回落点。仅主世界能生成残岛，`FirmamentTraveler` 按玩家维护冷却。可选子世界独立保存，主世界进度只向子世界复制。地形版本 4 起，天穹生成、圣殿和祭坛选址、卫星轨道与镜头共用 `FirmamentTerrain.SkyTop`，版本 5 起顶部 500 格为[室内隐藏区](../features/city-interiors.md)，暂不开放入口。版本随 WorldData 同步，旧图不迁移。`FirmamentScene` 管理独立天空，`FirmamentEffects` 在客户端叠加震屏和碎裂界面。双人验证一次生成、同屏演出、独立往返和重连，见[碎穹](../features/shattered-firmament.md)。
+- 碎穹由 `ShatteredFirmamentSystem.PostUpdateEverything` 在单人或服务端检测月总进度、触顶、触底和返回落点。仅主世界能生成残岛，`FirmamentTraveler` 按玩家维护冷却。可选子世界独立保存，主世界进度只向子世界复制。地形版本 4 起，天穹生成、圣殿和祭坛选址、卫星轨道与镜头共用 `FirmamentTerrain.SkyTop`，版本 5 起顶部 500 格为[室内隐藏区](../dormant/city-interiors.md)，暂不开放入口。版本随 WorldData 同步，旧图不迁移。`FirmamentScene` 管理独立天空，`FirmamentEffects` 在客户端叠加震屏和碎裂界面。双人验证一次生成、同屏演出、独立往返和重连，见[碎穹](../dormant/shattered-firmament.md)。
 
-- 钢铁卫星由碎穹系统在子世界权威端生成，NPC ai[0..1] 为轨道和射击计时。狙击弹 ai[0..2] 为卫星槽、玩家槽和帧数，位置与速度同步锁定点和方向。服务端通过 ExtraAI 同步 32 字节命中位图，每人每束只确认一次。卫星死亡清弹并同步世界数据。FirmamentTraveler.PostUpdateEquips 在子世界设置 slowFall，与原有羽落共用同一标记。双人验证轮选、穿线、清场和重进，见[碎穹](../features/shattered-firmament.md)。
+- 钢铁卫星由碎穹系统在子世界权威端生成，NPC ai[0..1] 为轨道和射击计时。狙击弹 ai[0..2] 为卫星槽、玩家槽和帧数，位置与速度同步锁定点和方向。服务端通过 ExtraAI 同步 32 字节命中位图，每人每束只确认一次。卫星死亡清弹并同步世界数据。FirmamentTraveler.PostUpdateEquips 在子世界设置 slowFall，与原有羽落共用同一标记。双人验证轮选、穿线、清场和重进，见[碎穹](../dormant/shattered-firmament.md)。
 
-- 主世界碎穹后的[失梦回廊](../features/shattered-firmament.md)由客户端 `MainWorldFirmamentScene` 读取现有碎穹标记，与饰品共用 `LucidDreamcoreBackgroundStyle` 的地表背景槽。`LostArcadeAtmosphere` 独立管理天塔柱和边缘重影滤镜，退出场景及卸载时归零并停用。`LostArcadeAfterimage.FrameEffects` 只为高速移动的本机角色启用原版残影。背景与氛围给饰品可见背景、摄影、菲尔星空和三龙天空让位。双人分别检查地表、地下、切图和饰品开关，不发包、不存档。
+- 主世界碎穹后的[失梦回廊](../dormant/shattered-firmament.md)由客户端 `MainWorldFirmamentScene` 读取现有碎穹标记，与饰品共用 `LucidDreamcoreBackgroundStyle` 的地表背景槽。`LostArcadeAtmosphere` 独立管理天塔柱和边缘重影滤镜，退出场景及卸载时归零并停用。`LostArcadeAfterimage.FrameEffects` 只为高速移动的本机角色启用原版残影。背景与氛围给饰品可见背景、摄影、菲尔星空和三龙天空让位。双人分别检查地表、地下、切图和饰品开关，不发包、不存档。
 
 - [图书馆洗笔池](../features/grand-library.md#洗笔池)由 `GrandLibraryBuilder.Hall` 随馆建造。`LibraryWashbasin.PostWorldLoad` 只在主世界权威端处理缺少 `LibraryWashbasinFitted` 的标准旧馆。完整悬空池按原液量迁到窗下，缺少旧键 `LibraryWashbasinChecked` 的原样空位可补装。存档时保留旧键并写入新布尔键，避免重复装水。若仅因 NPC 占位跳过，保留原检查状态待下一次载入。液体、平台和纸条走原版地形存储与同步，不改变 WorldData 字段。纸条留言只在本机显示。
 
@@ -77,9 +77,9 @@
 
 - 地形版本 5 起，`FirmamentTraveler` 在移动和传送时限制进入 Y < 500 的隐藏区。`ShatteredFirmamentSystem.PostUpdatePlayers` 处理幽灵和越界回落。客户端 `HiddenArcadeView` 限制镜头，挂接 `On_WorldMap.UpdateLighting`、`On_WorldMap.UpdateType` 和 `On_ScreenDarkness.DrawFront` 隐藏机台，卸载时解除。和图书馆共用的钩子须继续调用下一层。
 
-- [街机演出](../features/sky-ai-sanctums.md#本机街机演出) 只在客户端运行。SkyAiArcadeSceneEffect 管理 SkyAiArcadeSky，只在获准入场且身处保护区时激活，离场重置。SkyAiEncounterSystem 在本机准备成功和退场清理后分别通知 SkyAiArcadeSystem。PostUpdateEverything 观察战局与弹幕，ModifyInterfaceLayers 在设置层前绘制世界浮标和计分。Gemini 战中保留计分、擦弹演出和提示音。SkyAiBoss.DrawBossBehind 在本体与 Glow 前绘制 Gemini 残影。双人核对旁观、死亡、复战、切图和退场，演出本身不新增网络字段或奖励。
+- [街机演出](../dormant/sky-ai-sanctums.md#本机街机演出) 只在客户端运行。SkyAiArcadeSceneEffect 管理 SkyAiArcadeSky，只在获准入场且身处保护区时激活，离场重置。SkyAiEncounterSystem 在本机准备成功和退场清理后分别通知 SkyAiArcadeSystem。PostUpdateEverything 观察战局与弹幕，ModifyInterfaceLayers 在设置层前绘制世界浮标和计分。Gemini 战中保留计分、擦弹演出和提示音。SkyAiBoss.DrawBossBehind 在本体与 Glow 前绘制 Gemini 残影。双人核对旁观、死亡、复战、切图和退场，演出本身不新增网络字段或奖励。
 
-- [公共层](../features/sky-ai-sanctums.md) 在 `Common/Systems/SkyAi/`。SkyAiWorldSystem 在版本 5 及以后的天穹生成或补建四座隐藏机台。星海生成时由港口调用 BuildHarborArcade 建造 Claude 机台，TryGetSite 对其提供结构保护。生成和 PostReadFile 另调 EnsureNeon，仅处理林泽固定位置。更早的旧图保留已有建筑和记录。SkyAiEncounterSystem 按座维护独立战局与成员。切图前停止本机效果，单向复制 SkyAiGoodWorld，不改出生云与返回落点。 新增 7 种街机物块和 2 种背景墙。天空存档 SkyAiLayoutVersion 缺键按 1 处理，原址避让玩家物品并逐座校验，失败回滚，版本 2 机台原址补夜明漆与主题灯，完成后升至 3。
+- [公共层](../dormant/sky-ai-sanctums.md) 在 `Common/Systems/SkyAi/`。SkyAiWorldSystem 在版本 5 及以后的天穹生成或补建四座隐藏机台。星海生成时由港口调用 BuildHarborArcade 建造 Claude 机台，TryGetSite 对其提供结构保护。生成和 PostReadFile 另调 EnsureNeon，仅处理林泽固定位置。更早的旧图保留已有建筑和记录。SkyAiEncounterSystem 按座维护独立战局与成员。切图前停止本机效果，单向复制 SkyAiGoodWorld，不改出生云与返回落点。 新增 7 种街机物块和 2 种背景墙。天空存档 SkyAiLayoutVersion 缺键按 1 处理，原址避让玩家物品并逐座校验，失败回滚，版本 2 机台原址补夜明漆与主题灯，完成后升至 3。
 - SkyAiWiringSystem 成对绑定及解绑 `On_Wiring.DeActive` 和 `On_Wiring.ReActive`。只截仍存在、类型和已登记蓝图位置均匹配的专用物块，其余调用 orig。原版平台、玩家建筑和邻格不受保护。与图书馆、中子质一起验证挖掘、爆炸、替换、斜坡、致动、缺格和分块同步。 同步挂接 On_WorldGen.ReplaceWall，只拦登记范围内两种机台墙的替换。
 - SkyAiEncounterSystem.HijackGetData 在旧天穹和带林泽的星海服务端对本组 `MessageID.DamageNPC` 完整校验声明帧，拒绝非成员、场外和锁血命中，始终恢复 Position，其他 NPC 继续原生流程。原生 28 不含弹种和 E。SkyAiBoss 在 HitEffect、AI 和 CheckDead 复核生命，ModifyNPCLoot 只登记图鉴规则，PreKill 仅在权威端成功结算胜利时生成一颗全队共享的对应宝珠，并禁止原版掉落。双人验证首胜、复战各一颗，败退无掉落。四位均用 MustAlwaysDraw 保留屏外预警，公共 MoveTo 在减速和停步时同步。NPC 与弹幕 ExtraAI、准备和退出时序见[包登记](packets.md)及功能规格。
 - `SkyAiCommonPlayer.ModifyHitByProjectile` 只给本场标记 IgnorePlayerDefense 的敌弹加 100% 比例穿甲，保留普通减伤。`PlayerDisconnect` 在服务端移除成员，本机断开或 `UpdateDead` 时清理效果。四位 ModPlayer 分别实现 `ISkyAiPlayerHandler`，公共层按 K 调用 OnPrepare、OnBegin、OnEvent、OnEnd 或 OnForceAbort。仅 DeepSeek 接收治疗事件，ChatGPT 停用 op 3。本机同时只能绑定一场。
@@ -103,7 +103,7 @@
 - `GlitchWeaponSourceGlobalProjectile` 按弹幕实例记录本机在天空发射的武器类型、使用时长、动画时长、实例号、召唤标记与 Buff。同一持有者的子弹继承父弹来源。每弹独立记录碰撞冷却，禁召期间 CanDamage 阻止本人新生仆从和哨兵造成伤害。
 - `GlitchCurseGlobalItem` 按物品实例分配本地 WeaponId，随 Clone 保留。PreDrawInInventory、PreDrawInWorld 和 ModifyTooltips 仅在本机中咒时替换图标和提示文字。CanUseItem 按本机实例锁拦截，背包画红色斜杠。以上钩子与 `GlitchWeaponSource.From` 通过 `CanBeCursed` 仅豁免 `LucidSnapshotCase` 本身，佩戴者和其他物品仍按原规则处理。GlitchCurseSystem.PostDrawTiles 画本机投影，不生成物品。
 - `SkyAiGlitchPlayer` 仅给乱码王敌弹加 100% 比例穿甲。召唤或战中入场激活本机诅咒，命中与 MISS 共用判定。禁召时 CanUseItem 拦召唤武器，PreUpdateBuffs / PostUpdateBuffs 清理召唤 Buff，后者再设当帧免疫。GlitchCurseSystem.PostUpdateEverything 调用 FinishTick 清除本人仆从和哨兵、处理一次待弹武器并更新投影拾回。SaveData / LoadData 只保存明确拒付的待退宝珠位图，OnEnterWorld / PostUpdate 重试入包，见[包登记](packets.md)。死亡、离场和胜利保留诅咒，OnEnterWorld、ClearWorld、PreSaveAndQuit、OnWorldUnload 或离开天空清除。
-- 双人对照场内外背包、掉落和详情，检查切武器后子弹命中、同型备用武器、鼠标槽、星尘守卫重生、鞭与药水 Buff、死亡复活及切图恢复。详见[乱码王](../features/sky-ai-sanctums.md#右上角乱码祭坛神殿与乱码王glitch-king)。
+- 双人对照场内外背包、掉落和详情，检查切武器后子弹命中、同型备用武器、鼠标槽、星尘守卫重生、鞭与药水 Buff、死亡复活及切图恢复。详见[乱码王](../dormant/sky-ai-sanctums.md#右上角乱码祭坛神殿与乱码王glitch-king)。
 
 ## 世界仅供参考（原梦醒留影匣）
 
@@ -176,20 +176,6 @@
 - [职业饰品](../features/class-accessories.md)的 `ScopeCriticalRoll` 在攻击者本机的 `IL_Projectile.Damage` 普通暴击分支按开火位置到受击点的距离调整原始单次判定阈值，保留召唤标记及碰撞钩子。`ClassAccessoryPlayer`、`ClassAccessoryShot` 在归属端记录余温、开火点、魔法扣费与命中，按发射来源及同玩家父弹关联，魔力原生同步。
 - [指挥铃](../features/conductor-bells.md)在 `On_Player.MinionNPCTargetAim` 原生选敌完成后或本人弹幕命中时开演。`WhipTagBalance` 在同一次晨星和迪朗达尔暴击判定中加入本人的合奏概率，保留鞭炮必暴。灾厄启用时仅由 `ConductorRoll` 尝试扩展原生晨星判定，与本模组鞭标平衡互斥。四条线均未增加网络包或存档字段。
 
-## 星海 · 千帆港
+## 星海三港（已归档移除）
 
-- `HarborInterface` 在客户端 UpdateUI 关闭布鲁诺对话，按开放航区绘制海图和船坞。ModifyScreenPosition 仅为乘员平滑前移镜头。乘员过场使用界面末层，隐藏 HUD 时由成对挂接和解除的 On_ScreenDarkness.DrawFront 补绘。HarborPlayer.SetControls / CanUseItem 限制航行和船坞确认期间的操作，ShipyardPickup.CanPickup 在普通角色本人已就绪时暂缓拾取，避免占用回收空格。服务端和客户端需同步更新港口包及 WorldData。
-
-- `HarborPlayer` 在 PostUpdateEquips 和 PreUpdateMovement 限制本海区飞行，`StarTidePlayer` 处理浮潜。`HarborSystem.PostUpdatePlayers` 校正船、乘员、边界和进出屋状态，并在权威端巡检房屋。星海其他区域通过 ReleaseToStarSea 接收玩家。`HarborRoomGuard` 限制星海已登记室内的门口、外圈及 Claude 机台保护区置物。
-- [诅咒林泽](../features/shaman-grove.md)沿用港口的镜头、过门、航船和地图遮挡。航区 3 室外禁空，两个街机厅内均可自由飞行。林泽陆地禁用星汐和极光。客户端 GroveView 复用背景层和墙后立面，并按水量绘制染色。GroveGuard 保护门槛、码头落点、室内外壳与叶座，成对挂接和解除 On_Wiring.DeActive / ReActive，拦截保护格致动。GroveSpawn 在 EditSpawnRate 和 EditSpawnPool 排除村内和室内的自然刷新。双人分别留在沼泽、村内和不同树屋验证。
-- `HiddenArcadeView` 复用地图采样、镜头和 ScreenDarkness 绘制钩子，在星海遮挡港区、林泽室内与 Claude、Neon 两处保护区。成对挂接和解除 `On_Main.DrawMap`，仅在 Neon 厅内跳过原版小地图、透明地图和全屏地图。旧天穹仍按原有街机规则。`StarTideSystem` 在本地海区激活 Background 层，`HarborView` 和 `HarborInterface` 分别绘制世界标记、船和交互界面。画面效果不决定登船与传送结果。
-- 千帆港立面、拱廊和室内海景玻璃挂在 `On_Main.DoDraw_WallsAndBlacks` 的原版墙面之后，室内只按当前房间的玻璃墙绘制。推门时，`HarborView` 在 `Main.OnPreDraw` 缓存一次街景，在 `On_Main.DrawPlayers_BehindNPCs` 的原版绘制之前淡出外墙，复用 `HiddenArcadeView` 的最终遮挡隔开其他房间。三处仅本机生效。过门由权威端校验后通过 29 号包同时下发房号和落点，联机双方须一起更新。
-- `HarborResidentSystem` 权威端补生、去重，居民按房号固定，停业时移到街口。旅店客人由 `HarborStrangerSystem` 另行维护，停业时离开。`HarborResidentTrade` 仅拦截这些居民的无效交易。双人进不同房间、破墙、搭船和断线验证见[千帆港](../features/thousand-sails.md)及[包登记](packets.md)。
-
-## 星海 · 萨满部落
-
-- `HarborInterface` 提交叶座和蓝星交互，`HarborSystem` 同步世界摆叶位，`HarborPlayer` 校验距离、持叶与安全落点。机台授权独立于房号，Constrain 放行保护区内的飞行，死亡、断线、回程和越界时清理授权与战局。GroveView 只在本机 19 号房绘制悬浮叶与微光。
-
-- `GroveResidentSystem.PostUpdateNPCs` 在权威端补齐并去重八位村民，`PostUpdateEverything` 在本机关掉失效的交谈。村民按房间与航区过滤绘制、悬停和交谈，室内跟随树屋淡入。GroveGuard 保护巡游路线和脚下地面。
-- `GrovePlayer.SaveData/LoadData` 保存角色见面位图和已领叶子标记，加入时 `SyncPlayer` 恢复到服务端。村长赠予、补领和双人验证见[包登记](packets.md)。
-- `GroveSpawn.EditSpawnRate/EditSpawnRange/EditSpawnPool` 在林泽限定自然生成和两岸候选池。两种诅咒怪物在 AI 内检查林界并按岸别限制命中，灵弹越界自毁。原版和其他模组的敌怪不套用该追击逻辑。
+原千帆港、诅咒林泽与钢铁战栗的共享钩子与子世界实现已于 Git 标签 `archive/subworlds-v1` 归档并从主代码移除（旧文档见 `docs/dormant/`）。`HiddenArcadeView` 仅保留旧天穹隐藏区遮挡，四位 AI 守望者当前休眠待重新接入。

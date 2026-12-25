@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using FracturedRefrain.Common.Harbor;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -151,9 +150,7 @@ public sealed partial class SkyAiArcadeSystem : ModSystem
     {
         if (Main.netMode == NetmodeID.Server || Main.gameMenu)
             return;
-        if (HarborMap.Active && HarborSystem.HasArcade && Main.LocalPlayer.GetModPlayer<HarborPlayer>().InArcade)
-            Marquee(SkyAiKind.Claude, HarborArcade.Center);
-        else if (SkyAiArcadeSceneEffect.Nearby(Main.LocalPlayer, out SkyAiKind kind, out Point center))
+        if (SkyAiArcadeSceneEffect.Nearby(Main.LocalPlayer, out SkyAiKind kind, out Point center))
             Marquee(kind, center);
 
         static void Marquee(SkyAiKind k, Point c)
