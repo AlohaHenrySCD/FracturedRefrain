@@ -1,0 +1,23 @@
+Tiles: {
+    LandfallSkiff.MapEntry: Beached Ferry
+    ShoreMemory.MapEntry: Child with a Red Scarf
+}
+Child: The Seventeenth Passenger
+Ticket: On the Back of the Ticket, Years Later
+Oar: The Old Oar
+Take: Take the red scarf
+Listen: Listen to the child
+Turn: Turn over the child's old ticket
+Inspect: Read the carving
+Tie: Tie the scarf to the oar
+Read: Read the reply on the back
+Request: "“Ma's on the next boat. Tie my scarf to the oar on the left so she knows which way we went.”"
+Reminder: "“There goes my scarf! Follow the paper gull past the little bridge to the oar.”"
+Carving: "“War reached the coast. Seventeen came ashore. We swam left, under the roots.”"
+Bridge: All seventeen names have faded. The oar still points to the bridge on the left.
+Reply: "“I knew that bunny knot, sweetheart. I swam under the roots too. Leave the door open for Ma.”"
+Fare: "“All these years and I've never caught a boat home. Can I come with you next time?”"
+Items.ForestTicket: {
+    DisplayName: Oarless Ferry Ticket
+    Tooltip: "Use in the main world or at the port to visit the Cursed Forest\nIn the forest, left-click to open or fold the map, right-click to leave\nA purple line marks each traveller still under the curse\nIf everyone leaves before the curse is broken, the forest resets\nThe stub is still damp. It can be used again."
+}

@@ -1,0 +1,54 @@
+Tiles: {
+    WindKnot.MapEntry: Windwork
+    WeaverLedger.MapEntry: Bell Weaver’s Notebook
+    CrownSail.MapEntry: Four-Wing Windmill
+    BreezeVent.MapEntry: Updraft
+    SwallowPennant.MapEntry: Swallowtail Windsock
+    ThreadBanner.MapEntry: Shuttle Pattern
+    WindCar.MapEntry: Wicker Gondola
+    WeaverTapestry.MapEntry: Watch Owl Tapestry
+    ShuttleLine.MapEntry: Lift Rope
+    SpringLock.MapEntry: Slumbering Spring Lock
+}
+Bellows: Open the wind gate
+Winch: Lower the long rope
+Amber: Recover the amber shuttle
+Jade: Recover the jade shuttle
+Left: Turn the left drum and the middle
+Middle: Turn all three drums
+Right: Turn the right drum and the middle
+Wheel: Release the windmill and wake the spring
+Restart: Set the great windmill turning again
+ReadLetter: Read the letter from the windmill
+Note: Read the bell weaver’s notebook
+Inspect: Inspect the windwork
+ToWind: Climb the steps inside the hollow tree. Right-click the wind gate on the left.
+Mend: The road is open, but the great windmill stands still. To mend it, climb the steps inside the hollow tree and right-click the wind gate on the left.
+ToLine: Right-click the red crank at the upper exit to drop a rope for the next climber.
+ToShuttles: "The cable snapped. One shuttle fell into the basket under the first spider bridge. The other is high above the right eave of the treehouse."
+ToAmber: The amber shuttle is missing. Go left of the treehouse and press Down through the first spider bridge into the basket.
+ToJade: The jade shuttle is missing. Take the hanging stairs on the right side of the treehouse up past the roof.
+ToLoom: On the upper floor of the treehouse, match the drums to the flags above. The notebook is on the left.
+ToWheel: Cross the mended bridge and hold Up to ride the wind. Change updrafts to the left, then head up and right to the windmill.
+ToSpring: The passage under the windmill is open. Bathe in the spring to the right.
+ToLetter: The windmill turns again. Right-click the wheel at the summit or the notebook upstairs in the treehouse to read an old letter.
+WindWelcome: A draft whistles through the bark. Climb the steps and right-click the golden arrows to your left.
+Ride: Wind pours into the hollow! Hold Up in the turquoise draft. Cross the landing to catch the next one.
+Below: A little bell taps against the basket below. Press Down through the planks to drop into it.
+House: "A scrap of paper is pinned to the wall.\n“Both shuttles, now. The loom won’t budge with just one. If you’ve forgotten the weave, my notebook’s on the left.”"
+Updraft: "The next draft is to the left, then to the right. Hold Up inside the turquoise current and let go as you crest it."
+Sealed: Black thorns lock the spring shut. Bring the wind down from the summit to loosen their grip.
+Before: "“Last night he knocked three times. I asked him what colors our two shuttles were. All I heard at the door was the wind.”"
+After: "“The others didn’t know his voice. I did. The day he left, he quietly took apart the road home.”"
+Rule: "“A drum turns its neighbors too. Match the flags above, sun, leaf, moon. A matching rim glows green.”"
+HelpLeft: A loose thread rises from the page. Try turning the left drum once.
+HelpMiddle: A loose thread rises from the page. Try turning the middle drum once.
+HelpRight: A loose thread rises from the page. Try turning the right drum once.
+Woven: The cable snaps taut. The bridge holds! Ride the wind beyond it and follow the pennants up to the great windmill.
+Restrung: The bridge cables draw tight. A lantern glows beneath the planks. Follow the pennants up and right to release the great windmill.
+Water: A peal of bells rushes down the trunk and the spring fills! Drop down the right side of the windmill to find the basin.
+Mended: A half turn, and a letter slips from the axle. Right-click the wheel or the notebook upstairs in the treehouse to read it again.
+LetterTitle: A Letter to the Bell Weaver
+Letter: "“Amber. Jade. I called through the door three times that night. Next time I’ll knock twice. Will you knock back?”"
+Tailwind: The pennant streams east! Jump from the turquoise arrows and hold Right and Jump to ride the wind across.
+FreeFlight: Fly right to the windmill, or jump from the turquoise arrows and hold Up and Right to catch the wind.

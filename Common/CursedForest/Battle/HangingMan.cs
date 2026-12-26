@@ -13,35 +13,56 @@ namespace FracturedRefrain.Common.CursedForest;
 [AutoloadBossHead]
 public sealed partial class HangingMan : ModNPC
 {
-    private enum Act { Lift, Approach, Pull, Pierce, Struggle, Fall, Farewell, Gather, Gaze, Weave, Tide, Inversion }
+    private enum Act { Lift, Approach, Pull, Pierce, Struggle, Fall, Farewell, Gather, Gaze, Weave, Tide, Inversion, Sweep }
     private Act Move => (Act)(int)NPC.ai[0];
     private int Age => (int)NPC.ai[1];
     private int Phase { get => (int)NPC.ai[2]; set => NPC.ai[2] = value; }
+    internal int Stage => Phase;
+    internal bool Quiet => Move == Act.Farewell || Move == Act.Fall && Age is >= Impact - 10 and < Reclaim;
+    internal bool Reclaimed => Phase == 3 && (Move != Act.Fall || Age >= Reclaim);
+    internal float Daybreak => Move switch
+    {
+        Act.Fall => Ease((Age - Impact) / 48f) * (1 - Ease((Age - Reclaim + 18) / 23f)),
+        Act.Farewell => Ease((Age - Impact) / 30f),
+        _ => 0
+    };
     private float Encounter => NPC.ai[3];
 
     // The server picks both ends once. Even the return stroke never follows a moving target.
     private Vector2 start, end;
     private bool finishing;
+    private uint animationTick = uint.MaxValue;
     private bool Exposed => Move is not (Act.Lift or Act.Struggle or Act.Fall or Act.Farewell);
+    // The grasping hand left two ribs around his heart. They open on each
+    // recovery, including the pause at the end of the return stroke.
+    private int OpenAt => Move == Act.Pull ? Rest : Duration - 32;
+    private bool Guarded => Phase == 3 && Exposed && (Move == Act.Approach || Age < OpenAt);
     private int Warning => Phase switch { 1 => 45, 2 => 36, _ => 30 };
     private int Turn => Warning + (Phase == 3 ? 22 : 27);
     private int Return => Turn + 8;
     private int Rest => Return + (Phase == 3 ? 27 : 33);
     private const int Pursuit = 30;
     private static int ApproachTime(float distance) => Math.Clamp((int)(distance / 34) + 10, 16, 56);
-    private int WaveGap => Phase switch { 1 => 40, 2 => 32, _ => 27 };
+    private int WaveGap => Phase switch { 1 => 46, 2 => 39, _ => 34 };
+    private int ThornDelay => Phase switch { 1 => 42, 2 => 35, _ => 30 };
+    private int EyeDelay => Phase switch { 1 => 56, 2 => 50, _ => 46 };
+    private int GateDelay => Phase switch { 1 => 46, 2 => 40, _ => 35 };
+    private int GateGap => Phase switch { 1 => 74, 2 => 62, _ => 55 };
+    private int LastGate => Phase == 3 ? 2 : 1;
     private const int Impact = 56, Reclaim = 163, LiftEnd = 116, FarewellEnd = 92;
     private int Duration => Move switch
     {
         Act.Lift => LiftEnd,
         Act.Approach => ApproachTime(Vector2.Distance(start, end)),
-        Act.Pull => Rest + (Phase == 3 ? 17 : 26),
-        Act.Pierce => WaveGap * 2 + 52,
-        Act.Gaze => WaveGap * 2 + 54,
-        Act.Gather => 100,
+        Act.Pull => Rest + 31,
+        // Finish the dangerous part of a volley before drawing the next card.
+        Act.Pierce => WaveGap * 2 + ThornDelay + (Phase > 1 ? 9 : 0) + ForestThorn.Lifetime,
+        Act.Gaze => WaveGap * 2 + EyeDelay + ForestEye.Beam + 6,
+        Act.Sweep => GateGap * LastGate + GateDelay + ForestGate.Pass + 5,
+        Act.Gather => 121,
         Act.Weave => ForestBud.Lifetime,
-        Act.Tide => 162,
-        Act.Inversion => ForestPassageRoots.Arrive + (Phase == 3 ? 34 : 18),
+        Act.Tide => 176,
+        Act.Inversion => ForestPassageRoots.Recede + 2,
         Act.Struggle => 125,
         Act.Fall => Reclaim + 55,
         _ => FarewellEnd
@@ -68,13 +89,13 @@ public sealed partial class HangingMan : ModNPC
         NPC.boss = NPC.noGravity = NPC.noTileCollide = NPC.netAlways = NPC.lavaImmune = true;
         NPC.immortal = NPC.dontTakeDamage = true;
         NPC.knockBackResist = 0;
-        NPC.lifeMax = 260_000;
+        NPC.lifeMax = 400_000;
         NPC.defense = 72;
         NPC.damage = 112;
         NPC.HitSound = SoundID.NPCHit7;
         NPC.BossBar = ModContent.GetInstance<BranchboundBar>();
-        if (Main.netMode != NetmodeID.Server)
-            Music = MusicID.Boss4;
+        if (!Main.dedServ)
+            Music = ForestScore.Battle;
     }
 
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment) =>
@@ -215,6 +236,7 @@ public sealed partial class HangingMan : ModNPC
             case Act.Gaze:
             case Act.Tide:
             case Act.Weave:
+            case Act.Sweep:
                 // These two anchors are refreshed between sweeps, never during damaging movement.
                 int since = t - Math.Max(0, (Age - 1) / Pursuit) * Pursuit;
                 float sweep = Math.Clamp(since / (float)Pursuit, 0, 1);
@@ -228,18 +250,35 @@ public sealed partial class HangingMan : ModNPC
         }
     }
 
-    public override void AI()
+    private void Animate()
     {
-        NPC.timeLeft = 750;
-        NPC.velocity = Vector2.Zero;
-        bool authority = Main.netMode != NetmodeID.MultiplayerClient;
         if (Age < Duration)
             NPC.ai[1]++;
         NPC.Center = PositionAt(Age);
         if (Main.netMode != NetmodeID.Server)
             Effects();
-        if (!authority)
+    }
+
+    // A client can skip NPC.UpdateNPC entirely for an unloaded section.
+    // Keep the performance running there as well, once per local world tick.
+    internal void AnimateClient()
+    {
+        if (animationTick == Main.GameUpdateCount)
             return;
+        animationTick = Main.GameUpdateCount;
+        Animate();
+    }
+
+    public override void AI()
+    {
+        NPC.timeLeft = 750;
+        NPC.velocity = Vector2.Zero;
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+        {
+            AnimateClient();
+            return;
+        }
+        Animate();
 
         if (Move == Act.Farewell)
         {
@@ -272,12 +311,15 @@ public sealed partial class HangingMan : ModNPC
 
         if (Move == Act.Struggle && Age == 50)
             Say("Pain");
+        if (Move == Act.Struggle && Age == 86)
+            Say("BreakOut");
         if (Move == Act.Fall && Age == Impact + 22)
             Say("Plea");
-        // A remote client can skip NPC ticks while the old target's map section is unloaded.
+        if (Move == Act.Fall && Age == Reclaim + 16)
+            Say("Heart");
         if (Exposed && Age < Duration && Age % Pursuit == 0)
         {
-            if (Move is Act.Pierce or Act.Gaze or Act.Weave or Act.Tide)
+            if (Move is Act.Pierce or Act.Gaze or Act.Weave or Act.Tide or Act.Sweep)
             {
                 start = NPC.Center;
                 end = Orbit(target, NPC.spriteDirection, Age / Pursuit);
@@ -303,7 +345,9 @@ public sealed partial class HangingMan : ModNPC
 
     public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers)
     {
-        if (Move == Act.Pull && Age >= Rest)
+        if (Guarded)
+            modifiers.FinalDamage *= .48f;
+        else if (Move == Act.Pull && Age >= Rest)
             modifiers.FinalDamage *= 1.3f;
         if (Phase < 3)
             modifiers.SetMaxDamage(Math.Max(1, NPC.life - NextThreshold));
@@ -311,6 +355,8 @@ public sealed partial class HangingMan : ModNPC
 
     private void EnterNextPhase()
     {
+        // Two clients can land the threshold hit before either receives the new phase.
+        NPC.life = NextThreshold;
         Phase++;
         round = 0;
         if (Phase == 2)
@@ -336,7 +382,6 @@ public sealed partial class HangingMan : ModNPC
             if (Phase < 3)
             {
                 // Simultaneous hits can arrive before the first invulnerability update.
-                NPC.life = NextThreshold;
                 EnterNextPhase();
             }
             else

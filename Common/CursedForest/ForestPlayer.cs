@@ -13,7 +13,8 @@ public sealed class ForestPlayer : ModPlayer
 {
     private const int DrainTime = 36;
     private int wetTicks, washTicks, outside, transit;
-    private bool crossed, inShaft, climbed, inBattle, hadFlight;
+    private bool crossed, inShaft, climbed, inBattle, hadFlight, returning;
+    internal bool ReachedCanopy => climbed;
 
     public override void OnEnterWorld()
     {
@@ -23,23 +24,38 @@ public sealed class ForestPlayer : ModPlayer
                 new Color(255, 199, 127));
     }
 
-    public override void OnRespawn() => ResetVisit();
+    public override void OnRespawn()
+    {
+        // Spawn_SetPosition runs after this hook. Move once, in the server's next update.
+        bool madeCrossing = crossed;
+        ResetVisit();
+        returning = ForestWorld.Active && !ForestWorld.Resolved && madeCrossing;
+    }
 
     private void ResetVisit()
     {
         wetTicks = washTicks = outside = transit = 0;
-        crossed = inShaft = climbed = inBattle = hadFlight = false;
+        crossed = inShaft = climbed = inBattle = hadFlight = returning = false;
     }
 
-    private bool AtBasin => Math.Abs(Player.Center.X - Feet(Altar).X) < 5.5f * 16 &&
+    private bool AtBasin => ForestJourney.Reached(ForestBeat.Crown) && Math.Abs(Player.Center.X - Feet(Altar).X) < 5.5f * 16 &&
         Player.Bottom.Y > Canopy * 16 + 2 && Player.Bottom.Y < (Canopy + 4) * 16;
-    private bool InMarsh => Player.Bottom.Y > WaterLine * 16 + 2 && Player.wet &&
+    private bool InMarsh => Player.Center.X < TunnelRight * 16 && Player.Bottom.Y > WaterLine * 16 + 2 && Player.wet &&
         Player.Center.Y < (PoolBottom + 2) * 16;
 
     // The server sees position and water, not the local player's breath gauge.
     // Crossing under the trunk completes the drain even with gills or a fast dash.
     internal bool Explore(bool marked)
     {
+        if (returning)
+        {
+            returning = false;
+            crossed = true;
+            inBattle = ForestWorld.Fighting;
+            MoveTo(Player, ForestJourney.Reached(ForestBeat.Stag) ? Feet(Mask) :
+                ForestJourney.Reached(ForestBeat.Ferry) ? Feet(1043) : Feet(1163));
+            return marked;
+        }
         if (ForestWorld.Fighting)
         {
             if (!inBattle && !InArena(Player.Center))
@@ -66,6 +82,18 @@ public sealed class ForestPlayer : ModPlayer
             MoveTo(Player, Feet(TunnelRight + 5));
             return marked;
         }
+        // The gates have real doors. This also handles grappling over the arch,
+        // high-speed dashes and teleports that would land beyond either encounter.
+        if (p.X < ForestFerry.GateX && !ForestJourney.Reached(ForestBeat.Ferry))
+        {
+            MoveTo(Player, Feet(1043));
+            return marked;
+        }
+        if (p.X < 893 && !ForestJourney.Reached(ForestBeat.Stag))
+        {
+            MoveTo(Player, Feet(905, 448));
+            return marked;
+        }
         if (p.X <= West)
         {
             MoveTo(Player, Feet(West + 16));
@@ -75,7 +103,8 @@ public sealed class ForestPlayer : ModPlayer
         TrackAscent(p);
         if (p.Y < Canopy + 8 && !climbed)
         {
-            MoveTo(Player, Feet(p.X >= East ? Shore : Mask));
+            MoveTo(Player, Feet(p.X >= East ? Shore : ForestJourney.Reached(ForestBeat.Stag) ? Mask :
+                ForestJourney.Reached(ForestBeat.Ferry) ? 1043 : 1163));
             return marked;
         }
 
@@ -110,7 +139,7 @@ public sealed class ForestPlayer : ModPlayer
             climbed = true;
     }
 
-    private static void MoveTo(Player player, Vector2 feet)
+    internal static void MoveTo(Player player, Vector2 feet)
     {
         Vector2 at = feet - new Vector2(player.width / 2f, player.height);
         if (Main.netMode == NetmodeID.Server)
@@ -146,10 +175,11 @@ public sealed class ForestPlayer : ModPlayer
         if (ForestWorld.Fighting)
         {
             if (!hadFlight)
-            {
                 Player.RefreshMovementAbilities();
+            // All of the perches have receded. Keep equipped wings aloft without
+            // changing their speed, granting extra dashes or cancelling the tide.
+            if (Player.wingsLogic > 0 && Player.wingTimeMax > 0 && InArena(Player.Center))
                 Player.wingTime = Player.wingTimeMax;
-            }
             hadFlight = true;
             return;
         }
@@ -214,13 +244,11 @@ public sealed class ForestPlayer : ModPlayer
             Player.AddBuff(ModContent.BuffType<ForestMark>(), 3, quiet: true);
         if (InMarsh)
         {
-            if (ForestWorld.Marked(Player))
-            {
-                Player.breath = 0;
-                Player.breathCD = 0; // The curse consumes the air; do not also drown the swimmer.
-            }
-            else
-                Player.breath = Math.Max(0, Player.breath - (Player.breathMax + DrainTime - 1) / DrainTime - 3);
+            // The client can run out of air before the server confirms the mark.
+            // This water takes the last breath instead of dealing drowning damage.
+            Player.breathCD = 0;
+            Player.breath = ForestWorld.Marked(Player) ? 0 :
+                Math.Max(0, Player.breath - (Player.breathMax + DrainTime - 1) / DrainTime - 3);
         }
         else if (AtBasin)
             Player.breath = Player.breathMax;

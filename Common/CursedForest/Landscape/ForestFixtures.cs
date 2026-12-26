@@ -1,6 +1,9 @@
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.DataStructures;
+using Terraria.ID;
 using Terraria.ModLoader;
+using Terraria.ObjectData;
 
 namespace FracturedRefrain.Common.CursedForest.Landscape;
 
@@ -11,6 +14,23 @@ public abstract class ForestFixture(int width, int height, bool illuminated = fa
     internal int Width => width;
     internal int Height => height;
     public override string LocalizationCategory => "ForestLandscape.Tiles";
+
+    // Match the 16-pixel cells and 2-pixel gutters used by all forest hotspots.
+    // Smart cursor needs physical dimensions even on worldgen-only fixtures.
+    internal static void BindInteraction(int type, int wide, int high)
+    {
+        TileID.Sets.HasOutlines[type] = true;
+        TileObjectData data = TileObjectData.newTile;
+        data.Width = wide;
+        data.Height = high;
+        data.Origin = new Point16(wide / 2, high - 1);
+        data.CoordinateWidth = 16;
+        data.CoordinateHeights = new int[high];
+        System.Array.Fill(data.CoordinateHeights, 16);
+        data.CoordinatePadding = 2;
+        data.StyleHorizontal = true;
+        TileObjectData.addTile(type);
+    }
 
     public override void SetStaticDefaults()
     {
@@ -29,6 +49,7 @@ public abstract class ForestFixture(int width, int height, bool illuminated = fa
             return;
         (r, g, b) = this switch
         {
+            ForestWindow when ForestHomecoming.Shuttered(i) => (.22f, .19f, .32f),
             ForestRosette => (.62f, 1.35f, 1.30f),
             ForestEffigy => (.89f, .52f, 1.04f),
             ForestLantern when t.TileFrameX == 18 => (.39f, 1.19f, 1.16f),
@@ -57,7 +78,15 @@ public sealed class ForestIdol() : ForestFixture(4, 7, true);
 public sealed class ForestHearth() : ForestFixture(4, 3, true);
 public sealed class ForestGable() : ForestFixture(5, 4);
 public sealed class ForestBanner() : ForestFixture(3, 6);
-public sealed class ForestWindow() : ForestFixture(5, 5, true);
+public sealed class ForestWindow() : ForestFixture(5, 5, true)
+{
+    public override void SetDrawPositions(int i, int j, ref int width, ref int offsetY, ref int height,
+        ref short tileFrameX, ref short tileFrameY)
+    {
+        if (ForestHomecoming.Shuttered(i))
+            tileFrameY += 5 * 18;
+    }
+}
 public sealed class ForestRosette() : ForestFixture(9, 9, true);
 public sealed class ForestFeast() : ForestFixture(5, 3);
 public sealed class ForestLoom() : ForestFixture(5, 4);

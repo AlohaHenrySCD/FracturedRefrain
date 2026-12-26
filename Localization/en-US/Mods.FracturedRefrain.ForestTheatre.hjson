@@ -1,0 +1,17 @@
+Tiles: {
+    TheatreCanopy.MapEntry: Seventeen Portholes
+    PaperTheatre.MapEntry: The Whale's Shadow Theatre
+}
+Title: The Whale's Shadow Theatre
+Docked: Play the three drums east of the village to see the boat home
+Record: Right-click a scene to listen or stop. Bring a blank Music Box to craft any of the six songs here.
+Drums: "The curtain reads 'Waiting for the last boat.' Head right past the village to the drums by the pool."
+Stop: Put away the puppets
+Act0: "The ferryman points into the water. Look, we haven't reached the shore down there."
+Act1: On windy days the weaver would tie her unsent letters to the sails of the mill.
+Act2: That quiet spring, for the first time, birds covered the roof from end to end.
+House: The house walked back into the woods. Two little shirts still hang out to dry.
+Act3: Every hand that pulled a string swore it only pulled one.
+Act4: When the mask cracked, someone in the audience called out his name.
+Act5: The ferryman counted seventeen passengers. Behind the curtain lay eighteen pairs of wet shoes.
+Scarf: Mother recognized the knot with the rabbit ears. She left the last light burning in the village.

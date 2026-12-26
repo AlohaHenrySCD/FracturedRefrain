@@ -1,0 +1,23 @@
+NPCs.ForestFerry.DisplayName: 无桨渡船
+Tiles: {
+	ReedIdol.MapEntry: 渡口兽灯
+	LockHouse.MapEntry: 十七人闸
+	Sluice.MapEntry: 沉木闸
+}
+
+Title: 逆水渡
+Gate: 船不靠岸，闸不开。
+Pick: 右键点灯
+Animal0: 苍鹭
+Animal1: 赤狐
+Animal2: 锦鲤
+Animal3: 月蛾
+Ripple: 水面碎了。再看一眼水底。
+Wake: 一条空船逆流而来。帆上，好像有谁的影子。
+Passenger: "「我要接的是{0}。」找出水里映着它的那座兽灯，靠近右键点亮。"
+Stowaway: "「还有个偷渡的。」哪座灯和自己的倒影不一样？靠近右键点亮。"
+Leap: 一尾金鱼从右边的水里跃出来！踩着跳台碰到它。
+Current: 金鱼跳到水潭中间了。它落下来的时候，伸手接住它。
+Crest: 最后一跃在左上方。沿小石阶往高处去。
+Depart: 船上挤满了乘客。数到第十七个，左边的闸门升了起来。
+Crossed: 渡船已经靠岸。往左穿过水闸，去追那串湿漉漉的蹄印。

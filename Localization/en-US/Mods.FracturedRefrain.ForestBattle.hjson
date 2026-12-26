@@ -1,5 +1,6 @@
 NPCs.HangingMan.DisplayName: The Man Among a Thousand Boughs
 Projectiles.ForestThorn.DisplayName: Impaling Bough
+Projectiles.ForestGate.DisplayName: Roving Briars
 Awake: Can.you.see.me.too
 Hurt: Pain
 Pain: It.hurts
@@ -10,3 +11,6 @@ Projectiles.ForestLeaf.DisplayName: Homeward Leaf
 Projectiles.ForestTide.DisplayName: Cursed Tide
 Projectiles.ForestPassageRoots.DisplayName: Inverted Forest
 Sinking: Out of breath!
+
+Heart: "The hand armors his chest. Strike the heart when the ribs open!"
+BreakOut: "Briars are closing in! Shatter one green bud to open that side."

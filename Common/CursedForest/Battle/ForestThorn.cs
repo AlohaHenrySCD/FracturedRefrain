@@ -11,10 +11,11 @@ namespace FracturedRefrain.Common.CursedForest;
 public sealed class ForestThorn : ForestHazard
 {
     private const float Reach = 1560, Width = 34;
-    protected override int Finish => 41;
+    internal const int Lifetime = 34;
+    protected override int Finish => Lifetime;
     private Vector2 Root => Projectile.Center - Projectile.velocity * (Reach / 2);
     private float Length => Age < 0 ? Math.Max(0, 18 + Age) * 4 :
-        MathHelper.Lerp(72, Reach, Math.Min(1, Age / 13f)) * (1 - Ease((Age - 26) / 15f));
+        MathHelper.Lerp(72, Reach, Math.Min(1, Age / 13f)) * (1 - Ease((Age - 23) / 11f));
 
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {

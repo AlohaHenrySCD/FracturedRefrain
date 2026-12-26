@@ -28,7 +28,8 @@ public sealed class RainSpine : ModProjectile
 
     public override void AI()
     {
-        if (!ForestStory.Exploring || !ForestWorld.Cursed)
+        if (!ForestStory.Exploring || !ForestWorld.Cursed ||
+            Projectile.Center.X is > 620 * 16 and < 780 * 16 && ForestGarden.Playing)
         {
             Projectile.Kill();
             return;

@@ -1,0 +1,34 @@
+NPCs.ForestStag.DisplayName: Lost Stag of the Wood
+Projectiles.StagEmber.DisplayName: Stampede Ember
+Tiles: {
+    StagBower.MapEntry: Antler Gate
+    StagThorn.MapEntry: Antler Snare
+    StagCarving.MapEntry: Lantern Bearer
+    StagPeg.MapEntry: Mooring Pin
+    StagPennant.MapEntry: Antler Pennant
+    StagBeacon.MapEntry: Stag Lantern
+}
+
+Kindle: Light the lantern
+Read: Read the base
+Wake: "Someone is tapping on the window of a house on the stag's back.\n“He just can't find his way home!” Right-click the golden lantern to save him, or bring him down."
+Guide: "“Walk the firefly across the bridge. It'll wait if you stray too far.”\nThe light protects the stag. Hold Down and click the first lantern again to resume the hunt."
+Clear: "The firefly slips into the wick. Jump clear of the charge!"
+West: The vine around a hind hoof snaps. The second lantern stirs at the west end of the crossing.
+Bait: "“Stand in the gold ring on the low ledge to draw him in. When it turns red, jump aside or press Down to drop through!”"
+Higher: The vine has split. Lure him onto the higher ledge to the right to snap the other end!
+East: The stag can lift his head again. A third golden lantern sways on the top deck to the right.
+Ride: "“The last vine is caught under our eaves! When he runs by, drop from a ledge and touch the golden lantern on his back!”"
+Hunt: The light goes out. The stag is vulnerable again.
+Saved: "The stag parts the thorns with his antlers. A tiny hand waves from a window.\nShelter of the Stag grants everyone in the forest 5% extra damage reduction."
+Slain: "One by one, the windows go dark. The gate withers away.\nBroken Antler grants everyone in the forest 6% extra damage."
+Rest: "A crooked note has been scratched into the base.\n“Tonight we'll sleep under a tree. It's his turn to rest.”"
+Empty: Someone left a chair no bigger than a toy beside the lantern. Nobody has come to fetch it.
+Title: Lost Stag of the Wood
+CueWake: Right-click the golden lantern to help the stag, or fight
+CueGuide: Walk the firefly west. Jump as the hooves race down the red line
+CueWest: Light the second lantern at the west end of the bridge
+CueBait: Stand in the low ring. Press Down when it turns red
+CueHigher: Draw him to the high ledge on the right
+CueEast: Light the last lantern on the top deck to the right
+CueRide: When the light on his back turns gold, press Down to drop into the ring

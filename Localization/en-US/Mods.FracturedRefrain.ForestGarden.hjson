@@ -1,0 +1,26 @@
+NPCs.ForestGarden.DisplayName: Child in a Fox Mask
+Tiles.MothBloom.MapEntry: Mothbloom
+Items.PaperFox: {
+    DisplayName: Turn Your Back
+    Tooltip: "Toss a little paper fox\nIt freezes when you look at it\n'Your turn to count!'"
+}
+Projectiles.PaperFoxChase.DisplayName: Paper Fox
+Play: Play statues with the child
+Take: Pick a paper fox from the flowers
+Read: Look at the back of the paper fox
+Title: One, Two, Three, Bloom!
+Invite: "Play statues? Right-click!"
+Round1: "“Run to the glowing flower while my back's turned. Freeze when I look!”"
+Round2: "“Mum taught me. All seventeen of us played it in the boat that night.”"
+Round3: "“Shh! Torches on the bank. I'll count fast this time!”"
+One: One...
+Two: Two...
+Three: Three!
+Freeze: Freeze!
+Late: Over here, by the flower!
+Caught: Saw you move!
+Bloom: Bloom!
+Seventeen: Seventeen Paper Moths
+Won: "“Mum, the torches are gone! We all won!” Right-click a flower to turn the fox over."
+Back: Tiny letters tucked into a fold
+Note: "“The man at the stern kept coughing. I wanted to look back. Mum said I'd lose if I did.”"

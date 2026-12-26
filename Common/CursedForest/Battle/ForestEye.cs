@@ -9,16 +9,25 @@ namespace FracturedRefrain.Common.CursedForest;
 
 public sealed class ForestEye : ForestHazard
 {
-    internal const float Tracking = 2;
-    private const int Lock = -24, Beam = 15;
+    internal const float Tracking = 2, Leading = 3;
+    internal const int Beam = 15;
+    private const int Lock = -25;
     private const float Reach = 2140, Width = 34;
     protected override int Margin => (int)Reach;
     protected override int Finish => Beam + 11;
     protected override bool Dangerous => Age is >= 0 and < Beam;
-    private bool Following => Projectile.velocity.Y == Tracking;
-    private Vector2 Axis => Following
-        ? (Main.player[(int)Projectile.velocity.X].Center - Projectile.Center).SafeNormalize(Vector2.UnitY)
-        : Projectile.velocity;
+    private bool Following => Projectile.velocity.Y is Tracking or Leading;
+    private Vector2 Axis
+    {
+        get
+        {
+            if (!Following)
+                return Projectile.velocity;
+            Player player = Main.player[(int)Projectile.velocity.X];
+            Vector2 aim = Projectile.velocity.Y == Leading ? HangingMan.Lead(player, -Lock + 4, 1100) : player.Center;
+            return (aim - Projectile.Center).SafeNormalize(Vector2.UnitY);
+        }
+    }
 
     protected override void UpdateAttack()
     {
@@ -27,11 +36,13 @@ public sealed class ForestEye : ForestHazard
         // Never fire using a locally estimated target. Wait for the authority's lock.
         if (Main.netMode == NetmodeID.MultiplayerClient)
             Projectile.ai[2] = Lock - 1;
-        else
+        else if (ForestWorld.Online(Main.player[(int)Projectile.velocity.X]))
         {
             Projectile.velocity = Axis;
             Projectile.netUpdate = true;
         }
+        else
+            Projectile.Kill();
     }
 
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) =>
@@ -58,8 +69,11 @@ public sealed class ForestEye : ForestHazard
         float fade = 1 - Ease((Age - Beam) / 10f);
         if (Following)
         {
-            ForestInk.Line(batch, center, tip, 6, lilac * .22f);
-            ForestInk.Line(batch, center, tip, 2, lilac);
+            Color glance = Projectile.velocity.Y == Leading ? new Color(255, 144, 98) : lilac;
+            ForestInk.Line(batch, center, tip, 6, glance * .22f);
+            ForestInk.Line(batch, center, tip, 2, glance);
+            if (Projectile.velocity.Y == Leading)
+                ForestPuppet.Piece(batch, 13, center, axis.ToRotation(), new Vector2(1.6f, .4f), glance);
         }
         else if (Age < 0)
         {
@@ -77,7 +91,8 @@ public sealed class ForestEye : ForestHazard
         batch.Draw(texture, center, new Rectangle(0, frame * 88, 104, 88), Color.White * fade, 0,
             new Vector2(52, 44), 1, SpriteEffects.None, 0);
         if (frame == 0)
-            batch.Draw(texture, center + axis * 8, new Rectangle(0, 264, 24, 26), Color.White, 0,
+            batch.Draw(texture, center + axis * 8, new Rectangle(0, 264, 24, 26),
+                Projectile.velocity.Y == Leading ? new Color(255, 134, 83) : Color.White, 0,
                 new Vector2(12, 13), 1, SpriteEffects.None, 0);
     }
 }

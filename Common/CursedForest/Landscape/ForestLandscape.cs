@@ -33,11 +33,17 @@ internal static partial class ForestLandscape
         Gate(East, 6);
         RootChamber();
         Climb();
-        Walkway();
         Hamlet();
         Marsh();
         Outposts();
+        BuildGarden();
         Undergrowth();
+        BuildPrologue();
+        BuildFerry();
+        BuildStag();
+        BuildCrown();
+        BuildVigil();
+        Playhouse();
         ForestChimes.PlaceAll();
 
         // Keep the deep solid fill out of the framing pass.
@@ -74,13 +80,18 @@ internal static partial class ForestLandscape
                     && y >= Floor - 12 && t.TileType == Bark;
                 t.IsActuated = fight || (open && gate);
             }
-        SetSpringWater(!fight);
+        ApplyFerry();
+        ApplyStag();
+        ApplyCrown();
+        SetSpringWater(!fight && ForestCrown.Open);
     }
 
     private static int Surface(int x)
     {
         if (x >= TunnelLeft && x <= TunnelRight)
             return Math.Min(PoolBottom, WaterLine + Math.Min(x - TunnelLeft, TunnelRight - x));
+        if (x >= 1080 && x <= 1156)
+            return Floor + Math.Min(13, Math.Min(x - 1080, 1156 - x));
         foreach (int pool in Pools)
         {
             int depth = 14 - Math.Abs(x - pool);
@@ -96,8 +107,8 @@ internal static partial class ForestLandscape
         return Floor;
     }
 
-    private static readonly int[] Pools = [493, 690, 935, 1035, 1122, 1284];
-    private static readonly int[] Ridges = [457, 531, 650, 732, 900, 985, 1076, 1152, 1255, 1320];
+    private static readonly int[] Pools = [493, 690, 935, 1284];
+    private static readonly int[] Ridges = [457, 531, 650, 732, 900, 985, 1255, 1320];
 
     private static void Soil(int x)
     {

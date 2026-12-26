@@ -57,4 +57,5 @@ internal enum PacketType : byte
     PortRepairResult = 161,
     ForestConversation = 162,
     ForestChime = 163,
+    ForestJourney = 164,
 }

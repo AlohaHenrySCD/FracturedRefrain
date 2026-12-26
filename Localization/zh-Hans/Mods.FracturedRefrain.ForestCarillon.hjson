@@ -1,0 +1,26 @@
+Items: {
+    LanternsMusicBox: {
+        DisplayName: 八音盒（渡灯）
+        Tooltip: 「风把船灯吹歪了，水里的那盏还端端正正。」
+    }
+    SkyloomMusicBox: {
+        DisplayName: 八音盒（风织）
+        Tooltip: 「风车每转一圈，吊篮里就响一声铃。」
+    }
+    AntlersMusicBox: {
+        DisplayName: 八音盒（鹿角花屋）
+        Tooltip: 「小屋的窗台上，又落满了角上的花。」
+    }
+    BranchboundMusicBox: {
+        DisplayName: 八音盒（万枝缚面）
+        Tooltip: 「拧紧发条，他就朝你鞠一躬。」
+    }
+    LastKnotMusicBox: {
+        DisplayName: 八音盒（破面）
+        Tooltip: 「发条早就停了。他还在挣扎。」
+    }
+    SeventeenMusicBox: {
+        DisplayName: 八音盒（十七人的归舟）
+        Tooltip: 「数到第十七盏，船头还空着一个座位。」
+    }
+}

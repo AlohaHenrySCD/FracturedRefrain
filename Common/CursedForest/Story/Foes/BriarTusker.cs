@@ -75,7 +75,7 @@ public sealed class BriarTusker : ForestFoe
         if (Scraping && Main.netMode != NetmodeID.Server)
         {
             Vector2 start = NPC.Center - screenPos;
-            Vector2 end = new(Stop - screenPos.X, Floor * 16 - 24 - screenPos.Y);
+            Vector2 end = new(Stop - screenPos.X, NPC.Center.Y - screenPos.Y);
             ForestInk.Guide(spriteBatch, start, end, Sap, Age / (float)Rush);
         }
         return true;

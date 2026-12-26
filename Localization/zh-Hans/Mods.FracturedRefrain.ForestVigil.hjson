@@ -1,0 +1,27 @@
+NPCs.ForestVigil.DisplayName: 十七人的归舟
+Tiles: {
+    BoatHouse.MapEntry: 负舟鲸骨
+    RiverDrum.MapEntry: 引航鼓
+    PaperLantern.MapEntry: 有人等你
+    LanternWatch.MapEntry: 两族的船首
+    FerryBell.MapEntry: 两岸铃
+}
+
+Title: 第十八个座位
+Start: 这条船还在等一个推船的人。右键敲一面鼓，它就会唱起从前的歌。
+Call: 先看鼓上的图案，记住亮起的顺序。
+Answer: 轮到你了。按刚才的顺序右键敲鼓，慢慢来，船会等你。
+Retry: 浪把最后一小段冲散了。看，鼓又亮了。
+CastOff: 第十七盏灯落进船里。跟它往左走！两岸铃从此可以带你往返。
+Welcome: 十七盏灯都亮了。村子西头，鲸腹里的影戏开场了。
+One: 只剩系着红围巾的那盏灯还亮着。村子西头，影戏照常开场。
+Hand0: 落日鼓
+Hand1: 叶脉鼓
+Hand2: 弯月鼓
+Cold: 鼓皮冰凉，像有一双手从底下捂住了它。
+After: 乘客已经到家。右键村外或东岸的两岸铃，可以去对岸。
+Sleeping: 铃舌被一根头发紧紧绑着。
+ToShore: 敲铃回到东岸
+ToVillage: 敲铃前往隐村
+Where: 回到村子东边的池塘。那里有三面鼓，能唤来最后一班船。
+Help: 三面鼓会轮流亮起。等它们停下，按同样的顺序右键敲。忘了就等一等，下一面鼓会闪。

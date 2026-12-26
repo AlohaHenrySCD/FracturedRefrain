@@ -59,11 +59,16 @@ public abstract class ForestFoe : ModNPC
         int ridge = cursed ? ModContent.NPCType<BriarTusker>() : ModContent.NPCType<AmberMoth>();
         int branch = cursed ? ModContent.NPCType<PendulumWeaver>() : ModContent.NPCType<AmberMoth>();
 
-        ReadOnlySpan<int> pools = [493, 690, 935, 1035, 1122], ridges = [650, 985];
-        foreach (int x in pools)
+        // The ferry and the stag each own their clearing until the party passes.
+        if (!cursed)
+            Place(pool, 1122, WaterLine - 5);
+        if (!ForestJourney.Reached(ForestBeat.Stag))
+            return;
+        foreach (int x in (ReadOnlySpan<int>)[493, 690, 935])
             Place(pool, x, WaterLine - (cursed ? 3 : 5));
-        foreach (int x in ridges)
-            Place(ridge, x, Floor - (cursed ? 6 : 10));
+        Place(ridge, 650, Floor - (cursed ? 6 : 10));
+        if (!cursed || !ForestJourney.Reached(ForestBeat.StagSaved))
+            Place(ridge, 985, cursed ? ForestStag.Road : Floor - 10);
         Place(branch, 642, Canopy - (cursed ? 14 : 7));
         Place(branch, 745, Canopy - (cursed ? 15 : 8));
         if (!cursed)
@@ -76,6 +81,8 @@ public abstract class ForestFoe : ModNPC
 
     private static void Place(int type, int x, int y)
     {
+        if (x is 650 or 690 && ForestGarden.Playing)
+            return;
         if (ForestWorld.Cursed && VacantUntil.TryGetValue(x, out ulong until) && Main.GameUpdateCount < until)
             return;
         Vector2 point = Feet(x, y);
@@ -149,7 +156,8 @@ public abstract class ForestFoe : ModNPC
 
     public override void AI()
     {
-        if (!ForestStory.Exploring || ForestWorld.Cursed != Cursed || Authority && Nearest(Home, 126 * 16) == null)
+        if (!ForestStory.Exploring || ForestWorld.Cursed != Cursed ||
+            NPC.ai[0] is 650 or 690 && ForestGarden.Playing || Authority && Nearest(Home, 126 * 16) == null)
         {
             ForestStory.Remove(NPC);
             return;

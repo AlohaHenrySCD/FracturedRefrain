@@ -1,0 +1,26 @@
+NPCs.ForestGarden.DisplayName: 戴狐面的小孩
+Tiles.MothBloom.MapEntry: 夜蛾花
+Items.PaperFox: {
+    DisplayName: 背过身去
+    Tooltip: "扔出一只折纸狐狸\n你看着它，它就不动\n「轮到你数了！」"
+}
+Projectiles.PaperFoxChase.DisplayName: 折纸狐狸
+Play: 和小孩玩木头人
+Take: 从花里取一只纸狐
+Read: 看看纸狐背面
+Title: 一、二、三，开花！
+Invite: "「玩木头人吗？」 右键"
+Round1: "「趁我背过身，跑到发亮的花旁边。我一回头就别动！」"
+Round2: "「娘教我的。那天，船上十七个人都在玩。」"
+Round3: "「嘘，岸上有火把。这次我数快点！」"
+One: 一……
+Two: 二……
+Three: 三！
+Freeze: 木头人！
+Late: 来这朵花旁边！
+Caught: 嘻，动了！
+Bloom: 开花！
+Seventeen: 十七只纸蛾
+Won: "「娘，火把走远了！咱们都赢啦！」右键花丛，看看纸狐背面。"
+Back: 折痕里藏着一行小字
+Note: "「船尾那个人一直在咳嗽。我想回头，娘说回头就输了。」"

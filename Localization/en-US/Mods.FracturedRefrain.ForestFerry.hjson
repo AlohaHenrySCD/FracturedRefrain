@@ -1,0 +1,23 @@
+NPCs.ForestFerry.DisplayName: Oarless Ferry
+Tiles: {
+	ReedIdol.MapEntry: Animal Lantern
+	LockHouse.MapEntry: Lock of the Seventeen
+	Sluice.MapEntry: Bogwood Sluice
+}
+
+Title: Against the Current
+Gate: The gate waits for the ferry.
+Pick: Right-click to light
+Animal0: heron
+Animal1: fox
+Animal2: carp
+Animal3: moth
+Ripple: The surface breaks. Look under the water again.
+Wake: An empty ferry sails upstream. Something stirs on the sail.
+Passenger: "“I came for the {0}.” Right-click the lantern with its reflection in the water."
+Stowaway: "“One stowaway.” Right-click the lantern that doesn't match its own reflection."
+Leap: A golden fish leaps from the right! Jump up and touch it.
+Current: Now it's over the middle of the pool. Catch it on the way down.
+Crest: One last leap, high on the left. Climb the stepping stones.
+Depart: The ferry fills. As you count the seventeenth passenger, the west gate lifts.
+Crossed: The ferry has docked. Head left through the lock and follow the wet hoofprints.

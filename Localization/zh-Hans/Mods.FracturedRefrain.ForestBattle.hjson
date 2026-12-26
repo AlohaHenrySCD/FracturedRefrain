@@ -1,5 +1,6 @@
 NPCs.HangingMan.DisplayName: 悬于万枝之人
 Projectiles.ForestThorn.DisplayName: 穿林
+Projectiles.ForestGate.DisplayName: 移枝换影
 Awake: 你.也.能.看.见.我.吗
 Hurt: 疼
 Pain: 好.疼
@@ -10,3 +11,6 @@ Projectiles.ForestLeaf.DisplayName: 枯叶归根
 Projectiles.ForestTide.DisplayName: 诅咒潮汐
 Projectiles.ForestPassageRoots.DisplayName: 倒生之森
 Sinking: 缺氧！
+
+Heart: "枝手合成了胸甲。等它张开，攻击露出的心！"
+BreakOut: "四面荆棘要合围了！击碎一枚绿芽，就能打开那一面。"

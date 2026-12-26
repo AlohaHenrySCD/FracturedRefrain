@@ -40,8 +40,14 @@ public sealed class CursedForestSubworld : Subworld, IForestPassage
             SubworldSystem.Enter<CursedForestSubworld>();
     }
 
-    public override void CopyMainWorldData() =>
-        SubworldSystem.CopyWorldData(ParentKey, Main.ActiveWorldFileData.UniqueId.ToString("N"));
+    public override void CopyMainWorldData()
+    {
+        // On a direct hop from the port SWL calls this a second time while
+        // ActiveWorldFileData still points at the port. Keep the original key.
+        string home = ForestWorld.ParentId;
+        SubworldSystem.CopyWorldData(ParentKey, string.IsNullOrEmpty(home)
+            ? Main.ActiveWorldFileData.UniqueId.ToString("N") : home);
+    }
 
     public override void ReadCopiedMainWorldData() =>
         ForestWorld.ParentId = SubworldSystem.ReadCopiedWorldData<string>(ParentKey);
@@ -74,23 +80,32 @@ public sealed class ForestCommand : ModCommand
 {
     public override CommandType Type => CommandType.Chat;
     public override string Command => "forest";
-    public override string Usage => "/forest";
+    public override string Usage => "/forest [hint]";
     public override string Description => Language.GetTextValue(ForestWorld.Key + "Command");
+
+    internal static string PassageError => ForestWorld.Passage == null ? "Missing" :
+        ForestWorld.Fighting ? "Locked" :
+        ShatteredFirmamentSystem.InMainWorld || FirmamentPort.Active || ForestWorld.Active ? null : "Unavailable";
 
     public override void Action(CommandCaller caller, string input, string[] args)
     {
+        if (args is ["hint"])
+        {
+            if (ForestStory.Exploring)
+                JourneyCard.Unfold();
+            string hint = ForestWorld.Active ? ForestJourney.Hint(caller.Player) :
+                ForestWorld.Passage == null ? Language.GetTextValue(ForestWorld.Key + "Missing") : Description;
+            caller.Reply(hint, new Microsoft.Xna.Framework.Color(157, 240, 225));
+            return;
+        }
         if (args.Length != 0 || caller.Player.dead || caller.Player.ghost)
         {
             caller.Reply(Usage);
             return;
         }
-        if (ForestWorld.Passage == null)
-            caller.Reply(Language.GetTextValue(ForestWorld.Key + "Missing"));
-        else if (ForestWorld.Fighting)
-            caller.Reply(Language.GetTextValue(ForestWorld.Key + "Locked"));
-        else if (ShatteredFirmamentSystem.InMainWorld || FirmamentPort.Active || ForestWorld.Active)
-            ForestWorld.Passage.Cross();
+        if (PassageError is { } why)
+            caller.Reply(Language.GetTextValue(ForestWorld.Key + why));
         else
-            caller.Reply(Language.GetTextValue(ForestWorld.Key + "Unavailable"));
+            ForestWorld.Passage.Cross();
     }
 }

@@ -138,6 +138,16 @@ public sealed class ForestBud : ModNPC
         Texture2D bud = TextureAssets.Npc[Type].Value;
         batch.Draw(bud, pos, null, Color.White, Outward.ToRotation() - MathHelper.PiOver2,
             bud.Size() / 2, 1 + .08f * MathF.Sin(Age * .18f), SpriteEffects.None, 0);
+        // Gate buds mark a safe gap. Only the four destructible ones have sights.
+        float radius = 35 + 9 * (1 - growth) + 2 * MathF.Cos(Age * .16f);
+        for (int i = 0; i < 4; i++)
+        {
+            Vector2 d = (MathHelper.PiOver4 + i * MathHelper.PiOver2).ToRotationVector2();
+            Vector2 corner = pos + d * radius;
+            Color ink = new(255, 218, 126);
+            ForestInk.Line(batch, corner, corner - new Vector2(MathF.Sign(d.X) * 11, 0), 3, ink);
+            ForestInk.Line(batch, corner, corner - new Vector2(0, MathF.Sign(d.Y) * 11), 3, ink);
+        }
         return false;
     }
 }

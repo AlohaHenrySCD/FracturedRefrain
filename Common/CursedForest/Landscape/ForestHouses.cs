@@ -8,48 +8,6 @@ namespace FracturedRefrain.Common.CursedForest;
 
 internal static partial class ForestLandscape
 {
-    private static void Walkway()
-    {
-        // Leave the two vine ends projecting above the floor of the gallery.
-        Clear(Hollow + 9, Altar + 18, Canopy - 10, Canopy);
-        Platform(Hollow - 8, Altar + 18, Canopy);
-
-        Lodge(Hollow + 97, Canopy, 14, false, false);
-        foreach ((int a, int b) in new[] { (608, 637), (637, 669), (705, 726), (748, 773) })
-            Bridge(a, b, Canopy);
-        foreach (int x in new[] { 782, 799, 815, 832 })
-            Pendant(x, Canopy - 10, x % 4 + 2, 0);
-        HangingDeck(631, 336, 8);
-        HangingDeck(715, 340, 9);
-        HangingDeck(754, 332, 7);
-
-        // Intermediate landings let an unwinged player return to the bridge.
-        for (int i = 1; i <= 4; i++)
-        {
-            Step(617 + i, Canopy + i * 4);
-            Step(729 - i, Canopy + i * 4);
-            Step(765 - i, Canopy + i * 4);
-            Step(710 + 5 * i, Canopy - i * 4);
-        }
-        for (int i = 1; i < 4; i++)
-            Step(753 - i, Canopy - i * 4);
-        Random rng = new(499);
-        Limb(Heart - 6, Canopy - 27, -82, 12, 4, true, rng);
-        Lookout(735, 304, 10, 277);
-        // Two projecting limbs above the canopy path.
-        for (int i = Hollow + 7; i <= 648; i++)
-        {
-            int y = 305 - (648 - i) / 8;
-            for (int j = y - 2; j <= y; j++)
-                Block(i, j, Bark);
-        }
-        Prop<ForestMantle>(633, 308);
-        Prop<ForestMantle>(621, 307, 1);
-        Prop<ForestTangle>(611, 307);
-        Spray(628, 299, 12, false, rng);
-        Spring();
-    }
-
     private static void Platform(int left, int right, int y)
     {
         for (int x = left; x <= right; x++)
@@ -133,7 +91,8 @@ internal static partial class ForestLandscape
                 if (width <= 5 && dy < 3)
                 {
                     Main.tile[x, Canopy + dy].ClearTile();
-                    Water(x, Canopy + dy);
+                    if (ForestCrown.Open)
+                        Water(x, Canopy + dy);
                 }
                 else
                     Block(x, Canopy + dy, dy == 5 - width / 5 ? glaze : opal);
@@ -163,7 +122,7 @@ internal static partial class ForestLandscape
                 changed |= t.LiquidAmount != amount;
                 t.LiquidAmount = amount;
             }
-        if (changed && Main.netMode == NetmodeID.Server)
+        if (changed && !WorldGen.gen && Main.netMode == NetmodeID.Server)
             NetMessage.SendTileSquare(-1, Altar - 5, Canopy, 11, 3);
     }
 

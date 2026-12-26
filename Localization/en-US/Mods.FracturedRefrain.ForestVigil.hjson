@@ -1,0 +1,27 @@
+NPCs.ForestVigil.DisplayName: The Last Crossing
+Tiles: {
+    BoatHouse.MapEntry: Whalebone Pavilion
+    RiverDrum.MapEntry: Passage Drum
+    PaperLantern.MapEntry: Someone Is Waiting
+    LanternWatch.MapEntry: Twin Figureheads
+    FerryBell.MapEntry: Ferry Bell
+}
+
+Title: The Eighteenth Seat
+Start: The boat needs a push. Right-click a drum to hear the old call.
+Call: Watch the signs above the drums. Remember their order.
+Answer: Your turn. Right-click the drums in the same order. Take your time.
+Retry: The wave took only the last phrase. Watch it play again.
+CastOff: Seventeen lights aboard! Follow them left. The ferry bells now carry you between shores.
+Welcome: Seventeen lamps alight. The shadow play is starting under the whale, west of the village.
+One: Only the lamp with the red scarf still burns. The shadow play goes on at the west end.
+Hand0: Sunset Drum
+Hand1: Leaf Drum
+Hand2: Crescent Drum
+Cold: The skin feels cold. A pair of hands presses against it from beneath.
+After: The passengers are home. Right-click the bell by either landing to cross.
+Sleeping: A strand of hair binds the clapper.
+ToShore: Ring to return to the east shore
+ToVillage: Ring to visit the hidden village
+Where: Three drums beside the pond east of the village can call the last ferry.
+Help: Watch the order of the glowing drums, then right-click to repeat it. Wait for a hint if you lose your place.

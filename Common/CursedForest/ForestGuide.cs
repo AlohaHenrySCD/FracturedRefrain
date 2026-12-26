@@ -12,22 +12,41 @@ namespace FracturedRefrain.Common.CursedForest;
 [Autoload(Side = ModSide.Client)]
 public sealed class ForestGuide : ModSystem
 {
-    private bool cursed, fighting;
+    private bool cursed, fighting, watchingRoots;
+    private bool? shownChoice;
     private const string Key = ForestWorld.Key;
     private static readonly Color Mist = new(204, 135, 255), Spring = new(117, 255, 226);
 
-    public override void ClearWorld() => cursed = fighting = false;
+    public override void ClearWorld()
+    {
+        cursed = fighting = watchingRoots = false;
+        ForestRelease.Reset();
+        shownChoice = null;
+    }
 
     public override void PostUpdateEverything()
     {
         if (!ForestWorld.Active || Main.gameMenu || Main.LocalPlayer.dead)
+        {
+            watchingRoots = false;
+            if (ForestWorld.Rescued)
+                ForestRelease.Reset();
             return;
+        }
 
         Player player = Main.LocalPlayer;
+        // Play only for witnesses of the last cut. Loading a resolved forest
+        // and late joins do not replay the moment of release.
+        if (watchingRoots && ForestWorld.Rescued)
+            ForestRelease.Begin();
+        watchingRoots = ForestStory.RootVisible && ForestJourney.InChamber(player);
+        if (ForestWorld.Rescued)
+            ForestRelease.Tick();
         if (ForestWorld.Fighting)
         {
             if (!fighting)
                 Main.NewText(Language.GetTextValue(Key + "Rise"), Color.Gold);
+            shownChoice = null;
             fighting = true;
             if (Main.GameUpdateCount % 3 == 0)
                 WarnAtEdges(player.Center);
@@ -50,6 +69,15 @@ public sealed class ForestGuide : ModSystem
             return;
 
         Vector2 pos = player.Center;
+        if (!player.WithinRange(Feet(Mask, Floor - 2), 900))
+            shownChoice = null;
+        if (shownChoice != cursed && ForestJourney.Reached(ForestBeat.Stag) &&
+            (cursed || ForestStory.RootVisible) && ForestJourney.InChamber(player))
+        {
+            shownChoice = cursed;
+            JourneyCard.Show(Language.GetTextValue(Key + (cursed ? "Chamber" : "Knot")),
+                Language.GetTextValue(Key + (cursed ? "Answer" : "LastCut")), cursed ? Mist : Spring, choice: cursed);
+        }
         if (cursed)
         {
             foreach (Player p in Main.ActivePlayers)
@@ -66,11 +94,23 @@ public sealed class ForestGuide : ModSystem
             if (pos.X > East * 16)
                 return;
         }
+        if (!ForestJourney.Reached(ForestBeat.Ferry))
+        {
+            if (pos.X > 1151 * 16)
+                Trail(pos, Feet(TunnelLeft, Floor - 5), Feet(1148, Floor - 5), Mist);
+            return;
+        }
+        if (!ForestJourney.Reached(ForestBeat.Stag))
+        {
+            if (pos.X > 1010 * 16)
+                Trail(pos, Feet(1092, Floor - 5), Feet(1012, Floor - 5), Spring);
+            return;
+        }
         if (cursed && ForestWorld.Marked(player))
         {
             Trail(pos, Feet(TunnelLeft, Floor - 5), Feet(Hollow, Floor - 5), Mist);
-            Trail(pos, Feet(Hollow, Floor - 5), Feet(Hollow, Canopy - 4), Mist);
-            Trail(pos, Feet(Hollow, Canopy - 4), Feet(Altar, Canopy - 4), Spring);
+            Trail(pos, Feet(Hollow, Floor - 5), Feet(Hollow, 419), Mist);
+            ForestCrown.Guide(pos);
         }
         else if (!cursed)
         {

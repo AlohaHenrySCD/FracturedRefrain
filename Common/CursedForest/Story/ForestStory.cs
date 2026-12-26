@@ -10,7 +10,7 @@ namespace FracturedRefrain.Common.CursedForest;
 public sealed class ForestStory : ModSystem
 {
     internal static bool Exploring => ForestWorld.Active && !ForestWorld.Fighting;
-    internal static bool RootVisible => Exploring && !ForestWorld.Resolved && !ForestWorld.Cursed;
+    internal static bool RootVisible => Exploring && !ForestWorld.Resolved && !ForestWorld.Cursed && ForestJourney.Reached(ForestBeat.Crown);
 
     public override void PostUpdateNPCs()
     {
@@ -18,10 +18,20 @@ public sealed class ForestStory : ModSystem
             return;
 
         ForestFoe.Populate();
+        if (!ForestJourney.Reached(ForestBeat.Ferry))
+        {
+            ForestFerry.Appear();
+            return;
+        }
+        if (!ForestJourney.Reached(ForestBeat.Stag))
+            return;
         if (!ForestWorld.Slain)
             Place<ForestMaskedMan>(Feet(Mask));
         if (ForestWorld.Resolved)
         {
+            // The boat spends ai[0] on its current verse, not a resident index.
+            if (!ForestVigil.Finished && !NPC.AnyNPCs(ModContent.NPCType<ForestVigil>()))
+                Place<ForestVigil>(Feet(ForestVigil.Landing, ForestVigil.Deck - 8));
             Place<ForestSeer>(Feet(Village));
             Place<ForestVillager>(Feet(Village + 73));
             Place<ForestWeaver>(Feet(Village + 29, Floor - 10));
@@ -34,7 +44,7 @@ public sealed class ForestStory : ModSystem
             Place<ForestEcho>(Feet(Hollow + 24));
             Place<ForestEcho>(Feet(Hollow + 25, Canopy), 1);
         }
-        else
+        else if (RootVisible)
         {
             Place<ForestKeeper>(Feet(Hollow + 24));
             // The last player to wash can see the keeper and hear the return route.
@@ -68,6 +78,16 @@ public sealed class ForestStory : ModSystem
             NetMessage.SendData(MessageID.SyncNPC, number: npc.whoAmI);
     }
 
+    internal static bool CanBorrowAxe(Player player)
+    {
+        if (!RootVisible)
+            return false;
+        foreach (Item item in player.inventory)
+            if (!item.IsAir && item.axe > 0)
+                return false;
+        return true;
+    }
+
     // Called only after ForestWorld has verified the sender, world and distance.
     internal static void Interact(Player player, NPC npc)
     {
@@ -77,10 +97,14 @@ public sealed class ForestStory : ModSystem
         switch (npc.ModNPC)
         {
             case ForestMaskedMan when ForestWorld.Rescued:
-                Give(player, ModContent.ItemType<EmeraldLeaf>());
+                if (ForestToken.Offer<EmeraldLeaf>(player))
+                    ForestJourney.Finish(ForestBeat.Departed);
                 break;
             case ForestMaskedMan when ForestWorld.Cursed && !ForestWorld.Resolved:
                 ForestWorld.StartFight();
+                break;
+            case ForestMaskedMan when CanBorrowAxe(player):
+                Give(player, ItemID.CopperAxe);
                 break;
             case ForestSeer when ForestWorld.Slain:
                 ForestWorld.InviteSeer(player);
@@ -94,20 +118,28 @@ public sealed class ForestStory : ModSystem
     // Leave a personal pickup at the speaker's feet even when their inventory is full.
     internal static void Give(Player player, int itemType)
     {
-        if (Main.netMode == NetmodeID.MultiplayerClient || player.HasItem(itemType))
-            return;
+        if (Main.netMode != NetmodeID.MultiplayerClient && !player.HasItem(itemType))
+            Give(player, new Item(itemType));
+    }
 
-        int slot = Item.NewItem(player.GetSource_GiftOrReward(), player.Hitbox, itemType, noBroadcast: true);
-        if (Main.netMode == NetmodeID.Server && slot < Main.maxItems && Main.item[slot].active && Main.item[slot].type == itemType)
+    internal static bool Give(Player player, Item item)
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return false;
+        int slot = Item.NewItem(player.GetSource_GiftOrReward(), player.Hitbox, item, noBroadcast: true);
+        if ((uint)slot >= Main.maxItems || !Main.item[slot].active || Main.item[slot].type != item.type)
+            return false;
+        if (Main.netMode == NetmodeID.Server)
         {
             Main.timeItemSlotCannotBeReusedFor[slot] = 54000;
             NetMessage.SendData(MessageID.InstancedItem, player.whoAmI, number: slot);
             Main.item[slot].active = false;
         }
+        return true;
     }
 }
 
-public sealed class EmeraldLeaf : ModItem
+public sealed class EmeraldLeaf : ForestToken
 {
     public override string LocalizationCategory => "ForestStory.Items";
     public override string Texture => "FracturedRefrain/Common/CursedForest/Story/EmeraldLeaf";

@@ -1,16 +1,16 @@
-Command: "Travel to or leave the Cursed Forest prototype"
+Command: "Use /forest in the main world or Thousand Sails to enter the Cursed Forest. Use it again to leave, or /forest hint for a clue."
 Missing: "Enable SubworldLibrary first."
 Unavailable: "Set out from the main world or Thousand Sails."
 Loading: "The tide creeps over the roots..."
-Shore: "Head left. A faint light swims beneath the roots. Use /forest to return."
-Bridge: "A footbridge has risen out of the marsh. Follow it left to the village. Use /forest to return."
-Marked: "The water stole your breath. Follow the violet fireflies to a spring high in the trees."
-Washed: "The spring has washed away your curse."
-Twilight: "Shadows stir and wings grow heavy. Hover over the curse icon to see who still bears the mark."
+Shore: "Dive under the roots to the left, following the lights. Use /forest hint for a clue or /forest to leave.\nIf everyone leaves before you save or kill the masked man, the forest resets on your next visit."
+Bridge: "A bridge has risen out of the marsh. Follow it left to the village. The ending is final. Use /forest hint for a clue or /forest to leave."
+Marked: "The water steals your breath. A ferry bell rings across the water to the left."
+Washed: "The spring has washed away your curse. If anyone still bears the mark, speaking to the masked man will start a fight."
+Twilight: "Shadows stir. While anyone bears the mark, no one can fly. Hover over the curse icon to see who is marked."
 Dawn: "The last wisp fades. Follow the blue fireflies back to the hollow. Stay clear of violet water."
 Carriers: "Marked travellers: {0}"
-Locked: "The forest still has a hold on you."
-Rise: "The boughs snap taut. You can fly again! Stay inside the red mist."
+Locked: "The branches bar your way. Use /forest to leave once the fight ends."
+Rise: "The wind carries your wings for the whole fight! Stay inside the red mist. Kill him and no one in this world can ever save him."
 Boundary: "The mist is eating away at you. Get back inside the forest!"
 Consumed: "{0} vanished into the mist beyond the trees."
 Freed: "The mask falls among dead leaves. A bell tolls in the village to the left."
@@ -24,3 +24,37 @@ Buffs.ForestMark: {
     DisplayName: "Boughbound"
     Description: "Every marked traveller must bathe in the treetop spring to reveal the forest's true face."
 }
+Dive: "The great tree on the left reaches deep into the pool. Dive and follow the blue lights under its roots."
+Chamber: "He waits for you to speak"
+Answer: "Speaking starts a fight. Kill him and no one can save him. To help, seek the hollow tree to the left."
+Knot: "One heart, three knots"
+LastCut: "Axe the green knots. He can lend you an axe. Free him and the seer will never return to port."
+OneLeft: "One knot left. Cut it to set the masked man free, and this world's seer will stay in the village forever."
+NeedAxe: "No axe? Speak to the masked man and choose “Borrow a Copper Axe”. Cut the last green knot and the seer will never return to port."
+Fork: "If anyone is marked, speaking to the masked man starts a fight. Kill him and no one in this world can ever save him. To help him, enter the hollow tree to the left and climb to the wind gate."
+WaitForParty: "Your curse is gone. Hover over the curse icon to see who still needs the spring. To save him, wait until everyone is clean before speaking to him."
+DryPath: "Drop down the dry shaft right of the spring, then turn left into the central hollow. You can borrow an axe from the masked man."
+BackEast: "Head right along the forest floor to the central hollow. Keep out of the purple water. You can borrow an axe from the masked man."
+FindMask: "Find the rescued man in the central tree. Speak to him to receive your Emerald Leaf."
+FindSeer: "Go through the open tree gate on the left. The seer waits under the bridge between the two houses."
+WestRoad: "Follow the forest floor left. Beyond the open tree gate lies the hidden village."
+Farewell: "The seer will stay here. Keep the Emerald Leaf with you, use /forest to leave and visit Thousand Sails to show him the sea."
+Passenger: "The pulse in the leaf falls still. A masked traveller waits by the bench in the plaza of Thousand Sails."
+Chart: {
+    Shore: The Stranded Skiff
+    Eye: The Sunken Eye
+    Ferry: The Upstream Ferry
+    Stag: The Antler House
+    Heart: Heart of the Forest
+    Garden: Moth Garden
+    Hollow: The Hollow Tree
+    Loom: The Weaver's House
+    Wind: Windmill and Spring
+    Vigil: The Eighteenth Seat
+    Village: Hidden Village
+    Play: The Whale Theatre
+    Me: Me
+    Party: Party
+    Bells: Bells
+}
+ReturnPort: "Keep the key in your inventory, use /forest to leave, then visit Thousand Sails. If you need a key, speak to the seer again."

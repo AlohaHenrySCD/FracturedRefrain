@@ -9,9 +9,11 @@ namespace FracturedRefrain.Common.CursedForest;
 
 public sealed class ForestPassageRoots : ForestHazard
 {
-    internal const int Rush = 62, Arrive = 112, Lifetime = 166;
+    internal const int Rush = 70, Arrive = 121, Recede = 162, Lifetime = 180;
     internal const float Run = 815;
-    private const int Step = 88, Count = 13, Depth = 852, Close = 39, Recede = 148;
+    // A partner can be on the other side of the thicket when it grows.
+    // Bound the thickness, and telegraph the *outer* route as well as the tunnel.
+    private const int Step = 88, Count = 13, Thickness = 236, Close = 54;
     protected override int Finish => Lifetime;
     protected override bool Dangerous => Age is >= Close and < Recede;
     internal static float Distance(int age) => MathHelper.Lerp(-Run, Run, Ease((age - Rush) / (float)(Arrive - Rush)));
@@ -30,7 +32,8 @@ public sealed class ForestPassageRoots : ForestHazard
                 continue;
             float taper = Math.Max(0, dx * 1.4f);
             float high = targetHitbox.Top - Projectile.Center.Y, low = targetHitbox.Bottom - Projectile.Center.Y;
-            if (high < Edge(x, -1) - taper && low > -Depth || low > Edge(x, 1) + taper && high < Depth)
+            float top = Edge(x, -1), bottom = Edge(x, 1);
+            if (high < top - taper && low > top - Thickness || low > bottom + taper && high < bottom + Thickness)
                 return true;
         }
         return false;
@@ -60,21 +63,21 @@ public sealed class ForestPassageRoots : ForestHazard
             for (int i = -Count; i <= Count; i++)
             {
                 float x = i * Step;
-                Vector2 root = center + new Vector2(x, sign * Depth);
+                float edge = Edge(x, sign);
+                Vector2 root = center + new Vector2(x, edge + sign * Thickness);
                 if (root.X < -Step || root.X > Main.screenWidth + Step)
                     continue;
-                float edge = Edge(x, sign);
-                if (Age < Close)
-                {
-                    Vector2 tip = center + new Vector2(x, edge);
-                    ForestInk.Line(batch, tip - Vector2.UnitX * 42, tip + Vector2.UnitX * 42, 3,
-                        new Color(255, 136, 105));
-                }
                 int offset = (i + Count) * 41 % texture.Width;
                 Color tint = Color.Lerp(new Color(176, 157, 202), Color.White, offset / (float)texture.Width);
-                ForestInk.Bough(batch, texture, root, -Vector2.UnitY * sign, (Depth - sign * edge) * progress,
+                if (Age < Close)
+                    ForestInk.Bough(batch, texture, root, -Vector2.UnitY * sign, Thickness,
+                        new Color(232, 152, 217) * .44f, offset);
+                ForestInk.Bough(batch, texture, root, -Vector2.UnitY * sign, Thickness * progress,
                     tint * (Dangerous ? 1 : .63f), offset);
+                ForestPuppet.Branch(batch, ForestPuppet.Sprite.Roots, root, sign < 0 ? 0 : MathHelper.Pi,
+                    new Vector2(1.08f, 1f), tint * (Age < Close ? .8f : Math.Min(1, progress * 4)), i % 2 == 0 ? -1 : 1);
             }
+            DrawVeins(batch, center, sign, progress);
         }
         if (Age > Arrive)
             return;
@@ -89,6 +92,35 @@ public sealed class ForestPassageRoots : ForestHazard
             else
                 ForestInk.Line(batch, last, next, 3, new Color(255, 168, 61));
             last = next;
+        }
+    }
+
+    private void DrawVeins(SpriteBatch batch, Vector2 center, int sign, float progress)
+    {
+        // Thread a single strand of sap through the future tips, and keep the
+        // dark connecting vine at the back so both routes remain readable.
+        float warning = 1 - Ease((Age - Close + 6) / 10f);
+        Vector2 back = Vector2.UnitY * (sign * Thickness);
+        Vector2 previous = center + new Vector2(-Count * Step, Edge(-Count * Step, sign));
+        for (int i = -Count + 1; i <= Count; ++i)
+        {
+            int x = i * Step;
+            Vector2 tip = center + new Vector2(x, Edge(x, sign));
+            if (tip.X >= -Step && previous.X <= Main.screenWidth + Step)
+            {
+                ForestPuppet.Cable(batch, previous + back, tip + back, .72f,
+                    new Color(242, 181, 203) * (Age < Close ? .8f : progress));
+                if (warning > 0)
+                {
+                    float pulse = .5f + .5f * MathF.Sin(.18f * Age - i * .65f);
+                    Color sap = Color.Lerp(new Color(246, 76, 100), new Color(255, 190, 130), pulse) * warning;
+                    ForestInk.Line(batch, previous, tip, 6, new Color(44, 16, 42) * warning);
+                    ForestInk.Line(batch, previous, tip, 2.5f, sap);
+                    ForestPuppet.Piece(batch, 12, tip, 0, new Vector2(.58f), new Color(255, 61, 53, 0) * (.49f * warning));
+                    ForestPuppet.Piece(batch, 13, tip, 0, new Vector2(.22f + .11f * pulse), sap);
+                }
+            }
+            previous = tip;
         }
     }
 }

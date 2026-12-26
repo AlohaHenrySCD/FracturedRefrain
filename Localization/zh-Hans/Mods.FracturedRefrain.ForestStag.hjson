@@ -1,0 +1,34 @@
+NPCs.ForestStag.DisplayName: 迷路的守林巨鹿
+Projectiles.StagEmber.DisplayName: 惊鹿流火
+Tiles: {
+    StagBower.MapEntry: 角林门
+    StagThorn.MapEntry: 缠角棘
+    StagCarving.MapEntry: 负灯鹿像
+    StagPeg.MapEntry: 缆绳钉
+    StagPennant.MapEntry: 鹿角幡
+    StagBeacon.MapEntry: 引鹿灯
+}
+
+Kindle: 点燃引鹿灯
+Read: 看看灯座
+Wake: "鹿背的小屋里有人在敲窗。\n「它只是不认得回家的路了！」右键点亮金灯救鹿，或直接击倒它。"
+Guide: "「别让萤火独自过桥。离得远了，它会停下来等你。」\n灯亮时巨鹿不会受伤。要改为强攻，按住向下再点第一盏灯。"
+Clear: "萤火钻进了灯芯。快跳开，它要撞过来了！"
+West: 猛地一声响，后蹄上的藤索断了。西边桥头亮起了第二盏金灯。
+Bait: "「这里！踩住低台上的金圈，把鹿引过来。圈变红就跳开，或按向下穿过踏板！」"
+Higher: 藤索裂了一半。再去右上那座高台，把另一头也引断！
+East: 鹿终于抬起了头。右边最高的木台上，第三盏金灯正在摇晃。
+Ride: "「最后一根缠在屋檐下！等它跑近，从踏板往下跳，碰一下鹿背上的金灯！」"
+Hunt: 灯火熄灭了。巨鹿又露出了破绽。
+Saved: "巨鹿用角挑开了荆棘。小屋里伸出一只手，朝你挥了挥。\n获得「鹿背的庇护」，全队在林中减伤提高 5%。"
+Slain: "鹿背上的灯一盏接一盏地熄灭了。角林门随之枯萎。\n获得「折角的锋芒」，全队在林中伤害提高 6%。"
+Rest: "灯座上多了一行歪歪扭扭的小字。\n「今晚我们睡在树下。该让它歇一歇了。」"
+Empty: 灯座边摆着一把小得像玩具的椅子。没人来收。
+Title: 迷路的守林巨鹿
+CueWake: 右键点亮金灯，或迎战巨鹿
+CueGuide: 陪萤火向西过桥。前蹄沿红线逼近时，跳起来
+CueWest: 去西桥头，点第二盏灯
+CueBait: 站进低台的金圈。变红后，按下穿过踏板
+CueHigher: 到右上高台，再引它撞断另一头
+CueEast: 右边的高台上，还有一盏灯
+CueRide: 等鹿背上的萤火变金，按下穿过踏板，落进光圈

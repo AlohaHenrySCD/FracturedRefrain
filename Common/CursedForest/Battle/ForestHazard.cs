@@ -62,7 +62,7 @@ public abstract class ForestHazard : ModProjectile
         if (!Attached)
             return;
         UpdateAttack();
-        if (Main.netMode != NetmodeID.Server)
+        if (Main.netMode != NetmodeID.Server && Projectile.active)
             Effects();
     }
 

@@ -20,7 +20,7 @@ public sealed class ForestWorld : ModSystem
     private enum Ending : byte { None, Rescue, Slay }
     private static Ending ending;
     private static readonly bool[] Carriers = new bool[Main.maxPlayers];
-    private static bool seerInPort;
+    private static Ending guest;
 
     internal static IForestPassage Passage { get; set; }
     internal static string ParentId { get; set; }
@@ -37,6 +37,7 @@ public sealed class ForestWorld : ModSystem
     {
         PacketHandler.Register(PacketType.ForestConversation, ReceiveTalk);
         PacketHandler.Register(PacketType.ForestChime, ForestChimes.Receive);
+        PacketHandler.Register(PacketType.ForestJourney, ForestJourney.Receive);
     }
 
     public override void ClearWorld()
@@ -44,7 +45,9 @@ public sealed class ForestWorld : ModSystem
         ending = Ending.None;
         ParentId = null;
         ForestChimes.Ringing = 0;
-        Fighting = Invited = seerInPort = false;
+        ForestJourney.Progress = 0;
+        Fighting = Invited = false;
+        guest = Ending.None;
         Array.Clear(Carriers);
     }
 
@@ -55,11 +58,14 @@ public sealed class ForestWorld : ModSystem
         {
             tag[EndingKey] = (byte)ending;
             tag["ForestChimes"] = ForestChimes.Ringing;
+            tag["ForestJourney"] = (byte)ForestJourney.Progress;
         }
         if (Invited)
             tag[InviteKey] = true;
-        if (seerInPort)
+        if (guest == Ending.Slay)
             tag[PortKey] = true;
+        else if (guest == Ending.Rescue)
+            tag["MaskInPort"] = true;
     }
 
     public override void LoadWorldData(TagCompound tag)
@@ -69,9 +75,10 @@ public sealed class ForestWorld : ModSystem
             byte value = tag.GetByte(EndingKey);
             ending = value <= (byte)Ending.Slay ? (Ending)value : Ending.None;
             ForestChimes.Ringing = Resolved ? (byte)(tag.GetByte("ForestChimes") & 7) : (byte)0;
+            ForestJourney.Progress = Resolved ? (ForestBeat)tag.GetByte("ForestJourney") : 0;
             Invited = Slain && tag.GetBool(InviteKey);
         }
-        seerInPort = tag.GetBool(PortKey);
+        guest = tag.GetBool(PortKey) ? Ending.Slay : tag.GetBool("MaskInPort") ? Ending.Rescue : Ending.None;
     }
 
     public override void NetSend(BinaryWriter writer)
@@ -84,6 +91,8 @@ public sealed class ForestWorld : ModSystem
                 writer.Write((byte)i);
         writer.Write(byte.MaxValue);
         writer.Write(ForestChimes.Ringing);
+        writer.Write((byte)ForestJourney.Progress);
+        writer.Write(ParentId ?? "");
     }
 
     public override void NetReceive(BinaryReader reader)
@@ -96,7 +105,11 @@ public sealed class ForestWorld : ModSystem
         for (byte slot = reader.ReadByte(); slot != byte.MaxValue; slot = reader.ReadByte())
             Carriers[slot] = true;
         ForestChimes.Apply(reader.ReadByte());
-        if (Active && (wasFighting != Fighting || wasResolved != Resolved))
+        ForestBeat previous = ForestJourney.Progress;
+        ForestJourney.Progress = (ForestBeat)reader.ReadByte();
+        ParentId = reader.ReadString();
+        if (Active && (wasFighting != Fighting || wasResolved != Resolved ||
+            ((previous ^ ForestJourney.Progress) & ForestJourney.Terrain) != 0))
             ForestLandscape.ApplyState();
     }
 
@@ -114,7 +127,7 @@ public sealed class ForestWorld : ModSystem
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
         if (FirmamentPort.Active && Main.GameUpdateCount % 60 == 0)
-            WelcomeSeer();
+            WelcomeGuest();
         if (!Active || Resolved)
             return;
 
@@ -124,8 +137,8 @@ public sealed class ForestWorld : ModSystem
             Player player = Main.player[i];
             if (!Online(player))
             {
-                // Staying dead should not flip the whole forest. Respawning puts you back on the shore.
-                if (player.active && player.dead)
+                // Keep the shared curse stable through death and the checkpoint return.
+                if (player.active && player.dead && (Main.netMode != NetmodeID.Server || Netplay.Clients[i].State == 10))
                     continue;
                 changed |= Carriers[i];
                 Carriers[i] = false;
@@ -180,7 +193,8 @@ public sealed class ForestWorld : ModSystem
 
     internal static bool StartFight()
     {
-        if (!Active || Resolved || Fighting || !Cursed || Main.netMode == NetmodeID.MultiplayerClient)
+        if (!Active || Resolved || Fighting || !Cursed || !ForestJourney.Reached(ForestBeat.Stag) ||
+            Main.netMode == NetmodeID.MultiplayerClient)
             return false;
         int type = ModContent.NPCType<HangingMan>();
         if (NPC.AnyNPCs(type))
@@ -213,7 +227,8 @@ public sealed class ForestWorld : ModSystem
 
     internal static bool Rescue()
     {
-        if (!Active || Resolved || Cursed || Main.netMode == NetmodeID.MultiplayerClient)
+        if (!Active || Resolved || Cursed || !ForestJourney.Reached(ForestBeat.Crown) ||
+            Main.netMode == NetmodeID.MultiplayerClient)
             return false;
         Resolve(Ending.Rescue);
         return true;
@@ -257,27 +272,32 @@ public sealed class ForestWorld : ModSystem
     {
         if (!Active || !Slain || Main.netMode == NetmodeID.MultiplayerClient || string.IsNullOrEmpty(ParentId))
             return;
-        SeerPass.Offer(player);
-        if (!Invited)
+        if (ForestToken.Offer<SeerPass>(player) && !Invited)
         {
             Invited = true;
             Sync();
         }
     }
 
-    private static void WelcomeSeer()
+    private static void WelcomeGuest()
     {
-        if (!seerInPort && !string.IsNullOrEmpty(ParentId))
+        if (guest == Ending.None && !string.IsNullOrEmpty(ParentId))
         {
             foreach (Player player in Main.ActivePlayers)
-                if (Online(player) && SeerPass.Carries(player))
-                {
-                    seerInPort = true;
-                    Tell(player, "Arrived");
-                    break;
-                }
+            {
+                if (!Online(player))
+                    continue;
+                guest = ForestToken.Carries<SeerPass>(player) ? Ending.Slay :
+                    ForestToken.Carries<EmeraldLeaf>(player) ? Ending.Rescue : Ending.None;
+                if (guest == Ending.None)
+                    continue;
+                Tell(player, guest == Ending.Slay ? "Arrived" : "Passenger");
+                break;
+            }
         }
-        if (seerInPort)
-            ForestStory.Place<ForestSeer>(Feet(FirmamentPort.Plaza + 6, FirmamentPort.Street));
+        if (guest == Ending.Slay)
+            ForestStory.Place<ForestSeer>(Feet(FirmamentPort.Plaza + 2, FirmamentPort.Street));
+        else if (guest == Ending.Rescue)
+            ForestStory.Place<ForestMaskedMan>(Feet(FirmamentPort.Plaza + 2, FirmamentPort.Street));
     }
 }

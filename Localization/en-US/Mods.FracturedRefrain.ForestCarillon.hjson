@@ -1,0 +1,26 @@
+Items: {
+    LanternsMusicBox: {
+        DisplayName: Music Box (Ferry Lanterns)
+        Tooltip: "“The wind tilted the lantern. Its reflection stayed upright.”"
+    }
+    SkyloomMusicBox: {
+        DisplayName: Music Box (Skyloom)
+        Tooltip: "“With every turn of the sails, a bell rings in the basket.”"
+    }
+    AntlersMusicBox: {
+        DisplayName: Music Box (The House in the Antlers)
+        Tooltip: "“Blossoms from the antlers have covered the windowsill again.”"
+    }
+    BranchboundMusicBox: {
+        DisplayName: Music Box (Branchbound)
+        Tooltip: "“Wind the little key and he takes a bow.”"
+    }
+    LastKnotMusicBox: {
+        DisplayName: Music Box (The Last Knot)
+        Tooltip: "“The spring ran down long ago. He's still struggling.”"
+    }
+    SeventeenMusicBox: {
+        DisplayName: Music Box (Seventeen Homeward)
+        Tooltip: "“Seventeen lanterns, and still an empty seat at the bow.”"
+    }
+}

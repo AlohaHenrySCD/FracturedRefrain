@@ -1,8 +1,11 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.Audio;
+using Terraria.Chat;
 using Terraria.GameContent;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 using static FracturedRefrain.Common.CursedForest.ForestMap;
 
@@ -37,9 +40,25 @@ public sealed class ForestHeart : ForestResident
 public sealed class ForestBranch : ForestResident
 {
     internal const int Count = 3;
+    private bool wasIntact;
     protected override bool Present => ForestWorld.Active && !ForestWorld.Resolved;
     private bool Visible => ForestStory.RootVisible && NPC.ai[1] == 0;
     public override bool CanChat() => false;
+
+    private int CutCount()
+    {
+        int cuts = 0;
+        foreach (NPC part in Main.ActiveNPCs)
+            if (part.type == Type && part.ai[1] == 1)
+                cuts++;
+        return cuts;
+    }
+
+    public override void ModifyTypeName(ref string typeName)
+    {
+        if (Visible && CutCount() == Count - 1)
+            typeName = Line("FinalKnot");
+    }
 
     public override void SetDefaults()
     {
@@ -51,6 +70,13 @@ public sealed class ForestBranch : ForestResident
 
     public override void AI()
     {
+        if (Main.netMode != NetmodeID.Server && wasIntact && (NPC.ai[1] == 1 || ForestWorld.Rescued))
+        {
+            SoundEngine.PlaySound(SoundID.Item27 with { Pitch = -.55f + .32f * NPC.ai[0] }, NPC.Center);
+            for (int i = 0; i < 23; i++)
+                ForestGuide.Spark(NPC.Center, Main.rand.NextVector2Circular(5, 4) - Vector2.UnitY * 3, Color.PaleGreen);
+        }
+        wasIntact = Visible;
         if (!Present)
         {
             ForestStory.Remove(NPC);
@@ -82,12 +108,16 @@ public sealed class ForestBranch : ForestResident
             return;
         NPC.ai[1] = 1;
         NPC.netUpdate = true;
-        int cuts = 0;
-        foreach (NPC part in Main.ActiveNPCs)
-            if (part.type == Type && part.ai[1] == 1)
-                cuts++;
-
-        if (cuts == Count && !ForestWorld.Rescue())
+        int cuts = CutCount();
+        if (cuts == Count - 1)
+        {
+            const string key = ForestWorld.Key + "OneLeft";
+            if (Main.netMode == NetmodeID.Server)
+                ChatHelper.BroadcastChatMessage(NetworkText.FromKey(key), Color.Gold);
+            else
+                Main.NewText(Language.GetTextValue(key), Color.Gold);
+        }
+        else if (cuts == Count && !ForestWorld.Rescue())
             NPC.ai[1] = 0;
     }
 
@@ -104,12 +134,21 @@ public sealed class ForestBranch : ForestResident
         if (Main.netMode == NetmodeID.Server || !Visible)
             return false;
 
-        Vector2 stem = Feet(Root, Floor - 5) - NPC.Center;
+        Vector2 stem = Feet(Root, Floor - 5) - NPC.Center - Vector2.UnitY * 18;
         Vector2 basePoint = NPC.Center - screenPos;
         Vector2 bend = basePoint + stem * .55f + (stem.X == 0 ? Vector2.UnitX * 11 : Vector2.UnitY * 16);
         Color bark = Color.Lerp(drawColor, Color.White, .58f);
         ForestPuppet.Cable(spriteBatch, basePoint, bend, .94f, bark);
         ForestPuppet.Cable(spriteBatch, bend, basePoint + stem, .72f, bark);
+
+        int side = (int)NPC.ai[0] - 1;
+        Vector2 anchor = basePoint + new Vector2(143 * side, side == 0 ? -88 : -41);
+        Vector2 knee = basePoint + new Vector2(46 * side, -13);
+        ForestPuppet.Cable(spriteBatch, basePoint, knee, 1.12f, bark);
+        ForestPuppet.Cable(spriteBatch, knee, anchor, .87f, bark);
+        float beat = .5f + .5f * System.MathF.Sin(Main.GlobalTimeWrappedHourly * 4 - side * 2);
+        ForestPuppet.Piece(spriteBatch, 12, basePoint, 0, new Vector2(.73f + beat * .38f),
+            (Main.LocalPlayer.HeldItem.axe > 0 ? new Color(255, 196, 56, 0) : new Color(69, 230, 125, 0)) * .7f);
 
         Texture2D knot = TextureAssets.Npc[Type].Value;
         spriteBatch.Draw(knot, NPC.Center - screenPos, NPC.frame, Color.White, 0,

@@ -18,14 +18,12 @@ internal static partial class ForestLandscape
             for (int y = WaterLine; y < Surface(x); y++)
                 Wall(x, y, mud);
         }
+        Prop<Drowned.DrownedMask>(East, PoolBottom);
         foreach (int side in new[] { -1, 1 })
         {
             Prop<ForestReed>(East + side * 23, WaterLine + 5);
             Prop<ForestLily>(East + side * 19, WaterLine + 2);
-            Prop<ForestTangle>(East + side * 3, WaterLine + 11, 2);
-            Prop<ForestSpore>(East + side * 12, PoolBottom, 1);
-            Prop<ForestIdol>(East + side * 6, PoolBottom);
-            Lantern(East + side * 8, WaterLine + 6, 1);
+            Prop<ForestSpore>(East + side * 15, Surface(East + side * 16), 1);
         }
         foreach (int center in Pools)
         {
@@ -35,15 +33,16 @@ internal static partial class ForestLandscape
             Prop<ForestReed>(center - 17, WaterLine);
             Prop<ForestReed>(center + 17, WaterLine, 1);
             // A fallen trunk, uneven rock steps or a suspended crossing.
-            int variant = Array.IndexOf(Pools, center) % 3;
+            int variant = center == 1284 ? 2 : Array.IndexOf(Pools, center) % 3;
             if (variant == 2)
             {
-                Platform(center - 13, center + 13, Floor - 2);
-                Bridge(center - 14, center + 14, Floor - 2);
+                int deck = center == 1284 ? Floor : Floor - 2;
+                Platform(center - 13, center + 13, deck);
+                Bridge(center - 14, center + 14, deck);
                 Prop<ForestLily>(center - 4, WaterLine + 1, center % 2);
                 Prop<ForestLily>(center + 4, WaterLine + 1, 1 - center % 2);
                 foreach (int offset in new[] { -7, 7 })
-                    Pillar(center + offset, Floor - 1, Surface(center + offset));
+                    Pillar(center + offset, deck + 1, Surface(center + offset));
                 continue;
             }
             Prop<ForestLily>(center - 3, WaterLine + 1, center % 2);
@@ -96,8 +95,6 @@ internal static partial class ForestLandscape
         Prop<ForestIdol>(1057, Floor, 1);
         Lantern(1056, 433, 2);
         Lantern(1066, 433, 2);
-        for (int k = 0; k < 5; k++)
-            Step(1035 + k * 5, 446 - k * 4);
 
         Lookout(671, 434, 9);
         for (int k = 0; k < 4; k++)
@@ -107,7 +104,7 @@ internal static partial class ForestLandscape
         Step(680, 438);
         Step(684, 442);
         Step(690, 446);
-        foreach ((int x, int y) in new[] { (468, 437), (541, 432), (730, 433), (901, 436), (980, 431), (1139, 434), (1307, 436) })
+        foreach ((int x, int y) in new[] { (468, 437), (541, 432), (730, 433), (1307, 436) })
         {
             Lookout(x, y, 7);
             Prop<ForestSnag>(x - 2, y, x % 2);
