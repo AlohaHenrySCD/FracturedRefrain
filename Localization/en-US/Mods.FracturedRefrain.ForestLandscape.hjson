@@ -1,0 +1,7 @@
+Tiles: {
+	ForestBark.MapEntry: Cursebound Bark
+	ForestVine.MapEntry: Vine Ladder
+	ForestLantern.MapEntry: Wayfinder Lantern
+}
+
+Walls.ForestHeartwood.MapEntry: Ancient Heartwood

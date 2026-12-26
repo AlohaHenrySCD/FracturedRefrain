@@ -1,0 +1,7 @@
+Tiles: {
+	ForestBark.MapEntry: 缚咒树皮
+	ForestVine.MapEntry: 攀树藤梯
+	ForestLantern.MapEntry: 引路灯
+}
+
+Walls.ForestHeartwood.MapEntry: 古树心材

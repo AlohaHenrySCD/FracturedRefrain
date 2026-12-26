@@ -1,0 +1,26 @@
+Command: "Travel to or leave the Cursed Forest prototype"
+Missing: "Enable SubworldLibrary first."
+Unavailable: "Set out from the main world or Thousand Sails."
+Loading: "The tide creeps over the roots..."
+Shore: "Head left. A faint light swims beneath the roots. Use /forest to return."
+Bridge: "A footbridge has risen out of the marsh. Follow it left to the village. Use /forest to return."
+Marked: "The water stole your breath. Follow the violet fireflies to a spring high in the trees."
+Washed: "The spring has washed away your curse."
+Twilight: "Shadows stir and wings grow heavy. Hover over the curse icon to see who still bears the mark."
+Dawn: "The last wisp fades. Follow the blue fireflies back to the hollow. Stay clear of violet water."
+Carriers: "Marked travellers: {0}"
+Locked: "The forest still has a hold on you."
+Rise: "The boughs snap taut. You can fly again! Stay inside the red mist."
+Boundary: "The mist is eating away at you. Get back inside the forest!"
+Consumed: "{0} vanished into the mist beyond the trees."
+Freed: "The mask falls among dead leaves. A bell tolls in the village to the left."
+Saved: "The last bough breaks. Speak to the masked man, then head left to the village."
+Arrived: "The key grows warm. The seer awaits you at the plaza in Thousand Sails."
+Items.SeerPass: {
+    DisplayName: "Seer's Lodestar Key"
+    Tooltip: "Carry it in your inventory to Thousand Sails in this world to guide the seer to the plaza"
+}
+Buffs.ForestMark: {
+    DisplayName: "Boughbound"
+    Description: "Every marked traveller must bathe in the treetop spring to reveal the forest's true face."
+}
