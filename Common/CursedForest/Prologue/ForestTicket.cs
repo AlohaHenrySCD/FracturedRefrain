@@ -32,16 +32,14 @@ public sealed class ForestTicket : ModItem
         Item.value = Item.buyPrice(silver: 10);
     }
 
-    public override bool AltFunctionUse(Player player) => ForestWorld.Active;
-
     public override bool? UseItem(Player player)
     {
         if (Main.netMode == NetmodeID.Server || player.whoAmI != Main.myPlayer)
             return true;
 
-        // Keep the ordinary use safe when the player leaves the ticket selected
-        // while loading. It becomes a route hint on the other shore.
-        if (ForestStory.Exploring && player.altFunctionUse != 2)
+        // Reserve right-click for people and fixtures. A missed lantern must
+        // never send the last traveller home and reset the entire forest.
+        if (ForestStory.Exploring)
             JourneyCard.Unfold(toggle: true);
         else if (ForestCommand.PassageError is { } why)
             Main.NewText(Language.GetTextValue(ForestWorld.Key + why), Color.Wheat);

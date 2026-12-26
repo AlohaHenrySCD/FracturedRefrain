@@ -10,8 +10,8 @@ using Terraria.UI;
 
 namespace FracturedRefrain.Common.CursedForest;
 
-// Brief chapter subtitles, in UI space. Do not take mouse focus, pause the world
-// or interrupt a companion who is still exploring a different part of the map.
+// Chapter subtitles pass input through. Only the return controls on the
+// unfolded map take the pointer, without pausing the other traveller.
 [Autoload(Side = ModSide.Client)]
 public sealed partial class JourneyCard : ModSystem
 {
@@ -44,7 +44,11 @@ public sealed partial class JourneyCard : ModSystem
         remaining = Duration;
     }
 
-    public override void ClearWorld() => remaining = chartTicks = 0;
+    public override void ClearWorld()
+    {
+        remaining = chartTicks = 0;
+        confirming = false;
+    }
     public override void PostUpdateEverything()
     {
         if (chartTicks > 0)

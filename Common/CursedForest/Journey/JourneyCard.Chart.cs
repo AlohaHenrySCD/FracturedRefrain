@@ -21,7 +21,11 @@ public sealed partial class JourneyCard
     {
         if (Main.dedServ || !ForestStory.Exploring || Main.LocalPlayer.dead)
             return;
+        if (toggle && chartTicks > 0 && OverReturnButton())
+            return;
         chartTicks = toggle && chartTicks > 0 ? 0 : ChartLife;
+        confirming = false;
+        leftDown = true;
         direction = null;
         remaining = 0;
     }
@@ -86,14 +90,20 @@ public sealed partial class JourneyCard
         return new Vector2(x, y);
     }
 
+    private static (float scale, float fade, Vector2 origin) ChartLayout(int width, int height)
+    {
+        float fade = Math.Min(1, Math.Min(chartTicks / 22f, (ChartLife - chartTicks) / 9f));
+        float scale = Math.Min(1, Math.Min((width - 26f) / 816, height / 710f));
+        float top = Math.Min(84, height * .47f - scale * 252);
+        var origin = new Vector2(MathF.Round(width / 2f - 408 * scale),
+            MathF.Round(top - 8 * (1 - fade)));
+        return (scale, fade, origin);
+    }
+
     private static void Chart()
     {
         Player local = Main.LocalPlayer;
-        float fade = Math.Min(1, Math.Min(chartTicks / 22f, (ChartLife - chartTicks) / 9f));
-        float scale = Math.Min(1, Math.Min((Main.screenWidth - 26f) / 816, Main.screenHeight / 710f));
-        float top = Math.Min(84, Main.screenHeight * .47f - scale * 252);
-        var origin = new Vector2(MathF.Round(Main.screenWidth / 2f - 408 * scale),
-            MathF.Round(top - 8 * (1 - fade)));
+        var (scale, fade, origin) = ChartLayout(Main.screenWidth, Main.screenHeight);
         var batch = Main.spriteBatch;
         batch.Draw(route.Value, origin, null, Color.White * fade, 0, Vector2.Zero, scale, 0, 0);
 
@@ -109,7 +119,20 @@ public sealed partial class JourneyCard
                 Math.Min(size, room / width) * scale, .5f, .5f);
         }
         static string Loc(string name) => Language.GetTextValue(ForestWorld.Key + "Chart." + name);
-        Label(Loc(Area(local)), 191, 36, 232, new Color(255, 221, 159), 1.06f);
+        void Button(Rectangle rect, string key, Color ink)
+        {
+            Rectangle target = ButtonAt(rect, origin, scale);
+            bool hover = target.Contains(Main.mouseX, Main.mouseY);
+            if (hover)
+                local.mouseInterface = true;
+            var pixel = TextureAssets.MagicPixel.Value;
+            batch.Draw(pixel, target, ink * (fade * (hover ? 1 : .67f)));
+            target.Inflate(-2, -2);
+            batch.Draw(pixel, target, (hover ? new Color(65, 50, 65) : new Color(23, 35, 59)) * fade);
+            Label(Loc(key), rect.Center.X, rect.Center.Y, rect.Width - 14, hover ? Color.White : ink, .9f);
+        }
+        Label(Loc(Area(local)), 155, 35, 171, new Color(255, 221, 159), 1.06f);
+        Button(ReturnTab, confirming ? "Stay" : "Return", new Color(255, 213, 132));
         Pin(0, 493, 36, .74f);
         Label(Loc("Me"), 529, 36, 46, Color.White, .91f);
         Pin(1, 568, 36, .74f);
@@ -150,6 +173,12 @@ public sealed partial class JourneyCard
             if (ForestWorld.Marked(p))
                 ForestInk.Line(batch, origin + new Vector2(x - 5, y + 14) * scale,
                     origin + new Vector2(x + 5, y + 14) * scale, 3 * scale, new Color(231, 132, 255) * fade);
+        }
+        if (confirming)
+        {
+            Label(Loc(ForestWorld.Resolved ? "Settled" : "Reset"), 336, 205, 560, Color.FloralWhite, .94f);
+            Button(Depart, "Depart", new Color(255, 166, 112));
+            return;
         }
         if (direction == null || chartTicks % 12 == 0)
         {

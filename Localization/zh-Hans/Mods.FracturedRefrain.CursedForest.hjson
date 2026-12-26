@@ -56,5 +56,10 @@ Chart: {
     Me: 我
     Party: 同伴
     Bells: 铃
+    Return: 返航
+    Stay: 留下
+    Depart: 确认离林
+    Reset: "结局未定。若所有人都离林，这次旅程的进度会清空。"
+    Settled: "结局已定。要回到主世界吗？"
 }
 ReturnPort: "把引航钥匙带在身上，用 /forest 离林，再去千帆港。没拿到钥匙或弄丢了，可以再向预言家要一把。"

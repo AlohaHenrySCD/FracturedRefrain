@@ -56,5 +56,10 @@ Chart: {
     Me: Me
     Party: Party
     Bells: Bells
+    Return: Return
+    Stay: Stay
+    Depart: Leave now
+    Reset: "If everyone leaves now, the forest resets."
+    Settled: "The ending is saved. Return to your main world?"
 }
 ReturnPort: "Keep the key in your inventory, use /forest to leave, then visit Thousand Sails. If you need a key, speak to the seer again."

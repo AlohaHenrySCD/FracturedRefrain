@@ -188,6 +188,8 @@ public sealed class ForestSeer : ForestResident
             return Line("Silence");
 
         string reply = Line(ForestWorld.Invited ? "Return" : "Invite");
+        if (!ForestJourney.Reached(ForestBeat.Crown))
+            reply += "\n" + Line("Windmill");
         ForestWorld.Talk(NPC);
         return reply;
     }

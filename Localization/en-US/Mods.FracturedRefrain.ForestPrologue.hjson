@@ -19,5 +19,5 @@ Reply: "“I knew that bunny knot, sweetheart. I swam under the roots too. Leave
 Fare: "“All these years and I've never caught a boat home. Can I come with you next time?”"
 Items.ForestTicket: {
     DisplayName: Oarless Ferry Ticket
-    Tooltip: "Use in the main world or at the port to visit the Cursed Forest\nIn the forest, left-click to open or fold the map, right-click to leave\nA purple line marks each traveller still under the curse\nIf everyone leaves before the curse is broken, the forest resets\nThe stub is still damp. It can be used again."
+    Tooltip: "Use in the main world or at the port to visit the Cursed Forest\nLeft-click to open or fold the map in the forest. Choose Return on the map to leave\nA purple line marks each traveller still under the curse\nIf everyone leaves before the curse is broken, the forest resets\nThe stub is still damp. It can be used again."
 }
