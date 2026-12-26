@@ -215,7 +215,7 @@ internal sealed class StarSeaPortPrototypeBuilder
         }
         Wall<PortTimberWall>(9, 22, 1, 5);
         Wall<PortTimberWall>(13, 19, 1, 8);
-        Decor<PortShadowArchTile>(10, 23);
+        Decor<PortCrateTile>(11, 25);
         Decor<PortStreetLamp>(4, 23);
 
         // The shop, hall and cargo bay share a single continuous NPC room.
@@ -255,7 +255,7 @@ internal sealed class StarSeaPortPrototypeBuilder
         Decor<PortTableTile>(16, 25);
         Decor<PortCrateTile>(19, 25);
 
-        // Central arcade on the same axis as the high window and dormer.
+        // A single display alcove on the same axis as the high window and dormer.
         Wall<PortRecessStoneWall>(31, 20, 5, 7);
         Wall<PortArchWindowWall>(24, 21, 3, 4);
         Wall<PortArchWindowWall>(39, 21, 3, 4);
@@ -297,14 +297,12 @@ internal sealed class StarSeaPortPrototypeBuilder
             Wall<PortTimberWall>(x, 10, 1, 8);
         Wall<PortArchWindowWall>(24, 12, 3, 3);
         Wall<PortArchWindowWall>(32, 11, 3, 5);
-        Wall<PortRecessStoneWall>(39, 14, 3, 4);
-        Decor<PortShadowArchTile>(39, 14);
+        Wall<PortArchWindowWall>(39, 12, 3, 3);
         Decor<PortTableTile>(32, 16);
         Decor<PortChairTile>(31, 16, 1);
         Decor<PortChairTile>(35, 16);
         Decor<PortBracketTile>(22, 10);
         Decor<PortBracketTile>(43, 10, 1);
-        Decor<PortBannerTile>(40, 10);
         Decor<PortStarVineTile>(19, 10);
         Decor<PortStarVineTile>(37, 10);
         foreach (int x in new[] { 28, 31, 35, 42 })
@@ -503,7 +501,6 @@ internal sealed class StarSeaPortPrototypeBuilder
         Wall<PortTimberWall>(24, 9, 18, 1);
         foreach (int x in new[] { 16, 26, 31 })
             Wall<PortArchWindowWall>(x, 4, 3, 4);
-        Wall<PortRecessStoneWall>(37, 3, 3, 7);
         Decor<PortBannerTile>(38, 2);
         foreach (int x in new[] { 14, 21, 30, 35 })
             Decor<PortHarborLantern>(x, 2);
@@ -513,7 +510,6 @@ internal sealed class StarSeaPortPrototypeBuilder
         Decor<PortTableTile>(31, 8);
         Decor<PortChairTile>(30, 8, 1);
         Decor<PortChairTile>(34, 8);
-        Decor<PortShadowArchTile>(37, 6);
 
         Wall<PortRecessStoneWall>(18, 11, 7, 9);
         Wall<PortArchWindowWall>(27, 12, 3, 6);
@@ -536,6 +532,5 @@ internal sealed class StarSeaPortPrototypeBuilder
         Decor<PortTableTile>(34, 18);
         Decor<PortChairTile>(27, 18, 1);
         Decor<PortChairTile>(37, 18);
-        Decor<PortShadowArchTile>(39, 16);
     }
 }
