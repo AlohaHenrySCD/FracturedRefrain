@@ -5,6 +5,7 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
+using Layout = FracturedRefrain.Common.StarSeaPort.StarSeaPortPrototypeBuilder.Layout;
 
 namespace FracturedRefrain.Common.StarSeaPort;
 
@@ -13,7 +14,7 @@ public sealed class PortPrototypeCommand : ModCommand
     private const string Key = "Mods.FracturedRefrain.StarSeaPort.";
     public override CommandType Type => CommandType.World;
     public override string Command => "portproto";
-    public override string Usage => "/portproto [build|kit]";
+    public override string Usage => "/portproto [build|plot|full|kit]";
     public override string Description => Language.GetTextValue(Key + "Description");
 
     public override void Action(CommandCaller caller, string input, string[] args)
@@ -37,15 +38,29 @@ public sealed class PortPrototypeCommand : ModCommand
                 Reply("Kit");
                 break;
             case [] or ["build"]:
-                var site = new StarSeaPortPrototypeBuilder(player);
-                if (site.TryBuild(out int homes))
-                    Reply("Built", site.Left, site.Top - 9, homes);
-                else
-                    Reply("Blocked");
+                Build(Layout.Houses);
+                break;
+            case ["plot" or "foundation"]:
+                Build(Layout.Plot);
+                break;
+            case ["full" or "district"]:
+                Build(Layout.District);
                 break;
             default:
                 caller.Reply(Usage);
                 break;
+        }
+
+        void Build(Layout layout)
+        {
+            var site = new StarSeaPortPrototypeBuilder(player, layout);
+            Rectangle area = site.Bounds;
+            if (!site.TryBuild(out int homes))
+                Reply(layout == Layout.Plot ? "PlotBlocked" : "Blocked", area.Width, area.Height);
+            else if (layout == Layout.Plot)
+                Reply("PlotBuilt", area.X, area.Y);
+            else
+                Reply(layout == Layout.District ? "DistrictBuilt" : "Built", area.X, area.Y, homes);
         }
 
         void Reply(string message, params object[] args)

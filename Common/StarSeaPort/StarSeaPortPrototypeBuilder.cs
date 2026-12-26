@@ -11,18 +11,27 @@ namespace FracturedRefrain.Common.StarSeaPort;
 
 internal sealed class StarSeaPortPrototypeBuilder
 {
-    private const int Width = 96, Height = 40;
-    internal int Left { get; }
-    internal int Top { get; }
+    internal enum Layout { Houses, Plot, District }
 
-    internal StarSeaPortPrototypeBuilder(Player player)
+    private const int HousesWidth = 96, PlotWidth = 72, Join = 87;
+    private readonly Layout layout;
+    internal Rectangle Bounds { get; }
+
+    private int Left { get; }
+    private int Top { get; }
+
+    internal StarSeaPortPrototypeBuilder(Player player, Layout layout)
     {
+        this.layout = layout;
+        int width = layout switch { Layout.Plot => PlotWidth, Layout.District => Join + PlotWidth, _ => HousesWidth };
+        int height = layout == Layout.Plot ? 32 : 40;
         Point feet = player.Bottom.ToTileCoordinates();
-        Left = feet.X + (player.direction > 0 ? 2 : -Width - 1);
-        Top = feet.Y - Height + 9; // Keep the shop ridge flag at local y=0.
+        Left = feet.X + (player.direction > 0 ? 2 : -width - 1);
+        Bounds = new Rectangle(Left, feet.Y - height, width, height);
+        Top = feet.Y - 31; // Keep the shop ridge flag at local y=0.
     }
 
-    private StarSeaPortPrototypeBuilder(Point hall) => (Left, Top) = (hall.X, hall.Y);
+    private StarSeaPortPrototypeBuilder(Point origin) => (Left, Top) = (origin.X, origin.Y);
 
     private static bool SiteClear(Rectangle site, bool empty)
     {
@@ -64,7 +73,7 @@ internal sealed class StarSeaPortPrototypeBuilder
             foreach (int sign in new[] { 1, -1 })
                 for (int y = 55; y <= 73 && y + 24 < Main.worldSurface; y += 9)
                 {
-                    Point origin = new(Left + 26 + sign * distance, y);
+                    Point origin = new(Bounds.Center.X - 22 + sign * distance, y);
                     if (SiteClear(new Rectangle(origin.X - 2, y - 2, 48, 26), empty: true))
                         return origin;
                 }
@@ -74,24 +83,31 @@ internal sealed class StarSeaPortPrototypeBuilder
     internal bool TryBuild(out int homes)
     {
         homes = 0;
-        Rectangle street = new(Left, Top - 9, Width, Height);
+        Rectangle street = Bounds;
         if (Main.netMode == NetmodeID.MultiplayerClient || !SiteClear(street, empty: false))
             return false;
+        if (layout == Layout.Plot)
+        {
+            ClearSite(street);
+            BuildPlot(false);
+            FrameAndSend(street);
+            return true;
+        }
+
         Point hall = FindHall();
         if (hall == Point.Zero)
             return false;
         var site = new PortSite(new Point(Left, Top), hall);
         var interior = new StarSeaPortPrototypeBuilder(hall);
-        for (int i = street.Left; i < street.Right; i++)
-            for (int j = street.Top; j < street.Bottom; j++)
-                Main.tile[i, j].ClearEverything();
-
-        BuildQuay();
+        ClearSite(street);
+        BuildQuay(layout == Layout.District);
         BuildShop();
         BuildResidence();
         BuildRoof();
         BuildArcade();
         BuildTower();
+        if (layout == Layout.District)
+            new StarSeaPortPrototypeBuilder(new Point(Left + Join, Top)).BuildPlot(true);
         interior.BuildHall();
         FrameAndSend(street);
         FrameAndSend(site.Inside);
@@ -107,6 +123,13 @@ internal sealed class StarSeaPortPrototypeBuilder
         return true;
     }
 
+    private static void ClearSite(Rectangle area)
+    {
+        for (int i = area.Left; i < area.Right; i++)
+            for (int j = area.Top; j < area.Bottom; j++)
+                Main.tile[i, j].ClearEverything();
+    }
+
     private static void FrameAndSend(Rectangle area)
     {
         for (int i = area.Left; i < area.Right; i++)
@@ -116,7 +139,13 @@ internal sealed class StarSeaPortPrototypeBuilder
                 WorldGen.SquareWallFrame(i, j);
             }
         if (Main.netMode == NetmodeID.Server)
-            NetMessage.SendTileSquare(-1, area.Left - 1, area.Top - 1, area.Width + 2, area.Height + 2);
+        {
+            // Keep the original houses in one packet. The district splits inside
+            // the empty street plot so the receiver never frames half a fixture.
+            const int span = HousesWidth + 2;
+            for (int x = area.Left - 1; x <= area.Right; x += span)
+                NetMessage.SendTileSquare(-1, x, area.Top - 1, System.Math.Min(span, area.Right + 1 - x), area.Height + 2);
+        }
     }
 
     private bool Suitable(int x, int y)
@@ -165,41 +194,165 @@ internal sealed class StarSeaPortPrototypeBuilder
             }
     }
 
-    private void BuildQuay()
+    private void BuildQuay(bool joined)
     {
-        Block<PortLimestoneBlock>(4, 27, 89);
-        Block<PortQuayStoneBlock>(4, 28, 89, 3);
-        for (int i = 0; i < 4; i++)
-        {
-            Block<PortLimestoneBlock>(i, 30 - i, 1, 1, SlopeDownRight);
+        Quay(4, joined ? Join - 4 : 89);
+        Approach();
+        foreach (int x in new[] { 8, 24, 39, 53, 64, 74 })
+            Drain(x);
+        foreach (int x in new[] { 16, 33, 48, 60, 70, 81 })
+            QuayLamp(x);
 
-            Block<PortQuayStoneBlock>(i, 31 - i, 1, i);
-            if (i < 3)
-            {
-                Block<PortLimestoneBlock>(95 - i, 29 - i, 1, 1, SlopeDownLeft);
-                Block<PortQuayStoneBlock>(95 - i, 30 - i, 1, i + 1);
-            }
-        }
-        foreach (int x in new[] { 8, 24, 39, 53, 64, 74, 87 })
+        if (joined)
         {
-            Wall<PortQuayDrainWall>(x, 28, 3, 3);
-            for (int i = x; i < x + 3; i++)
-                for (int j = 28; j < 31; j++)
-                    ClearBlock(i, j);
+            Wall<PortBalustradeWall>(83, 25, 4, 2);
+            Decor<PortStreetLamp>(85, 23);
+            return;
         }
-        foreach (int x in new[] { 16, 33, 48, 60, 70, 81, 91 })
+        for (int i = 0; i < 3; i++)
         {
-            ClearBlock(x, 28);
-            ClearBlock(x, 29);
-            Wall<PortRecessStoneWall>(x, 28, 1, 2);
-            Decor<PortHarborLantern>(x, 28);
+            Block<PortLimestoneBlock>(95 - i, 29 - i, 1, 1, SlopeDownLeft);
+            Block<PortQuayStoneBlock>(95 - i, 30 - i, 1, i + 1);
         }
-
+        Drain(87);
+        QuayLamp(91);
         Wall<PortBalustradeWall>(84, 25, 9, 2);
         Decor<PortStreetLamp>(85, 23);
         Decor<PortCrateTile>(87, 25);
         Decor<PortCrateTile>(89, 25);
         Decor<PortStreetLamp>(92, 23);
+    }
+
+    private void Quay(int x, int width)
+    {
+        Block<PortLimestoneBlock>(x, 27, width);
+        Block<PortQuayStoneBlock>(x, 28, width, 3);
+    }
+
+    private void Approach()
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            Block<PortLimestoneBlock>(i, 30 - i, 1, 1, SlopeDownRight);
+            Block<PortQuayStoneBlock>(i, 31 - i, 1, i);
+        }
+    }
+
+    private void Drain(int x)
+    {
+        Wall<PortQuayDrainWall>(x, 28, 3, 3);
+        for (int i = x; i < x + 3; i++)
+            for (int j = 28; j < 31; j++)
+                ClearBlock(i, j);
+    }
+
+    private void QuayLamp(int x)
+    {
+        ClearBlock(x, 28);
+        ClearBlock(x, 29);
+        Wall<PortRecessStoneWall>(x, 28, 1, 2);
+        Decor<PortHarborLantern>(x, 28);
+    }
+
+    private void BuildPlot(bool joined)
+    {
+        // Keep x=7..26 and x=37..58 free of walls, furniture and steps.
+        Quay(joined ? 0 : 4, joined ? 60 : 56);
+        if (joined)
+        {
+            Wall<PortBalustradeWall>(0, 25, 4, 2);
+            Decor<PortCrateTile>(0, 25);
+            Decor<PortCrateTile>(2, 25);
+        }
+        else
+            Approach();
+
+        foreach (int x in new[] { 10, 21, 30, 38, 46, 54 })
+            Drain(x);
+        foreach (int x in new[] { 6, 16, 26, 34, 42, 50, 58 })
+            QuayLamp(x);
+        Wall<PortBalustradeWall>(4, 25, 3, 2);
+        Wall<PortBalustradeWall>(27, 25, 1, 2);
+        Decor<PortPlotSignTile>(4, 25);
+        Decor<PortStreetLamp>(6, 23);
+        Decor<PortStreetLamp>(27, 23);
+        foreach (int x in new[] { 4, 27 })
+        {
+            Block<PortLimestoneBlock>(x, 28, 1, 2);
+            Block<PortCorniceTrimBlock>(x, 30);
+            Block<PortTimberBeamBlock>(x, 27);
+        }
+        Block<PortCorniceTrimBlock>(5, 27, 22);
+
+        // Six native stair platforms leave the lower gallery accessible from either side.
+        for (int i = 0; i < 6; i++)
+        {
+            Wall<PortRecessStoneWall>(28 + i, 26 - i, 1, i + 1);
+            Block<PortStairPlatform>(28 + i, 26 - i, 1, 1, SlopeDownRight);
+            Wall<PortBalustradeWall>(28 + i, 24 - i, 1, 2);
+            Block<PortStairPlatform>(65 - i, 26 - i, 1, 1, SlopeDownLeft);
+            Wall<PortBalustradeWall>(65 - i, 24 - i, 1, 2);
+        }
+        Decor<PortCrateTile>(30, 25);
+
+        Block<PortTimberBeamBlock>(34, 21);
+        Block<PortCorniceTrimBlock>(35, 21, 24);
+        Block<PortTimberBeamBlock>(59, 21);
+        Wall<PortBalustradeWall>(34, 19, 3, 2);
+        Wall<PortBalustradeWall>(59, 19, 1, 2);
+        Decor<PortPlotSignTile>(34, 19);
+        Decor<PortStreetLamp>(36, 17);
+        Decor<PortStreetLamp>(59, 17);
+        foreach (int x in new[] { 34, 42, 50, 58 })
+        {
+            Block<PortLimestoneBlock>(x, 22, 2, 1);
+            Block<PortCorniceTrimBlock>(x, 23, 2, 1);
+            Wall<PortTimberWall>(x, 24, 2, 3);
+            Block<PortCorniceTrimBlock>(x, 27, 2, 1);
+        }
+        // Two sheltered cargo bays flank an open lookout over the water.
+        foreach (int x in new[] { 36, 52 })
+        {
+            Wall<PortRecessStoneWall>(x, 22, 6, 5);
+            Decor<PortHarborLantern>(x + 2, 22);
+        }
+        Wall<PortBalustradeWall>(44, 25, 6, 2);
+        foreach (int x in new[] { 36, 44, 52 })
+        {
+            Block<PortLimestoneBlock>(x, 22);
+            Block<PortLimestoneBlock>(x + 5, 22);
+            Block<PortLimestoneBlock>(x + 1, 22, 1, 1, SlopeUpLeft);
+            Block<PortLimestoneBlock>(x + 4, 22, 1, 1, SlopeUpRight);
+            Block<PortLimestoneBlock>(x, 23, 1, 1, SlopeUpLeft);
+            Block<PortLimestoneBlock>(x + 5, 23, 1, 1, SlopeUpRight);
+        }
+        Decor<PortHarborLantern>(34, 24);
+        Decor<PortBannerTile>(35, 24);
+        Decor<PortStarVineTile>(42, 24);
+        Decor<PortStarVineTile>(50, 24);
+        Decor<PortCrateTile>(39, 25);
+        Decor<PortCrateTile>(52, 25);
+        BuildPier();
+    }
+
+    private void BuildPier()
+    {
+        Block<PortTimberBeamBlock>(60, 27, 8);
+        foreach (int x in new[] { 60, 67 })
+            Block<PortTimberBeamBlock>(x, 28, 1, 3);
+        Decor<PortBracketTile>(61, 28);
+        Decor<PortBracketTile>(65, 28, 1);
+        Decor<PortHarborLantern>(63, 28);
+        Wall<PortBalustradeWall>(60, 25, 3, 2);
+        Decor<PortCrateTile>(60, 25);
+        Decor<PortStreetLamp>(66, 23);
+        Decor<PortBannerTile>(67, 24, 1);
+        Wall<PortBalustradeWall>(66, 25, 2, 2);
+        for (int i = 0; i < 4; i++)
+        {
+            Block<PortStairPlatform>(68 + i, 27 + i, 1, 1, SlopeDownLeft);
+            Wall<PortBalustradeWall>(68 + i, 25 + i, 1, 2);
+        }
     }
 
     private void ClearBlock(int x, int y) => Main.tile[Left + x, Top + y].ClearTile();
