@@ -14,7 +14,7 @@ public sealed class PortPrototypeCommand : ModCommand
     private const string Key = "Mods.FracturedRefrain.StarSeaPort.";
     public override CommandType Type => CommandType.World;
     public override string Command => "portproto";
-    public override string Usage => "/portproto [build|plot|full|kit]";
+    public override string Usage => "/portproto [build|plot|full|hill|cliff|kit]";
     public override string Description => Language.GetTextValue(Key + "Description");
 
     public override void Action(CommandCaller caller, string input, string[] args)
@@ -46,6 +46,9 @@ public sealed class PortPrototypeCommand : ModCommand
             case ["full" or "district"]:
                 Build(Layout.District);
                 break;
+            case ["hill" or "cliff"]:
+                Build(Layout.Hill);
+                break;
             default:
                 caller.Reply(Usage);
                 break;
@@ -59,6 +62,8 @@ public sealed class PortPrototypeCommand : ModCommand
                 Reply(layout == Layout.Plot ? "PlotBlocked" : "Blocked", area.Width, area.Height);
             else if (layout == Layout.Plot)
                 Reply("PlotBuilt", area.X, area.Y);
+            else if (layout == Layout.Hill)
+                Reply("HillBuilt", area.X, area.Y, homes);
             else
                 Reply(layout == Layout.District ? "DistrictBuilt" : "Built", area.X, area.Y, homes);
         }

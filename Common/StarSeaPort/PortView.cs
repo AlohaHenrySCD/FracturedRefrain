@@ -29,6 +29,8 @@ public sealed class PortView : ModSystem
         Point p = Main.LocalPlayer.Center.ToTileCoordinates();
         foreach (PortSite site in Sites)
         {
+            if (site.IsHill)
+                continue;
             int x = site.Shop.X, y = site.Shop.Y;
             bool inside = site.Lower.Contains(p) || site.Upper.Contains(p)
                 || AtDoor(p, x + 14, y + 24) || AtDoor(p, x + 50, y + 24)
@@ -58,7 +60,7 @@ public sealed class PortView : ModSystem
             DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
         foreach (PortSite site in Sites)
         {
-            if (site.Opacity <= 0 || !Standing(site.Shop))
+            if (site.IsHill || site.Opacity <= 0 || !Standing(site.Shop))
                 continue;
             DrawFloor(site, site.Lower);
             DrawFloor(site, site.Upper);

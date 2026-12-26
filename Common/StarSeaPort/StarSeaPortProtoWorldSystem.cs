@@ -10,14 +10,21 @@ namespace FracturedRefrain.Common.StarSeaPort;
 
 // V1 stores the two origins. All rectangles and pairs are fixed offsets, so
 // the save and WorldData can't disagree about where a door goes.
-internal sealed class PortSite(Point shop, Point hall)
+internal sealed class PortSite(Point shop, Point hall, bool hill = false)
 {
+    // A negative stored X tags the hill without changing the size of a V1 pair.
+    internal bool IsHill { get; } = hill;
+    internal Point StoredShop => IsHill ? new Point(-Shop.X, Shop.Y) : Shop;
     internal Point Shop { get; } = shop;
     internal Point Hall { get; } = hall;
     internal Rectangle Lower => new(Shop.X + 15, Shop.Y + 19, 35, 8);
     internal Rectangle Upper => new(Shop.X + 22, Shop.Y + 10, 23, 8);
     internal Rectangle Inside => new(Hall.X, Hall.Y, 44, 22);
-    internal Point[] Doors { get; } =
+    internal Point[] Doors { get; } = hill ?
+    [
+        shop + StarSeaPortPrototypeBuilder.InnDoor, hall + new Point(20, 16),
+        shop + StarSeaPortPrototypeBuilder.QuayDoor, shop + StarSeaPortPrototypeBuilder.BeaconDoor
+    ] :
     [
         shop + new Point(69, 23), hall + new Point(20, 16),
         shop + new Point(69, 14), shop + new Point(69, 5)
@@ -62,7 +69,7 @@ public sealed class StarSeaPortProtoWorldSystem : ModSystem
         var points = new List<Point>();
         foreach (PortSite site in Sites)
         {
-            points.Add(site.Shop);
+            points.Add(site.StoredShop);
             points.Add(site.Hall);
         }
         tag[Key] = points;
@@ -70,9 +77,14 @@ public sealed class StarSeaPortProtoWorldSystem : ModSystem
 
     private static void Restore(Point shop, Point hall)
     {
-        if (WorldGen.InWorld(shop.X, shop.Y - 9, 10) && WorldGen.InWorld(shop.X + 95, shop.Y + 30, 10)
+        bool hill = shop.X < 0;
+        if (hill)
+            shop.X = -shop.X;
+        int width = hill ? StarSeaPortPrototypeBuilder.HillWidth : 96;
+        int height = hill ? StarSeaPortPrototypeBuilder.HillHeight : 40;
+        if (WorldGen.InWorld(shop.X, shop.Y + 31 - height, 10) && WorldGen.InWorld(shop.X + width - 1, shop.Y + 30, 10)
             && WorldGen.InWorld(hall.X, hall.Y, 10) && WorldGen.InWorld(hall.X + 43, hall.Y + 21, 10))
-            Sites.Add(new PortSite(shop, hall));
+            Sites.Add(new PortSite(shop, hall, hill));
     }
 
     public override void LoadWorldData(TagCompound tag)
@@ -88,7 +100,7 @@ public sealed class StarSeaPortProtoWorldSystem : ModSystem
         writer.Write(Sites.Count);
         foreach (PortSite site in Sites)
         {
-            writer.Write((short)site.Shop.X);
+            writer.Write((short)site.StoredShop.X);
             writer.Write((short)site.Shop.Y);
             writer.Write((short)site.Hall.X);
             writer.Write((short)site.Hall.Y);

@@ -9,9 +9,9 @@ using static Terraria.ID.SlopeType;
 
 namespace FracturedRefrain.Common.StarSeaPort;
 
-internal sealed class StarSeaPortPrototypeBuilder
+internal sealed partial class StarSeaPortPrototypeBuilder
 {
-    internal enum Layout { Houses, Plot, District }
+    internal enum Layout { Houses, Plot, District, Hill }
 
     private const int HousesWidth = 96, PlotWidth = 123, Join = 87;
     private readonly Layout layout;
@@ -23,9 +23,15 @@ internal sealed class StarSeaPortPrototypeBuilder
     internal StarSeaPortPrototypeBuilder(Player player, Layout layout)
     {
         this.layout = layout;
-        int width = layout switch { Layout.Plot => PlotWidth, Layout.District => Join + PlotWidth, _ => HousesWidth };
+        int width = layout switch
+        {
+            Layout.Plot => PlotWidth,
+            Layout.District => Join + PlotWidth,
+            Layout.Hill => HillWidth,
+            _ => HousesWidth
+        };
         // Reserve 28 clear rows above the raised lot for a two-storey house and roof.
-        int height = layout == Layout.Houses ? 40 : 42;
+        int height = layout switch { Layout.Houses => 40, Layout.Hill => HillHeight, _ => 42 };
         Point feet = player.Bottom.ToTileCoordinates();
         Left = feet.X + (player.direction > 0 ? 2 : -width - 1);
         Bounds = new Rectangle(Left, feet.Y - height, width, height);
@@ -98,26 +104,31 @@ internal sealed class StarSeaPortPrototypeBuilder
         Point hall = FindHall();
         if (hall == Point.Zero)
             return false;
-        var site = new PortSite(new Point(Left, Top), hall);
+        var site = new PortSite(new Point(Left, Top), hall, layout == Layout.Hill);
         var interior = new StarSeaPortPrototypeBuilder(hall);
         ClearSite(street);
-        BuildQuay(layout == Layout.District);
-        BuildShop();
-        BuildResidence();
-        BuildRoof();
-        BuildArcade();
-        BuildTower();
-        if (layout == Layout.District)
-            new StarSeaPortPrototypeBuilder(new Point(Left + Join, Top)).BuildPlot(true);
+        if (site.IsHill)
+            BuildHill();
+        else
+        {
+            BuildQuay(layout == Layout.District);
+            BuildShop();
+            BuildResidence();
+            BuildRoof();
+            BuildArcade();
+            BuildTower();
+            if (layout == Layout.District)
+                new StarSeaPortPrototypeBuilder(new Point(Left + Join, Top)).BuildPlot(true);
+        }
         interior.BuildHall();
         FrameAndSend(street);
         FrameAndSend(site.Inside);
         StarSeaPortProtoWorldSystem.Sites.Add(site);
         if (Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.WorldData);
-        if (Suitable(28, 23))
+        if (site.IsHill ? Suitable(21, 23) : Suitable(28, 23))
             homes++;
-        if (Suitable(28, 14))
+        if (site.IsHill ? Suitable(20, 9) : Suitable(28, 14))
             homes++;
         if (interior.Suitable(31, 6))
             homes++;

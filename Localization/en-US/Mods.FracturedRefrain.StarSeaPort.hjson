@@ -1,4 +1,6 @@
 Items: {
+    PortCliffRock.DisplayName: "Coastal Limestone"
+    PortCliffRockWallItem.DisplayName: "Coastal Limestone Wall"
     PortPlotSign.DisplayName: "Harbor Plot Marker"
     PortPlotSign.Tooltip: "A decorative sign marking a building plot"
     PortPortalDoor.DisplayName: "Brass Starport Doors"
@@ -30,6 +32,7 @@ Items: {
 }
 
 Tiles: {
+    PortCliffRockBlock.MapEntry: "Coastal Limestone"
     PortPlotSignTile.MapEntry: "Harbor Plot Marker"
     PortPortalDoorTile.MapEntry: "Brass Starport Doors"
     PortLimestoneBlock.MapEntry: "Harbor Limestone Brick"
@@ -53,6 +56,7 @@ Tiles: {
 }
 
 Walls: {
+    PortCliffRockWall.MapEntry: "Coastal Limestone Wall"
     PortPlasterWall.MapEntry: "Lime Plaster Wall"
     PortRecessStoneWall.MapEntry: "Shaded Masonry Wall"
     PortTealRoofWall.MapEntry: "Seafoam Roof Wall"
@@ -62,10 +66,11 @@ Walls: {
     PortBalustradeWall.MapEntry: "Brass-capped Balustrade"
 }
 
-Description: "Build harbor houses, terraced plots or the full district, or receive a building kit"
+Description: "Build harbor houses, terraced plots, a full district or a hillside port, or receive a building kit"
 PlotBlocked: "Face a clear {0}×{1} site away from buildings, players, townsfolk, liquids and wires."
 PlotBuilt: "Terraces built at ({0}, {1}), top left. The street plot has 38 clear tiles and the upper plot has 42."
+HillBuilt: "Hillside port built at ({0}, {1}), top left. Climb the stairs or take the quay door to the beacon. Housing checks passed for {2}/3 rooms."
 DistrictBuilt: "Full harbor district built at ({0}, {1}), top left. Housing checks passed for {2}/3 rooms."
 Blocked: "Allow space for the sky hall and face a clear {0}×{1} site away from the world edge, players, townsfolk, trees, buildings, liquids and wires."
 Built: "Harbor district built at ({0}, {1}), top left. Housing checks passed for {2}/3 rooms."
-Kit: "Dropped 999 of each of the 26 harbor materials at your feet."
+Kit: "Dropped 999 of each of the 28 harbor materials at your feet."
