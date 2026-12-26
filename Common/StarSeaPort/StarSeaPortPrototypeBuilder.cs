@@ -13,7 +13,7 @@ internal sealed class StarSeaPortPrototypeBuilder
 {
     internal enum Layout { Houses, Plot, District }
 
-    private const int HousesWidth = 96, PlotWidth = 72, Join = 87;
+    private const int HousesWidth = 96, PlotWidth = 123, Join = 87;
     private readonly Layout layout;
     internal Rectangle Bounds { get; }
 
@@ -24,7 +24,8 @@ internal sealed class StarSeaPortPrototypeBuilder
     {
         this.layout = layout;
         int width = layout switch { Layout.Plot => PlotWidth, Layout.District => Join + PlotWidth, _ => HousesWidth };
-        int height = layout == Layout.Plot ? 32 : 40;
+        // Reserve 28 clear rows above the raised lot for a two-storey house and roof.
+        int height = layout == Layout.Houses ? 40 : 42;
         Point feet = player.Bottom.ToTileCoordinates();
         Left = feet.X + (player.direction > 0 ? 2 : -width - 1);
         Bounds = new Rectangle(Left, feet.Y - height, width, height);
@@ -140,8 +141,8 @@ internal sealed class StarSeaPortPrototypeBuilder
             }
         if (Main.netMode == NetmodeID.Server)
         {
-            // Keep the original houses in one packet. The district splits inside
-            // the empty street plot so the receiver never frames half a fixture.
+            // Keep the original houses together. District seams fall in the
+            // street lot and between pier fixtures, never across a multi-tile.
             const int span = HousesWidth + 2;
             for (int x = area.Left - 1; x <= area.Right; x += span)
                 NetMessage.SendTileSquare(-1, x, area.Top - 1, System.Math.Min(span, area.Right + 1 - x), area.Height + 2);
@@ -256,8 +257,9 @@ internal sealed class StarSeaPortPrototypeBuilder
 
     private void BuildPlot(bool joined)
     {
-        // Keep x=7..26 and x=37..58 free of walls, furniture and steps.
-        Quay(joined ? 0 : 4, joined ? 60 : 56);
+        // Keep x=7..44 and x=59..100 free of walls, furniture and steps.
+        int start = joined ? 0 : 4;
+        Quay(start, 102 - start);
         if (joined)
         {
             Wall<PortBalustradeWall>(0, 25, 4, 2);
@@ -267,91 +269,132 @@ internal sealed class StarSeaPortPrototypeBuilder
         else
             Approach();
 
-        foreach (int x in new[] { 10, 21, 30, 38, 46, 54 })
-            Drain(x);
-        foreach (int x in new[] { 6, 16, 26, 34, 42, 50, 58 })
+        // Repeat every ten tiles along the street, then align with the five arches.
+        for (int x = 6; x < 56; x += 10)
+        {
             QuayLamp(x);
+            Drain(x + 4);
+        }
+        foreach (int x in new[] { 56, 65, 74, 83, 92, 101 })
+            QuayLamp(x);
+        foreach (int x in new[] { 60, 68, 78, 87, 95 })
+            Drain(x);
+
         Wall<PortBalustradeWall>(4, 25, 3, 2);
-        Wall<PortBalustradeWall>(27, 25, 1, 2);
+        Wall<PortBalustradeWall>(45, 25, 1, 2);
         Decor<PortPlotSignTile>(4, 25);
         Decor<PortStreetLamp>(6, 23);
-        Decor<PortStreetLamp>(27, 23);
-        foreach (int x in new[] { 4, 27 })
+        Decor<PortStreetLamp>(45, 23);
+        foreach (int x in new[] { 4, 45 })
         {
             Block<PortLimestoneBlock>(x, 28, 1, 2);
             Block<PortCorniceTrimBlock>(x, 30);
             Block<PortTimberBeamBlock>(x, 27);
         }
-        Block<PortCorniceTrimBlock>(5, 27, 22);
+        Block<PortCorniceTrimBlock>(5, 27, 40);
 
-        // Six native stair platforms leave the lower gallery accessible from either side.
-        for (int i = 0; i < 6; i++)
+        // Only background walls and passable fixtures below either stair run.
+        for (int i = 0; i < 10; i++)
         {
-            Wall<PortRecessStoneWall>(28 + i, 26 - i, 1, i + 1);
-            Block<PortStairPlatform>(28 + i, 26 - i, 1, 1, SlopeDownRight);
-            Wall<PortBalustradeWall>(28 + i, 24 - i, 1, 2);
-            Block<PortStairPlatform>(65 - i, 26 - i, 1, 1, SlopeDownLeft);
-            Wall<PortBalustradeWall>(65 - i, 24 - i, 1, 2);
+            Wall<PortRecessStoneWall>(46 + i, 26 - i, 1, i + 1);
+            Block<PortStairPlatform>(46 + i, 26 - i, 1, 1, SlopeDownRight);
+            Wall<PortBalustradeWall>(46 + i, 24 - i, 1, 2);
+            Block<PortStairPlatform>(111 - i, 26 - i, 1, 1, SlopeDownLeft);
+            Wall<PortBalustradeWall>(111 - i, 24 - i, 1, 2);
         }
-        Decor<PortCrateTile>(30, 25);
+        Wall<PortTimberWall>(50, 23, 1, 4);
+        Decor<PortCrateTile>(51, 25);
+        Decor<PortCrateTile>(53, 25);
 
-        Block<PortTimberBeamBlock>(34, 21);
-        Block<PortCorniceTrimBlock>(35, 21, 24);
-        Block<PortTimberBeamBlock>(59, 21);
-        Wall<PortBalustradeWall>(34, 19, 3, 2);
-        Wall<PortBalustradeWall>(59, 19, 1, 2);
-        Decor<PortPlotSignTile>(34, 19);
-        Decor<PortStreetLamp>(36, 17);
-        Decor<PortStreetLamp>(59, 17);
-        foreach (int x in new[] { 34, 42, 50, 58 })
-        {
-            Block<PortLimestoneBlock>(x, 22, 2, 1);
-            Block<PortCorniceTrimBlock>(x, 23, 2, 1);
-            Wall<PortTimberWall>(x, 24, 2, 3);
-            Block<PortCorniceTrimBlock>(x, 27, 2, 1);
-        }
-        // Two sheltered cargo bays flank an open lookout over the water.
-        foreach (int x in new[] { 36, 52 })
-        {
-            Wall<PortRecessStoneWall>(x, 22, 6, 5);
-            Decor<PortHarborLantern>(x + 2, 22);
-        }
-        Wall<PortBalustradeWall>(44, 25, 6, 2);
-        foreach (int x in new[] { 36, 44, 52 })
-        {
-            Block<PortLimestoneBlock>(x, 22);
-            Block<PortLimestoneBlock>(x + 5, 22);
-            Block<PortLimestoneBlock>(x + 1, 22, 1, 1, SlopeUpLeft);
-            Block<PortLimestoneBlock>(x + 4, 22, 1, 1, SlopeUpRight);
-            Block<PortLimestoneBlock>(x, 23, 1, 1, SlopeUpLeft);
-            Block<PortLimestoneBlock>(x + 5, 23, 1, 1, SlopeUpRight);
-        }
-        Decor<PortHarborLantern>(34, 24);
-        Decor<PortBannerTile>(35, 24);
-        Decor<PortStarVineTile>(42, 24);
-        Decor<PortStarVineTile>(50, 24);
-        Decor<PortCrateTile>(39, 25);
-        Decor<PortCrateTile>(52, 25);
+        Block<PortTimberBeamBlock>(56, 17);
+        Block<PortCorniceTrimBlock>(57, 17, 44);
+        Block<PortTimberBeamBlock>(101, 17);
+        Wall<PortBalustradeWall>(56, 15, 3, 2);
+        Wall<PortBalustradeWall>(101, 15, 1, 2);
+        Decor<PortPlotSignTile>(56, 15);
+        Decor<PortStreetLamp>(58, 13);
+        Decor<PortStreetLamp>(101, 13);
+        BuildPromenade();
         BuildPier();
+    }
+
+    private void BuildPromenade()
+    {
+        // Eight clear tiles at each crown. The lower five rows remain walkable
+        // even at the piers, where timber walls carry the line down to the quay.
+        Block<PortLimestoneBlock>(56, 18, 46);
+        foreach (int x in new[] { 56, 64, 73, 83, 92, 100 })
+        {
+            Block<PortLimestoneBlock>(x, 19, 2, 2);
+            Block<PortCorniceTrimBlock>(x, 21, 2);
+            Wall<PortTimberWall>(x, 22, 2, 5);
+            Block<PortCorniceTrimBlock>(x, 27, 2);
+        }
+
+        // Widen the three sea-facing openings towards the center.
+        PromenadeArch(58, 6, false);
+        PromenadeArch(66, 7, true);
+        PromenadeArch(75, 8, true);
+        PromenadeArch(85, 7, true);
+        PromenadeArch(94, 6, false);
+
+        foreach (int x in new[] { 56, 101 })
+            Decor<PortHarborLantern>(x, 22);
+        foreach (int x in new[] { 64, 92 })
+            Decor<PortStarVineTile>(x, 22);
+        foreach (int x in new[] { 74, 83 })
+            Decor<PortBannerTile>(x, 22);
+        foreach (int x in new[] { 58, 60, 97 })
+            Decor<PortCrateTile>(x, 25);
+    }
+
+    private void PromenadeArch(int left, int width, bool open)
+    {
+        if (open)
+            Wall<PortBalustradeWall>(left, 25, width, 2);
+        else
+            Wall<PortRecessStoneWall>(left, 19, width, 8);
+
+        int right = left + width - 1;
+        Block<PortLimestoneBlock>(left, 19, 1, 2);
+        Block<PortLimestoneBlock>(right, 19, 1, 2);
+        Block<PortLimestoneBlock>(left + 1, 19, 1, 1, SlopeUpLeft);
+        Block<PortLimestoneBlock>(right - 1, 19, 1, 1, SlopeUpRight);
+        Block<PortLimestoneBlock>(left, 21, 1, 1, SlopeUpLeft);
+        Block<PortLimestoneBlock>(right, 21, 1, 1, SlopeUpRight);
+
+        if (width == 8)
+        {
+            Block<PortCorniceTrimBlock>(left + 3, 18, 2);
+            Decor<PortHarborLantern>(left + 2, 19);
+            Decor<PortHarborLantern>(right - 2, 19);
+        }
+        else
+            Decor<PortHarborLantern>(left + (width - 1) / 2, 19);
     }
 
     private void BuildPier()
     {
-        Block<PortTimberBeamBlock>(60, 27, 8);
-        foreach (int x in new[] { 60, 67 })
+        Block<PortTimberBeamBlock>(102, 27, 17);
+        foreach (int x in new[] { 102, 110, 118 })
             Block<PortTimberBeamBlock>(x, 28, 1, 3);
-        Decor<PortBracketTile>(61, 28);
-        Decor<PortBracketTile>(65, 28, 1);
-        Decor<PortHarborLantern>(63, 28);
-        Wall<PortBalustradeWall>(60, 25, 3, 2);
-        Decor<PortCrateTile>(60, 25);
-        Decor<PortStreetLamp>(66, 23);
-        Decor<PortBannerTile>(67, 24, 1);
-        Wall<PortBalustradeWall>(66, 25, 2, 2);
+        foreach (int x in new[] { 102, 110 })
+        {
+            Decor<PortBracketTile>(x + 1, 28);
+            Decor<PortBracketTile>(x + 6, 28, 1);
+            Decor<PortHarborLantern>(x + 4, 28);
+        }
+        Wall<PortBalustradeWall>(102, 25, 7, 2);
+        Decor<PortCrateTile>(104, 25);
+        Wall<PortBalustradeWall>(112, 25, 7, 2);
+        Decor<PortStreetLamp>(112, 23);
+        Decor<PortCrateTile>(114, 25);
+        Decor<PortBannerTile>(117, 24, 1);
+        Decor<PortStreetLamp>(118, 23);
         for (int i = 0; i < 4; i++)
         {
-            Block<PortStairPlatform>(68 + i, 27 + i, 1, 1, SlopeDownLeft);
-            Wall<PortBalustradeWall>(68 + i, 25 + i, 1, 2);
+            Block<PortStairPlatform>(119 + i, 27 + i, 1, 1, SlopeDownLeft);
+            Wall<PortBalustradeWall>(119 + i, 25 + i, 1, 2);
         }
     }
 
