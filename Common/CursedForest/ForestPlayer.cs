@@ -125,6 +125,19 @@ public sealed class ForestPlayer : ModPlayer
                 at.X, at.Y, TeleportationStyleID.DebugTeleport);
     }
 
+    public override void PostUpdateEquips()
+    {
+        if (!ForestWorld.Active)
+            return;
+        int bells = ForestChimes.Ringing;
+        if ((bells & 1) != 0)
+            Player.lifeRegen += 4;
+        if ((bells & 2) != 0)
+            Player.statDefense += 8;
+        if ((bells & 4) != 0)
+            Player.moveSpeed += .15f;
+    }
+
     public override void PostUpdateMiscEffects()
     {
         if (!ForestWorld.Active || ForestWorld.Resolved)

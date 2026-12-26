@@ -1,150 +1,224 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.DataStructures;
+using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
 using static FracturedRefrain.Common.CursedForest.ForestMap;
 
 namespace FracturedRefrain.Common.CursedForest;
 
+// One home per pool, ridge or high branch. Only the authority tracks vacant homes.
+public sealed class ForestHabitats : ModSystem
+{
+    internal readonly Dictionary<int, ulong> VacantUntil = new();
+    public override void ClearWorld() => VacantUntil.Clear();
+}
+
 public abstract class ForestFoe : ModNPC
 {
-    protected abstract int Sprite { get; }
-    public override string LocalizationCategory => "ForestStory.NPCs";
-    public override string Texture => $"Terraria/Images/NPC_{Sprite}";
+    internal const string Art = "FracturedRefrain/Common/CursedForest/Story/Foes/";
+    public override string Texture => Art + Name;
+    public override string LocalizationCategory => "ForestFoes.NPCs";
+    protected static bool Authority => Main.netMode != NetmodeID.MultiplayerClient;
+    protected static readonly Color Sap = new(255, 97, 126);
+    protected virtual bool Cursed => true;
+    protected virtual bool Striking => false;
+    protected virtual bool Exhausted => false;
+    protected abstract int Frames { get; }
+    protected abstract int Pose { get; }
+    protected int Tick => (int)NPC.frameCounter;
 
-    // Keep the tunnel exit, tree climb, conversation and bath safe for either player.
-    private static bool Exposed(Vector2 point)
+    // ai[0..1] hold the original tile anchor, even after a charge. ai[2..3]
+    // carry the action clock and the direction locked at the start of the tell.
+    protected Vector2 Home => Feet((int)NPC.ai[0], (int)NPC.ai[1]);
+    protected int Age => (int)NPC.ai[2];
+    protected float Aim => NPC.ai[3];
+    private static Dictionary<int, ulong> VacantUntil => ModContent.GetInstance<ForestHabitats>().VacantUntil;
+
+    internal static bool Exposed(Vector2 center)
     {
-        Point tile = point.ToTileCoordinates();
-        return tile.X > West + 8 && tile.X < TunnelLeft - 8 && tile.Y >= Canopy - 38 && tile.Y < Floor &&
-            Math.Abs(tile.X - Hollow) > 10 &&
-            (tile.Y < Floor - 25 || tile.X < Root - 20 || tile.X > Mask + 17) &&
-            (Math.Abs(tile.Y - Canopy) > 14 || Math.Abs(tile.X - Altar) > 20);
+        Point p = center.ToTileCoordinates();
+        if (p.X <= West + 18 || p.X >= TunnelLeft - 20 || Math.Abs(p.X - Hollow) <= 34)
+            return false;
+        if (p.Y < Canopy + 40)
+            return p.Y > Canopy - 30 && p.X < Altar - 30;
+        return p.Y >= Floor - 40 && p.Y < PoolBottom && (p.X < Root - 29 || p.X > Mask + 31);
     }
 
     internal static void Populate()
     {
-        int type = ForestWorld.Cursed ? ModContent.NPCType<ForestShade>() : ModContent.NPCType<AmberMoth>();
+        if (!Authority || !ForestStory.Exploring)
+            return;
+
+        // Leave the approach on the right bank quiet. Both layers use the same homes.
+        bool cursed = ForestWorld.Cursed;
+        int pool = cursed ? ModContent.NPCType<ForestShade>() : ModContent.NPCType<Lilyback>();
+        int ridge = cursed ? ModContent.NPCType<BriarTusker>() : ModContent.NPCType<AmberMoth>();
+        int branch = cursed ? ModContent.NPCType<PendulumWeaver>() : ModContent.NPCType<AmberMoth>();
+
+        ReadOnlySpan<int> pools = [493, 690, 935, 1035, 1122], ridges = [650, 985];
+        foreach (int x in pools)
+            Place(pool, x, WaterLine - (cursed ? 3 : 5));
+        foreach (int x in ridges)
+            Place(ridge, x, Floor - (cursed ? 6 : 10));
+        Place(branch, 642, Canopy - (cursed ? 14 : 7));
+        Place(branch, 745, Canopy - (cursed ? 15 : 8));
+        if (!cursed)
+        {
+            // The dry return normally bypasses all three hostile habitats.
+            Place(ModContent.NPCType<AmberMoth>(), Altar - 20, Canopy - 5);
+            Place(ModContent.NPCType<AmberMoth>(), Altar + 19, Floor - 6);
+        }
+    }
+
+    private static void Place(int type, int x, int y)
+    {
+        if (ForestWorld.Cursed && VacantUntil.TryGetValue(x, out ulong until) && Main.GameUpdateCount < until)
+            return;
+        Vector2 point = Feet(x, y);
+        Player near = Nearest(point, 98 * 16);
+        if (near == null || ForestWorld.Cursed && near.WithinRange(point, 18 * 16))
+            return;
+        foreach (NPC other in Main.ActiveNPCs)
+            if (other.ModNPC is ForestFoe && other.ai[0] == x)
+                return;
+
+        int slot = NPC.NewNPC(new EntitySource_Misc("ForestHabitat"), (int)point.X, (int)point.Y, type,
+            ai0: x, ai1: y, Target: near.whoAmI);
+        if (slot < Main.maxNPCs && Main.netMode == NetmodeID.Server)
+            NetMessage.SendData(MessageID.SyncNPC, number: slot);
+    }
+
+    private static Player Nearest(Vector2 center, float radius, bool exposedOnly = false)
+    {
+        Player best = null;
+        float limit = radius * radius;
         foreach (Player player in Main.ActivePlayers)
         {
-            if (!ForestWorld.Online(player) || !Exposed(player.Center))
+            float d = Vector2.DistanceSquared(center, player.Center);
+            if (d >= limit || !ForestWorld.Online(player) || exposedOnly && !Exposed(player.Center))
                 continue;
-
-            int nearby = 0;
-            foreach (NPC npc in Main.ActiveNPCs)
-                if (npc.type == type && npc.WithinRange(player.Center, 1400))
-                    nearby++;
-            if (nearby >= 2)
-                continue;
-
-            int side = Main.rand.NextBool() ? 1 : -1;
-            for (int i = 0; i < 6; i++, side *= -1)
-            {
-                Vector2 pos = player.Center + new Vector2(side * Main.rand.Next(760, 1080), -Main.rand.Next(64, 210));
-                if (!Exposed(pos) || Collision.SolidCollision(pos - new Vector2(24, 40), 48, 40))
-                    continue;
-                int closest = Player.FindClosest(pos, 0, 0);
-                if (Main.player[closest].WithinRange(pos, 640))
-                    continue;
-
-                int slot = NPC.NewNPC(player.GetSource_Misc("ForestPatrol"), (int)pos.X, (int)pos.Y, type, Target: player.whoAmI);
-                if (slot < Main.maxNPCs && Main.netMode == NetmodeID.Server)
-                    NetMessage.SendData(MessageID.SyncNPC, number: slot);
-                break;
-            }
+            best = player;
+            limit = d;
         }
+        return best;
     }
 
     public override void SetStaticDefaults()
     {
-        Main.npcFrameCount[Type] = Main.npcFrameCount[Sprite];
+        Main.npcFrameCount[Type] = Frames;
         NPCID.Sets.DontDoHardmodeScaling[Type] = true;
+        NPCID.Sets.MPAllowedEnemies[Type] = false;
+        NPCID.Sets.NoMultiplayerSmoothingByType[Type] = Cursed;
+        NPCID.Sets.CountsAsCritter[Type] = !Cursed;
     }
 
-    public override void SetDefaults()
+    protected void Configure(int width, int height, int drawOffset, int life = 5, int damage = 0)
     {
         NPC.aiStyle = -1;
-        NPC.width = NPC.height = 38;
+        NPC.width = width;
+        NPC.height = height;
+        DrawOffsetY = drawOffset;
         NPC.noGravity = NPC.noTileCollide = true;
-        NPC.lifeMax = 1200;
-        NPC.damage = 48;
-        NPC.defense = 34;
-        NPC.knockBackResist = .4f;
+        NPC.knockBackResist = 0;
+        NPC.lifeMax = life;
+        NPC.damage = damage;
+        NPC.defense = Cursed ? 38 : 0;
+        NPC.value = Cursed ? Item.buyPrice(silver: 4) : 0;
+        NPC.friendly = NPC.dontTakeDamage = !Cursed;
+        NPC.chaseable = Cursed;
         NPC.HitSound = SoundID.NPCHit1;
         NPC.DeathSound = SoundID.NPCDeath6;
     }
 
-    public override bool CanHitPlayer(Player target, ref int cooldownSlot) => Exposed(target.Center);
+    public override bool CheckActive() => false;
+    public override bool CanHitNPC(NPC target) => false;
+    public override bool CanHitPlayer(Player target, ref int cooldownSlot) =>
+        Striking && ForestStory.Exploring && ForestWorld.Cursed && Exposed(target.Center);
 
     public override void FindFrame(int frameHeight)
     {
-        if (++NPC.frameCounter >= 6)
-        {
-            NPC.frameCounter = 0;
-            NPC.frame.Y = (NPC.frame.Y + frameHeight) % (Main.npcFrameCount[Type] * frameHeight);
-        }
+        NPC.frameCounter++;
+        NPC.frame.Y = Pose * frameHeight;
     }
+
+    public override Color? GetAlpha(Color drawColor) => Color.Lerp(drawColor, Color.White, .23f);
 
     public override void AI()
     {
-        if (Main.netMode != NetmodeID.MultiplayerClient)
+        if (!ForestStory.Exploring || ForestWorld.Cursed != Cursed || Authority && Nearest(Home, 126 * 16) == null)
         {
-            NPC.TargetClosest();
-            if (!ForestStory.Exploring || ForestWorld.Resolved || ForestWorld.Cursed != (this is ForestShade) ||
-                !NPC.HasValidTarget || !Exposed(Main.player[NPC.target].Center) || !NPC.WithinRange(Main.player[NPC.target].Center, 1700))
-            {
-                ForestStory.Remove(NPC);
-                return;
-            }
-        }
-        if (!NPC.HasValidTarget)
+            ForestStory.Remove(NPC);
             return;
-
-        NPC.spriteDirection = NPC.direction;
-        NPC.rotation = NPC.velocity.X * .04f;
-        NPC.ai[0]++;
-        Move(Main.player[NPC.target].Center);
+        }
+        if (Age != 0)
+            NPC.ai[2]++;
+        Act();
+        if (Exhausted && Main.netMode != NetmodeID.Server && Age % 4 == 0)
+        {
+            Vector2 spark = NPC.Top + new Vector2(MathF.Sin(Age * .23f) * 21, -14);
+            Dust.NewDustPerfect(spark, DustID.TintableDustLighted, -Vector2.UnitY, 0,
+                new Color(255, 215, 105), 1.45f).noGravity = true;
+        }
     }
 
-    protected abstract void Move(Vector2 target);
-}
+    protected abstract void Act();
 
-public sealed class ForestShade : ForestFoe
-{
-    protected override int Sprite => NPCID.Wraith;
-    public override Color? GetAlpha(Color drawColor) => new Color(194, 140, 255, 160);
-
-    protected override void Move(Vector2 target)
+    protected Player Watch(float radius)
     {
-        Vector2 drift = new(0, MathF.Sin(NPC.ai[0] * .05f) * 48);
-        NPC.velocity = Vector2.Lerp(NPC.velocity, (target + drift - NPC.Center).SafeNormalize(Vector2.Zero) * 6.4f, .07f);
-    }
-}
-
-public sealed class AmberMoth : ForestFoe
-{
-    protected override int Sprite => NPCID.Moth;
-    public override Color? GetAlpha(Color drawColor) => Color.Lerp(drawColor, Color.Orange, .5f);
-
-    protected override void Move(Vector2 target)
-    {
-        int phase = (int)NPC.ai[0] % 144;
-        if (phase < 94)
+        if (!Authority)
+            return null;
+        Player target = Nearest(NPC.Center, radius, Cursed);
+        if (target != null && NPC.target != target.whoAmI)
         {
-            Vector2 perch = target + new Vector2(-NPC.direction * 120, -130);
-            NPC.velocity = Vector2.Lerp(NPC.velocity, (perch - NPC.Center).SafeNormalize(Vector2.Zero) * 7f, .08f);
-        }
-        else if (phase < 114)
-        {
-            NPC.velocity *= .88f;
-            if (Main.netMode != NetmodeID.Server)
-                Lighting.AddLight(NPC.Center, .95f, .52f, .06f);
-        }
-        else if (phase == 114 && Main.netMode != NetmodeID.MultiplayerClient)
-        {
-            NPC.velocity = (target - NPC.Center).SafeNormalize(Vector2.UnitY) * 10f;
+            NPC.target = target.whoAmI;
             NPC.netUpdate = true;
         }
+        return target;
+    }
+
+    protected void Begin(float direction)
+    {
+        NPC.ai[2] = 1;
+        NPC.ai[3] = direction;
+        NPC.netUpdate = true;
+    }
+
+    protected void Rest()
+    {
+        NPC.ai[2] = NPC.ai[3] = 0;
+        if (Authority)
+            NPC.netUpdate = true;
+    }
+
+    public override void ModifyNPCLoot(NPCLoot npcLoot)
+    {
+        if (Cursed)
+            npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<MapleDrop>(), 2));
+    }
+
+    // The whole body opens up. Minions and piercing projectiles benefit too.
+    public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers)
+    {
+        if (Exhausted)
+            modifiers.FinalDamage *= 1.3f;
+    }
+
+    public override void OnKill()
+    {
+        if (Authority && Cursed)
+            VacantUntil[(int)NPC.ai[0]] = Main.GameUpdateCount + 60 * 75;
+    }
+
+    public override void HitEffect(NPC.HitInfo hit)
+    {
+        if (Main.netMode == NetmodeID.Server)
+            return;
+        for (int i = 0; i < (NPC.life <= 0 ? 18 : 2); i++)
+            Dust.NewDustDirect(NPC.position, NPC.width, NPC.height, DustID.TintableDustLighted,
+                hit.HitDirection, -1, 50, Sap, 1.2f).noGravity = true;
     }
 }

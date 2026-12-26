@@ -10,16 +10,15 @@ namespace FracturedRefrain.Common.CursedForest;
 
 public abstract class ForestResident : ModNPC
 {
-    protected abstract int Sprite { get; }
     protected abstract bool Present { get; }
     protected virtual bool TurnAway => false;
     public override string LocalizationCategory => "ForestStory.NPCs";
-    public override string Texture => $"Terraria/Images/NPC_{Sprite}";
+    public override string Texture => "FracturedRefrain/Common/CursedForest/Story/" + Name;
     protected static string Line(string key) => Language.GetTextValue("Mods.FracturedRefrain.ForestStory." + key);
 
     public override void SetStaticDefaults()
     {
-        Main.npcFrameCount[Type] = Main.npcFrameCount[Sprite];
+        Main.npcFrameCount[Type] = this is ForestMaskedMan or ForestBranch or ForestHeart ? 1 : 2;
         NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers { Hide = true });
     }
 
@@ -34,6 +33,12 @@ public abstract class ForestResident : ModNPC
         DrawOffsetY = -4;
     }
 
+    public override void FindFrame(int frameHeight)
+    {
+        if (Main.npcFrameCount[Type] > 1)
+            NPC.frame.Y = (Main.GameUpdateCount + (uint)NPC.whoAmI * 37) % 194 < 8 ? frameHeight : 0;
+    }
+
     public override bool CheckActive() => false;
     public override bool CanChat() => Present;
 
@@ -46,13 +51,14 @@ public abstract class ForestResident : ModNPC
         }
 
         NPC.TargetClosest();
+        if (Main.netMode != NetmodeID.Server && this is ForestEcho or ForestKeeper or ForestSeer)
+            Lighting.AddLight(NPC.Center, .38f, .55f, .48f);
         NPC.spriteDirection = TurnAway ? -NPC.direction : NPC.direction;
     }
 }
 
 public sealed class ForestMaskedMan : ForestResident
 {
-    protected override int Sprite => NPCID.CultistBoss;
     protected override bool Present => ForestStory.Exploring && !ForestWorld.Slain;
 
     public override void SetDefaults()
@@ -113,7 +119,6 @@ public sealed class ForestMaskedMan : ForestResident
 
 public sealed class ForestSeer : ForestResident
 {
-    protected override int Sprite => NPCID.Wizard;
     protected override bool Present => FirmamentPort.Active || ForestWorld.Active && ForestWorld.Resolved;
     protected override bool TurnAway => ForestWorld.Active && ForestWorld.Rescued;
 
@@ -132,7 +137,6 @@ public sealed class ForestSeer : ForestResident
 
 public sealed class ForestVillager : ForestResident
 {
-    protected override int Sprite => NPCID.WitchDoctor;
     protected override bool Present => ForestWorld.Active && ForestWorld.Resolved;
     protected override bool TurnAway => ForestWorld.Rescued;
     public override string GetChat() => Line(TurnAway ? "Scent" : "Welcome");
@@ -140,7 +144,6 @@ public sealed class ForestVillager : ForestResident
 
 public sealed class ForestEcho : ForestResident
 {
-    protected override int Sprite => NPCID.RuneWizard;
     protected override bool Present => ForestStory.Exploring && !ForestWorld.Resolved && ForestWorld.Cursed;
     public override string GetChat() => Line(NPC.ai[0] == 0 ? "EchoBelow" : "EchoAbove");
     public override Color? GetAlpha(Color drawColor) => new Color(180, 150, 255, 140);
@@ -148,7 +151,20 @@ public sealed class ForestEcho : ForestResident
 
 public sealed class ForestKeeper : ForestResident
 {
-    protected override int Sprite => NPCID.Dryad;
     protected override bool Present => ForestStory.RootVisible;
     public override string GetChat() => Line(NPC.ai[0] == 0 ? "KeeperBelow" : "KeeperAbove");
+}
+
+public sealed class ForestWeaver : ForestResident
+{
+    protected override bool Present => ForestWorld.Active && ForestWorld.Resolved;
+    protected override bool TurnAway => ForestWorld.Rescued;
+    public override string GetChat() => Line(TurnAway ? "WeaverSilent" : "Weaver");
+}
+
+public sealed class ForestBoatman : ForestResident
+{
+    protected override bool Present => ForestWorld.Active && ForestWorld.Resolved;
+    protected override bool TurnAway => ForestWorld.Rescued;
+    public override string GetChat() => Line(TurnAway ? "BoatmanSilent" : "Boatman");
 }

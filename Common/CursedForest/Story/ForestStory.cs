@@ -17,12 +17,15 @@ public sealed class ForestStory : ModSystem
         if (Main.netMode == NetmodeID.MultiplayerClient || !Exploring || Main.GameUpdateCount % 15 != 0)
             return;
 
+        ForestFoe.Populate();
         if (!ForestWorld.Slain)
             Place<ForestMaskedMan>(Feet(Mask));
         if (ForestWorld.Resolved)
         {
             Place<ForestSeer>(Feet(Village));
-            Place<ForestVillager>(Feet(Village + 20));
+            Place<ForestVillager>(Feet(Village + 73));
+            Place<ForestWeaver>(Feet(Village + 29, Floor - 10));
+            Place<ForestBoatman>(Feet(Village - 46));
             return;
         }
 
@@ -40,9 +43,6 @@ public sealed class ForestStory : ModSystem
             for (int i = 0; i < ForestBranch.Count; i++)
                 Place<ForestBranch>(Feet(Root + (i - 1) * 6), i);
         }
-
-        if (Main.GameUpdateCount % 300 == 0)
-            ForestFoe.Populate();
     }
 
     internal static void Place<T>(Vector2 feet, int index = 0) where T : ModNPC
@@ -110,12 +110,11 @@ public sealed class ForestStory : ModSystem
 public sealed class EmeraldLeaf : ModItem
 {
     public override string LocalizationCategory => "ForestStory.Items";
-    public override string Texture => $"Terraria/Images/Item_{ItemID.BambooLeaf}";
+    public override string Texture => "FracturedRefrain/Common/CursedForest/Story/EmeraldLeaf";
 
     public override void SetDefaults()
     {
         Item.width = Item.height = 24;
         Item.rare = ItemRarityID.Lime;
-        Item.color = new Color(120, 255, 206);
     }
 }

@@ -10,7 +10,6 @@ namespace FracturedRefrain.Common.CursedForest;
 
 public sealed class ForestHeart : ForestResident
 {
-    protected override int Sprite => NPCID.Plantera;
     protected override bool Present => ForestStory.RootVisible;
     public override bool CanChat() => false;
 
@@ -18,14 +17,18 @@ public sealed class ForestHeart : ForestResident
     {
         base.SetDefaults();
         NPC.width = NPC.height = 52;
-        NPC.scale = .65f;
+        NPC.scale = .85f;
     }
 
     public override void AI()
     {
         base.AI();
         if (Main.netMode != NetmodeID.Server && Present)
-            Lighting.AddLight(NPC.Center, .67f, .16f, .36f);
+        {
+            float beat = .5f + .5f * System.MathF.Cos(Main.GlobalTimeWrappedHourly * 5);
+            NPC.scale = .82f + .07f * beat;
+            Lighting.AddLight(NPC.Center, .79f + beat * .4f, .27f, .32f);
+        }
     }
 }
 
@@ -34,7 +37,6 @@ public sealed class ForestHeart : ForestResident
 public sealed class ForestBranch : ForestResident
 {
     internal const int Count = 3;
-    protected override int Sprite => NPCID.PlanterasHook;
     protected override bool Present => ForestWorld.Active && !ForestWorld.Resolved;
     private bool Visible => ForestStory.RootVisible && NPC.ai[1] == 0;
     public override bool CanChat() => false;
@@ -103,14 +105,14 @@ public sealed class ForestBranch : ForestResident
             return false;
 
         Vector2 stem = Feet(Root, Floor - 5) - NPC.Center;
-        float angle = stem.ToRotation() - MathHelper.PiOver2;
-        Texture2D vine = TextureAssets.Chain26.Value;
-        for (float distance = 0; distance < stem.Length(); distance += 16)
-            spriteBatch.Draw(vine, NPC.Center - screenPos + Vector2.Normalize(stem) * distance, null,
-                Color.Lerp(drawColor, Color.White, .5f), angle, vine.Size() / 2, 1f, SpriteEffects.None, 0);
+        Vector2 basePoint = NPC.Center - screenPos;
+        Vector2 bend = basePoint + stem * .55f + (stem.X == 0 ? Vector2.UnitX * 11 : Vector2.UnitY * 16);
+        Color bark = Color.Lerp(drawColor, Color.White, .58f);
+        ForestPuppet.Cable(spriteBatch, basePoint, bend, .94f, bark);
+        ForestPuppet.Cable(spriteBatch, bend, basePoint + stem, .72f, bark);
 
         Texture2D knot = TextureAssets.Npc[Type].Value;
-        spriteBatch.Draw(knot, NPC.Center - screenPos, NPC.frame, Color.White, angle,
+        spriteBatch.Draw(knot, NPC.Center - screenPos, NPC.frame, Color.White, 0,
             NPC.frame.Size() / 2, 1f, SpriteEffects.None, 0);
         return false;
     }

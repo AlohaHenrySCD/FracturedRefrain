@@ -3,6 +3,10 @@ Items.EmeraldLeaf: {
     Tooltip: "An arcade token from the masked man. A faint pulse runs through its veins."
 }
 NPCs: {
+    ForestShade.DisplayName: "Drowned Shade"
+    AmberMoth.DisplayName: "Amber Moth"
+    ForestWeaver.DisplayName: "Bell Weaver"
+    ForestBoatman.DisplayName: "Old Ferryman"
     ForestMaskedMan.DisplayName: "◇□※…▧"
     ForestSeer.DisplayName: "Village Seer"
     ForestVillager.DisplayName: "Village Watcher"
@@ -10,8 +14,6 @@ NPCs: {
     ForestKeeper.DisplayName: "Grove Keeper"
     ForestHeart.DisplayName: "Root of the Curse"
     ForestBranch.DisplayName: "Binding Bough (cut with an axe)"
-    ForestShade.DisplayName: "Drowned Shade"
-    AmberMoth.DisplayName: "Amber Moth"
 }
 Warning: "◇□※…▧ (speaking starts a battle)"
 Tension: "(Every branch draws taut.)"
@@ -27,3 +29,7 @@ Silence: "(The seer covers his nose and mouth. He won't say a word.)"
 Invite: "You've finally killed him. Did he ask you to take him with you?\n...Take my token to the port. It's time I left, too."
 Return: "Carry my token to the port and I'll find my way there. If you've lost yours, take another."
 Harbor: "Thank you for bringing me here. When the wind blows through the masts, I can almost hear his last words."
+Weaver: "When we fled here we had no language in common. They showed me how to weave a sail. I showed them how to tie feathers to the bells."
+WeaverSilent: "(She catches your scent and hides a child’s little mask in her skirt.)"
+Boatman: "Only the last crossing stayed with me. Seventeen of us in one boat. None looked back to see who pushed us off."
+BoatmanSilent: "(He lays his oar across his knees and looks away.)"

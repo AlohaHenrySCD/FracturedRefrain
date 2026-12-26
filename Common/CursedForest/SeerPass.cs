@@ -1,5 +1,4 @@
 using System.IO;
-using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -13,12 +12,11 @@ public sealed class SeerPass : ModItem
 {
     private string origin = "";
     public override string LocalizationCategory => "CursedForest.Items";
-    public override string Texture => $"Terraria/Images/Item_{ItemID.GoldenKey}";
+    public override string Texture => "FracturedRefrain/Common/CursedForest/SeerPass";
     public override void SetDefaults()
     {
         Item.width = Item.height = 24;
         Item.rare = ItemRarityID.Cyan;
-        Item.color = new Color(186, 241, 255);
     }
 
     public override void SaveData(TagCompound tag) => tag["Origin"] = origin;

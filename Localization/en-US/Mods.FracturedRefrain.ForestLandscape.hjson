@@ -1,7 +1,54 @@
 Tiles: {
 	ForestBark.MapEntry: Cursebound Bark
+	ForestRind.MapEntry: Furrowed Bark
+	ForestMaple.MapEntry: Gilded Maple
+	ForestSumac.MapEntry: Crimson Sumac
+	ForestDuff.MapEntry: Autumn Leaf Litter
+	ForestLoam.MapEntry: Woodland Loam
+	ForestShale.MapEntry: Dusk Shale
+	ForestTimber.MapEntry: Cedar Timber
+	ForestRuins.MapEntry: Timeworn Stone
+	ForestGlaze.MapEntry: Celadon Shingles
+	ForestThatch.MapEntry: Copperleaf Thatch
+	ForestOpal.MapEntry: Moonstone
+	ForestDeck.MapEntry: Vinewood Walkway
 	ForestVine.MapEntry: Vine Ladder
+	ForestStay.MapEntry: Braided Stay
+	ForestPole.MapEntry: Carved Pillar
 	ForestLantern.MapEntry: Wayfinder Lantern
+	ForestFern.MapEntry: Frond Cluster
+	ForestSpore.MapEntry: Glowcaps
+	ForestLily.MapEntry: Water Lily
+	ForestReed.MapEntry: Marsh Reeds
+	ForestSnag.MapEntry: Fallen Timber
+	ForestMantle.MapEntry: Cascading Leaves
+	ForestIvy.MapEntry: Lantern Ivy
+	ForestBracket.MapEntry: Cedar Brace
+	ForestIdol.MapEntry: Marsh Guardian
+	ForestHearth.MapEntry: Ember Bowl
+	ForestGable.MapEntry: Antler Finial
+	ForestBanner.MapEntry: Woodland Banner
+	ForestWindow.MapEntry: Honeyglass Window
+	ForestRosette.MapEntry: Wellspring Rose Window
+	ForestFeast.MapEntry: Woodland Feast
+	ForestLoom.MapEntry: Pattern Loom
+	ForestCupboard.MapEntry: Herb Cabinet
+	ForestCot.MapEntry: Woven Cot
+	ForestEffigy.MapEntry: Horned Effigy
+	ForestShield.MapEntry: Spear and Shield
+	ForestPalm.MapEntry: Painted Handprint
+	ForestTangle.MapEntry: Hanging Roots
+	ForestFrieze.MapEntry: Painted Frieze
 }
 
-Walls.ForestHeartwood.MapEntry: Ancient Heartwood
+Walls: {
+	ForestHeartwood.MapEntry: Ancient Heartwood
+	ForestOldGrowth.MapEntry: Old Growth
+	ForestHaze.MapEntry: Dusky Foliage
+	ForestLeaves.MapEntry: Amber Canopy
+	ForestMud.MapEntry: Violet Silt
+	ForestPlanks.MapEntry: Cedar Paneling
+	ForestPlaster.MapEntry: Ochre Plaster
+	ForestMasonry.MapEntry: Shadow Stone
+	ForestNacre.MapEntry: Mother of Pearl
+}

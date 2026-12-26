@@ -33,12 +33,17 @@ public sealed class ForestWorld : ModSystem
     internal static bool Rescued => ending == Ending.Rescue;
     internal static bool Invited { get; private set; }
 
-    public override void Load() => PacketHandler.Register(PacketType.ForestConversation, ReceiveTalk);
+    public override void Load()
+    {
+        PacketHandler.Register(PacketType.ForestConversation, ReceiveTalk);
+        PacketHandler.Register(PacketType.ForestChime, ForestChimes.Receive);
+    }
 
     public override void ClearWorld()
     {
         ending = Ending.None;
         ParentId = null;
+        ForestChimes.Ringing = 0;
         Fighting = Invited = seerInPort = false;
         Array.Clear(Carriers);
     }
@@ -47,7 +52,10 @@ public sealed class ForestWorld : ModSystem
     public override void SaveWorldData(TagCompound tag)
     {
         if (Resolved)
+        {
             tag[EndingKey] = (byte)ending;
+            tag["ForestChimes"] = ForestChimes.Ringing;
+        }
         if (Invited)
             tag[InviteKey] = true;
         if (seerInPort)
@@ -60,6 +68,7 @@ public sealed class ForestWorld : ModSystem
         {
             byte value = tag.GetByte(EndingKey);
             ending = value <= (byte)Ending.Slay ? (Ending)value : Ending.None;
+            ForestChimes.Ringing = Resolved ? (byte)(tag.GetByte("ForestChimes") & 7) : (byte)0;
             Invited = Slain && tag.GetBool(InviteKey);
         }
         seerInPort = tag.GetBool(PortKey);
@@ -74,6 +83,7 @@ public sealed class ForestWorld : ModSystem
             if (Carriers[i])
                 writer.Write((byte)i);
         writer.Write(byte.MaxValue);
+        writer.Write(ForestChimes.Ringing);
     }
 
     public override void NetReceive(BinaryReader reader)
@@ -85,11 +95,12 @@ public sealed class ForestWorld : ModSystem
         Array.Clear(Carriers);
         for (byte slot = reader.ReadByte(); slot != byte.MaxValue; slot = reader.ReadByte())
             Carriers[slot] = true;
+        ForestChimes.Apply(reader.ReadByte());
         if (Active && (wasFighting != Fighting || wasResolved != Resolved))
             ForestLandscape.ApplyState();
     }
 
-    private static void Sync()
+    internal static void Sync()
     {
         if (Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.WorldData);

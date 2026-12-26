@@ -10,6 +10,7 @@ namespace FracturedRefrain.Common.CursedForest;
 
 public sealed partial class HangingMan
 {
+    internal bool ShowBar => Move != Act.Lift || Age >= 56;
     private static readonly Color Amber = new(255, 155, 53), Ivory = new(255, 242, 196);
 
     private void Effects()
@@ -41,7 +42,7 @@ public sealed partial class HangingMan
         Vector2 center = NPC.Center - screenPos;
         if (NPC.IsABestiaryIconDummy)
         {
-            ForestPuppet.DrawStanding(batch, center + Vector2.UnitY * 27, 1);
+            ForestPuppet.DrawStanding(batch, center + Vector2.UnitY * 26, 1);
             return false;
         }
 
@@ -54,10 +55,10 @@ public sealed partial class HangingMan
             Act.Farewell => 1 - Ease(t / 27f),
             _ => 1
         };
-        float scale = Move == Act.Lift ? .6f + .4f * ropes : 1;
+        float scale = Move == Act.Lift ? .45f + .55f * ropes : 1;
         if (Move == Act.Lift)
-            center.Y += 45 * (1 - scale);
-        Vector2 knot = center - Vector2.UnitY * (11 * scale);
+            center.Y += 58 * (1 - scale);
+        Vector2 knot = center - Vector2.UnitY * (18 * scale);
         if (ropes > 0)
             DrawStrands(batch, knot, ropes);
         if (Move == Act.Pull && t < Rest)
@@ -73,34 +74,93 @@ public sealed partial class HangingMan
             lag = Math.Sign(start.X - end.X) * 9 * Ease(t / (float)Warning);
         float flash = Move == Act.Pull && t >= Rest ? .34f + .14f * MathF.Sin(t * .24f) : 0;
         int facing = Move == Act.Pull ? (end.X >= start.X ? 1 : -1) : NPC.spriteDirection;
+        if (Move == Act.Pull && (t > Warning && t <= Turn || t > Return && t < Rest) ||
+            Move == Act.Inversion && t > ForestPassageRoots.Rush && t <= ForestPassageRoots.Arrive)
+        {
+            for (int k = 3; k > 0; k--)
+            {
+                Vector2 echo = PositionAt(t - k * 2) - screenPos;
+                Color dim = new Color(255, 97, 58, 0) * (.35f - k * .08f);
+                ForestPuppet.Piece(batch, 0, echo, 0, Vector2.One, dim, facing);
+                ForestPuppet.Piece(batch, Phase == 3 ? 14 : 1, echo - Vector2.UnitY * 18, 0, Vector2.One, dim, facing);
+            }
+        }
+        (Vector2 lead, Vector2 other) = Gesture(t);
+        if (Move == Act.Pull && t < Warning)
+            flash = .8f * Ease(t / (float)Warning);
         ForestPuppet.Draw(batch, center, facing, scale, lag,
-            (1 - reach) * (1 - grasp) * ropes, grasp, reach, dissolve, flash);
+            (1 - reach) * (1 - grasp) * ropes, grasp, reach, dissolve, flash, ropes, Phase, lead, other);
         if (Move == Act.Farewell && t >= Impact)
             DrawLeaves(batch, center, t - Impact);
         return false;
     }
 
+    // Shoulder and elbow angles measured outwards from the resting pose.
+    // The same local clock drives the hands and the corresponding hazards.
+    private (Vector2, Vector2) Gesture(int t)
+    {
+        float lift = Ease(t / 16f) * (1 - Ease((t - Duration + 16) / 16f));
+        Vector2 open = new Vector2(1.18f, 1.72f) * lift;
+        Vector2 folded = new Vector2(-.47f, -2.64f) * lift;
+        switch (Move)
+        {
+            case Act.Pull:
+                return (open * (1 - Ease((t - Warning) / 10f)), -open * .32f);
+            case Act.Pierce:
+                float thrust = 1 - Ease(t % WaveGap / 22f);
+                return (t / WaveGap % 2 == 0 ? open * thrust : default, t / WaveGap % 2 == 1 ? open * thrust : default);
+            case Act.Gather:
+                Vector2 embrace = Vector2.Lerp(open, folded, Ease((t - 45) / 24f));
+                return (embrace, embrace);
+            case Act.Gaze:
+                return (new Vector2(-1.04f, -3.12f) * lift, open * .65f);
+            case Act.Weave:
+                Vector2 snare = Vector2.Lerp(folded, open, Ease((t - 30) / 16f) * (1 - Ease((t - 60) / 72f)));
+                return (snare, snare);
+            case Act.Tide:
+                return (open * (1 + .65f * MathF.Sin(t * .15f)), open * (1 - .65f * MathF.Sin(t * .15f)));
+            case Act.Inversion:
+                return (open, open);
+            default:
+                return default;
+        }
+    }
+
     private void DrawStrands(SpriteBatch batch, Vector2 knot, float tension)
     {
         float clock = Main.GlobalTimeWrappedHourly;
-        int count = Phase == 1 ? 38 : 56;
-        for (int i = 0; i < count; i++)
+        // Group the tethers into uneven boughs, leaving gaps for the target
+        // markers. Only a taut, gold strand (DrawPull) forecasts contact.
+        int bundles = Phase == 1 ? 7 : 9;
+        for (int group = 0; group < bundles; group++)
         {
-            float angle = -3.63f + 4.12f * i / (count - 1);
-            Vector2 tether = angle.ToRotationVector2() * (1700 + i % 4 * 193);
-            Vector2 joint = knot + new Vector2(i % 12 - 6, i % 7);
-            float slack = (136 + 96 * MathF.Sin(clock * 1.5f + i)) * (2 - tension);
-            Color tint = (i % 6 == 0 ? new Color(165, 78, 67) : new Color(79, 43, 69)) * (.86f * tension);
-            Vector2 prev = joint;
-            for (int j = 1; j <= 8; j++)
+            float angle = -3.52f + 3.9f * group / (bundles - 1) + .105f * MathF.Sin(9 * group);
+            Vector2 direction = angle.ToRotationVector2();
+            Vector2 side = new(-direction.Y, direction.X);
+            float wave = MathF.Sin(clock * 1.3f + group * 17);
+            float slack = (200 + 123 * wave) * (1.6f - tension * .6f);
+            Vector2 fork = knot + direction * (156 + group % 3 * 65) + side * wave * 37;
+            for (int twig = -2; twig <= 2; twig++)
             {
-                float f = j * j / 64f;
-                Vector2 next = joint + tether * f + new Vector2(13 * MathF.Sin(i + j), 4 * f * (1 - f) * slack);
-                Line(batch, prev, next, 1.5f + (i % 4) * .7f, tint);
-                if (j == 3 || j == 5)
-                    Line(batch, next, next + (angle + (i % 2 == 0 ? .42f : -.45f)).ToRotationVector2() * 42,
-                        2, tint);
-                prev = next;
+                Vector2 start = knot + side * twig * 3;
+                Vector2 tip = knot + (direction + .069f * twig * side) * 2130;
+                Vector2 control = fork + Vector2.UnitY * (slack + twig * 49) + side * (twig * 29);
+                Vector2 prev = start;
+                Color tint = (twig == 0 ? new Color(233, 159, 141) :
+                    twig == 1 ? new Color(136, 69, 80) : new Color(60, 35, 62)) * (.52f * tension);
+                for (int j = 1; j <= 10; j++)
+                {
+                    float f = j / 10f;
+                    Vector2 next = Vector2.Lerp(Vector2.Lerp(start, control, f),
+                        Vector2.Lerp(control, tip, f), f) + side * (10 * MathF.Sin(group + 4 * j + twig));
+                    if (twig == 0)
+                        ForestPuppet.Cable(batch, prev, next, .37f + .55f * (1 - f), tint);
+                    else
+                        Line(batch, prev, next, 2 + (twig + 2) * .6f, tint);
+                    if (j == 4 && twig == 0)
+                        ForestPuppet.Piece(batch, 7, next, angle + wave * .3f, new Vector2(.82f), tint);
+                    prev = next;
+                }
             }
         }
     }
@@ -157,20 +217,20 @@ public sealed partial class HangingMan
             Vector2 knuckle = palm + new Vector2(i * 29, -48 + Math.Abs(i) * 8);
             Vector2 tip = knuckle + new Vector2(-i * 17 * Ease((age + 12) / 16f), -66 + Math.Abs(i) * 11);
             Vector2 root = floor + new Vector2(i * 10, 61);
-            Color bark = new Color(91 + i * 10, 38, 61) * fade;
             Vector2 prev = root;
             for (int j = 1; j <= 8; j++)
             {
                 float f = j / 8f;
                 Vector2 next = Vector2.Lerp(root, palm, f);
                 next.X += 12 * MathF.Sin(i + 9 * f) * MathF.Sin(f * MathF.PI);
-                Line(batch, prev, next, 19, bark);
+                ForestPuppet.Cable(batch, prev, next, 1.22f, Color.White * fade);
                 Line(batch, prev, next, 2, Amber * (.55f * fade));
                 prev = next;
             }
-            Line(batch, palm, knuckle, 23, bark);
-            Line(batch, knuckle, tip, 16, bark);
-            Line(batch, knuckle, tip, 3, Amber * fade);
+            ForestPuppet.Cable(batch, palm, knuckle, 1.9f, Color.White * fade);
+            Vector2 hook = tip - knuckle;
+            ForestPuppet.Piece(batch, 11, knuckle, hook.ToRotation() + MathHelper.PiOver2,
+                new Vector2(1.45f, hook.Length() / 51f), Color.White * fade, i > 0 ? -1 : 1);
         }
     }
 
@@ -181,7 +241,7 @@ public sealed partial class HangingMan
             float angle = i * 2.4f + age * .13f;
             Vector2 p = center + new Vector2(MathF.Sin(i * 3.7f) * age * 4,
                 Math.Min(36, 14 - (4 + i * .13f) * age + age * age * .22f));
-            Line(batch, p, p + angle.ToRotationVector2() * 10, 5,
+            ForestPuppet.Piece(batch, 10, p, angle, new Vector2(.4f + i % 4 * .16f),
                 Color.Lerp(Amber, Ivory, i % 4 * .18f) * (1 - Ease((age - 24) / 12f)));
         }
     }

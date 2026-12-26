@@ -5,117 +5,76 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
-using Terraria.ModLoader;
 
 namespace FracturedRefrain.Common.CursedForest;
 
-// Projectile.Center stays at the baited point. Velocity holds the locked unit direction.
-// The negative age is the whole warning, including the harmless, emerging tip.
-public sealed class ForestThorn : ModProjectile
+public sealed class ForestThorn : ForestHazard
 {
-    private const float Reach = 1380, Width = 30;
-    private const int Withdraw = 29, Finish = 46;
-    private int Age => (int)Projectile.ai[2];
+    private const float Reach = 1560, Width = 34;
+    protected override int Finish => 41;
     private Vector2 Root => Projectile.Center - Projectile.velocity * (Reach / 2);
     private float Length => Age < 0 ? Math.Max(0, 18 + Age) * 4 :
-        MathHelper.Lerp(72, Reach, Math.Min(1, Age / 14f)) * Math.Min(1, (Finish - Age) / (float)(Finish - Withdraw));
-
-    private bool Attached => (uint)Projectile.ai[0] < Main.maxNPCs &&
-        Main.npc[(int)Projectile.ai[0]] is { active: true, ModNPC: HangingMan boss } &&
-        boss.HoldsThorns(Projectile.ai[1]);
-
-    public override string Texture => $"Terraria/Images/Projectile_{ProjectileID.WoodenArrowFriendly}";
-    public override string LocalizationCategory => "ForestBattle.Projectiles";
-
-    public override void SetStaticDefaults() => ProjectileID.Sets.DrawScreenCheckFluff[Type] = (int)Reach;
-
-    public override void SetDefaults()
-    {
-        Projectile.width = Projectile.height = 10;
-        Projectile.aiStyle = -1;
-        Projectile.hostile = Projectile.ignoreWater = Projectile.netImportant = true;
-        Projectile.tileCollide = false;
-        Projectile.penetrate = -1;
-        Projectile.timeLeft = 130;
-    }
-
-    public override bool ShouldUpdatePosition() => false;
-    public override bool? CanCutTiles() => false;
-    public override bool? CanDamage() => Age >= 0 && Age < Finish && Attached ? null : false;
+        MathHelper.Lerp(72, Reach, Math.Min(1, Age / 13f)) * (1 - Ease((Age - 26) / 15f));
 
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
-        float at = 0;
-        return Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(),
-            Root, Root + Projectile.velocity * Length, Width, ref at);
+        Vector2 tip = Root + Projectile.velocity * Length;
+        Vector2 neck = tip - Projectile.velocity * Math.Min(Length, 45);
+        return Hits(targetHitbox, Root, neck, Width) || Hits(targetHitbox, neck, tip, 16);
     }
 
-    public override void AI()
+    protected override void Effects()
     {
-        Projectile.ai[2]++;
-        if (Age >= Finish || (!Attached && Main.netMode != NetmodeID.MultiplayerClient))
-        {
-            Projectile.Kill();
-            return;
-        }
-        if (Age == 0 && Main.netMode != NetmodeID.MultiplayerClient)
-            Projectile.netUpdate = true;
-        if (Main.netMode == NetmodeID.Server || !Attached)
-            return;
         if (Age == -22)
             SoundEngine.PlaySound(SoundID.Grass with { Pitch = -.6f }, Projectile.Center);
-        if (Age == 1)
+        if (Age == 0)
             SoundEngine.PlaySound(SoundID.Item71 with { Volume = .65f, Pitch = -.35f }, Projectile.Center);
-        if (Age is > 0 and <= 14)
+        if (Age is > 0 and <= 13)
             Dust.NewDustPerfect(Root + Projectile.velocity * Length, DustID.WoodFurniture,
                 -Projectile.velocity * 8).noGravity = true;
     }
 
-    public override bool PreDraw(ref Color lightColor)
+    protected override void Draw(SpriteBatch batch, Texture2D texture, Vector2 center)
     {
-        if (Main.netMode == NetmodeID.Server || !Attached || Age >= Finish)
-            return false;
-        SpriteBatch batch = Main.spriteBatch;
         Vector2 root = Root - Main.screenPosition;
         Vector2 dir = Projectile.velocity, side = new(-dir.Y, dir.X);
         Color sap = new(255, 97, 126), edge = new(255, 225, 176);
         if (Age < 0)
         {
-            float tight = Math.Clamp(1 + Age / 52f, 0, 1);
+            float tight = Math.Clamp(1 + Age / 42f, 0, 1);
             Vector2 far = root + dir * Reach;
             ForestInk.Line(batch, root, far, Width, sap * (.09f + tight * .15f));
             ForestInk.Guide(batch, root, far, sap, tight);
             ForestInk.Line(batch, root + side * 28, root - side * 28, 5, edge);
         }
-        float length = Length;
-        if (length <= 0)
-            return false;
-        Vector2 tip = root + dir * length;
-        Vector2 neck = tip - dir * Math.Min(length, 43);
-        ForestInk.Line(batch, root, neck, Width + 4, new Color(44, 16, 39));
-        ForestInk.Line(batch, root, neck, Width, new Color(147, 48, 69));
-        ForestInk.Line(batch, root, neck, Width - 8, new Color(73, 31, 50));
-        ForestInk.Line(batch, root - side * 11, neck - side * 11, 3, sap);
-        for (int i = 0; i < 8; i++)
-        {
-            Vector2 a = Vector2.Lerp(neck, tip, i / 8f);
-            Vector2 b = Vector2.Lerp(neck, tip, (i + 1) / 8f);
-            ForestInk.Line(batch, a, b, Width - 3.8f * i, sap);
-        }
-        ForestInk.Line(batch, neck, tip, 3, edge);
-        for (int i = 1; i * 46 < length - 42; i++)
-        {
-            Vector2 b = tip - dir * (i * 46);
-            Vector2 offset = side * (i % 2 == 0 ? 1 : -1);
-            ForestInk.Line(batch, b - dir * 32, b + offset * 11, 4, sap);
-            ForestInk.Line(batch, b - dir * 9 + offset * 8, b + dir * 18 + offset * 17, 3, edge);
-        }
-        return false;
+        ForestInk.Bough(batch, texture, root, dir, Length, Color.White);
     }
 }
 
 internal static class ForestInk
 {
+    // Both branch sheets have a seamless stem above a spearhead, pointing right.
+    internal static void Bough(SpriteBatch batch, Texture2D texture, Vector2 root, Vector2 direction,
+        float length, Color tint, int skip = 0)
+    {
+        if (length <= 0)
+            return;
+        int step = texture.Width, row = texture.Height / 2;
+        float angle = direction.ToRotation();
+        Vector2 origin = new(0, row / 2f);
+        for (int offset = 0; offset < length - step;)
+        {
+            int width = Math.Min(step - skip, (int)MathF.Ceiling(length - step - offset));
+            batch.Draw(texture, root + direction * offset, new Rectangle(skip, 0, width, row), tint,
+                angle, origin, 1, SpriteEffects.None, 0);
+            offset += width;
+            skip = 0;
+        }
+        int tip = Math.Min(step, (int)MathF.Ceiling(length));
+        batch.Draw(texture, root + direction * (length - tip), new Rectangle(step - tip, row, tip, row),
+            tint, angle, origin, 1, SpriteEffects.None, 0);
+    }
+
     internal static void Line(SpriteBatch batch, Vector2 a, Vector2 b, float width, Color color)
     {
         Vector2 delta = b - a;

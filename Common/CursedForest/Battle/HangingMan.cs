@@ -10,9 +10,10 @@ using Terraria.ModLoader;
 
 namespace FracturedRefrain.Common.CursedForest;
 
+[AutoloadBossHead]
 public sealed partial class HangingMan : ModNPC
 {
-    private enum Act { Lift, Approach, Pull, Pierce, Struggle, Fall, Farewell }
+    private enum Act { Lift, Approach, Pull, Pierce, Struggle, Fall, Farewell, Gather, Gaze, Weave, Tide, Inversion }
     private Act Move => (Act)(int)NPC.ai[0];
     private int Age => (int)NPC.ai[1];
     private int Phase { get => (int)NPC.ai[2]; set => NPC.ai[2] = value; }
@@ -20,28 +21,34 @@ public sealed partial class HangingMan : ModNPC
 
     // The server picks both ends once. Even the return stroke never follows a moving target.
     private Vector2 start, end;
-    private int round; // server only
     private bool finishing;
-    private bool Exposed => Move is Act.Pull or Act.Approach or Act.Pierce;
-    private int Warning => Phase switch { 1 => 64, 2 => 54, _ => 46 };
-    private int Turn => Warning + (Phase == 3 ? 27 : 32);
-    private int Return => Turn + 12;
-    private int Rest => Return + (Phase == 3 ? 33 : 40);
-    private int WaveGap => Phase switch { 1 => 78, 2 => 65, _ => 46 };
-    private int WaveCount => Phase == 1 ? 2 : 3;
+    private bool Exposed => Move is not (Act.Lift or Act.Struggle or Act.Fall or Act.Farewell);
+    private int Warning => Phase switch { 1 => 45, 2 => 36, _ => 30 };
+    private int Turn => Warning + (Phase == 3 ? 22 : 27);
+    private int Return => Turn + 8;
+    private int Rest => Return + (Phase == 3 ? 27 : 33);
+    private const int Pursuit = 30;
+    private static int ApproachTime(float distance) => Math.Clamp((int)(distance / 34) + 10, 16, 56);
+    private int WaveGap => Phase switch { 1 => 40, 2 => 32, _ => 27 };
     private const int Impact = 56, Reclaim = 163, LiftEnd = 116, FarewellEnd = 92;
     private int Duration => Move switch
     {
         Act.Lift => LiftEnd,
-        Act.Approach => Math.Clamp((int)(Vector2.Distance(start, end) / 20) + 24, 36, 100),
-        Act.Pull => Rest + (Phase == 3 ? 32 : 52),
-        Act.Pierce => (WaveCount - 1) * WaveGap + 102,
+        Act.Approach => ApproachTime(Vector2.Distance(start, end)),
+        Act.Pull => Rest + (Phase == 3 ? 17 : 26),
+        Act.Pierce => WaveGap * 2 + 52,
+        Act.Gaze => WaveGap * 2 + 54,
+        Act.Gather => 100,
+        Act.Weave => ForestBud.Lifetime,
+        Act.Tide => 162,
+        Act.Inversion => ForestPassageRoots.Arrive + (Phase == 3 ? 34 : 18),
         Act.Struggle => 125,
         Act.Fall => Reclaim + 55,
         _ => FarewellEnd
     };
 
-    public override string Texture => $"Terraria/Images/NPC_{NPCID.CultistBoss}";
+    internal const string Art = "FracturedRefrain/Common/CursedForest/Battle/";
+    public override string Texture => Art + nameof(HangingMan);
     public override string LocalizationCategory => "ForestBattle.NPCs";
 
     public override void SetStaticDefaults()
@@ -55,16 +62,17 @@ public sealed partial class HangingMan : ModNPC
 
     public override void SetDefaults()
     {
-        NPC.width = 56;
-        NPC.height = 90;
+        NPC.width = 70;
+        NPC.height = 116;
         NPC.aiStyle = -1;
         NPC.boss = NPC.noGravity = NPC.noTileCollide = NPC.netAlways = NPC.lavaImmune = true;
         NPC.immortal = NPC.dontTakeDamage = true;
         NPC.knockBackResist = 0;
         NPC.lifeMax = 260_000;
         NPC.defense = 72;
-        NPC.damage = 108;
+        NPC.damage = 112;
         NPC.HitSound = SoundID.NPCHit7;
+        NPC.BossBar = ModContent.GetInstance<BranchboundBar>();
         if (Main.netMode != NetmodeID.Server)
             Music = MusicID.Boss4;
     }
@@ -72,8 +80,11 @@ public sealed partial class HangingMan : ModNPC
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment) =>
         NPC.lifeMax = (int)MathF.Round(NPC.lifeMax * balance);
 
-    public override void BossHeadSlot(ref int index) =>
-        index = Move == Act.Lift && Age < 56 ? -1 : NPCID.Sets.BossHeadTextures[NPCID.CultistBoss];
+    public override void BossHeadSlot(ref int index)
+    {
+        if (!ShowBar)
+            index = -1;
+    }
 
     public override bool CheckActive() => false;
     public override void BossLoot(ref int potionType) => potionType = ItemID.SuperHealingPotion;
@@ -109,7 +120,7 @@ public sealed partial class HangingMan : ModNPC
         NPC.ai[1] = 0;
         NPC.immortal = NPC.dontTakeDamage = !Exposed;
         if (!Exposed)
-            ClearThorns();
+            ClearAttacks();
         NPC.netUpdate = true;
     }
 
@@ -157,66 +168,18 @@ public sealed partial class HangingMan : ModNPC
         return ForestMap.Feet(origin, ForestMap.Floor - 2) - Vector2.UnitY * (NPC.height / 2);
     }
 
-    private void Approach(Player target)
-    {
-        NPC.target = target.whoAmI;
-        int side = round % 2 == 0 ? 1 : -1;
-        Vector2 at = target.Center + new Vector2(side * 420, -190);
-        if (at.X < (ForestMap.West + 5) * 16 || at.X > (ForestMap.East - 5) * 16)
-            at.X = target.Center.X - side * 420;
-        NPC.spriteDirection = target.Center.X < at.X ? -1 : 1;
-        Begin(Act.Approach, Air(at));
-    }
-
-    private void LockPull(Player target)
-    {
-        Vector2 aim = target.Center + target.velocity * 12 - NPC.Center;
-        Vector2 dir = aim.SafeNormalize(Vector2.UnitX);
-        Vector2 to = Air(NPC.Center + dir * Math.Clamp(aim.Length() + 330, 470, 900));
-        if (Vector2.DistanceSquared(to, NPC.Center) < 140 * 140)
-            to = Air(NPC.Center - dir * 460);
-        Begin(Act.Pull, to);
-        if (Phase == 3)
-            Thorns(0);
-    }
-
-    // Nearby partners share one set of gaps between the three parallel branches.
-    private void Thorns(int wave)
-    {
-        bool weave = Phase >= 2 && wave == 1;
-        float angle = wave switch { 0 => -.62f, 1 => 1.21f, _ => .48f };
-        Vector2 axis = angle.ToRotationVector2();
-        if (round % 2 != 0)
-            axis.X *= -1;
-        Vector2 normal = new(-axis.Y, axis.X);
-        Vector2? first = null;
-        foreach (Player p in Main.ActivePlayers)
-        {
-            if (!ForestWorld.Online(p) || !ForestMap.InArena(p.Center))
-                continue;
-            Vector2 mark = p.Center + p.velocity * 9;
-            if (first is { } other && mark.WithinRange(other, weave ? 620 : 150))
-                continue;
-            first ??= mark;
-            int count = weave ? 1 : 0;
-            for (int lane = -count; lane <= count; lane++)
-            {
-                Vector2 center = mark + normal * (lane * 222);
-                Projectile.NewProjectile(NPC.GetSource_FromAI(), center, axis,
-                    ModContent.ProjectileType<ForestThorn>(), 50, 0f, Main.myPlayer,
-                    NPC.whoAmI, Encounter, -(Phase == 1 ? 64 : 50));
-            }
-        }
-    }
-
-    private void ClearThorns()
+    private void ClearAttacks()
     {
         foreach (Projectile p in Main.ActiveProjectiles)
-            if (p.ModProjectile is ForestThorn && p.ai[0] == NPC.whoAmI && p.ai[1] == Encounter)
+            if (p.ModProjectile is ForestHazard && p.ai[0] == NPC.whoAmI && p.ai[1] == Encounter)
                 p.Kill();
+        foreach (NPC npc in Main.ActiveNPCs)
+            if (npc.ModNPC is ForestBud bud && npc.ai[0] == NPC.whoAmI && npc.ai[1] == Encounter)
+                bud.Release();
     }
 
-    internal bool HoldsThorns(float encounter) => ForestWorld.Fighting && Exposed && Encounter == encounter;
+    internal static bool Holds(int slot, float encounter) => ForestWorld.Fighting && (uint)slot < Main.maxNPCs &&
+        Main.npc[slot] is { active: true, ModNPC: HangingMan boss } && boss.Exposed && boss.Encounter == encounter;
 
     private static float Ease(float t) => MathHelper.SmoothStep(0, 1, Math.Clamp(t, 0, 1));
 
@@ -241,8 +204,21 @@ public sealed partial class HangingMan : ModNPC
                 if (t <= Turn)
                     return Vector2.Lerp(start, end, Ease((t - Warning) / (float)(Turn - Warning)));
                 return Swing(Ease((t - Return) / (float)(Rest - Return)));
+            case Act.Gather:
+                return Vector2.Lerp(start, end, Ease(t / 39f));
+            case Act.Inversion:
+                Vector2 gate = ForestPassageRoots.Point(end, -ForestPassageRoots.Run * NPC.spriteDirection);
+                return t < ForestPassageRoots.Rush
+                    ? Vector2.Lerp(start, gate, Ease(t / 45f))
+                    : ForestPassageRoots.Point(end, ForestPassageRoots.Distance(t) * NPC.spriteDirection);
             case Act.Pierce:
-                return start + Vector2.UnitY * (10 * MathF.Sin(t * .055f));
+            case Act.Gaze:
+            case Act.Tide:
+            case Act.Weave:
+                // These two anchors are refreshed between sweeps, never during damaging movement.
+                int since = t - Math.Max(0, (Age - 1) / Pursuit) * Pursuit;
+                float sweep = Math.Clamp(since / (float)Pursuit, 0, 1);
+                return Air(Vector2.Lerp(start, end, MathHelper.Lerp(sweep, Ease(sweep), .42f)));
             case Act.Struggle:
                 return Air(start + new Vector2(7 * MathF.Sin(t * .95f), 45 * MathF.Sin(t * .027f)));
             default:
@@ -281,7 +257,7 @@ public sealed partial class HangingMan : ModNPC
         Player target = FindPlayer(NPC.target);
         if (!ForestWorld.Active || !ForestWorld.Fighting || target == null)
         {
-            ClearThorns();
+            ClearAttacks();
             NPC.active = false;
             if (Main.netMode == NetmodeID.Server)
                 NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, NPC.whoAmI);
@@ -298,34 +274,30 @@ public sealed partial class HangingMan : ModNPC
             Say("Pain");
         if (Move == Act.Fall && Age == Impact + 22)
             Say("Plea");
-        if (Move == Act.Pierce && Age % WaveGap == 0 && Age / WaveGap < WaveCount)
-            Thorns(Age / WaveGap);
         // A remote client can skip NPC ticks while the old target's map section is unloaded.
-        if (Move == Act.Approach && Age % 24 == 0)
-            NPC.netUpdate = true;
-        if (Age < Duration)
-            return;
-        switch (Move)
+        if (Exposed && Age < Duration && Age % Pursuit == 0)
         {
-            case Act.Approach:
-                LockPull(target);
-                break;
-            case Act.Pull:
-                Begin(Act.Pierce, NPC.Center);
-                Thorns(0);
-                break;
-            case Act.Pierce:
-                round++;
-                Approach(FindPlayer(NPC.target + 1));
-                break;
-            default:
-                Approach(target);
-                break;
+            if (Move is Act.Pierce or Act.Gaze or Act.Weave or Act.Tide)
+            {
+                start = NPC.Center;
+                end = Orbit(target, NPC.spriteDirection, Age / Pursuit);
+            }
+            NPC.netUpdate = true;
         }
+        if (Age < Duration)
+            AttackTick(target);
+        else if (Move == Act.Approach)
+            LockPull(target);
+        else
+            NextAttack(target);
     }
 
-    public override bool CanHitPlayer(Player target, ref int cooldownSlot) =>
-        Move == Act.Pull && ((Age > Warning && Age <= Turn) || (Age > Return && Age < Rest));
+    public override bool CanHitPlayer(Player target, ref int cooldownSlot) => Move switch
+    {
+        Act.Pull => (Age > Warning && Age <= Turn) || (Age > Return && Age < Rest),
+        Act.Inversion => Age > ForestPassageRoots.Rush && Age <= ForestPassageRoots.Arrive,
+        _ => false
+    };
 
     private int NextThreshold => NPC.lifeMax / 5 * (Phase == 1 ? 3 : 1);
 
@@ -340,6 +312,7 @@ public sealed partial class HangingMan : ModNPC
     private void EnterNextPhase()
     {
         Phase++;
+        round = 0;
         if (Phase == 2)
         {
             Begin(Act.Struggle, NPC.Center);
@@ -376,7 +349,7 @@ public sealed partial class HangingMan : ModNPC
     {
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
-        ClearThorns();
+        ClearAttacks();
         ForestWorld.BossDefeated();
     }
 }

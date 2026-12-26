@@ -1,7 +1,54 @@
 Tiles: {
 	ForestBark.MapEntry: 缚咒树皮
+	ForestRind.MapEntry: 暗纹树皮
+	ForestMaple.MapEntry: 流金枫叶
+	ForestSumac.MapEntry: 绯红漆叶
+	ForestDuff.MapEntry: 秋叶土
+	ForestLoam.MapEntry: 腐殖土
+	ForestShale.MapEntry: 暮色页岩
+	ForestTimber.MapEntry: 香柏木
+	ForestRuins.MapEntry: 岁蚀石砖
+	ForestGlaze.MapEntry: 青釉瓦
+	ForestThatch.MapEntry: 铜叶瓦
+	ForestOpal.MapEntry: 月白石
+	ForestDeck.MapEntry: 藤木栈道
 	ForestVine.MapEntry: 攀树藤梯
+	ForestStay.MapEntry: 绞麻索
+	ForestPole.MapEntry: 雕花柱
 	ForestLantern.MapEntry: 引路灯
+	ForestFern.MapEntry: 蕨叶丛
+	ForestSpore.MapEntry: 夜光菌
+	ForestLily.MapEntry: 睡莲
+	ForestReed.MapEntry: 沼泽香蒲
+	ForestSnag.MapEntry: 朽木
+	ForestMantle.MapEntry: 垂叶
+	ForestIvy.MapEntry: 灯穗藤
+	ForestBracket.MapEntry: 托梁
+	ForestIdol.MapEntry: 守水石像
+	ForestHearth.MapEntry: 火盆
+	ForestGable.MapEntry: 鹿角脊饰
+	ForestBanner.MapEntry: 林民织幡
+	ForestWindow.MapEntry: 蜜色拱窗
+	ForestRosette.MapEntry: 圣泉花窗
+	ForestFeast.MapEntry: 林间餐桌
+	ForestLoom.MapEntry: 织机
+	ForestCupboard.MapEntry: 草药柜
+	ForestCot.MapEntry: 织毯矮床
+	ForestEffigy.MapEntry: 角冠木面
+	ForestShield.MapEntry: 交矛纹盾
+	ForestPalm.MapEntry: 颜料掌印
+	ForestTangle.MapEntry: 垂悬树根
+	ForestFrieze.MapEntry: 彩绘檐板
 }
 
-Walls.ForestHeartwood.MapEntry: 古树心材
+Walls: {
+	ForestHeartwood.MapEntry: 古树心材
+	ForestOldGrowth.MapEntry: 深林木墙
+	ForestHaze.MapEntry: 杜鹃红叶墙
+	ForestLeaves.MapEntry: 琥珀叶墙
+	ForestMud.MapEntry: 紫沼淤泥
+	ForestPlanks.MapEntry: 柏木护墙板
+	ForestPlaster.MapEntry: 赭色灰泥墙
+	ForestMasonry.MapEntry: 暗石砌墙
+	ForestNacre.MapEntry: 珠母石墙
+}

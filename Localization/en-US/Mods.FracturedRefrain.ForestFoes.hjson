@@ -1,0 +1,12 @@
+NPCs: {
+    BriarTusker.DisplayName: "Briar Tusker"
+    PendulumWeaver.DisplayName: "Pendulum Weaver"
+    Lilyback.DisplayName: "Lilyback Frog"
+}
+
+Projectiles.RainSpine.DisplayName: "Rain Spine"
+
+Items.MapleDrop: {
+    DisplayName: "Maple Drop"
+    Tooltip: "Medium improvements to all stats\n'The first drop to seep through a crack in the bark is always sweet.'"
+}

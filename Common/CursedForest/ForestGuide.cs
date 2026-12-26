@@ -20,7 +20,7 @@ public sealed class ForestGuide : ModSystem
 
     public override void PostUpdateEverything()
     {
-        if (!ForestWorld.Active || Main.gameMenu || Main.LocalPlayer.dead || ForestWorld.Resolved)
+        if (!ForestWorld.Active || Main.gameMenu || Main.LocalPlayer.dead)
             return;
 
         Player player = Main.LocalPlayer;
@@ -34,6 +34,13 @@ public sealed class ForestGuide : ModSystem
             return;
         }
         fighting = false;
+        if (Main.GameUpdateCount % 6 == 0)
+        {
+            ForestChimes.Beckon(player.Center);
+            DriftingMaple.Scatter();
+        }
+        if (ForestWorld.Resolved)
+            return;
         if (cursed != ForestWorld.Cursed)
         {
             cursed = ForestWorld.Cursed;
@@ -101,7 +108,7 @@ public sealed class ForestGuide : ModSystem
         }
     }
 
-    private static void Spark(Vector2 pos, Vector2 velocity, Color color)
+    internal static void Spark(Vector2 pos, Vector2 velocity, Color color)
     {
         Dust d = Dust.NewDustPerfect(pos, DustID.TintableDustLighted, velocity, 40, color, 1.35f);
         d.noGravity = true;
@@ -112,7 +119,7 @@ public sealed class ForestGuide : ModSystem
 public sealed class ForestMark : ModBuff
 {
     public override string LocalizationCategory => "CursedForest.Buffs";
-    public override string Texture => $"Terraria/Images/Buff_{BuffID.ShadowFlame}";
+    public override string Texture => "FracturedRefrain/Common/CursedForest/ForestMark";
 
     public override void SetStaticDefaults()
     {

@@ -1,0 +1,23 @@
+Tiles.ForestChimes.MapEntry: Watch Bell
+Items.OrchardWhistle: {
+    DisplayName: "Amber Owl Whistle"
+    Tooltip: "Calls a maple owlet\nStand still long enough and it will mistake you for a tree"
+}
+Buffs.OrchardOwlBuff: {
+    DisplayName: "Maple Owlet"
+    Description: "It's looking for a comfortable branch"
+}
+Projectiles.OrchardOwl.DisplayName: "Maple Owlet"
+Nest: "Check the empty nest"
+Listen: "Listen to a memory"
+Ring: "Ring the watch bell"
+Shadow0: "'First night. He promised to guard the waterway.'\nMarsh bell · The party recovers 2 extra life per second in the forest."
+Light0: "'Water came up to his chin. He pushed the very last boat our way.'\nMarsh bell · 2 extra life per second in the forest"
+Shadow1: "'Seventh night. They bound his hands to the tree. He never struggled.'\nRoot bell · The party gains 8 defense in the forest."
+Light1: "'He handed us the rope himself. Once I fall asleep, he said, don't let me in.'\nRoot bell · 8 extra defense in the forest"
+Shadow2: "'Last night. His voice in the treetops, begging us to open the gates.'\nWind bell · The party moves 15% faster in the forest."
+Light2: "'But he stood right beside me, hands clamped over his mouth. Silent.'\nWind bell · 15% extra movement speed in the forest"
+Return: "Three hoots in answer. Something glitters in a nest high at the edge of the village."
+Hint0: "A blue feather is missing. Find the old shrine at the western end of the marsh."
+Hint1: "A red feather is missing. Climb the exposed roots between the hollow and the central tree."
+Hint2: "A violet feather is missing. Seek the lookout above the canopy walk, east of the lodge."

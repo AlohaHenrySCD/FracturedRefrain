@@ -1,0 +1,12 @@
+NPCs: {
+    BriarTusker.DisplayName: "棘鬃野猪"
+    PendulumWeaver.DisplayName: "摆锤蛛"
+    Lilyback.DisplayName: "荷叶蛙"
+}
+
+Projectiles.RainSpine.DisplayName: "雨刺"
+
+Items.MapleDrop: {
+    DisplayName: "林糖"
+    Tooltip: "中幅提升所有属性\n“树皮裂开时，冒出来的第一滴总是甜的。”"
+}
