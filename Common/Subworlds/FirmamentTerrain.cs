@@ -12,7 +12,7 @@ namespace FracturedRefrain.Common.Subworlds;
 
 internal static class FirmamentTerrain
 {
-    internal const int CurrentTerrainVersion = 6;
+    internal const int CurrentTerrainVersion = 8;
     // Existing worlds retain their original envelope, even when backfilling missing sites.
     internal static int SkyTop => ShatteredFirmamentSystem.TerrainVersion >= 4 ? 500 : 0;
     internal static bool HasHiddenInteriors => ShatteredFirmamentSystem.TerrainVersion >= 5;

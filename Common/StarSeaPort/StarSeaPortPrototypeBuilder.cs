@@ -38,7 +38,9 @@ internal sealed partial class StarSeaPortPrototypeBuilder
         Top = feet.Y - 31; // Keep the shop ridge flag at local y=0.
     }
 
-    private StarSeaPortPrototypeBuilder(Point origin) => (Left, Top) = (origin.X, origin.Y);
+    private readonly PortBlueprint plan;
+    private StarSeaPortPrototypeBuilder(Point origin, PortBlueprint plan = null) =>
+        (Left, Top, this.plan) = (origin.X, origin.Y, plan);
 
     private static bool SiteClear(Rectangle site, bool empty)
     {
@@ -174,8 +176,10 @@ internal sealed partial class StarSeaPortPrototypeBuilder
         for (int dx = 0; dx < width; dx++)
             for (int dy = 0; dy < height; dy++)
             {
-                Tile t = Main.tile[Left + x + dx, Top + y + dy];
-                t.WallType = type;
+                if (plan != null)
+                    plan.Wall(new Point(Left + x + dx, Top + y + dy), type);
+                else
+                    Main.tile[Left + x + dx, Top + y + dy].WallType = type;
             }
     }
 
@@ -185,6 +189,11 @@ internal sealed partial class StarSeaPortPrototypeBuilder
         for (int dx = 0; dx < width; dx++)
             for (int dy = 0; dy < height; dy++)
             {
+                if (plan != null)
+                {
+                    plan.Block(new Point(Left + x + dx, Top + y + dy), type, slope);
+                    continue;
+                }
                 Tile t = Main.tile[Left + x + dx, Top + y + dy];
                 t.ResetToType(type);
                 t.Slope = slope;
@@ -195,6 +204,11 @@ internal sealed partial class StarSeaPortPrototypeBuilder
     private void Decor<T>(int x, int y, int alternate = 0) where T : ModTile
     {
         ushort type = (ushort)ModContent.TileType<T>();
+        if (plan != null)
+        {
+            plan.Door(new Point(Left + x, Top + y), type);
+            return;
+        }
         TileObjectData data = TileObjectData.GetTileData(type, 0);
         for (int dx = 0; dx < data.Width; dx++)
             for (int dy = 0; dy < data.Height; dy++)
@@ -411,7 +425,13 @@ internal sealed partial class StarSeaPortPrototypeBuilder
         }
     }
 
-    private void ClearBlock(int x, int y) => Main.tile[Left + x, Top + y].ClearTile();
+    private void ClearBlock(int x, int y)
+    {
+        if (plan != null)
+            plan.Block(new Point(Left + x, Top + y), 0, Solid);
+        else
+            Main.tile[Left + x, Top + y].ClearTile();
+    }
 
     private void BuildShop()
     {

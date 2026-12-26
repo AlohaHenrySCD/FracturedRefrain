@@ -173,36 +173,43 @@ internal sealed partial class StarSeaPortPrototypeBuilder
                 Block<PortTealShingleBlock>(x, y - 6, 1, 3);
             Block<PortTealShingleBlock>(x, y - 3, 1, 3);
             Block<PortTimberBeamBlock>(x, y, 1, 2);
-            if (arch > 1)
-                Wall<PortTealRoofWall>(x, y + 2, 1, arch - 1);
-            if (arch >= 12)
-                Wall<PortArchWindowWall>(x, -42, 1, 6);
+            if (arch > 11)
+                Wall<PortTealRoofWall>(x, y + 2, 1, arch - 11);
+            if (arch >= 18)
+                Wall<PortArchWindowWall>(x, -48, 1, 6);
             if (dx % 7 == 0)
-                Block<PortTimberBeamBlock>(x, y + 1, 1, arch);
+                Block<PortTimberBeamBlock>(x, y + 1, 1, Math.Max(1, arch - 10));
             if (arch >= 4)
             {
-                int rib = -32 - (arch - 4) / 2;
+                int rib = -32 - (arch * 4 / 5);
                 Block<PortTimberBeamBlock>(x, rib, 1, 2);
                 if (dx % 7 == 0)
                     Block<PortBronzeGiltBlock>(x, rib);
             }
         }
-        // A maintenance walk under the clerestory. The second rib curves
-        // down into the side piers, leaving the center high for the lights.
-        Block<PortTimberBeamBlock>(1953, -32, 75, 2);
-        Wall<PortBalustradeWall>(1955, -34, 71, 2);
+
+        // Raise the walk and its pendants together. Even the seven-row beacon
+        // ends above the top of the building area.
+        Block<PortTimberBeamBlock>(1958, -42, 65, 2);
+        Wall<PortBalustradeWall>(1961, -44, 59, 2);
         for (int x = 1962; x <= 2018; x++)
-            for (int y = -36; y < -32; y++)
+            for (int y = -46; y < -42; y++)
                 ClearBlock(x, y);
-        Decor<PortStreetLamp>(1970, -36);
-        Decor<PortStreetLamp>(2010, -36);
-        Decor<PortRopeCoilTile>(1974, -34);
-        Decor<PortLumberRackTile>(2006, -34);
+        Decor<PortStreetLamp>(1970, -46);
+        Decor<PortStreetLamp>(2010, -46);
+        Decor<PortRopeCoilTile>(1974, -44);
+        Decor<PortLumberRackTile>(2006, -44);
         for (int i = 0; i < 15; i++)
         {
-            int h = i * i / 19;
+            int h = i * i / 13;
             foreach (int dir in new[] { -1, 1 })
-                Block<PortTimberBeamBlock>(center + (20 + i) * dir, -30 + h, 1, 2);
+            {
+                int x = center + (20 + i) * dir;
+                if (x is >= 1962 and <= 1966)
+                    Wall<PortTimberWall>(x, -40 + h, 1, 3);
+                else
+                    Block<PortTimberBeamBlock>(x, -40 + h, 1, 3);
+            }
         }
         foreach (int x in new[] { 1953, 2025 })
         {
@@ -214,16 +221,16 @@ internal sealed partial class StarSeaPortPrototypeBuilder
         }
         foreach (int x in new[] { 1978, 1990, 2002 })
         {
-            int drop = x == center ? 3 : 5;
-            Chain(x, -30, drop);
-            Block<PortBronzeGiltBlock>(x - 1, -30 + drop, 3);
+            int drop = x == center ? 3 : 7;
+            Chain(x, -40, drop);
+            Block<PortBronzeGiltBlock>(x - 1, -40 + drop, 3);
             if (x == center)
-                Decor<PortStarBeaconTile>(x - 3, -29 + drop);
+                Decor<PortStarBeaconTile>(x - 3, -39 + drop);
             else
-                Decor<PortHarborLantern>(x, -29 + drop);
+                Decor<PortHarborLantern>(x, -39 + drop);
         }
         Slipway();
-        Keel();
+        KeelSupport();
         Scaffold();
     }
 
@@ -248,77 +255,45 @@ internal sealed partial class StarSeaPortPrototypeBuilder
             Wall<PortTimberWall>(x, 1, 1, 4);
     }
 
-    private void Keel()
+    private void KeelSupport()
     {
-        for (int row = 0; row < 10; row++)
+        var canvas = ShipyardCanvas.Bounds;
+        Block<PortTimberBeamBlock>(canvas.Left, 0, canvas.Width);
+        for (int x = canvas.Left; x < canvas.Right; x += 5)
+            Block<PortBronzeGiltBlock>(x, 0);
+        foreach (int x in new[] { canvas.Left, canvas.Right - 1 })
         {
-            int l = 1967 + row * row / 10;
-            int r = 2014 - row - row * row / 11;
-            Wall<PortTimberWall>(l, -15 + row, r - l + 1, 1);
-            Block<PortTimberBeamBlock>(l, -15 + row, 2);
-            Block<PortTimberBeamBlock>(r - 1, -15 + row, 2);
-            if (row is 0 or 9)
-                Block<PortTimberBeamBlock>(l, -15 + row, r - l + 1);
-            if (row == 2)
-                Block<PortBronzeGiltBlock>(l, -15 + row, r - l + 1);
+            Block<PortBronzeGiltBlock>(x, 0);
+            Wall<PortTimberWall>(x, 1, 1, 4);
+            Decor<PortBracketTile>(x == canvas.Left ? x + 1 : x - 2, 1, x == canvas.Left ? 1 : 0);
         }
-        for (int x = 1975; x <= 2005; x += 6)
-        {
-            Block<PortTimberBeamBlock>(x, -14, 1, x > 1999 ? 5 : 8);
-            Block<PortBronzeGiltBlock>(x, -14);
-        }
-        for (int x = 1976; x <= 1996; x += 10)
-        {
-            Wall<PortTimberWall>(x, -5, 2, 5);
-            if (x < 1996)
-                Decor<PortBracketTile>(x + 2, -5);
-            if (x > 1976)
-                Decor<PortBracketTile>(x - 2, -5, 1);
-        }
-        Wall<PortBalustradeWall>(1968, -17, 19, 2);
-        Decor<PortShipWheelTile>(1970, -17);
-        Decor<PortRopeCoilTile>(1975, -17);
-        Decor<PortLumberRackTile>(1980, -17);
-        Decor<PortDraftingTable>(1993, -18);
-        Decor<PortStreetLamp>(2001, -19);
-        Decor<PortRopeCoilTile>(2006, -17);
-        for (int i = 0; i < 4; i++)
-            Block<PortTimberBeamBlock>(2011 + i, -16 - i, 1, 2);
     }
 
     private void Scaffold()
     {
         foreach (int x in new[] { 1957, 1965, 2016, 2023 })
             Wall<PortTimberWall>(x, -18, 1, 18);
-        Block<PortStairPlatform>(1956, -7, 12);
-        Block<PortStairPlatform>(1956, -15, 11);
+        Block<PortStairPlatform>(1956, -7, 10);
+        Block<PortStairPlatform>(1956, -15, 10);
         Flight(1958, 0, 1, 7, false);
         Flight(1964, -7, -1, 8, false);
-        Block<PortStairPlatform>(2015, -15, 10);
-        Block<PortStairPlatform>(2013, -7, 12);
-        Flight(2022, 0, -1, 7, false);
+        Block<PortStairPlatform>(2016, -15, 9);
+        Block<PortStairPlatform>(2016, -7, 9);
+        Flight(2023, 0, -1, 7, false);
         Flight(2016, -7, 1, 8, false);
-        Block<PortTimberBeamBlock>(1962, -15, 5);
-        Block<PortTimberBeamBlock>(2015, -15, 4);
+        Block<PortTimberBeamBlock>(1962, -15, 4);
+        Block<PortTimberBeamBlock>(2016, -15, 3);
         Decor<PortLumberRackTile>(1962, -17);
         Decor<PortRopeCoilTile>(2016, -17);
-        Block<PortTimberBeamBlock>(1968, 0, 5);
-        Block<PortTimberBeamBlock>(1983, 0, 5);
-        Block<PortTimberBeamBlock>(2006, 0, 6);
-        Decor<PortDraftingTable>(1968, -3);
-        Decor<PortRopeCoilTile>(1983, -2);
-        Decor<PortLumberRackTile>(2007, -2);
-        Decor<PortStreetLamp>(2011, -4);
-        // Chain ladder to the top walk, threaded through a clear bay.
-        Block<PortStairPlatform>(1962, -32, 5);
+
+        // A continuous ladder through the western truss and both hatches.
+        Block<PortStairPlatform>(1962, -42, 5);
         for (int x = 1962; x <= 1966; x++)
-            ClearBlock(x, -31);
-        Chain(1965, -31, 16);
-        Block<PortStairPlatform>(1962, -23, 7);
-        Block<PortTimberBeamBlock>(1966, -23, 3);
-        Decor<PortRopeCoilTile>(1966, -25);
-        Decor<PortHarborLantern>(1968, -22);
-        Chain(1962, -31, 8);
-        Chain(1968, -28, 5);
+            ClearBlock(x, -41);
+        Chain(1965, -41, 26);
+        Block<PortStairPlatform>(1959, -23, 6);
+        Block<PortTimberBeamBlock>(1960, -23, 3);
+        Decor<PortRopeCoilTile>(1960, -25);
+        Decor<PortHarborLantern>(1961, -22);
     }
 }

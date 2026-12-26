@@ -14,7 +14,8 @@ public sealed class PortPrototypeCommand : ModCommand
     private const string Key = "Mods.FracturedRefrain.StarSeaPort.";
     public override CommandType Type => CommandType.World;
     public override string Command => "portproto";
-    public override string Usage => "/portproto [build|plot|full|hill|cliff|kit]";
+    public override bool IsCaseSensitive => true;
+    public override string Usage => "/portproto [build|plot|full|hill|cliff|kit|name <ship>]";
     public override string Description => Language.GetTextValue(Key + "Description");
 
     public override void Action(CommandCaller caller, string input, string[] args)
@@ -22,8 +23,14 @@ public sealed class PortPrototypeCommand : ModCommand
         if (Main.netMode == NetmodeID.MultiplayerClient || caller.Player is not { active: true, dead: false } player)
             return;
 
+        if (args.Length > 0)
+            args[0] = args[0].ToLowerInvariant();
         switch (args)
         {
+            case ["name", ..]:
+                string name = string.Join(" ", args, 1, args.Length - 1).Trim();
+                Reply(ShipyardUpgradeRegistry.Rename(player, name) ? "ShipNamed" : "ShipNameHelp", name);
+                break;
             case ["kit"]:
                 var source = new EntitySource_Misc(Command);
                 foreach (PortItem item in Mod.GetContent<PortItem>())
@@ -76,4 +83,13 @@ public sealed class PortPrototypeCommand : ModCommand
                 caller.Reply(Language.GetTextValue(Key + message, args));
         }
     }
+}
+
+public sealed class PortDockCommand : ModCommand
+{
+    public override CommandType Type => CommandType.Chat;
+    public override string Command => "portdock";
+    public override string Description => PortResident.Text("ToggleDock");
+    public override void Action(CommandCaller caller, string input, string[] args) =>
+        caller.Reply(PortView.ToggleCanvas(), Color.Wheat);
 }

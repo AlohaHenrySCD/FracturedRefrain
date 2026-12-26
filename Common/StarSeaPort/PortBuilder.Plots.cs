@@ -46,7 +46,7 @@ internal sealed partial class StarSeaPortPrototypeBuilder
         Decor<PortStarVineTile>(1709, -22);
         Decor<PortStarVineTile>(1728, -22);
 
-        var plots = new StarSeaPortPrototypeBuilder(new Point(1736, Street - 27));
+        var plots = new StarSeaPortPrototypeBuilder(new Point(1736, Street - 27), plan);
         plots.BuildPlot(true, levelExit: true);
         plots.Decor<PortBenchTile>(67, 25);
         plots.Decor<PortFlowerBoxTile>(71, 25);

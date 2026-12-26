@@ -52,4 +52,7 @@ internal enum PacketType : byte
     // 148–156 retired (archived in archive/subworlds-v1: SteelShudder).
     PortPortalRequest = 157,
     PortPortalEffect = 158,
+    PortCurrent = 159,
+    PortServiceRequest = 160,
+    PortRepairResult = 161,
 }

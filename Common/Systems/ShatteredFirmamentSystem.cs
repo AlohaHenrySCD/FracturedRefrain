@@ -118,7 +118,7 @@ public sealed class ShatteredFirmamentSystem : ModSystem
 
     public override void PostUpdateWorld()
     {
-        if (!InFirmament || Main.netMode == NetmodeID.MultiplayerClient)
+        if (!InFirmament || FirmamentPort.EndlessSea || Main.netMode == NetmodeID.MultiplayerClient)
             return;
         Liquid.skipCount++;
         if (Liquid.skipCount > 1)
@@ -271,7 +271,8 @@ public sealed class ShatteredFirmamentSystem : ModSystem
                 continue;
             }
             if ((InMainWorld && !player.ghost && player.position.Y <= Ceiling) ||
-                (InFirmament && player.position.Y >= (Main.maxTilesY - 60) * 16f))
+                (InFirmament && player.position.Y >= (Main.maxTilesY - 60) * 16f) ||
+                (FirmamentPort.EndlessSea && player.Bottom.Y >= FirmamentPort.Floor * 16f))
                 Cross(player);
         }
     }

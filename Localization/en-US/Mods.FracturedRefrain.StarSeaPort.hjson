@@ -118,3 +118,134 @@ DistrictBuilt: "Full harbor district built at ({0}, {1}), top left. Housing chec
 Blocked: "Allow space for the sky hall and face a clear {0}×{1} site away from the world edge, players, townsfolk, trees, buildings, liquids and wires."
 Built: "Harbor district built at ({0}, {1}), top left. Housing checks passed for {2}/3 rooms."
 Kit: "Dropped 999 of each of the 50 harbor materials at your feet."
+
+NPCs: {
+    PortShipwrightNPC: {
+        DisplayName: Shipwright
+        Given: Locke
+        Chat0: "The keel bed to the east is yours. Ask for a ship inspection and I’ll mark out the building area."
+        Chat1: "Join forty solid blocks, hang twenty-four tiles of sail and set a wheel on deck. Leave headroom for the skipper."
+        Chat2: "Stargazing at sea? Bring a telescope. It’s optional, but I’ll list it on the refit sheet."
+        Chat3: "Three carts of good timber from the mason, with a single white brick tucked in. For my drawings, he said."
+        Chat4: "Mind the loose thread on the loft stairs. Every time a board creaks, someone below answers with a hammer."
+        ChatUpset: "Pick your timber. I have to see whose roof needs it most."
+    }
+    PortResidentManagerNPC: {
+        DisplayName: Resident Registry Manager
+        Given: Pera
+        Chat0: "Welcome to the Resident Registry. I check for a spare room before I stamp a new neighbor’s papers."
+        Chat1: "Ask me to admit and recall residents. If nobody’s waiting to move in, I’ll call the roll and bring everyone home."
+        Chat2: "The west pier, east street and five-arch terrace are open for building. Look for the plot signs."
+        Chat3: "A door, a table, a chair, a light. Mind the back walls, too. Once the room passes I can hand over the key."
+        Chat4: "Mira keeps the doors, I keep the names. She wants to give my stamp its own pair of bronze doors so it can work from home."
+        ChatUpset: "At least the register stayed dry. Ask the master to patch up the street, then we can check the rooms again."
+    }
+    PortDoorRegistrarNPC: {
+        DisplayName: Door Registrar
+        Given: Mira
+        Chat0: "Each bronze door needs a wall and a solid threshold. Right-click each, then bring the marks to my desk."
+        Chat1: "Wrong door? Click either marked door again to clear both marks."
+        Chat2: "The master swears he stayed in the office. His boots are full of pigeon feathers from the tower."
+        Chat3: "Check for people before pulling up a door frame. If the way out breaks, wait in the hall for two seconds. I’ll send you to the plaza."
+        Chat4: "That door leads to the council. Our navigator unrolls six charts there and always leaves with one up his sleeve."
+        ChatUpset: "Check the register first. One broken door adds half a town to your walk."
+    }
+    PortMasonNPC: {
+        DisplayName: Mason and Furnisher
+        Given: Flint
+        Chat0: "Stone, timber and walls on the left. Things to sit or sleep on to the right. Fifty entries across both books."
+        Chat1: "Thirty-six tiles on the west pier. For a sunrise view, try the east lots, thirty-eight on the street or forty-two on the terrace."
+        Chat2: "Locke wants another paperweight. He carved the last brick into a nameplate for a ship."
+        Chat3: "The master woke me over a glint in the plaster. It was his pocket watch."
+        Chat4: "Tested that bench by the oven all afternoon. Never heard a creak. Got three cups of tea."
+        ChatUpset: "Start with the supports. Pick your bricks or ask the master for a crew."
+    }
+    PortNavigatorNPC: {
+        DisplayName: Star Sea Navigator
+        Given: Lyra
+        Chat0: "West for red sails, market stalls and the flower walk up to the dome. East past the tea gallery and five arches for the shipyard."
+        Chat1: "Our first three stops in the Deep Dream are the Nearshore Isles, Cloudpeak and the Cold Plain. Ask about climate control before the snow line."
+        Chat2: "Then the Star Sea, the Dark Side and World's End. Six stops charted, one ship still waiting to launch."
+        Chat3: "Looking for Fer? Ask the baker on West Street. She remembers every sweet tooth and knows Barnaby’s stitching."
+        Chat4: "Right-click the Firmament Debug Prism to get home. Fly to the main world's ceiling through the open rift or use the prism again to return."
+        ChatUpset: "I can show you the way. Watch your step on the broken stairs."
+    }
+    PortMasterNPC: {
+        DisplayName: Harbor Master
+        Given: Herbert
+        Chat0: "The plaza clock runs a little slow. The shipwright sets his hours by it. Keep that between us."
+        Chat1: "Three lots are yours to build on. My crew repairs the original streets and leaves your chests alone."
+        Chat2: "The bronze door leads to the east tower. If you're carrying tea, take the gardens."
+        Chat3: "Another key gone missing? Let me check my hat. Ah."
+        Chat4: "Chipped the plaster? I can quote you for repairs. We wait for your word before we start."
+        ChatUpset: "Public buildings or gates need attention. There’s a temporary five percent fee on civic supplies. All services remain open."
+    }
+    PortBakerNPC: {
+        DisplayName: Baker and Innkeeper
+        Given: Apricot
+        Chat0: "I know that stitching. Barnaby always loops the thread once more at the end, like the crust on my pies."
+        Chat1: "Fer used to sit by that window, ask for just a sliver and slide the empty plate back for more. Tell him to come while it's hot."
+        Chat2: "The shipwright left a drawing under his coffee. Payment or forgetfulness?"
+        Chat3: "Flint shakes out his apron at the door and the whole shop turns white. Next time bring flour, I said."
+        Chat4: "The master inspected our oven today. Half a pie vanished and the inn has an order for two barrels of ale."
+        ChatUpset: "The draught reaches the oven now. Tea first, then go see the master."
+    }
+}
+
+Materials: Stone and timber
+Furniture: Furnishings
+Registry: Door register
+Inspect: Inspect and repair
+Confirm: Pay for repairs
+Arrival: "Thousand Sails · Right-click the Firmament Debug Prism to return, or descend past the deep seabed limit."
+Minor: "Just {0} small gaps. Accidents happen. Let me know when you want them patched."
+Damage: "Found {0} gaps in the streets. Shall we look at the estimate?"
+Directions: "The register is in chat. Place two bronze doors against walls on solid ground. Right-click each free door, then register here. Click a marked door again to reset."
+Threshold: "Check the door and its center threshold first."
+Cleared: "Cleared your marks."
+Marked: "First door marked at ({0}, {1}). Right-click another free door, or click this one again to cancel."
+Ready: "Marked ({0}, {1}) ↔ ({2}, {3}). Confirm at the registrar's desk."
+Registered: "Registered ({0}, {1}) ↔ ({2}, {3})."
+Unavailable: "A door was damaged or claimed. Mark the pair again."
+Routes: "Harbor register · Fixed routes and {0} custom pairs, by upper left tile."
+Route: "Open  ({0}, {1}) ↔ ({2}, {3})"
+BrokenRoute: "Broken  ({0}, {1}) ↔ ({2}, {3})"
+RepairIntact: "Nothing to patch today. Put those coins toward tea."
+RepairQuote: "I can patch {0} tiles for {0} silver. We leave occupied spaces alone. Confirm to pay."
+RepairPaid: "Patched {0} tiles for {0} silver. Clear any obstructed gates before requesting another visit."
+RepairPoor: "You'll need {0} silver and room for change."
+RepairBlocked: "A gate is out of service but its site is occupied. Check the frame, sill and wiring. No charge."
+
+Residency: Admit and recall
+ReviewHint: "See chat for the result. I’ll admit the next applicant if there’s a room, or call everyone home if nobody’s waiting."
+VisitOffice: "{0} is waiting. Meet me under the ledger sign west of the plaza to issue the permit. Repair the office first if needed."
+NeedRoom: "{0} is waiting for a room. Build on the west pier, east street or five-arch terrace, then come back."
+NoSlot: "{0} can’t arrive yet. No permit issued. Please try again later."
+Welcome: "Permit issued for {0}. Their new home is at ({1}, {2}). Welcome to Thousand Sails!"
+Roster: "No pending applications. {0} residents in port · {1}"
+Vacant: "{0} suitable rooms free. {1} residents recalled. Build on the west pier, east street or five-arch terrace."
+ShipInspection: Canvas and inspection
+ToggleDock: "Toggle the shipbuilding outline at the east shipyard"
+YardOnly: "Use /portdock at the east shipyard."
+CanvasOn: "The 50×28 canvas is marked in five-tile intervals."
+CanvasOff: "Canvas outline hidden."
+ShipHint: "{0} See chat for the inspection. Use /portdock to toggle the outline separately. It closes when you leave the yard."
+LegacyDock: "This old dock has a prebuilt hull. Use an empty dock in a newly generated Firmament for certification."
+HullReady: "✓ Hull · {0} connected solid tiles. Passed."
+HullShort: "Hull · {0}/40 connected solid tiles. Join {1} more edge to edge."
+WheelReady: "✓ Helm · Complete wheel with room to stand."
+WheelBlocked: "Helm · Wheel installed. Fit two flat deck tiles beneath it and clear one row above, all inside the canvas."
+WheelMissing: "Helm · Place a complete Star Sea Helm inside the canvas."
+SailReady: "✓ Sail · {0} tiles of sail. Passed."
+SailShort: "Sail · {0}/24 tiles. Add {1} more tiles of Madder Sail Wall or other sail material."
+Observation: Observation equipment
+NeedTelescope: "Place a complete Brass Stargazer inside the canvas."
+UpgradeReady: "Refit installed · {0}"
+UpgradeMissing: "Optional refit · {0}. {1} Basic certification is unaffected."
+NotCertified: "Not seaworthy yet. Finish the missing work and ask for another inspection."
+ShipKept: "Inspection failed. The last certified ship and refits are still on file."
+ShipTooLarge: "This ship record is too large to sync. Reduce material variety and try again. No change to certification."
+Unnamed: Unnamed
+Certified: "“{0}” is certified seaworthy. Hull and refits recorded. In the yard, use /portproto name <ship> to name your ship."
+ShipNamed: "Your shared ship is now called “{0}”."
+ShipNameHelp: "After certification use /portproto name <ship> at the yard. Up to 24 letters, digits, spaces, hyphens, middle dots or apostrophes."

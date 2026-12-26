@@ -93,20 +93,23 @@ internal sealed partial class StarSeaPortPrototypeBuilder
         Decor<PortMooringBollardTile>(1503, -2);
         Decor<PortBenchTile>(1506, -2);
         Decor<PortStreetLamp>(1510, -4);
-        // Chart engraving and compass repair.
+        // Resident registry. Leave both door swings and the queue at the counter clear.
         Chamber(1512, 1545, -12, 0);
         Window(1516, -10, 5, 7);
         Window(1524, -9, 3, 5);
         Window(1534, -10, 7, 7);
         Wall<PortTimberWall>(1522, -11, 1, 11);
         Wall<PortTimberWall>(1532, -11, 1, 11);
-        Decor<PortShipWheelTile>(1515, -2);
-        Decor<PortChairTile>(1518, -2, 1);
-        Decor<PortDraftingTable>(1519, -3);
-        Decor<PortShadowArchTile>(1528, -4);
+        Decor<PortFlowerBoxTile>(1515, -2);
+        Decor<PortNoticeBoardTile>(1518, -2);
+        Decor<PortBookcaseTile>(1521, -4);
+        Decor<PortCounterTile>(1525, -2, 1);
         Decor<PortHarborLantern>(1529, -11);
-        Decor<PortCounterTile>(1534, -2);
+        Decor<PortBannerTile>(1532, -11);
+        Decor<PortChairTile>(1534, -2, 1);
+        Decor<PortTableTile>(1535, -2);
         Decor<PortBookcaseTile>(1539, -4);
+        Decor<PortFlowerBoxTile>(1542, -2);
         StairCourt(1546, 0, 1);
         Block<PortCorniceTrimBlock>(1562, -12, 5);
         Decor<PortStreetLamp>(1564, -4);

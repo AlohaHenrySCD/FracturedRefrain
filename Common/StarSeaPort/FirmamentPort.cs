@@ -16,6 +16,9 @@ internal static class FirmamentPort
 {
     internal const int Plaza = 1595, Street = 1048, Sea = 1054;
     internal static bool Active => SkyAiWorldSystem.InSky && ShatteredFirmamentSystem.TerrainVersion >= 6;
+    internal const int West = 340, East = 2660, Loop = 160, Floor = 1200;
+    internal static bool EndlessSea => Active && ShatteredFirmamentSystem.TerrainVersion >= 7;
+    internal static bool HasShipyard => Active && ShatteredFirmamentSystem.TerrainVersion >= 8;
     internal static readonly Point Market = new(1395, Street - 27);
     internal static readonly Point Inn = new(1380, 378), Council = new(1567, 378), Studio = new(1760, 378);
     internal static readonly Point HallDoor = new(26, 20);
@@ -39,7 +42,7 @@ internal static class FirmamentPort
 
     // Disjoint rectangles include the framing halo. The sea stops west of even
     // the westernmost legal altar. The hall band is south of all arcade shells.
-    private static readonly Rectangle Basin = new(218, 1024, 2565, 122);
+    private static readonly Rectangle Basin = new(8, 1024, 2775, 201);
     private static readonly Rectangle City = new(1132, 928, 925, 96);
     private static readonly Rectangle[] Regions = [Basin, City, HallArea(0), HallArea(1), HallArea(2)];
 
@@ -50,9 +53,17 @@ internal static class FirmamentPort
         return r;
     }
 
-    internal static bool InTown(Point p) => Active && p.X is >= 1128 and <= 2062 && p.Y is >= 920 and <= 1064;
+    internal static readonly Rectangle TownBounds = new(1128, 920, 935, 145);
+    internal static bool InTown(Point p) => Active && TownBounds.Contains(p);
 
-    private static bool Empty(Rectangle area)
+    private static bool IsDefaultV5Cloud(int x, int y, Tile t) =>
+        (y == 1170 && Math.Abs(x - 1600) <= 5 || y == 1171 && Math.Abs(x - 1600) <= 3) &&
+        t.HasTile && t.TileType == TileID.Cloud && !t.IsHalfBlock && t.Slope == SlopeType.Solid &&
+        t.WallType == WallID.None && t.LiquidAmount == 0 && !t.HasActuator &&
+        !t.RedWire && !t.BlueWire && !t.GreenWire && !t.YellowWire &&
+        t.TileColor == PaintID.None && t.WallColor == PaintID.None;
+
+    private static bool Empty(Rectangle area, bool allowV5Cloud = false)
     {
         foreach (Chest chest in Main.chest)
             if (chest != null && area.Intersects(new Rectangle(chest.x, chest.y, 2, 2)))
@@ -64,6 +75,8 @@ internal static class FirmamentPort
         for (int y = area.Top; y < area.Bottom; y++)
         {
             Tile t = Main.tile[x, y];
+            if (allowV5Cloud && IsDefaultV5Cloud(x, y, t))
+                continue;
             if (t.HasTile || t.WallType != WallID.None || t.LiquidAmount != 0 || t.HasActuator ||
                 t.RedWire || t.BlueWire || t.GreenWire || t.YellowWire || t.TileColor != PaintID.None || t.WallColor != PaintID.None)
                 return false;
@@ -78,7 +91,7 @@ internal static class FirmamentPort
         if (existing && (ShatteredFirmamentSystem.TerrainVersion != 5 || SkyAiWorldSystem.HasLegacySites ||
             GlitchAltarSystem.HasLegacyAltar || StarSeaPortProtoWorldSystem.Sites.Count > 0))
             return false;
-        if (!Array.TrueForAll(Regions, Empty))
+        if (!Array.TrueForAll(Regions, area => Empty(area, existing)))
         {
             ModContent.GetInstance<ShatteredFirmamentSystem>().Mod.Logger.Warn("Thousand Sails skipped: occupied site.");
             return false;
@@ -89,6 +102,15 @@ internal static class FirmamentPort
         var before = Array.ConvertAll(Regions, Capture);
         try
         {
+            if (existing)
+            {
+                for (int dx = -5; dx <= 5; dx++)
+                {
+                    Main.tile[1600 + dx, 1170].ClearTile();
+                    if (Math.Abs(dx) <= 3)
+                        Main.tile[1600 + dx, 1171].ClearTile();
+                }
+            }
             StarSeaPortPrototypeBuilder.BuildPort();
             BuildBasin();
             foreach (Rectangle area in Regions)
@@ -143,25 +165,31 @@ internal static class FirmamentPort
                 if (Main.tile[x, y].HasTile || Main.tile[x, y].LiquidAmount > 0)
                     throw new InvalidOperationException("Blocked plaza spawn");
         }
+        if (!Empty(ShipyardCanvas.Bounds))
+            throw new InvalidOperationException("Obstructed shipyard canvas");
         for (int x = 2010; x <= 2051; x++)
         for (int y = Sea - 4; y < Sea; y++)
             if (WorldGen.SolidTile(x, y))
                 throw new InvalidOperationException($"Blocked dock at {x},{y}");
     }
 
-    internal static readonly int[] Reefs = [486, 896, 2198, 2451, 2606];
+    // Keep landmarks and their silhouettes out of both copies of each current.
+    internal static readonly int[] Reefs = [810, 926, 2096, 2152, 2206];
 
     internal static int Bed(int x)
     {
-        int edge = Math.Min(x - 220, 2780 - x);
-        int bed = 1108 + (int)(8 * Math.Sin(x * .031) + 4 * Math.Sin(x * .092) + 2 * Math.Sin(x * .32));
-        bed = Math.Min(bed, Sea - 3 + edge);
+        double phase = x % Loop * Math.Tau / Loop;
+        double waves = 1108 + 9 * Math.Sin(phase) + 3 * Math.Cos(phase * 3) + 2 * Math.Sin(phase * 7);
+        double coast = 1108 + 8 * Math.Sin(x * .031) + 4 * Math.Sin(x * .092) + 2 * Math.Sin(x * .32);
+        double blend = Math.Clamp(Math.Min(x - 736, 2260 - x) / 64.0, 0, 1);
+        int bed = (int)(waves + (coast - waves) * blend);
         foreach (int reef in Reefs)
         {
             int dx = x - reef;
+            if (Math.Abs(dx) > 52)
+                continue;
             int rise = Math.Abs(dx) * (dx < 0 ? 4 : 3) / 5;
-            int ridge = Sea - 6 - reef % 7 + rise + (int)(1.8 * Math.Sin(dx * .53) + 2 * Math.Sin(dx * .19));
-            bed = Math.Min(bed, ridge);
+            bed = Math.Min(bed, Sea - 6 - reef % 7 + rise + (int)(1.8 * Math.Sin(dx * .53)));
         }
         return bed;
     }
@@ -169,22 +197,10 @@ internal static class FirmamentPort
     private static void BuildBasin()
     {
         ushort rock = (ushort)ModContent.TileType<PortCliffRockBlock>();
-        for (int x = 220; x <= 2780; x++)
-        {
-            int bed = Bed(x);
-            int bottom = Math.Min(1138 + (int)(4 * Math.Sin(x * .13)), Sea + 6 + Math.Min(x - 220, 2780 - x));
-            for (int y = bed; y <= bottom; y++)
+        for (int x = 10; x <= 2780; x++)
+            for (int y = Bed(x); y <= Floor + 22; y++)
                 if (!Main.tile[x, y].HasTile)
                     Main.tile[x, y].ResetToType(rock);
-            for (int y = Sea; y < bed; y++)
-            {
-                Tile t = Main.tile[x, y];
-                if (t.HasTile && Main.tileSolid[t.TileType] && !Main.tileSolidTop[t.TileType])
-                    continue;
-                t.LiquidType = LiquidID.Water;
-                t.LiquidAmount = 255;
-            }
-        }
     }
 
     private static void Frame(Rectangle area)

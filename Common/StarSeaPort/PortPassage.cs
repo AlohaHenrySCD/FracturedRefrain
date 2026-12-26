@@ -58,8 +58,15 @@ public sealed class PortPassage : ModPlayer
 
     internal static bool Use(Point door)
     {
-        if (!Partner(door, out _) || Main.LocalPlayer.GetModPlayer<PortPassage>().phase != Phase.Idle)
+        if (Main.LocalPlayer.GetModPlayer<PortPassage>().phase != Phase.Idle)
             return false;
+        if (!Partner(door, out _))
+        {
+            if (!FirmamentPort.Active)
+                return false;
+            PortServices.Request(PortServices.Action.Mark, door);
+            return true;
+        }
         if (Main.netMode == NetmodeID.SinglePlayer)
             Main.LocalPlayer.GetModPlayer<PortPassage>().Start(door);
         else
@@ -136,6 +143,8 @@ public sealed class PortPassage : ModPlayer
             }
         return true;
     }
+
+    internal static bool Usable(Point door) => Intact(door) && WorldGen.SolidTile(door.X + 1, door.Y + 4);
 
     private bool Ready() => Player.active && !Player.dead && !Player.ghost && !Player.CCed &&
         !Player.mount.Active && Player.grapCount == 0 && Player.WithinRange(source.ToWorldCoordinates(24, 32), 96f)

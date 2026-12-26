@@ -175,10 +175,11 @@ internal sealed partial class StarSeaPortPrototypeBuilder
         // Bakery below the observatory, with a tall flue rising through
         // the western terrace. The stove and its cap share a masonry axis.
         Chamber(1316, 1342, -11, 0);
-        Window(1322, -9, 4, 6);
-        Window(1330, -8, 6, 6);
+        Window(1319, -8, 4, 5);
+        Window(1327, -9, 4, 6);
+        Window(1336, -8, 3, 5);
         Decor<PortOvenTile>(1318, -3);
-        Wall<PortTimberWall>(1319, -10, 2, 7);
+        Wall<PortTimberWall>(1318, -10, 1, 7);
         Decor<PortCounterTile>(1322, -2);
         Decor<PortCounterTile>(1325, -2);
         Dining(1330, 0);
@@ -207,9 +208,9 @@ internal sealed partial class StarSeaPortPrototypeBuilder
         Observatory();
 
         Chamber(1360, 1390, -11, 0);
-        Window(1364, -8, 3, 5);
-        Window(1374, -9, 6, 6);
-        Window(1384, -8, 3, 5);
+        Window(1363, -8, 4, 5);
+        Window(1373, -9, 4, 6);
+        Window(1384, -8, 4, 5);
         Decor<PortLumberRackTile>(1362, -2);
         Decor<PortLumberRackTile>(1365, -2);
         Decor<PortShadowArchTile>(1370, -4);

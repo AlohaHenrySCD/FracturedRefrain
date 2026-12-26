@@ -11,20 +11,20 @@ internal sealed partial class StarSeaPortPrototypeBuilder
 {
     // Outdoor plans use world X and street-relative Y. The old twin houses
     // and the five-span terrace keep their prototype datum (street at row 27).
-    internal static void BuildPort()
+    internal static void BuildPort(PortBlueprint plan = null)
     {
-        var port = new StarSeaPortPrototypeBuilder(Grade);
+        var port = new StarSeaPortPrototypeBuilder(Grade, plan);
         port.Seawall(1269, 1735);
         port.Seawall(1855, 1952);
         port.WesternBasin();
         port.MarketStreet();
-        new StarSeaPortPrototypeBuilder(Market).TwinHouses();
+        new StarSeaPortPrototypeBuilder(Market, plan).TwinHouses();
         port.CentralHill();
         port.EastSlope();
         port.Shipyard();
-        new StarSeaPortPrototypeBuilder(Inn).TravellersInn();
-        new StarSeaPortPrototypeBuilder(Council).NavigationCouncil();
-        new StarSeaPortPrototypeBuilder(Studio).DesignStudio();
+        new StarSeaPortPrototypeBuilder(Inn, plan).TravellersInn();
+        new StarSeaPortPrototypeBuilder(Council, plan).NavigationCouncil();
+        new StarSeaPortPrototypeBuilder(Studio, plan).DesignStudio();
         foreach (int x in new[] { Reefs[0], Reefs[3] })
         {
             int y = Bed(x) - Street - 1;
@@ -36,7 +36,7 @@ internal sealed partial class StarSeaPortPrototypeBuilder
 
     private void Seawall(int start, int end)
     {
-        var quay = new StarSeaPortPrototypeBuilder(new Point(0, Street - 27));
+        var quay = new StarSeaPortPrototypeBuilder(new Point(0, Street - 27), plan);
         quay.Quay(start, end - start + 1);
         Block<PortQuayStoneBlock>(start, 4, end - start + 1, 4);
         for (int x = start + 2; x <= end - 7; x += 13)

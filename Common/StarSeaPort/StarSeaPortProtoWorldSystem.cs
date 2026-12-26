@@ -30,7 +30,6 @@ internal sealed class PortSite(Point shop, Point hall, bool hill = false, Point[
         shop + new Point(69, 23), hall + new Point(20, 16),
         shop + new Point(69, 14), shop + new Point(69, 5)
     ]);
-    internal float Opacity = 1f;
 }
 
 internal static class PortRegistry
@@ -58,6 +57,12 @@ internal static class PortRegistry
                     target = site.Doors[i ^ 1];
                     return true;
                 }
+        int index = FirmamentPort.Active ? PortTown.Pairs.IndexOf(source) : -1;
+        if (index >= 0)
+        {
+            target = PortTown.Pairs[index ^ 1];
+            return true;
+        }
         target = default;
         return false;
     }
@@ -130,16 +135,9 @@ public sealed class StarSeaPortProtoWorldSystem : ModSystem
 
     public override void NetReceive(BinaryReader reader)
     {
-        // WorldData is also broadcast for unrelated events. Don't flash a
-        // closed facade over a local player who is already inside the shop.
-        var opacity = new Dictionary<Point, float>();
-        foreach (PortSite site in Sites)
-            opacity[site.Shop] = site.Opacity;
         Sites.Clear();
         int count = reader.ReadInt32();
         for (int i = 0; i < count; i++)
             Restore(new Point(reader.ReadInt16(), reader.ReadInt16()), new Point(reader.ReadInt16(), reader.ReadInt16()));
-        foreach (PortSite site in Sites)
-            site.Opacity = opacity.GetValueOrDefault(site.Shop, 1f);
     }
 }
