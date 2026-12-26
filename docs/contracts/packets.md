@@ -94,10 +94,10 @@
 
 以下包都只有一个编号字节，无其他字段。两端须一起更新。
 
-- `8 FirmamentShatterRequest` 和 `9 FirmamentTravelRequest` 由客户端发往当前服务器，分别表示棱镜左键和右键。服务端从 `whoAmI` 取玩家，要求已入场、在线存活、可用物品、手持棱镜、处于主世界或旧版穹顶之外。两种请求共用 20 帧间隔。主世界左键只在尚未生成时尝试生成，子世界只重播。右键在旧版穹顶之外可直接退出；在主世界须已碎穹，当前天穹重做期间仅传送至裂口、不自动切入星海。
+- `8 FirmamentShatterRequest` 和 `9 FirmamentTravelRequest` 由客户端发往当前服务器，分别表示棱镜左键和右键。服务端从 `whoAmI` 取玩家，要求已入场、在线存活、可用物品、手持棱镜、处于主世界或旧版穹顶之外。两种请求共用 20 帧间隔。主世界左键只在尚未生成时尝试生成，子世界只重播。右键在旧版穹顶之外可直接退出；在主世界须已碎穹，由主服直接送入[天穹千帆港](../features/firmament-starsea-port.md)。
 - `10 FirmamentBurst` 由服务端广播给当前世界客户端，只重播音画。宣告走原生本地化聊天，重连只同步状态。
 - `11 FirmamentExit` 由子服单发给触底或使用棱镜的玩家。客户端仅在旧版穹顶之外响应这个包。主服通过库发起上行，返回落点、羽落和地形走原生同步。
-- WorldData 中本系统依次写三个 bool，分别为碎穹、主世界残岛已生成与子世界钢铁卫星已击杀。随后追加一个 byte 同步 `TerrainVersion`，主世界发 0，旧的三字节数据按版本 0 读取。地形版本 4 下移了天穹内容，版本 5 将街机收进顶部 500 格隐藏区。客户端按地形版本校验坐标。原有三个布尔存盘键为 `ShatteredFirmament`、`MainWorldRemnantsGenerated`、`DownedSkySatellite`，缺省 false。卫星标记不参与主世界复制，客户端和服务端须一起更新。另存服务端定位用的 int `FirmamentRiftX`，缺省 0。
+- WorldData 中本系统依次写三个 bool，分别为碎穹、主世界残岛已生成与子世界钢铁卫星已击杀。随后追加一个 byte 同步 `TerrainVersion`，主世界发 0，旧的三字节数据按版本 0 读取。地形版本 4 下移了天穹内容，版本 5 将街机收进顶部 500 格隐藏区，版本 6 增设星海、千帆港与固定门对。客户端按地形版本校验坐标。原有三个布尔存盘键为 `ShatteredFirmament`、`MainWorldRemnantsGenerated`、`DownedSkySatellite`，缺省 false。卫星标记不参与主世界复制，客户端和服务端须一起更新。另存服务端定位用的 int `FirmamentRiftX`，缺省 0。
 - 卫星 NPC ExtraAI 在破损、下轮主炮、狙击锁点与起伏相位后追加五个 float 局部角（度，从左至右），再写 float 低空狙击偏角（度）与 byte 剩余帧。主炮悬停期间保持同步的局部角。两端须一起更新。`/satellite` 走原生 World 命令，沿用 WorldData、SyncNPC 和 KillProjectile，包号与存档格式不变。
 - 双人同时触发只生成一组地形。验证错向、空包、尾随字节、未持棱镜、未碎穹右键、死亡和重复请求均不越权。核对留守者、返回者与断线重连者的地图和状态，见[碎穹](../dormant/shattered-firmament.md)。
 

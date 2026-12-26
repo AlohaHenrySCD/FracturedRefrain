@@ -21,6 +21,9 @@ public sealed class FirmamentScene : ModSceneEffect
             SkyManager.Instance[Key] = new ShatteredFirmamentSky();
     }
 
+    public override ModWaterStyle WaterStyle => Main.dedServ ? null : ModContent.GetInstance<Content.WaterStyles.StarSeaPort.StarSeaWaterStyle>();
+    public override SceneEffectPriority Priority => SceneEffectPriority.BiomeHigh;
+
     public override bool IsSceneEffectActive(Player player) =>
         ShatteredFirmamentSystem.FirmamentShattered && ShatteredFirmamentSystem.InFirmament;
 
@@ -54,6 +57,8 @@ internal sealed class ShatteredFirmamentSky : CustomSky
             return;
         float time = Main.GlobalTimeWrappedHourly;
         DrawVault(batch, time, 0.95f, false);
+        if (StarSeaPort.FirmamentPort.Active)
+            return;
         Vector2 origin = new Vector2(FirmamentTerrain.LandingX * 16, FirmamentTerrain.LandingY * 16) - Main.screenPosition;
         for (int i = -3; i <= 3; i++)
         {

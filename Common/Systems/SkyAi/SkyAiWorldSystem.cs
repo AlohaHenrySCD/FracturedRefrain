@@ -11,6 +11,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using Terraria.ObjectData;
+using Snapshot = FracturedRefrain.Common.Subworlds.TerrainTileSnapshot;
 using static FracturedRefrain.Common.Systems.SkyAi.SkyAiLayout;
 
 namespace FracturedRefrain.Common.Systems.SkyAi;
@@ -24,6 +25,24 @@ public sealed class SkyAiWorldSystem : ModSystem
     private static bool ownsData;
     public static bool SkyAiGoodWorld { get; internal set; }
     internal static bool InSky => ShatteredFirmamentSystem.InFirmament && Main.maxTilesX == 3200 && Main.maxTilesY == 1400;
+    internal static bool HasLegacySites
+    {
+        get
+        {
+            for (int i = 0; i < Kinds.Length; i++)
+            {
+                if ((built & Bit(Kinds[i])) == 0)
+                    continue;
+                if (!Legal(Centers[i]))
+                    return true;
+                Rectangle area = Protection(Centers[i]);
+                for (int j = i + 1; j < Kinds.Length; j++)
+                    if ((built & Bit(Kinds[j])) != 0 && area.Intersects(Protection(Centers[j])))
+                        return true;
+            }
+            return false;
+        }
+    }
     internal static bool HiddenArcades => InSky && FirmamentTerrain.HasHiddenInteriors;
     internal static bool IsSkyAiWorld => InSky;
     // Dormant until the redesigned sky world re-enables the four AI guardians.
@@ -297,23 +316,6 @@ public sealed class SkyAiWorldSystem : ModSystem
                 return false;
         }
         return true;
-    }
-
-    // A Tile is just a handle into the world. Keep every backing value, including unused frame bits.
-    private readonly record struct Snapshot(TileTypeData Type, WallTypeData Wall, TileWallWireStateData State,
-        LiquidData Liquid, TileWallBrightnessInvisibilityData Coatings)
-    {
-        public Snapshot(Tile t) : this(t.Get<TileTypeData>(), t.Get<WallTypeData>(), t.Get<TileWallWireStateData>(),
-            t.Get<LiquidData>(), t.Get<TileWallBrightnessInvisibilityData>()) { }
-
-        public void Restore(Tile t)
-        {
-            t.Get<TileTypeData>() = Type;
-            t.Get<WallTypeData>() = Wall;
-            t.Get<TileWallWireStateData>() = State;
-            t.Get<LiquidData>() = Liquid;
-            t.Get<TileWallBrightnessInvisibilityData>() = Coatings;
-        }
     }
 
     internal static bool IntactCore(SkyAiKind k, Point c)

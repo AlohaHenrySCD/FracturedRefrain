@@ -12,12 +12,12 @@ namespace FracturedRefrain.Common.Subworlds;
 
 internal static class FirmamentTerrain
 {
-    internal const int CurrentTerrainVersion = 5;
+    internal const int CurrentTerrainVersion = 6;
     // Existing worlds retain their original envelope, even when backfilling missing sites.
     internal static int SkyTop => ShatteredFirmamentSystem.TerrainVersion >= 4 ? 500 : 0;
     internal static bool HasHiddenInteriors => ShatteredFirmamentSystem.TerrainVersion >= 5;
-    internal static int LandingX => Main.maxTilesX / 2;
-    internal const int LandingY = 1170;
+    internal static int LandingX => ShatteredFirmamentSystem.TerrainVersion >= 6 ? StarSeaPort.FirmamentPort.Plaza : Main.maxTilesX / 2;
+    internal static int LandingY => ShatteredFirmamentSystem.TerrainVersion >= 6 ? StarSeaPort.FirmamentPort.Street : 1170;
     private static ushort Glass => (ushort)ModContent.TileType<FirmamentShardTile>();
 
     internal static bool TryBuildRemnants(out int riftX)
@@ -101,15 +101,15 @@ internal static class FirmamentTerrain
             return;
         Main.worldSurface = Main.maxTilesY + 250;
         Main.rockLayer = Main.maxTilesY + 350;
-        Main.spawnTileX = LandingX;
-        Main.spawnTileY = LandingY;
+        Main.spawnTileX = Main.maxTilesX / 2;
+        Main.spawnTileY = 1170;
         for (int dx = -5; dx <= 5; dx++)
         {
-            Put(LandingX + dx, LandingY, TileID.Cloud);
+            Put(Main.spawnTileX + dx, Main.spawnTileY, TileID.Cloud);
             if (Math.Abs(dx) <= 3)
-                Put(LandingX + dx, LandingY + 1, TileID.Cloud);
+                Put(Main.spawnTileX + dx, Main.spawnTileY + 1, TileID.Cloud);
         }
-        Frame(new Rectangle(LandingX - 5, LandingY, 11, 2));
+        Frame(new Rectangle(Main.spawnTileX - 5, Main.spawnTileY, 11, 2));
     }
 
     private static void Put(int x, int y, ushort type) => Main.tile[x, y].ResetToType(type);

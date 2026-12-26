@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using FracturedRefrain.Common.Net;
+using FracturedRefrain.Common.StarSeaPort;
 using FracturedRefrain.Common.Subworlds;
 using FracturedRefrain.Common.Visuals;
 using FracturedRefrain.Content.Items.Tools;
@@ -22,6 +23,7 @@ internal interface IFirmamentTravel
 {
     bool InMainWorld { get; }
     bool InFirmament { get; }
+    void Enter(int player);
     void Exit();
 }
 
@@ -81,11 +83,20 @@ public sealed class ShatteredFirmamentSystem : ModSystem
         if (!InFirmament || Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
-        if (existingWorld)
+        if (TerrainVersion >= FirmamentTerrain.CurrentTerrainVersion || existingWorld && TerrainVersion != 5)
             return;
-
+        if (!FirmamentPort.TryBuild(existingWorld))
+        {
+            if (!existingWorld)
+            {
+                TerrainVersion = 5;
+                FirmamentTerrain.BuildSky();
+            }
+            return;
+        }
         TerrainVersion = FirmamentTerrain.CurrentTerrainVersion;
-        FirmamentTerrain.BuildSky();
+        if (existingWorld && Main.netMode == NetmodeID.Server)
+            NetMessage.SendData(MessageID.WorldData);
     }
 
     public override void NetSend(BinaryWriter writer)
@@ -105,6 +116,18 @@ public sealed class ShatteredFirmamentSystem : ModSystem
         TerrainVersion = reader.BaseStream.Position < reader.BaseStream.Length ? reader.ReadByte() : 0;
     }
 
+    public override void PostUpdateWorld()
+    {
+        if (!InFirmament || Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+        Liquid.skipCount++;
+        if (Liquid.skipCount > 1)
+        {
+            Liquid.UpdateLiquid();
+            Liquid.skipCount = 0;
+        }
+    }
+
     public override void PostUpdatePlayers()
     {
         if (!SkyAi.SkyAiWorldSystem.HiddenArcades || Main.gameMenu && Main.netMode != NetmodeID.Server)
@@ -114,7 +137,7 @@ public sealed class ShatteredFirmamentSystem : ModSystem
         float top = FirmamentTerrain.SkyTop * 16f;
         foreach (Player player in Main.ActivePlayers)
         {
-            if (player.position.Y >= top || !SkyAi.SkyAiEncounterSystem.Online(player))
+            if (player.position.Y >= top || PortRegistry.InHall(player) || !SkyAi.SkyAiEncounterSystem.Online(player))
                 continue;
             if (player.ghost)
             {
@@ -139,7 +162,7 @@ public sealed class ShatteredFirmamentSystem : ModSystem
             !Collision.WetCollision(at, player.width, player.height) &&
             !Collision.AnyHurtingTiles(at, player.width, player.height);
 
-        // Prefer the same X, then try the spawn cloud and its surroundings.
+        // Prefer the same X, then try the spawn point and its surroundings.
         for (int y = FirmamentTerrain.SkyTop; y < FirmamentTerrain.LandingY; y++)
         {
             spot = new(player.position.X, y * 16f);
@@ -247,7 +270,8 @@ public sealed class ShatteredFirmamentSystem : ModSystem
                 traveler.Cooldown--;
                 continue;
             }
-            if (InFirmament && player.position.Y >= (Main.maxTilesY - 60) * 16f)
+            if ((InMainWorld && !player.ghost && player.position.Y <= Ceiling) ||
+                (InFirmament && player.position.Y >= (Main.maxTilesY - 60) * 16f))
                 Cross(player);
         }
     }
@@ -314,10 +338,10 @@ public sealed class ShatteredFirmamentSystem : ModSystem
             Cross(player);
         else if (!FirmamentShattered)
             Tell(player, "Sealed");
-        else if (InMainWorld && player.position.Y > 1280f)
-            Land(player);
         else if (Travel == null)
             Tell(player, "Missing");
+        else
+            Cross(player);
     }
 
     private static void Shatter()
@@ -361,7 +385,17 @@ public sealed class ShatteredFirmamentSystem : ModSystem
     private static void Cross(Player player)
     {
         player.GetModPlayer<FirmamentTraveler>().Cooldown = 120;
-        if (InFirmament)
+        if (InMainWorld)
+        {
+            int id = player.whoAmI;
+            Travel.Enter(id);
+            if (Main.netMode == NetmodeID.Server && !player.active)
+            {
+                Departures[id] = Netplay.Clients[id].Socket;
+                LeftMainServer[id] = false;
+            }
+        }
+        else if (InFirmament)
         {
             if (Main.netMode == NetmodeID.Server)
             {
@@ -418,11 +452,12 @@ public sealed class FirmamentTraveler : ModPlayer
     internal int PrismDelay;
 
     public override bool CanBeTeleportedTo(Vector2 teleportPosition, string context) =>
-        !SkyAi.SkyAiWorldSystem.HiddenArcades || teleportPosition.Y >= FirmamentTerrain.SkyTop * 16f;
+        !SkyAi.SkyAiWorldSystem.HiddenArcades || teleportPosition.Y >= FirmamentTerrain.SkyTop * 16f ||
+        PortRegistry.InHall((teleportPosition + Player.Size / 2).ToTileCoordinates());
 
     public override void PreUpdateMovement()
     {
-        if (!SkyAi.SkyAiWorldSystem.HiddenArcades)
+        if (!SkyAi.SkyAiWorldSystem.HiddenArcades || PortRegistry.InHall(Player))
             return;
         float top = FirmamentTerrain.SkyTop * 16f;
         if (Player.position.Y >= top)
@@ -431,7 +466,8 @@ public sealed class FirmamentTraveler : ModPlayer
 
     public override void PostUpdateEquips()
     {
-        if (ShatteredFirmamentSystem.InFirmament)
+        if (ShatteredFirmamentSystem.InFirmament && !PortRegistry.InHall(Player) &&
+            (!FirmamentPort.Active || Player.Center.Y < 850 * 16 || Player.Center.Y > 1140 * 16))
             Player.slowFall = true;
     }
 

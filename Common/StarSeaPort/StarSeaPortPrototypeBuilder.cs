@@ -266,7 +266,7 @@ internal sealed partial class StarSeaPortPrototypeBuilder
         Decor<PortHarborLantern>(x, 28);
     }
 
-    private void BuildPlot(bool joined)
+    private void BuildPlot(bool joined, bool levelExit = false)
     {
         // Keep x=7..44 and x=59..100 free of walls, furniture and steps.
         int start = joined ? 0 : 4;
@@ -326,7 +326,7 @@ internal sealed partial class StarSeaPortPrototypeBuilder
         Decor<PortStreetLamp>(58, 13);
         Decor<PortStreetLamp>(101, 13);
         BuildPromenade();
-        BuildPier();
+        BuildPier(levelExit);
     }
 
     private void BuildPromenade()
@@ -384,7 +384,7 @@ internal sealed partial class StarSeaPortPrototypeBuilder
             Decor<PortHarborLantern>(left + (width - 1) / 2, 19);
     }
 
-    private void BuildPier()
+    private void BuildPier(bool levelExit)
     {
         Block<PortTimberBeamBlock>(102, 27, 17);
         foreach (int x in new[] { 102, 110, 118 })
@@ -402,6 +402,8 @@ internal sealed partial class StarSeaPortPrototypeBuilder
         Decor<PortCrateTile>(114, 25);
         Decor<PortBannerTile>(117, 24, 1);
         Decor<PortStreetLamp>(118, 23);
+        if (levelExit)
+            return;
         for (int i = 0; i < 4; i++)
         {
             Block<PortStairPlatform>(119 + i, 27 + i, 1, 1, SlopeDownLeft);
@@ -578,7 +580,7 @@ internal sealed partial class StarSeaPortPrototypeBuilder
         Decor<PortBracketTile>(57, 22, 1);
     }
 
-    private void BuildTower()
+    private void BuildTower(bool tavern = false)
     {
         // Open street arcade. The two outer doorways stay clear even with cargo.
         Block<PortTimberBeamBlock>(59, 18, 24);
@@ -606,9 +608,14 @@ internal sealed partial class StarSeaPortPrototypeBuilder
             Decor<PortAwningTile>(x, 20);
             Decor<PortCrateTile>(x, 25);
         }
-        Decor<PortBracketTile>(68, 19);
-        Decor<PortBracketTile>(71, 19, 1);
-        Decor<PortBannerTile>(70, 19);
+        if (tavern)
+            Decor<PortInnSignTile>(69, 19);
+        else
+        {
+            Decor<PortBracketTile>(68, 19);
+            Decor<PortBracketTile>(71, 19, 1);
+            Decor<PortBannerTile>(70, 19);
+        }
         foreach (int x in new[] { 62, 66, 74, 78 })
             Decor<PortHarborLantern>(x, 19);
         Decor<PortPortalDoorTile>(69, 23);

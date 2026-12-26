@@ -7,7 +7,7 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using static FracturedRefrain.Common.StarSeaPort.StarSeaPortProtoWorldSystem;
+using static FracturedRefrain.Common.StarSeaPort.PortRegistry;
 
 namespace FracturedRefrain.Common.StarSeaPort;
 
@@ -123,7 +123,7 @@ public sealed class PortPassage : ModPlayer
         }
     }
 
-    private static bool Intact(Point origin)
+    internal static bool Intact(Point origin)
     {
         int type = ModContent.TileType<PortPortalDoorTile>();
         for (int x = 0; x < 3; x++)

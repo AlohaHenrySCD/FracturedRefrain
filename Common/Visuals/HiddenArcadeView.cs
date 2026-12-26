@@ -46,7 +46,7 @@ public sealed class HiddenArcadeView : ModSystem
 
     public override void ModifyScreenPosition()
     {
-        if (Main.gameMenu || !SkyAiWorldSystem.HiddenArcades)
+        if (Main.gameMenu || !SkyAiWorldSystem.HiddenArcades || StarSeaPort.PortRegistry.InHall(Main.LocalPlayer))
             return;
 
         Vector2 inset = Main.GameViewMatrix.Translation;

@@ -29,6 +29,14 @@ public sealed class ShatteredFirmamentSubworld : Subworld, IFirmamentTravel
     bool IFirmamentTravel.InMainWorld => SubworldSystem.Current == null;
     bool IFirmamentTravel.InFirmament => SubworldSystem.IsActive<ShatteredFirmamentSubworld>();
 
+    void IFirmamentTravel.Enter(int player)
+    {
+        if (Main.netMode == NetmodeID.Server)
+            SubworldSystem.MovePlayerToSubworld<ShatteredFirmamentSubworld>(player);
+        else
+            SubworldSystem.Enter<ShatteredFirmamentSubworld>();
+    }
+
     void IFirmamentTravel.Exit() => SubworldSystem.Exit();
 
     private static void Generate(GenerationProgress progress, GameConfiguration configuration)
@@ -42,7 +50,15 @@ public sealed class ShatteredFirmamentSubworld : Subworld, IFirmamentTravel
     public override void PostReadFile()
     {
         // WorldIO has restored the existing map, including player builds and mod entities.
-        SkyAiWorldSystem.EnsureSites();
+        try
+        {
+            ShatteredFirmamentSystem.BuildTerrain(existingWorld: true);
+            SkyAiWorldSystem.EnsureSites();
+        }
+        catch (System.Exception ex)
+        {
+            Mod.Logger.Warn("Could not finish optional firmament structures on load.", ex);
+        }
         base.PostReadFile();
     }
 

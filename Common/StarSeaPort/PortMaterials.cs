@@ -67,7 +67,7 @@ public abstract class PortTile : ModTile
 
     protected enum FixtureMount { Floor, Ceiling, Wall }
 
-    protected void Fixture(int width, int height, FixtureMount mount, bool mirrored = false, bool flag = false)
+    protected void Fixture(int width, int height, FixtureMount mount, bool mirrored = false, bool flag = false, bool narrowHook = false)
     {
         TileObjectData data = TileObjectData.newTile;
         data.Width = width;
@@ -81,7 +81,7 @@ public abstract class PortTile : ModTile
         if (mount == FixtureMount.Floor)
             data.AnchorBottom = new AnchorData(AnchorType.SolidTile | AnchorType.SolidWithTop, width, 0);
         else if (mount == FixtureMount.Ceiling)
-            data.AnchorTop = new AnchorData(AnchorType.SolidTile | AnchorType.SolidBottom, width, 0);
+            data.AnchorTop = new AnchorData(AnchorType.SolidTile | AnchorType.SolidBottom, narrowHook ? 1 : width, narrowHook ? width / 2 : 0);
         else
             data.AnchorWall = true;
 

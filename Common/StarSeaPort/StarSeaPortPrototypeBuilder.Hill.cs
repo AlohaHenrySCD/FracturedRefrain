@@ -88,7 +88,7 @@ internal sealed partial class StarSeaPortPrototypeBuilder
 
     // Rooms sit between load-bearing jambs. Keep both sides of every door
     // free for its open alternate, including the side facing the promenade.
-    private void RoomShell(int left, int right, int ceiling, int floor)
+    private void RoomShell(int left, int right, int ceiling, int floor, int sealedEnd = -1)
     {
         Wall<PortPlasterWall>(left + 1, ceiling + 1, right - left - 1, floor - ceiling - 1);
         Wall<PortTimberWall>(left + 1, floor - 2, right - left - 1, 2);
@@ -96,7 +96,10 @@ internal sealed partial class StarSeaPortPrototypeBuilder
         {
             Block<PortLimestoneBlock>(x, ceiling + 1, 1, floor - ceiling - 5);
             Block<PortCorniceTrimBlock>(x, floor - 4);
-            Decor<PortDoorClosed>(x, floor - 3);
+            if (x == sealedEnd)
+                Block<PortLimestoneBlock>(x, floor - 3, 1, 3);
+            else
+                Decor<PortDoorClosed>(x, floor - 3);
         }
         Decor<PortBracketTile>(left + 1, ceiling + 1);
         Decor<PortBracketTile>(right - 2, ceiling + 1, 1);

@@ -10,17 +10,18 @@ namespace FracturedRefrain.Common.StarSeaPort;
 
 // V1 stores the two origins. All rectangles and pairs are fixed offsets, so
 // the save and WorldData can't disagree about where a door goes.
-internal sealed class PortSite(Point shop, Point hall, bool hill = false)
+internal sealed class PortSite(Point shop, Point hall, bool hill = false, Point[] links = null, bool facade = false)
 {
     // A negative stored X tags the hill without changing the size of a V1 pair.
     internal bool IsHill { get; } = hill;
+    internal bool HasFacade { get; } = facade || !hill && links == null;
     internal Point StoredShop => IsHill ? new Point(-Shop.X, Shop.Y) : Shop;
     internal Point Shop { get; } = shop;
     internal Point Hall { get; } = hall;
     internal Rectangle Lower => new(Shop.X + 15, Shop.Y + 19, 35, 8);
     internal Rectangle Upper => new(Shop.X + 22, Shop.Y + 10, 23, 8);
-    internal Rectangle Inside => new(Hall.X, Hall.Y, 44, 22);
-    internal Point[] Doors { get; } = hill ?
+    internal Rectangle Inside { get; } = links == null ? new(hall.X, hall.Y, 44, 22) : new(hall.X, hall.Y, 56, 26);
+    internal Point[] Doors { get; } = links ?? (hill ?
     [
         shop + StarSeaPortPrototypeBuilder.InnDoor, hall + new Point(20, 16),
         shop + StarSeaPortPrototypeBuilder.QuayDoor, shop + StarSeaPortPrototypeBuilder.BeaconDoor
@@ -28,17 +29,25 @@ internal sealed class PortSite(Point shop, Point hall, bool hill = false)
     [
         shop + new Point(69, 23), hall + new Point(20, 16),
         shop + new Point(69, 14), shop + new Point(69, 5)
-    ];
+    ]);
     internal float Opacity = 1f;
 }
 
-public sealed class StarSeaPortProtoWorldSystem : ModSystem
+internal static class PortRegistry
 {
-    private const string Key = "PortSitesV1";
-    internal static readonly List<PortSite> Sites = new();
+    internal static bool Any => FirmamentPort.Active || StarSeaPortProtoWorldSystem.Sites.Count != 0;
 
-    public override void ClearWorld() => Sites.Clear();
-    public override void OnWorldUnload() => Sites.Clear();
+    internal static IEnumerable<PortSite> Sites
+    {
+        get
+        {
+            if (FirmamentPort.Active)
+                foreach (PortSite site in FirmamentPort.Sites)
+                    yield return site;
+            foreach (PortSite site in StarSeaPortProtoWorldSystem.Sites)
+                yield return site;
+        }
+    }
 
     internal static bool Partner(Point source, out Point target)
     {
@@ -53,14 +62,26 @@ public sealed class StarSeaPortProtoWorldSystem : ModSystem
         return false;
     }
 
-    internal static bool InHall(Player player)
+    internal static bool InHall(Player player) => InHall(player.Center.ToTileCoordinates());
+
+    internal static bool InHall(Point tile)
     {
-        Point tile = player.Center.ToTileCoordinates();
+        if (!Any)
+            return false;
         foreach (PortSite site in Sites)
             if (site.Inside.Contains(tile))
                 return true;
         return false;
     }
+}
+
+public sealed class StarSeaPortProtoWorldSystem : ModSystem
+{
+    private const string Key = "PortSitesV1";
+    internal static readonly List<PortSite> Sites = new();
+
+    public override void ClearWorld() => Sites.Clear();
+    public override void OnWorldUnload() => Sites.Clear();
 
     public override void SaveWorldData(TagCompound tag)
     {
@@ -120,14 +141,5 @@ public sealed class StarSeaPortProtoWorldSystem : ModSystem
             Restore(new Point(reader.ReadInt16(), reader.ReadInt16()), new Point(reader.ReadInt16(), reader.ReadInt16()));
         foreach (PortSite site in Sites)
             site.Opacity = opacity.GetValueOrDefault(site.Shop, 1f);
-    }
-}
-
-public sealed class PortHallSpawn : GlobalNPC
-{
-    public override void EditSpawnRate(Player player, ref int spawnRate, ref int maxSpawns)
-    {
-        if (StarSeaPortProtoWorldSystem.InHall(player))
-            maxSpawns = 0;
     }
 }

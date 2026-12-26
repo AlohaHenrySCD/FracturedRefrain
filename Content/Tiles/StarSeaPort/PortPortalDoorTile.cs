@@ -25,11 +25,11 @@ public sealed class PortPortalDoorTile : PortTile
     }
 
     public override bool HasSmartInteract(int i, int j, SmartInteractScanSettings settings) =>
-        StarSeaPortProtoWorldSystem.Partner(Origin(i, j), out _);
+        PortRegistry.Partner(Origin(i, j), out _);
 
     public override void MouseOver(int i, int j)
     {
-        if (!StarSeaPortProtoWorldSystem.Partner(Origin(i, j), out _))
+        if (!PortRegistry.Partner(Origin(i, j), out _))
             return;
         Main.LocalPlayer.noThrow = 2;
         Main.LocalPlayer.cursorItemIconEnabled = true;

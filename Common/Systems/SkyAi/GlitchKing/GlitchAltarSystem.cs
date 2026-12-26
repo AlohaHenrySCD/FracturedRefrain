@@ -27,6 +27,7 @@ public sealed class GlitchAltarSystem : ModSystem
     private const byte Full = 15;
     private static bool ownsData, recorded;
     private static Point savedCenter;
+    internal static bool HasLegacyAltar => recorded && !Legal(savedCenter);
     private static int bossType, retryDelay;
     public static bool AltarBuilt { get; private set; }
     public static Point AltarCenter { get; private set; }
