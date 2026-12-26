@@ -15,6 +15,10 @@ public sealed class PortPassage : ModPlayer
 {
     private enum Phase : byte { Idle, Opening, Arrived, Cancelled }
     private const int OpenTicks = 14, FadeTicks = 12;
+    private const int FrameTicks = 4, ArrivalPeak = 10;
+    private const int CloseTick = ArrivalPeak + 3 * FrameTicks;
+    // Style 6 skips both Main.TeleportEffect and the player's trailing dust in 1.4.4.
+    private const int PassageStyle = TeleportationStyleID.DebugTeleport;
     private Phase phase;
     private Point source;
     private Point destination;
@@ -112,10 +116,10 @@ public sealed class PortPassage : ModPlayer
             effect.Write((short)source.Y);
             effect.Send();
         }
-        else if (next != Phase.Cancelled)
+        else if (next == Phase.Opening)
         {
-            Point door = next == Phase.Arrived ? destination : source;
-            SoundEngine.PlaySound(SoundID.DoorOpen, door.ToWorldCoordinates(24, 32));
+            SoundEngine.PlaySound(SoundID.DoorOpen with { Volume = 0.6f, Pitch = -0.05f, PitchVariance = 0f },
+                source.ToWorldCoordinates(24, 32));
         }
     }
 
@@ -157,10 +161,10 @@ public sealed class PortPassage : ModPlayer
         if (Main.netMode == NetmodeID.Server)
             RemoteClient.CheckSection(Player.whoAmI, pos);
         Player.velocity = Vector2.Zero;
-        Player.Teleport(pos, TeleportationStyleID.TeleporterTile);
+        Player.Teleport(pos, PassageStyle);
         if (Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.TeleportEntity, -1, -1, null, 0, Player.whoAmI,
-                pos.X, pos.Y, TeleportationStyleID.TeleporterTile);
+                pos.X, pos.Y, PassageStyle);
         return true;
     }
 
@@ -176,6 +180,11 @@ public sealed class PortPassage : ModPlayer
             else if (age > 180)
                 phase = Phase.Idle;
         }
+        else if (phase == Phase.Arrived && age == CloseTick && Main.netMode != NetmodeID.Server)
+        {
+            SoundEngine.PlaySound(SoundID.DoorClosed with { Volume = 0.45f, Pitch = -0.07f, PitchVariance = 0f },
+                destination.ToWorldCoordinates(24, 32));
+        }
         else if (age >= FadeTicks + OpenTicks)
             phase = Phase.Idle;
     }
@@ -187,11 +196,11 @@ public sealed class PortPassage : ModPlayer
         {
             var p = player.GetModPlayer<PortPassage>();
             if (p.phase == Phase.Opening && p.source == door)
-                frame = Math.Max(frame, Math.Min(3, p.age / 4));
+                frame = Math.Max(frame, Math.Min(3, p.age / FrameTicks));
             if (p.phase == Phase.Arrived && p.destination == door)
-                frame = Math.Max(frame, Math.Max(0, 3 - Math.Abs(p.age - 10) / 4));
+                frame = Math.Max(frame, Math.Max(0, 3 - Math.Abs(p.age - ArrivalPeak) / FrameTicks));
             if (p.phase is Phase.Arrived or Phase.Cancelled && p.source == door)
-                frame = Math.Max(frame, Math.Max(0, 3 - p.age / 4));
+                frame = Math.Max(frame, Math.Max(0, 3 - p.age / FrameTicks));
         }
         return frame;
     }
