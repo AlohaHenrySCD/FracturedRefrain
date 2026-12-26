@@ -1,4 +1,5 @@
 Items: {
+    PortPortalDoor.DisplayName: "星港古铜双开门"
     PortLimestoneBlockItem.DisplayName: "港城白石砖"
     PortQuayStoneBlockItem.DisplayName: "海堤驳岸石"
     PortTealShingleBlockItem.DisplayName: "海青斜瓦"
@@ -26,6 +27,7 @@ Items: {
 }
 
 Tiles: {
+    PortPortalDoorTile.MapEntry: "星港古铜双开门"
     PortLimestoneBlock.MapEntry: "港城白石砖"
     PortQuayStoneBlock.MapEntry: "海堤驳岸石"
     PortTealShingleBlock.MapEntry: "海青斜瓦"
@@ -56,7 +58,7 @@ Walls: {
     PortBalustradeWall.MapEntry: "栗木古铜护栏墙"
 }
 
-Description: "在面前空地建造千帆港样屋，或领取整套建材"
-Blocked: "请面向 70×31 格空地，避开世界边缘、玩家、镇民、树木、建筑、液体和线路。"
-Built: "千帆港样屋已建成，左上角 ({0}, {1})。通过住房检查 {2}/2 间。"
-Kit: "已在脚下发放 24 种千帆港建材，每种 999 个。"
+Description: "在面前空地建造千帆港双楼街区，或领取整套建材"
+Blocked: "请面向 96×40 格空地，确保高空有空间建造旅人厅，避开世界边缘、玩家、镇民、树木、建筑、液体和线路。"
+Built: "千帆港双楼街区已建成，左上角 ({0}, {1})。通过住房检查 {2}/3 间。"
+Kit: "已在脚下发放 25 种千帆港建材，每种 999 个。"

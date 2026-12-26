@@ -39,7 +39,7 @@ public sealed class PortPrototypeCommand : ModCommand
             case [] or ["build"]:
                 var site = new StarSeaPortPrototypeBuilder(player);
                 if (site.TryBuild(out int homes))
-                    Reply("Built", site.Left, site.Top, homes);
+                    Reply("Built", site.Left, site.Top - 9, homes);
                 else
                     Reply("Blocked");
                 break;

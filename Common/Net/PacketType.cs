@@ -50,4 +50,6 @@ internal enum PacketType : byte
     SilverJugTransfer = 145,
     SilverJugResult = 146,
     // 148–156 retired (archived in archive/subworlds-v1: SteelShudder).
+    PortPortalRequest = 157,
+    PortPortalEffect = 158,
 }
