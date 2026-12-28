@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <BuildMod>false</BuildMod>
+    <OutputTmlReferences>true</OutputTmlReferences>
+    <TML_SDK_DIR Condition="'$(TML_SDK_DIR)' == ''">../../../tmod-ref/sdk</TML_SDK_DIR>
+  </PropertyGroup>
+  <Import Project="$(TML_SDK_DIR)/tMLMod.targets" />
+  <ItemGroup>
+    <ProjectReference Include="../../FracturedRefrain.csproj" AdditionalProperties="BuildMod=false" />
+  </ItemGroup>
+</Project>

@@ -1,5 +1,4 @@
 using System;
-using FracturedRefrain.Common.Visuals;
 using FracturedRefrain.Content.Buffs;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -8,15 +7,16 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
+using static FracturedRefrain.DrawLayers.StarterWeaponVfx;
 
 namespace FracturedRefrain.Content.Projectiles;
 
 public sealed class ClockworkPlaneMinion : ModProjectile
 {
-    private const int Period = 96;
-    private const int Stagger = 12;
-    private const int Approach = 30;
-    private const int PassEnd = Approach + 16;
+    private const int Period = 27;
+    private const int Stagger = 7;
+    private const int Approach = 12;
+    private const int PassEnd = Approach + 12;
     private const float Range = 640f;
     private ref float Tick => ref Projectile.ai[0];
     private ref float Target => ref Projectile.ai[1]; // NPC index + 1, zero when returning or idle
@@ -62,6 +62,9 @@ public sealed class ClockworkPlaneMinion : ModProjectile
     {
         if ((uint)target.realLife < Main.maxNPCs)
             Projectile.localNPCImmunity[target.realLife] = -1;
+        if (Main.netMode != NetmodeID.Server)
+            Hit(target.Hitbox.ClosestPointInRect(Projectile.Center), Projectile.velocity.ToRotation(),
+                new Color(255, 210, 122, 155));
     }
 
     public override void AI()
@@ -87,7 +90,7 @@ public sealed class ClockworkPlaneMinion : ModProjectile
         {
             NPC target = FindTarget(owner);
             if (target != null)
-                StartRun(target);
+                StartRun(target, previous);
         }
 
         if (Target != 0 && Tick <= Approach + 1)
@@ -120,29 +123,37 @@ public sealed class ClockworkPlaneMinion : ModProjectile
         int facing = Projectile.spriteDirection < 0 ? -1 : 1;
         SpriteEffects flip = facing < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
         float scale = 0.85f * Projectile.scale;
-        if (OnPass && ModVfxAssets.TryGet(ModVfxAssets.MeteorStreak, out Texture2D wake))
+        Vector2 hub = Projectile.Center + new Vector2(20 * facing, 2).RotatedBy(Projectile.rotation) * scale;
+        float visibility = Visibility(Projectile);
+        if (OnPass)
         {
-            // Anchor the dense end to each wing. A recall must never leave a stripe across the map.
+            // No position history: turns, aborted approaches and recalls cannot leave a connecting stripe.
             float span = Math.Min(54f, (Tick - Approach) * 18f);
             Vector2 forward = Projectile.velocity.SafeNormalize(Vector2.UnitX * facing);
             Vector2 normal = new(-forward.Y, forward.X);
             float heading = forward.ToRotation();
-            Vector2 origin = wake.Size() * new Vector2(0.87f, 0.5f);
+            Color wake = Course < 0 ? new Color(176, 195, 255, 128) : new Color(127, 236, 248, 128);
             for (int wing = -1; wing <= 1; wing += 2)
             {
-                Vector2 tip = center - forward * 5f + normal * (wing * 7f);
-                Main.EntitySpriteDraw(wake, tip, null, new Color(210, 236, 251, 112) * 0.58f,
-                    heading, origin, new Vector2(span / wake.Width, 9f / wake.Height), SpriteEffects.None);
+                Vector2 tip = Projectile.Center - forward * 8f + normal * (wing * 9f);
+                Streak(tip, heading, span, 13, wake * (.77f * visibility));
+                Streak(tip - forward * (span * .22f), heading, span * .76f, 6, Color.AliceBlue * (.67f * visibility));
             }
+            lightColor = Color.Lerp(lightColor, Color.White, .58f);
         }
 
         Main.EntitySpriteDraw(body, center, null, lightColor, Projectile.rotation, body.Size() / 2, scale, flip);
 
+        if (Target != 0 && Tick > Approach - 4 && Tick <= PassEnd)
+        {
+            float charge = OnPass ? .68f : (Tick - Approach + 4) * .18f;
+            Glint(hub, Projectile.rotation + MathHelper.PiOver2,
+                OnPass ? 66 : 42, 29, new Color(255, 204, 101, 115) * (charge * visibility));
+        }
         // Project the spinning blade onto a narrow ellipse around the brass nose.
-        Vector2 hub = center + new Vector2(20 * facing, 2).RotatedBy(Projectile.rotation) * scale;
         Vector2 axis = new(facing * 0.21f * MathF.Sin(rotorAngle), MathF.Cos(rotorAngle));
         float angle = Projectile.rotation + MathF.Atan2(-axis.X, axis.Y);
-        Main.EntitySpriteDraw(blade, hub, null, lightColor, angle, blade.Size() / 2,
+        Main.EntitySpriteDraw(blade, hub - Main.screenPosition, null, lightColor, angle, blade.Size() / 2,
             new Vector2(0.8f, axis.Length()) * scale, SpriteEffects.None);
         return false;
     }
@@ -189,10 +200,11 @@ public sealed class ClockworkPlaneMinion : ModProjectile
         return closest;
     }
 
-    private void StartRun(NPC target)
+    private void StartRun(NPC target, Projectile previous)
     {
-        int heading = target.Center.X < Projectile.Center.X ? -1 : 1;
-        Vector2 entry = target.Center + new Vector2(-heading * 144, -108);
+        int heading = previous != null && previous.ai[2] != 0
+            ? -Math.Sign(previous.ai[2]) : target.Center.X < Projectile.Center.X ? -1 : 1;
+        Vector2 entry = target.Center + new Vector2(-heading * 96, -66);
         bool clear = Collision.CanHitLine(target.Center, 1, 1, entry, 1, 1);
         Course = clear ? heading : 2 * heading;
         Tick = 1;
@@ -216,16 +228,16 @@ public sealed class ClockworkPlaneMinion : ModProjectile
         bool low = Math.Abs(Course) == 2;
         if (Tick <= Approach)
         {
-            Vector2 entry = npc.Center + new Vector2(-heading * 144, low ? 0 : -108);
-            Projectile.velocity = Limit((entry - Projectile.Center) / (Approach + 1 - Tick), 28f);
+            Vector2 entry = npc.Center + new Vector2(-heading * 96, low ? 0 : -66);
+            Projectile.velocity = Limit((entry - Projectile.Center) / (Approach + 1 - Tick), 58f);
             return;
         }
 
         // Commit to a straight pass. Do not turn around on contact or chase a reused NPC slot.
         Array.Clear(Projectile.localNPCImmunity);
         Vector2 forward = new(heading, 0);
-        Vector2 aim = npc.Center + Limit(npc.velocity * 8, 64f) - Projectile.Center;
-        Projectile.velocity = (low ? forward : aim.SafeNormalize(forward)) * 18f;
+        Vector2 aim = npc.Center + Limit(npc.velocity * 5, 64f) - Projectile.Center;
+        Projectile.velocity = (low ? forward : aim.SafeNormalize(forward)) * 22f;
         if (Local)
             Projectile.netUpdate = true;
     }

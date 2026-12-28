@@ -40,5 +40,11 @@ public sealed class FoundryAccess : ModSystem
     }
     public override void LoadWorldData(TagCompound tag) => learned = tag.GetByte("SeventhFoundryPatterns");
     public override void NetSend(BinaryWriter writer) => writer.Write(learned);
-    public override void NetReceive(BinaryReader reader) => learned = reader.ReadByte();
+    public override void NetReceive(BinaryReader reader)
+    {
+        byte previous = learned;
+        learned = reader.ReadByte();
+        if (Main.netMode == NetmodeID.MultiplayerClient && learned != previous)
+            Recipe.FindRecipes();
+    }
 }

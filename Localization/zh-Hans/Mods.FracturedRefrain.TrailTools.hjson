@@ -28,17 +28,12 @@ Items: {
     }
     KeeperLantern: {
         DisplayName: 守夜人提灯
-        Tooltip:
-            '''
-            手持照亮 20 格内的同伴，探看 64 格内墙后的干燥空腔
-            青光下有实地，橙光下当心踩空，左键测距并指路
-            在背包中记录地下路线，右键开关回程箭头
-            按住下键，左键放置或翻转路牌，右键重设回程起点
-            '''
+        Tooltip: "召唤照明宠物，暖光照亮前路，金光标出宝箱与矿石，青光映出空腔底部。"
     }
 }
 
 Projectiles: {
+    KeeperLight.DisplayName: 守夜人提灯
     TrailGuide.DisplayName: 游园指引
     TrailSign.DisplayName: 岔路标记
 }
@@ -52,3 +47,10 @@ Reset: "已重新放线"
 Recording: "继续放线"
 Returning: "跟着蓝箭头往回走"
 Arrived: "已到线头"
+
+Buffs: {
+    KeeperGlow: {
+        DisplayName: 守夜人提灯
+        Description: "闭园以后，也有人为你留灯。"
+    }
+}

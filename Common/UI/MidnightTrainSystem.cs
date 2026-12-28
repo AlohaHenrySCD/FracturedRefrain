@@ -20,13 +20,13 @@ public sealed partial class MidnightTrainSystem : ModSystem
     private const string Path = "FracturedRefrain/Assets/UI/MidnightTrain/";
     private const int Duration = 480;
     private enum View { Hidden, Ride, Front, Back, Unfolded }
-    private enum Action { None, Skip, Turn, Unfold, Replay, Close }
+    private enum Action { None, Paper, Skip, Turn, Unfold, Replay, Close }
 
     private Asset<Texture2D> carriage, fog, passenger, doll, ticket;
     private View view;
     private Action hovered;
     private int ticks, quietDelay;
-    private bool leftDown, showStub, overStub;
+    private bool captured, leftDown, showStub, overStub;
     private Vector2 stub;
 
     private static string Text(string key) => Language.GetTextValue("Mods.FracturedRefrain.MidnightTrain." + key);
@@ -44,7 +44,7 @@ public sealed partial class MidnightTrainSystem : ModSystem
     {
         view = View.Hidden;
         quietDelay = 0;
-        leftDown = showStub = false;
+        captured = leftDown = showStub = false;
     }
 
     private static bool CanView(Player player) =>
@@ -52,31 +52,17 @@ public sealed partial class MidnightTrainSystem : ModSystem
         !Main.drawingPlayerChat && !Main.ingameOptionsWindow && player.active && !player.dead && !player.ghost &&
         player.talkNPC < 0 && player.sign < 0 && player.chest == -1 && ShatteredFirmamentSystem.InMainWorld;
 
-    private static bool Danger(Player player)
-    {
-        if (player.immune || player.itemAnimation > 0)
-            return true;
-        foreach (NPC npc in Main.ActiveNPCs)
-            if (!npc.friendly && (npc.boss || npc.damage > 0) &&
-                player.WithinRange(npc.Center, npc.boss ? 2400 : 460))
-                return true;
-        foreach (Projectile shot in Main.ActiveProjectiles)
-            if (shot.hostile && shot.damage > 0 && player.WithinRange(shot.Center, 560))
-                return true;
-        return false;
-    }
-
     // Only when the pointer approaches one's own stopped minecart.
     internal bool HoverCart(Player player, bool pressed)
     {
         if (view != View.Hidden || quietDelay > 0 || !CanView(player) || Main.SmartInteractNPC >= 0 ||
-            Main.SmartInteractShowingGenuine || Danger(player))
+            Main.SmartInteractShowingGenuine || PrehardmodeCluesPlayer.Danger(player))
             return false;
 
         stub = player.Center + new Vector2(29 * player.direction, -8);
         Vector2 delta = Main.MouseWorld - stub;
         showStub = true;
-        overStub = Math.Abs(delta.X) <= 14 && Math.Abs(delta.Y) <= 9;
+        overStub = Math.Abs(delta.X) <= 19 && Math.Abs(delta.Y) <= 13;
         if (!pressed || !overStub)
             return false;
         showStub = false;
@@ -95,6 +81,8 @@ public sealed partial class MidnightTrainSystem : ModSystem
         ticks = 0;
     }
 
+    internal bool CapturesUse => captured;
+
     public override void UpdateUI(GameTime gameTime)
     {
         showStub = false;
@@ -103,8 +91,6 @@ public sealed partial class MidnightTrainSystem : ModSystem
             Show(View.Hidden);
             return;
         }
-        bool pressed = Main.mouseLeft && !leftDown && Main.hasFocus;
-        leftDown = Main.mouseLeft || !Main.hasFocus;
         Player player = Main.LocalPlayer;
         var rider = player.GetModPlayer<MidnightTrainPlayer>();
         if (view == View.Hidden && !rider.Unread)
@@ -112,7 +98,7 @@ public sealed partial class MidnightTrainSystem : ModSystem
             quietDelay = 0;
             return;
         }
-        if (!CanView(player) || !rider.HasTicket || Danger(player))
+        if (!CanView(player) || !rider.HasTicket || PrehardmodeCluesPlayer.Danger(player))
         {
             quietDelay = 90;
             Show(View.Hidden);
@@ -134,14 +120,35 @@ public sealed partial class MidnightTrainSystem : ModSystem
                 return;
             }
         }
+    }
 
-        hovered = HitTest();
-        if (hovered != Action.None)
+    // UpdateUI still sees the previous pointer. Use the new unscaled sample before
+    // TriggersSet.CopyInto decides whether the player can use an item.
+    public override void PostUpdateInput()
+    {
+        if (Main.gameMenu || !Main.hasFocus)
         {
-            player.mouseInterface = true;
-            if (!pressed)
-                return;
+            leftDown = true;
+            return;
+        }
+        bool pressed = Main.mouseLeft && !leftDown;
+        leftDown = Main.mouseLeft;
+        if (!leftDown) captured = false;
+        // CopyInto clears blockMouse on release even if no draw took place.
+        // mouseInterface belongs to other UI and is only reset during drawing.
+        if (captured) Main.blockMouse = true;
+        if (view == View.Hidden) return;
+
+        float ui = 1f / Main.UIScale;
+        int width = (int)(Main.screenWidth * ui), height = (int)(Main.screenHeight * ui);
+        Point mouse = new((int)(Main.mouseX * ui), (int)(Main.mouseY * ui));
+        hovered = HitTest(mouse, CentreFor(width, height), ScaleFor(width, height));
+        if (pressed && hovered != Action.None && !Main.LocalPlayer.mouseInterface && !Main.blockMouse)
+        {
+            captured = true;
+            Main.blockMouse = true;
             Main.mouseLeftRelease = false;
+            if (hovered == Action.Paper) return;
             SoundEngine.PlaySound(SoundID.MenuTick);
             Show(hovered switch
             {
@@ -152,7 +159,7 @@ public sealed partial class MidnightTrainSystem : ModSystem
                 _ => View.Hidden
             });
         }
-        else if (view == View.Front && ticks > 600)
+        else if (view == View.Front && ticks > 600 && hovered is Action.None or Action.Paper)
             Show(View.Hidden);
     }
 

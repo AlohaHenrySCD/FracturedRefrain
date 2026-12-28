@@ -7,8 +7,10 @@ namespace FracturedRefrain.Content.Projectiles.BlankNotebook;
 
 public sealed class GunKatArcProj : NotebookShot
 {
-    protected override int Lifetime => Book is { Bold: true } ? 82 : 111;
-    protected override void Step() => Projectile.Center = Start + Aim * Math.Max(0, Age - Windup) * (Book is { Bold: true } ? 42 : 34);
+    private NotebookFlight Flight => new(Windup, Book is { Bold: true } ? 40 : 69);
+    protected override int Lifetime => Flight.Lifetime;
+    protected override void Step() =>
+        Projectile.Center = Start + Aim * Flight.Travel(Age) * (Book is { Bold: true } ? 42 : 34);
 
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) =>
         Pencil.Touches(targetHitbox, Projectile.Center - Aim * 40, Projectile.Center + Aim * 40, 18);

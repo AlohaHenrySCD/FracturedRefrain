@@ -1,51 +1,51 @@
 Items: {
     TideChapter: {
         DisplayName: "潮汐断章"
-        Tooltip: "连续挥剑掀起三道浪，第三浪伤害翻倍。右键招架 0.25 秒，成功召来巨鲸，冷却 2 秒"
+        Tooltip: "每一剑都卷起追向准星附近敌人的浪刃，第三剑的重浪会折返再斩\n右键招架 0.3 秒，冷却 1.5 秒。挡住攻击后跃鲸反击\n前 0.1 秒内挡住还可按方向滑步，0.9 秒内下一剑直接重劈，回潮更强"
     }
     LeviathanHarpoon: {
         DisplayName: "利维坦捕鲸炮"
-        Tooltip: "射出三枚鱼叉，向内拉扯敌怪。钩住 Boss 时将自己拉近"
+        Tooltip: "鱼叉贯穿并钉住目标，最多留下 3 根，持续 10 秒\n右键收链引爆水柱，拖回小怪，借重敌摆荡。按左右键选择方向"
     }
     PolarFuneral: {
         DisplayName: "极海葬仪"
-        Tooltip: "三叉汇聚，中央冰叉命中时升起冰山"
+        Tooltip: "三道冰浪汇向光标，命中或交汇时唤出冰鲸\n冰鲸破浪跃起，落下掀起一排冰峰，冰峰迸出追踪碎晶"
     }
     TwinSpirits: {
         DisplayName: "双生海灵"
-        Tooltip: "双鱼交叉扑击目标，占用两个仆从栏"
+        Tooltip: "交替召唤沧蓝潮灵与鎏金浪灵，每只占 1 栏\n成对交叉冲杀，每交错 3 次引爆潮汐漩涡"
     }
     UniversalRoar: {
         DisplayName: "万象轰鸣"
-        Tooltip: "剑身拆成五刃合围光标，重组后返斩"
+        Tooltip: "五柄机械剑穿插合围，拼成巨剑返斩\n合剑时按住右键，改向光标贯穿"
     }
     SiegeBreaker: {
         DisplayName: "破城者"
-        Tooltip: "徒步时向光标突进。命中引发爆炸，借力后跃"
+        Tooltip: "飞锤朝准星附近的敌人修正航向，蓝焰点燃后旋回手中，回程能再次命中\n徒步按住右键随准星推进，松开刹停，蓄满自动下砸\n撞敌弹起后 0.6 秒内可再右键追击一次。冷却 2.5 秒"
     }
     ReverseEngineering: {
         DisplayName: "逆向工程"
-        Tooltip: "把子弹压成铆钉，右键提前收回，回程穿刺"
+        Tooltip: "右键引爆回收铆钉，在速射铆钉、电磁炮、双浮游炮之间切换\n一次回收至少 10 枚，射速提升 25%，持续 3 秒。切走后恢复速射"
     }
     MaxwellBox: {
         DisplayName: "麦克斯韦之匣"
-        Tooltip: "左键放正极，右键放负极。两极间持续放电 4 秒"
+        Tooltip: "左键交替布置两对磁极，再次施放引爆。正极吸附小怪，负极排斥\n右键放负极，成网后右键点击任一极点提前引爆"
     }
     WarFactory: {
         DisplayName: "战争工厂"
-        Tooltip: "每次召唤用一个仆从栏升级机甲。最多三管齐射，第四栏解锁追踪"
+        Tooltip: "每栏强化双管机甲，3 栏展开两架截击蜂，5 栏解锁熔炉射线和追踪炮"
     }
     ThousandFolio: {
         DisplayName: "千页回响"
-        Tooltip: "4 秒内留下六道剑痕，按挥出顺序反向重放"
+        Tooltip: "剑身直接命中时只造成 30% 伤害，飞出的剑痕造成全额伤害\n4 秒内挥出六剑，记下每一剑的站位\n第六剑翻页，六道残影依次斩向最后瞄准的位置"
     }
     PerspectiveLaw: {
         DisplayName: "透视法则"
-        Tooltip: "每支箭化为五支，交于光标再散开。消失点附近伤害提高 60%"
+        Tooltip: "每支箭化作五支，交于光标再散开\n至少三箭交汇时，焦点上的敌人会触发一次贯穿坍缩"
     }
     Redaction: {
         DisplayName: "删改"
-        Tooltip: "点选三个顶点闭合笔迹，连续划除线内外缘与内部的敌人"
+        Tooltip: "按住左键移动光标，用红笔连线切开敌人\n连回旧笔尖或交叉划线，撕开圈住的区域"
     }
     PaperDragonslayer: {
         DisplayName: "屠龙者"
@@ -53,78 +53,51 @@ Items: {
     }
     AncientSwarm: {
         DisplayName: "古代蜂群"
-        Tooltip: "召来远古蜂后，二连冲后放出蜂群"
+        Tooltip: "每栏召来一只古代黄金蜂后俯冲撕裂敌人\n鞭击指挥所有蜂后列阵齐射，蜂毒和破甲最多叠 5 层"
     }
     CornerSun: {
         DisplayName: "拐角日轮"
-        Tooltip: "右键放置棱镜。左键向棱镜射击，折成三束射向光标"
+        Tooltip: "右键放置最多两枚太阳棱镜，持续 12 秒\n左键引导日光依次穿镜，移动光标让三束折光聚焦"
     }
     ThousandEyes: {
         DisplayName: "千眼猎弓"
-        Tooltip: "一支箭锁定光标附近最多五个目标。单一目标时加射一支直箭"
+        Tooltip: "每轮一箭化五，连续射击逐一睁开身后三只金瞳，延迟狙击\n每第三轮聚焦光标附近的猎物，中央金箭命中引爆穿刺环"
     }
     DungeonRequiem: {
         DisplayName: "安魂曲"
-        Tooltip: "十二根骨管短暂蓄势后向光标位置齐奏"
-    }
-    Silhouette: {
-        DisplayName: "剪影"
-        Tooltip: "飞刃剪下敌影留在近处，继续用飞刃打击影子可伤及本体"
-    }
-    RunawayProjector: {
-        DisplayName: "失控的放映机"
-        Tooltip: "放置哨兵，三帧连拍后沿原路径倒放"
-    }
-    LanternParade: {
-        DisplayName: "提灯巡游"
-        Tooltip: "鞭击挂灯 4 秒。自己的仆从击中时点燃灯火，灼伤周围敌人"
-    }
-    HeadlessBequest: {
-        DisplayName: "无头骑士的遗嘱"
-        Tooltip: "徒步时横向冲锋，沿途留下南瓜追击附近敌人"
-    }
-    SkatingStarter: {
-        DisplayName: "花滑发令枪"
-        Tooltip: "一颗子弹化成三颗冰球，在光标周围滑出冰环再收拢"
-    }
-    AbsoluteZero: {
-        DisplayName: "绝对零度"
-        Tooltip: "五叉汇聚。中央冰叉命中升起冰山，再从外侧追加五叉"
+        Tooltip: "连奏三拍，四管魂焰、八管骨矛、十二管齐鸣贯穿\n第三拍后 0.7 秒内右键，释放十二道追魂合奏并重新起拍"
     }
 }
 
 Projectiles: {
     GearBlade.DisplayName: "齿轮剑阵"
+    JetHammer.DisplayName: "破城火箭锤"
+    MachineWave.DisplayName: "重工冲击波"
     CavalryRush.DisplayName: "冲锋"
     HammerBlast.DisplayName: "火锤震爆"
-    PumpkinShade.DisplayName: "南瓜残影"
+    GunAssembly.DisplayName: "枪械组件"
+    RailSlug.DisplayName: "电磁弹"
     Rivet.DisplayName: "回收铆钉"
     MagneticPole.DisplayName: "磁极"
     CornerLens.DisplayName: "日轮棱镜"
     Sunbeam.DisplayName: "折射光"
     WatchingArrow.DisplayName: "千眼箭"
-    OrganPipe.DisplayName: "骨管"
-    IceSkater.DisplayName: "花滑冰弹"
+    OrganPipe.DisplayName: "幽冥音律"
+    TidalVortex.DisplayName: "潮汐漩涡"
     TwinFish.DisplayName: "双生海灵"
     WarMachine.DisplayName: "战争机甲"
+    FactoryRay.DisplayName: "熔炉射线"
     FactoryShell.DisplayName: "机甲炮弹"
-    AncientQueen.DisplayName: "远古蜂后"
-    AncientBee.DisplayName: "远古工蜂"
+    ExpeditionArray.DisplayName: "金眼与骨管阵列"
+    AncientQueen.DisplayName: "古代黄金蜂后"
+    AncientBee.DisplayName: "黄金破甲毒针"
     FolioCut.DisplayName: "剑痕"
     FolioReplay.DisplayName: "重放剑痕"
     VanishingArrow.DisplayName: "透视箭"
     EditPoint.DisplayName: "笔尖"
     EditRegion.DisplayName: "删改区"
-    FilmCut.DisplayName: "裁影刃"
-    FilmShadow.DisplayName: "剪影"
-    ShadowWound.DisplayName: "影伤"
-    FilmProjector.DisplayName: "放映机"
-    FilmFrame.DisplayName: "倒放胶片"
     DragonWhip.DisplayName: "屠龙鞭"
     PaperDragon.DisplayName: "纸龙"
-    LanternWhip.DisplayName: "提灯鞭"
-    ParadeLight.DisplayName: "巡游提灯"
-    LanternFlame.DisplayName: "灯火"
     TidalWave.DisplayName: "潮汐涌浪"
     TideGuard.DisplayName: "潮汐招架"
     ReelingHarpoon.DisplayName: "收链鱼叉"

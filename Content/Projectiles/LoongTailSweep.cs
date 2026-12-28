@@ -1,3 +1,4 @@
+using FracturedRefrain.Common.Systems;
 using FracturedRefrain.Content.NPCs.Bosses.AzureLoong;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -19,17 +20,16 @@ public sealed class LoongTailSweep : ModProjectile
         Projectile.timeLeft = 2;
     }
 
+    private AzureLoong Owner =>
+        LoongOwner.Head(Projectile.ai[0], Projectile.ai[2]) is { BodyAttack: true } head &&
+        head.NPC.ai[0] == Projectile.ai[1] ? head : null;
+
     public override void AI()
     {
-        NPC owner = Main.npc[(int)Projectile.ai[0]];
-        if (owner.active && owner.ModNPC is AzureLoong dragon && dragon.BodyAttack
-            && Projectile.ai[1] == owner.ai[0])
+        if (Owner != null)
             Projectile.timeLeft = 2;
     }
 
-    public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
-    {
-        NPC owner = Main.npc[(int)Projectile.ai[0]];
-        return owner.active && owner.ModNPC is AzureLoong dragon && dragon.HitsBody(targetHitbox);
-    }
+    public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) =>
+        Owner?.HitsBody(targetHitbox) == true;
 }

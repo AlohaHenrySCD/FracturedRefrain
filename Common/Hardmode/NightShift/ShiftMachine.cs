@@ -11,6 +11,35 @@ namespace FracturedRefrain.Common.Hardmode.NightShift;
 
 public abstract class ShiftMachine : ModNPC
 {
+    internal int CrewId;
+    private byte stun;
+    public override void SendExtraAI(System.IO.BinaryWriter writer)
+    {
+        writer.Write(CrewId);
+        writer.Write(stun);
+    }
+
+    public override void ReceiveExtraAI(System.IO.BinaryReader reader)
+    {
+        CrewId = reader.ReadInt32();
+        stun = reader.ReadByte();
+    }
+
+    public override bool CanHitPlayer(Player target, ref int cooldownSlot) => stun == 0;
+
+    protected void Overload(Vector2 origin, int radius, int damage, bool arc)
+    {
+        if (!Authority || !NightShiftSystem.InBounds(NPC)) return;
+        foreach (NPC other in Main.ActiveNPCs)
+        {
+            if (other == NPC || other.life <= 0 || other.ModNPC is not ShiftMachine machine ||
+                !NightShiftSystem.InBounds(other) || !other.WithinRange(origin, radius)) continue;
+            if (arc) machine.stun = ShiftRules.ArcTicks;
+            other.netUpdate = true;
+            other.SimpleStrikeNPC(damage, ShiftRules.OverloadDirection(other.Center.X - origin.X));
+        }
+    }
+
     protected static bool Authority => Main.netMode != NetmodeID.MultiplayerClient;
     protected ref float Timer => ref NPC.ai[0];
     protected virtual bool FacingLeft => NPC.direction < 0;
@@ -26,7 +55,7 @@ public abstract class ShiftMachine : ModNPC
     {
         NPC.width = NPC.height = 32;
         NPC.lifeMax = hp;
-        NPC.damage = damage;
+        NPC.damage = ShiftRules.Contact(damage);
         NPC.defense = 20;
         NPC.aiStyle = -1;
         NPC.knockBackResist = .25f;
@@ -48,14 +77,6 @@ public abstract class ShiftMachine : ModNPC
     public sealed override void AI()
     {
         NPC.timeLeft = 750;
-        if (NPC.ai[3] > 0)
-        {
-            int slot = (int)NPC.ai[3] - 1;
-            if ((uint)slot < Main.maxNPCs && Main.npc[slot] is { active: true, ModNPC: ChiefEngineer boss })
-                Act(boss.NPC, boss);
-            else if (Authority) ChiefEngineer.Despawn(NPC);
-            return;
-        }
         if (Authority)
         {
             if (!NightShiftSystem.InBounds(NPC))
@@ -76,11 +97,17 @@ public abstract class ShiftMachine : ModNPC
                 if (NPC.target < Main.maxPlayers) NPC.netUpdate = true;
             }
         }
-        if (NPC.target < Main.maxPlayers) Act(Main.player[NPC.target], null);
+        if (stun > 0)
+        {
+            --stun;
+            NPC.velocity = Vector2.Zero;
+            return;
+        }
+        if (NPC.target < Main.maxPlayers) Act(Main.player[NPC.target]);
         else NPC.velocity *= .85f;
     }
 
-    protected abstract void Act(Entity focus, ChiefEngineer boss);
+    protected abstract void Act(Entity focus);
     protected virtual void Warning(Vector2 screen) { }
 
     protected void Fly(Vector2 goal)
@@ -100,19 +127,24 @@ public abstract class ShiftMachine : ModNPC
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
     {
         if (Main.netMode == NetmodeID.Server) return false;
-        Warning(screenPos);
+        if (stun > 0) ShiftSigns.Ring(NPC.Center - screenPos, 27, Color.Cyan);
+        else Warning(screenPos);
+        if (!TextureAssets.Npc[Type].IsLoaded) return false;
         var body = TextureAssets.Npc[Type].Value;
         Vector2 center = NPC.noGravity ? NPC.Center : NPC.Bottom - Vector2.UnitY * (body.Height / 2f);
         spriteBatch.Draw(body, center - screenPos, null, Color.Lerp(drawColor, Color.White, .8f),
             NPC.rotation, body.Size() / 2, 1f,
             FacingLeft ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
+        if (stun == 0 && this is LadderCart cart)
+            cart.DrawBattery(screenPos);
+        if (this is YellowForeman)
+            ShiftSigns.Ring(NPC.Center - screenPos, 34, Color.Gold);
         if (NPC.ai[3] < 0)
         {
-            int badge = ModContent.ItemType<Foundry.EmployeeBadge>();
-            Main.instance.LoadItem(badge);
-            var tag = TextureAssets.Item[badge].Value;
+            if (NightShiftSystem.Badge?.IsLoaded != true) return false;
+            var tag = NightShiftSystem.Badge.Value;
             spriteBatch.Draw(tag, NPC.Top - screenPos - Vector2.UnitY * 14, null, Color.Gold,
-                0, tag.Size() / 2, .65f, SpriteEffects.None, 0);
+                0, tag.Size() / 2, this is YellowForeman ? 1.2f : .65f, SpriteEffects.None, 0);
         }
         return false;
     }
@@ -120,44 +152,66 @@ public abstract class ShiftMachine : ModNPC
 
 public sealed class WelderDrone : ShiftMachine
 {
-    protected override bool FacingLeft => NPC.ai[1] > 0
-        ? Main.npc[(int)NPC.ai[1] - 1].Center.X < NPC.Center.X
-        : NPC.velocity.X < 0;
+    private NPC boundReceiver; // Authority only. The synced slot alone can be reused mid-weld.
+
+    private bool Valid(NPC npc) => npc is { active: true, life: > 0, ModNPC: ShiftMachine machine }
+        && machine is not WelderDrone && machine.CrewId == CrewId && CrewId > 0 && npc.ai[3] == NPC.ai[3]
+        && NPC.ai[3] < 0;
+
+    private NPC Receiver
+    {
+        get
+        {
+            int slot = (int)NPC.ai[1] - 1;
+            if ((uint)slot >= Main.maxNPCs) return null;
+            NPC current = Main.npc[slot];
+            return (!Authority || ShiftRules.SameReceiver(boundReceiver, current)) && Valid(current) ? current : null;
+        }
+    }
+
+    protected override bool FacingLeft => Receiver is NPC receiver ? receiver.Center.X < NPC.Center.X : NPC.velocity.X < 0;
     public override void SetDefaults() => Machine(190, 0, true);
 
-    private NPC FindReceiver(ChiefEngineer boss)
+    private NPC FindReceiver()
     {
-        if (boss != null) return boss.RepairTarget();
         NPC selected = null;
         foreach (NPC other in Main.ActiveNPCs)
-            if (other.ModNPC is ShiftMachine and not WelderDrone && other.life > 0 &&
+            if (Valid(other) &&
                 other.life < other.lifeMax && (selected == null || other.life < selected.life))
                 selected = other;
         return selected;
     }
 
-    protected override void Act(Entity focus, ChiefEngineer boss)
+    private void Bind(NPC receiver)
     {
-        if (Authority && Timer >= 0)
-        {
-            NPC receiver = FindReceiver(boss);
-            int next = receiver == null ? 0 : receiver.whoAmI + 1;
-            if (NPC.ai[1] != next)
-            {
-                NPC.ai[1] = next;
-                Timer = 0;
-                NPC.netUpdate = true;
-            }
-        }
-        if (Timer < 0 || NPC.ai[1] == 0)
+        if (!ShiftRules.ChangeReceiver(ref boundReceiver, receiver, ref Timer)) return;
+        NPC.ai[1] = receiver == null ? 0 : receiver.whoAmI + 1;
+        NPC.netUpdate = true;
+    }
+
+    // Validate even while stunned or when there is no player to pursue.
+    public override bool PreAI()
+    {
+        if (Authority && boundReceiver != null && Receiver == null) Bind(null);
+        return true;
+    }
+
+    protected override void Act(Entity focus)
+    {
+        if (Authority && Timer == 0) Bind(FindReceiver());
+        if (Timer < 0 || Receiver is not NPC target)
         {
             if (Timer < 0) ++Timer;
             Fly(focus.Center + new Vector2(110, -120));
             return;
         }
-        NPC target = Main.npc[(int)NPC.ai[1] - 1];
         Fly(target.Center - Vector2.UnitY * 80);
-        if (!NPC.WithinRange(target.Center, 180)) return;
+        if (!NPC.WithinRange(target.Center, 200))
+        {
+            if (Timer > 0 && Authority) StopRepair(45);
+            return;
+        }
+        if (Timer == 0 && Authority) NPC.netUpdate = true;
         if (++Timer < 90 || !Authority) return;
         target.life = Math.Min(target.lifeMax, target.life + target.lifeMax / 8);
         target.netUpdate = true;
@@ -166,22 +220,30 @@ public sealed class WelderDrone : ShiftMachine
 
     private void StopRepair(int cooldown)
     {
+        boundReceiver = null;
         Timer = -cooldown;
-        NPC.ai[1] = 0;
+        NPC.ai[1] = NPC.ai[2] = 0;
         NPC.netUpdate = true;
     }
 
     public override void HitEffect(NPC.HitInfo hit)
     {
-        if (Authority && Timer > 0) StopRepair(90);
+        if (!Authority) return;
+        NPC receiver = Receiver;
+        if (!ShiftRules.Welding(Timer, receiver != null)) return;
+        Vector2 origin = receiver.Center;
+        StopRepair(120); // Break the link before resolving any chained hit.
+        NPC.ai[1] = -origin.X;
+        NPC.ai[2] = origin.Y;
+        Overload(origin, 210, 180, false);
     }
 
     protected override void Warning(Vector2 screen)
     {
-        if (Timer <= 0 || NPC.ai[1] <= 0) return;
-        NPC target = Main.npc[(int)NPC.ai[1] - 1];
-        if (!target.active) return;
-        ShiftSigns.Dots(NPC.Center - screen, target.Center - screen, Color.SpringGreen);
+        if (Timer is >= -120 and < -100 && NPC.ai[2] > 0)
+            ShiftSigns.Ring(new Vector2(-NPC.ai[1], NPC.ai[2]) - screen, (Timer + 121) * 10, Color.OrangeRed);
+        if (Timer <= 0 || Receiver is not NPC target) return;
+        ShiftSigns.Line(NPC.Center - screen, target.Center - screen, Color.SpringGreen, 3);
         ShiftSigns.Ring(NPC.Center - screen, 18 + Math.Max(0, 90 - Timer) * .25f, Color.SpringGreen);
     }
 }

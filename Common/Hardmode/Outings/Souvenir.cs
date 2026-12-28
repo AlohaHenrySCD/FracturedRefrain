@@ -35,6 +35,13 @@ public sealed class PicnicBox() : Souvenir(5);
 
 public sealed class WindowBox : UnpaddedTile
 {
+    private static Asset<Texture2D> cached;
+    public override void Load()
+    {
+        if (!Main.dedServ) cached = ModContent.Request<Texture2D>("FracturedRefrain/Common/Hardmode/Outings/AlbumCart");
+    }
+    public override void Unload() => cached = null;
+
     public override string LocalizationCategory => "Outings.Tiles";
 
     internal static Rectangle Panel(int index) => new(index * 48, 0, 48, 32);
@@ -115,8 +122,7 @@ public sealed class WindowBox : UnpaddedTile
         // The little car belongs to the display. It has no hitbox, passengers or inventory.
         int tick = (int)(Main.GameUpdateCount % 720);
         if (tick >= 360) return;
-        var cart = ModContent.Request<Texture2D>("FracturedRefrain/Common/Hardmode/Outings/AlbumCart",
-            AssetRequestMode.ImmediateLoad).Value;
+        var cart = cached.Value;
         Vector2 pos = new Vector2(i * 16 + tick * 260f / 360f, j * 16 - cart.Height) - Main.screenPosition;
         if (!Main.drawToScreen) pos += new Vector2(Main.offScreenRange);
         batch.Draw(cart, pos, Color.White);

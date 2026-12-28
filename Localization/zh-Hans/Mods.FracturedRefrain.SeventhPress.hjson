@@ -1,0 +1,29 @@
+Items: {
+    TrialHalberd: {
+        DisplayName: 试压戟
+        Tooltip:
+            '''
+            点按左键从头顶劈至斜下方，贴身也能命中
+            按住约四分之一秒，第二声锁扣响起时锁定朝向
+            松手重砸身前20格，悬空时最多下探10格
+            重砸造成3倍伤害，随后从落点回挑造成1.5倍伤害
+            可升级为七号压床
+            '''
+    }
+    SeventhPress: {
+        DisplayName: 七号压床
+        Tooltip:
+            '''
+            点按左键从头顶劈至斜下方，贴身也能命中
+            按住约四分之一秒，第二声锁扣响起时锁定朝向
+            松手重砸身前20格，造成3倍伤害，悬空时最多下探10格
+            蒸汽从落点向两侧喷发，最高28格，造成2.5倍伤害，遇墙截断
+            '''
+    }
+}
+
+Projectiles: {
+    TrialHalberdSwing.DisplayName: 试压戟
+    SeventhPressSwing.DisplayName: 七号压床
+    SeventhPressSteam.DisplayName: 高压蒸汽
+}

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using FracturedRefrain.Common.Hardmode.Arsenal;
 using FracturedRefrain.Common.Hardmode.ForgeArms;
 using FracturedRefrain.Common.Visuals;
+using FracturedRefrain.Content.Items.Weapons;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -27,7 +28,7 @@ public sealed class WeaponPoses : ModPlayer
         // heldItem is a visual clone. The furnace edge and both whips already
         // draw along their projectile paths.
         Item item = drawInfo.heldItem;
-        if (item?.ModItem is not (ArsenalWeapon or ForgeWeapon) || item.noUseGraphic ||
+        if (item?.ModItem is not (ArsenalWeapon or ForgeWeapon or FrostFork or TidalCompass or SporeChimes or SunseekerNegative) || item.noUseGraphic ||
             item.ModItem is GreatFurnace or ArsenalWhip || item.type != Player.HeldItem.type ||
             !ModVfxAssets.TryGet(TextureAssets.Item[item.type], out Texture2D texture))
             return;
@@ -73,6 +74,7 @@ public sealed class WeaponPoses : ModPlayer
         private readonly Vector2 flip;
         private readonly float age, progress, pulse, opacity;
         private readonly bool alternate;
+        private readonly int gunMode;
 
         public Pose(List<DrawData> layers, int index, Player player)
         {
@@ -86,6 +88,7 @@ public sealed class WeaponPoses : ModPlayer
             pulse = .5f + .5f * MathF.Sin(Main.GlobalTimeWrappedHourly * 5f + player.whoAmI + progress * 5f);
             opacity = held.color.A / 255f * Math.Min(1f, player.itemAnimation / 3f);
             alternate = player.altFunctionUse == 2;
+            gunMode = player.HeldItem.ModItem is ReverseEngineering ? ReverseEngineering.Mode(player) : 0;
         }
 
         private float Turn => flip.X * flip.Y;
@@ -129,10 +132,10 @@ public sealed class WeaponPoses : ModPlayer
         {
             switch (weapon)
             {
-                case TideChapter or UniversalRoar or ThousandFolio or Silhouette or SiegeBreaker or HeadlessBequest:
+                case TideChapter or UniversalRoar or ThousandFolio or SiegeBreaker:
                     Swing(weapon);
                     break;
-                case HellBell or LeviathanHarpoon or ReverseEngineering or SkatingStarter or FurnaceBellows:
+                case HellBell or LeviathanHarpoon or ReverseEngineering or FurnaceBellows:
                     Shoot(weapon);
                     break;
                 case PerspectiveLaw or ThousandEyes:
@@ -141,7 +144,10 @@ public sealed class WeaponPoses : ModPlayer
                 case PolarFuneral or CornerSun or DungeonRequiem or MaxwellBox or Redaction:
                     Cast(weapon);
                     break;
-                case TwinSpirits or AncientSwarm or WarFactory or RunawayProjector or ObsidianChandelier:
+                case FrostFork or TidalCompass or SporeChimes or SunseekerNegative:
+                    Focus(weapon);
+                    break;
+                case TwinSpirits or AncientSwarm or WarFactory or ObsidianChandelier:
                     Summon(weapon);
                     break;
             }
@@ -156,7 +162,6 @@ public sealed class WeaponPoses : ModPlayer
                 TideChapter => (Point(47, 8), Cyan),
                 UniversalRoar => (Point(47, 5), Gold),
                 ThousandFolio => (Point(46, 3), Ink),
-                Silhouette => (Point(38, 7), new Color(184, 126, 229, 0)),
                 SiegeBreaker => (Point(36, 17), Gold),
                 _ => (Point(32, 6), Iron)
             };
@@ -164,14 +169,14 @@ public sealed class WeaponPoses : ModPlayer
             float arc = Math.Min(progress * 3.5f, weapon is ThousandFolio ? 1.42f : 1.12f) * Turn;
             Flare(held.position + blade.RotatedBy(-arc * .6f), tint, peak * .28f, 32 + 18 * progress);
 
-            // During the two charges the moving hammer / pumpkin blade is a separate entity.
-            if (weapon is not (SiegeBreaker or HeadlessBequest) && peak > .06f)
+            // The charging hammer is drawn separately.
+            if (weapon is not SiegeBreaker && peak > .06f)
             {
-                int copies = weapon is Silhouette ? 3 : 2;
+                const int copies = 2;
                 for (int i = copies; i > 0; i--)
                 {
                     DrawData echo = held;
-                    echo.rotation -= arc * i * (weapon is Silhouette ? .32f : .23f);
+                    echo.rotation -= arc * i * .23f;
                     echo.color = tint * (peak * opacity * .19f / i);
                     layers.Insert(index++, echo);
                 }
@@ -194,11 +199,6 @@ public sealed class WeaponPoses : ModPlayer
                         Vector2 scatter = blade.RotatedBy(-arc * t) * (.08f + .13f * (i % 3));
                         Streak(next - scatter, last + scatter * progress, i % 3 == 0 ? Gold : tint, power * .62f, 6);
                     }
-                    else if (weapon is Silhouette)
-                    {
-                        if (i % 3 != 0)
-                            Streak(next, last, i % 3 == 1 ? tint : Gold, power * .55f, 9, true);
-                    }
                     else if (weapon is UniversalRoar)
                         Streak(next, last, i % 3 == 0 ? Gold : Cyan, power * .7f, 9, true);
                     else
@@ -210,7 +210,7 @@ public sealed class WeaponPoses : ModPlayer
                 }
             }
             DrawGrip();
-            Flare(tip, weapon is ThousandFolio or HeadlessBequest ? Gold : tint, .12f + .53f * peak * peak, 22);
+            Flare(tip, weapon is ThousandFolio ? Gold : tint, .12f + .53f * peak * peak, 22);
         }
 
         private void Shoot(ModItem weapon)
@@ -225,6 +225,8 @@ public sealed class WeaponPoses : ModPlayer
                 HellBell => (11f, 15f, both ? 7f : 4.5f, Iron),
                 FurnaceBellows => (16f, 15f, intake ? 3f : 1.5f, Iron),
                 LeviathanHarpoon => (9f, 15f, 4f, Cyan),
+                ReverseEngineering when gunMode == 1 => (7f, 17f, 5.5f, Cyan),
+                ReverseEngineering when gunMode == 2 => (7f, 17f, .6f, Ink),
                 ReverseEngineering => (7f, 17f, 2f, Gold),
                 _ => (7f, 11f, 2.6f, Cyan)
             };
@@ -236,6 +238,16 @@ public sealed class WeaponPoses : ModPlayer
             Vector2 muzzle = Point(held.texture.Width, y);
             Vector2 aim = Forward * Scale;
             Vector2 normal = Down * Scale;
+            if (gunMode == 2 && !recall)
+            {
+                // The two outboard barrels do the firing. Pulse the controller instead.
+                DrawGrip();
+                Vector2 relay = Point(17, 9);
+                for (int side = -1; side <= 1; side += 2)
+                    Streak(relay, relay + normal * (side * (15 - 8 * flash)), Ink, flash * .6f, 7);
+                Flare(relay, Cyan, .24f + .4f * flash, 19);
+                return;
+            }
             if (recall || elapsed < 0)
             {
                 DrawGrip();
@@ -247,10 +259,20 @@ public sealed class WeaponPoses : ModPlayer
 
             Flare(muzzle + aim * (3 + elapsed), tint, flash * .34f, 40 + elapsed * 2);
             DrawGrip();
+            if (gunMode == 1)
+            {
+                // A pulse travels from the grip along both rails as they reset.
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Vector2 track = muzzle + normal * (side * (4 + 3 * flash));
+                    Streak(track - aim * 29, track, Cyan, .32f + .32f * flash, 6);
+                    Flare(track - aim * (29 * (1 - progress)), Cyan, .55f, 12);
+                }
+            }
             if (flash <= 0)
                 return;
-            Flare(muzzle, weapon is SkatingStarter ? Cyan : Gold, .74f * flash, 27);
-            int spread = both || weapon is SkatingStarter ? 1 : 0;
+            Flare(muzzle, Gold, .74f * flash, 27);
+            int spread = both ? 1 : 0;
             for (int i = -spread; i <= spread; i += both ? 2 : 1)
             {
                 Vector2 origin = muzzle + normal * (both ? i * 4 : 0);
@@ -283,7 +305,11 @@ public sealed class WeaponPoses : ModPlayer
 
         private void Cast(ModItem weapon)
         {
-            float elapsed = age - (weapon is DungeonRequiem ? 20 : 0);
+            // The first voice travels from the pipes behind the player, crossing
+            // the grip on the fourth tick. The finale follows with two more groups.
+            float elapsed = weapon is DungeonRequiem ? age - 4 : age;
+            if (weapon is DungeonRequiem && alternate && elapsed >= 4)
+                elapsed -= Math.Min(2, (int)(elapsed / 4)) * 4;
             float release = elapsed < 0 ? 0 : Math.Max(0, 1 - elapsed / 10);
             bool staff = weapon is PolarFuneral or CornerSun;
             held.rotation -= Turn * .085f * release;
@@ -291,7 +317,6 @@ public sealed class WeaponPoses : ModPlayer
                 held.position -= Forward * ((10 + release * 2) * Scale);
             (Vector2 focus, Color tint, int rays) = weapon switch
             {
-                AbsoluteZero => (Point(26, 12), Cyan, 5),
                 PolarFuneral => (Point(30, 10), Cyan, 3),
                 CornerSun => (Point(23, 13), Gold, alternate ? 1 : 3),
                 MaxwellBox => (Point(24, 18), alternate ? Cyan : Iron, 2),
@@ -313,6 +338,83 @@ public sealed class WeaponPoses : ModPlayer
             Flare(focus, tint, .21f + .15f * pulse + .4f * release, 19);
         }
 
+        private void Focus(ModItem weapon)
+        {
+            float flash = Math.Max(0, 1 - age / 7);
+            float lift = MathF.Sin(progress * MathHelper.Pi);
+            if (weapon is FrostFork)
+            {
+                // Channeling can hold the player on a two-tick animation indefinitely.
+                // Use a rolling glint rather than retriggering the release flash.
+                Vector2 heel = Point(22, 28);
+                DrawGrip();
+                for (int i = -1; i <= 1; i++)
+                {
+                    Vector2 tip = i == 0 ? Point(50, 3) : Point(43 + 7 * i, 10 + 7 * i);
+                    float sweep = (Main.GlobalTimeWrappedHourly * 1.65f + (i + 1) * .18f) % 1;
+                    Vector2 glint = Vector2.Lerp(heel, tip, sweep);
+                    Streak(heel, glint, Cyan, .42f * sweep, 6);
+                    Light(ModVfxAssets.StarFlare4Pt, tip, Cyan, .18f + .45f * sweep, 15, 15, held.rotation);
+                }
+                return;
+            }
+
+            if (weapon is SporeChimes && held.texture.Width == 52 && held.texture.Height == 48)
+            {
+                // Keep the leafy stem in the hand. Hinge the hanging bells at the
+                // first narrow row below the leaves, in the item's own coordinates.
+                const int seam = 16;
+                float sway = Turn * (alternate ? .38f : .23f) * MathF.Sin(progress * 7.8f) * (1 - progress);
+                Vector2 pivot = Point(26, seam);
+                DrawData bells = held;
+                bells.position = pivot;
+                bells.sourceRect = new Rectangle(0, seam, 52, 48 - seam);
+                bells.origin = new Vector2(26, flip.Y < 0 ? 48 - seam : 0);
+                bells.rotation += sway;
+                held.position = pivot;
+                held.origin = new Vector2(26, flip.Y < 0 ? 0 : seam);
+                held.sourceRect = new Rectangle(0, 0, 52, seam);
+                DrawGrip();
+                layers.Insert(index++, bells);
+                for (int i = -1; i <= 1; i++)
+                {
+                    Vector2 bob = pivot + ((Forward * (i * 14) + Down * (i == 0 ? 27 : 16)) * Scale).RotatedBy(sway);
+                    float gleam = Math.Max(0, 1 - Math.Abs(progress - (.33f + .13f * i)) * 4);
+                    Flare(bob, new Color(255, 101, 167, 0), .18f + gleam * .4f, 19);
+                    Streak(bob, bob + Down * (6 + progress * 15) * Scale, Gold, .6f * gleam, 6);
+                }
+                return;
+            }
+
+            if (weapon is SporeChimes)
+            {
+                DrawGrip();
+                return;
+            }
+            held.rotation -= Turn * (weapon is TidalCompass ? .16f * lift : .09f * flash);
+            held.position -= Forward * (2 * flash * Scale);
+            if (weapon is TidalCompass)
+            {
+                Vector2 dial = Point(20, 20);
+                Flare(dial, Cyan, .34f + .13f * lift, 48);
+                DrawGrip();
+                float heading = MathHelper.SmoothStep(-2.4f, -.75f, progress);
+                Vector2 bearing = Forward.RotatedBy(heading * Turn) * Scale;
+                Vector2 crest = dial + bearing * 16;
+                Streak(dial - bearing * 6, crest, Cyan, .75f, 9);
+                Light(ModVfxAssets.StarFlare4Pt, crest, Gold, .34f + .4f * lift, 17, 17, heading * Turn);
+                return;
+            }
+
+            Vector2 sun = Point(26, 25);
+            Flare(sun, Gold, .26f + .36f * flash, 52);
+            DrawGrip();
+            // Sweep the exposure only across the film emulsion.
+            float x = 8 + 32 * progress;
+            Streak(Point(x + 4, 9), Point(x - 4, 40), Ink, lift * .65f, 12);
+            Light(ModVfxAssets.StarFlare4Pt, sun, Gold, .17f + flash * .65f, 45, 29, held.rotation);
+        }
+
         private void Summon(ModItem weapon)
         {
             float peak = MathF.Sin(MathHelper.Pi * progress);
@@ -322,7 +424,6 @@ public sealed class WeaponPoses : ModPlayer
                 TwinSpirits => (Point(25, 13), Cyan, 2),
                 WarFactory => (Point(28, 12), Cyan, 3),
                 AncientSwarm => (Point(23, 12), Gold, 5),
-                RunawayProjector => (Point(39, 22), Ink, 1),
                 _ => (Point(19, 26), Iron, 3)
             };
             Flare(focus, tint, .2f + peak * .19f, 32 + 12 * progress);
@@ -333,7 +434,6 @@ public sealed class WeaponPoses : ModPlayer
                 Vector2 offset = weapon switch
                 {
                     ObsidianChandelier => Down * (19 * progress * progress) + Forward * (side * 8),
-                    RunawayProjector => Forward * (10 + progress * 18),
                     WarFactory => Forward * (6 + progress * 12) + Down * (side * 7),
                     _ => Forward * (12 * progress) + Down * (side * 11 * MathF.Cos(progress * 6 + i * .4f))
                 };

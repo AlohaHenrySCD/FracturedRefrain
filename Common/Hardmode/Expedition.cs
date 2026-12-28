@@ -19,15 +19,6 @@ internal enum ExpeditionAction : byte
     Deploy, Workshop, Refit, Pier, Trail, Watch = 14, Ticket = 15
 }
 
-[Flags]
-internal enum Record : ushort
-{
-    None = 0, Captain = 1, Engineer = 2, Notebook = 4,
-    West = 8, East = 16, Seam = 32, Archive = 64, Message = 128, Reader = 256,
-    Patch = 512, Patrol = 1024, Order = 2048, Doll = 4096, Needle = 8192,
-    Watch = 16384, Ticket = 32768
-}
-
 public sealed partial class Expedition : ModSystem
 {
     internal const string Prefix = "Mods.FracturedRefrain.Inquiry.";
@@ -44,12 +35,22 @@ public sealed partial class Expedition : ModSystem
             NetMessage.SendData(MessageID.WorldData);
     }
 
+    internal static bool CardReactionSeen { get; set; }
+    public override void OnWorldUnload() => CardReactionSeen = false;
+
+    internal static bool Connected(int slot)
+    {
+        var client = Netplay.Clients[slot];
+        return client != null && ExpeditionRules.Connected(client.State, client.PendingTermination);
+    }
+
     public override void ClearWorld()
     {
         Records = Record.None;
         Array.Clear(nextUse);
         TicketPuzzle.Reset();
         watchDelay = 0;
+        CardReactionSeen = false;
     }
 
     public override void SaveWorldData(TagCompound tag)
@@ -124,11 +125,7 @@ public sealed partial class Expedition : ModSystem
             if (Main.hardMode) Outings.PierLights.Handle(p, data, x, y);
             return;
         }
-        if (action == ExpeditionAction.Trail)
-        {
-            if (Main.hardMode) Outings.TrailRoutes.Handle(p, data, x, y);
-            return;
-        }
+        if (action == ExpeditionAction.Trail) return; // Retired, keep action 13 reserved.
         Visit(p, action, data, x, y);
     }
 

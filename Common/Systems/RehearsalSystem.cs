@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FracturedRefrain.Common.Players;
+using FracturedRefrain.Content.Items.Accessories;
 using FracturedRefrain.Content.Items.Tools;
 using FracturedRefrain.Content.NPCs;
 using FracturedRefrain.Content.Projectiles;
@@ -18,7 +19,7 @@ public sealed class RehearsalSystem : ModSystem
     private const int Radius = 32 * 16;
     private static Fer host;
     private static int elapsed, score;
-    private static readonly HashSet<long> claimed = new();
+    private static readonly Dictionary<long, RehearsalRewards> rewards = new();
     private static readonly RehearsalBall[] balls = new RehearsalBall[3];
     private static readonly Shot[] shots = new Shot[Main.maxProjectiles];
 
@@ -56,7 +57,7 @@ public sealed class RehearsalSystem : ModSystem
     {
         host = null;
         elapsed = score = 0;
-        claimed.Clear();
+        rewards.Clear();
         Array.Clear(balls);
         Array.Clear(shots);
     }
@@ -210,24 +211,36 @@ public sealed class RehearsalSystem : ModSystem
         Player peer = Nearest(ball.Projectile.Center, player);
         Throw(ball, peer ?? player, true, peer != null ? 0 : score % 2 == 0 ? 1 : -1);
 
-        int type = ModContent.ItemType<BounceBell>();
-        if (claimed.Count >= Main.maxPlayers || !claimed.Add(member.Ticket) || player.HasItem(type))
-            return;
+        if (!rewards.TryGetValue(member.Ticket, out RehearsalRewards record))
+        {
+            if (rewards.Count >= Main.maxPlayers)
+                return;
+            rewards.Add(member.Ticket, record = new());
+        }
+        record.Catch(knot => knot
+            ? GiveMissing(player, ModContent.ItemType<InertiaStarKnot>(), "KnotGift")
+            : GiveMissing(player, ModContent.ItemType<BounceBell>(), "Gift"));
+    }
+
+    private static bool GiveMissing(Player player, int type, string message)
+    {
+        bool Equipped(Item[] slots) => Array.Exists(slots, item => item.type == type);
+        if (player.HasItem(type) || Equipped(player.armor) ||
+            Array.Exists(player.Loadouts, loadout => Equipped(loadout.Armor)))
+            return true;
 
         // Match vanilla DropItemInstanced, targeting the catcher only, including when their bag is full.
         int slot = Item.NewItem(player.GetSource_Misc("FerRehearsal"), player.Hitbox, type, noBroadcast: true);
         if (slot >= Main.maxItems || !Main.item[slot].active || Main.item[slot].type != type)
-        {
-            claimed.Remove(member.Ticket);
-            return;
-        }
+            return false;
         if (Main.netMode == NetmodeID.Server)
         {
             Main.timeItemSlotCannotBeReusedFor[slot] = 54000;
             NetMessage.SendData(MessageID.InstancedItem, player.whoAmI, number: slot);
             Main.item[slot].active = false;
         }
-        Tell(player, "Gift", 0);
+        Tell(player, message, 0);
+        return true;
     }
 
     private static void Tell(Player player, string line, int value)

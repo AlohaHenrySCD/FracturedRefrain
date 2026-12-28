@@ -11,8 +11,6 @@ using Terraria.ModLoader.IO;
 
 namespace FracturedRefrain.Common.Systems;
 
-public enum AzureLoongFate : byte { None = 0, Slain = 1, Spared = 2 }
-
 public sealed class AzureLoongWorldSystem : ModSystem
 {
     private const string Key = "AzureLoongFate";
@@ -25,19 +23,34 @@ public sealed class AzureLoongWorldSystem : ModSystem
     public override void NetSend(BinaryWriter writer) => writer.Write((byte)Fate);
     public override void NetReceive(BinaryReader reader) => Fate = (AzureLoongFate)reader.ReadByte();
 
-    internal static AzureLoong FindChoice(Player player)
+    internal static bool CanFight(bool spar) => AzureLoongRules.CanFight(Fate, spar,
+        ShatteredFirmamentSystem.InMainWorld, NPC.downedBoss2, Main.hardMode);
+
+    internal static bool CanRecall => AzureLoongRules.CanRecall(Fate,
+        ShatteredFirmamentSystem.InMainWorld, NPC.downedBoss2);
+
+    internal static void MarkPending()
     {
-        if (!player.active || player.dead || Fate != AzureLoongFate.None)
+        if (Main.netMode == NetmodeID.MultiplayerClient || Fate != AzureLoongFate.None)
+            return;
+        Fate = AzureLoongFate.Pending;
+        if (Main.netMode == NetmodeID.Server)
+            NetMessage.SendData(MessageID.WorldData);
+    }
+
+    private static AzureLoong FindChoice(Player player)
+    {
+        if (!player.active || player.dead || player.ghost || !CanRecall)
             return null;
         foreach (NPC head in Main.ActiveNPCs)
-            if (head.ModNPC is AzureLoong { Defeated: true } dragon && player.WithinRange(head.Center, ChoiceRange))
+            if (head.ModNPC is AzureLoong { Defeated: true, Landed: true } dragon && player.WithinRange(head.Center, ChoiceRange))
                 return dragon;
         return null;
     }
 
     internal static void Choose(Player player, AzureLoongFate choice)
     {
-        if (Main.netMode == NetmodeID.MultiplayerClient || choice is not (AzureLoongFate.Slain or AzureLoongFate.Spared)
+        if (Main.netMode == NetmodeID.MultiplayerClient || !AzureLoongRules.CanChoose(Fate, choice)
             || FindChoice(player) is not AzureLoong dragon)
             return;
 
@@ -53,18 +66,24 @@ public sealed class AzureLoongWorldSystem : ModSystem
 
         if (choice == AzureLoongFate.Slain)
         {
-            dragon.NPC.dontTakeDamage = false;
+            // A recalled head has no hit history. Always credit the player dealing the final blow.
+            dragon.NPC.boss = true;
+            dragon.NPC.friendly = dragon.NPC.dontTakeDamage = false;
+            dragon.NPC.PlayerInteraction(player.whoAmI);
             dragon.NPC.StrikeInstantKill();
         }
         else
+        {
+            Main.BestiaryTracker.Kills.RegisterKill(dragon.NPC);
             dragon.BecomeTownNPC();
+        }
     }
 
     internal static void Spar(Player player)
     {
         int type = ModContent.NPCType<AzureLoong>();
-        if (Main.netMode == NetmodeID.MultiplayerClient || Main.hardMode || !player.active || player.dead ||
-            Fate != AzureLoongFate.Spared || NPC.AnyNPCs(type))
+        if (Main.netMode == NetmodeID.MultiplayerClient || !CanFight(spar: true) || !player.active ||
+            player.dead || player.ghost || NPC.AnyNPCs(type))
             return;
 
         foreach (NPC town in Main.ActiveNPCs)

@@ -24,7 +24,8 @@ public sealed class WindturnRudder : ModItem
         player.GetModPlayer<WindturnRudderPlayer>().Equipped = true;
 
     public override void AddRecipes() => CreateRecipe()
-        .AddIngredient<AetherglintBar>(5)
+        .AddRecipeGroup(Common.Systems.AetherglintSystem.SkyBars, 5)
+        .AddIngredient(ItemID.SoulofFlight, 12)
         .AddIngredient(ItemID.Feather, 10)
         .AddTile(TileID.MythrilAnvil)
         .Register();

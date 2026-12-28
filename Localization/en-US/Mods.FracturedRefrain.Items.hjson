@@ -3,50 +3,42 @@ BounceBell: {
     Tooltip:
         '''
         Places one spring pad per player up to 3 tiles above the ground for 4 seconds
-        Land on it to bounce about 5 tiles up. An ally can take the bounce instead
-        After bouncing, touch the ground and wait 12 seconds before using another pad
-        Does not restore extra jumps or prevent fall damage
+        Land on it to bounce about 7 tiles up. An ally can take the bounce instead
+        After bouncing, touch the ground and wait 4.5 seconds before using another pad
+        Prevents fall damage on this landing without restoring extra jumps or flight time
         “That's your cue!”
         '''
 }
 
 TruantChalk: {
     DisplayName: Truant Chalk
-    Tooltip:
-        '''
-        Hold to draw, then release or finish the stroke to fire it toward the cursor. Tap for a short line
-        Draw for up to 10 tiles or 0.7 seconds. Each stroke travels 18 tiles and hits each enemy once
-        “No drawing on the walls.”
-        '''
+    Tooltip: Draws an instant ray through two enemies. Every third stroke detonates a triangle linking the three endpoints
 }
 
 ClockworkPlane: {
     DisplayName: Clockwork Plane
-    Tooltip:
-        '''
-        Summons a toy plane to dive in formation. Right-click to designate a target
-        “Check for ceiling fans before takeoff.”
-        '''
+    Tooltip: Summons a plane that dives in alternating formation. Right-click to mark a target
 }
 
 RefrainBlade: {
     DisplayName: Refrain Blade
-    Tooltip: A sliver of frost hums along the edge
+    Tooltip: A second slash flashes beyond the blade a quarter second later
 }
 
 FrostFork: {
     DisplayName: Frost Fork
     Tooltip:
         '''
-        Hold to spend mana and summon up to 6 frost forks that orbit you
-        Release to launch them one by one toward the cursor
-        Inflicts Frostbite both in orbit and in flight
+        Tap to launch an ice lance, or hold to gather up to six more in orbit
+        Release or fill the formation to fire the lances in sequence at your cursor
+        A full formation guides all six lances toward enemies near your cursor and adds 45% damage
+        Lances pierce and burst into ice spikes on first impact, inflicting Frostbite
         '''
 }
 
 LoongSummonCharm: {
     DisplayName: Stormcall Talisman
-    Tooltip: Summons the Azure Storm Loong without consuming the talisman
+    Tooltip: "After defeating the Eater of Worlds or Brain of Cthulhu, summon the Loong before Hardmode or recall him for an unfinished conversation. Reusable"
 }
 
 StormcallerBell: {
@@ -56,17 +48,17 @@ StormcallerBell: {
 
 ThunderInfusionPotion: {
     DisplayName: "Thunder Infusion Potion"
-    Tooltip: "Increases all damage by 5% and marks you as thunder-infused. Further interactions are planned"
+    Tooltip: "6% increased damage. Hits release a small arc of lightning every 1.5 seconds"
 }
 
 WindstrideBoots: {
     DisplayName: "Windstride Boots"
-    Tooltip: "Increases movement speed by 5% and prevents wind push and slowdown in sandstorms and blizzards"
+    Tooltip: "5% increased movement speed and higher jumps. Prevents wind push and slowdown in sandstorms and blizzards"
 }
 
 AzureLoongBag: {
     DisplayName: "Treasure Bag (Azure Storm Loong)"
-    Tooltip: "Right click to open for two different thunder weapons, storm scales and a chance at Thunder Thorns"
+    Tooltip: "Right click for two different thunder weapons, storm scales and Thunder Thorns"
 }
 
 AzureLoongScale: {
@@ -76,12 +68,12 @@ AzureLoongScale: {
 
 LoongScaleWhip: {
     DisplayName: "Loongscale Whip"
-    Tooltip: "7 summon tag damage. Minions focus on the marked enemy for 4 seconds"
+    Tooltip: "4 summon tag damage. Minions focus on the target for 4 seconds. The first hit of each swing shocks a nearby enemy"
 }
 
 ThunderboltBlade: {
     DisplayName: "Thunderbolt Blade"
-    Tooltip: "Calls down forked lightning onto ground or platforms in line with the cursor up to once every 28 frames"
+    Tooltip: "Calls lightning down below the cursor. Bursts at the cursor if there is no ground within 42 tiles. Scales with melee speed"
 }
 
 BallLightningRifle: {
@@ -96,7 +88,7 @@ BallLightningTome: {
 
 ThunderThorns: {
     DisplayName: "Thunder Thorns"
-    Tooltip: "Blocks one contact hit, repels you and releases a lightning ring. Grants half a second of immunity and recharges in 30 seconds"
+    Tooltip: "Blocks a dodgeable hit of at least 40 damage, unleashing chain lightning in all directions. Grants half a second of immunity and 2 seconds of speed. Recharges in 24 seconds"
 }
 
 NeutroniumBlock: {
@@ -230,7 +222,7 @@ ForbiddenGraphiteCore: {
 
 BlankSketchbook: {
     DisplayName: "Blank Sketchbook"
-    Tooltip: "Use in the Sealed Archive after defeating Golem. Not consumed"
+    Tooltip: "After Golem, use in the Blank Gallery or near a bookcase in worlds without a Grand Library. Not consumed"
 }
 
 LibraryPaperBundle: {
@@ -332,8 +324,7 @@ DreamRemnant: {
 	DisplayName: Dream Remnant
 	Tooltip:
 		'''
-		In a world where the Moon Lord has fallen, recover enough memories and immerse this remnant in Shimmer
-		By day it becomes Dawnweaver’s Shears. By night it becomes the Stitched Starlight Valise
+		After defeating the Moon Lord and gathering at least 14 clues in this main world, immerse in Shimmer at any time to obtain the Stitched Starlight Valise
 		'''
 }
 
@@ -342,11 +333,12 @@ DawnweaversShears: {
 	Tooltip:
 		'''
 		Benefits from both melee and ranged damage bonuses. Attack speed is fixed
-		Hold right-click to fire needles up to 48 tiles for 150% ranged damage, leaving up to three stitches
+		Hold left-click to slash twice in a 140° arc up to 40 tiles away for 160% and 190% melee damage
+		Hold right-click to flick needles from the blade tip up to 48 tiles for 150% ranged damage, leaving up to three stitches
 		Walls break the thread. All stitches come loose 3 seconds after the last hit
-		Left-click to sweep a 140° arc up to 40 tiles for 350% melee damage plus 210% ranged damage per stitch
-		Three stitches empower the sweep into five rising hits totaling 855% melee damage plus 513% ranged damage per stitch
-		Only empowered cuts can lunge. Hold movement keys toward your aim during windup to dash up to 24 tiles. Release to stop
+		Twin slashes preserve stitches. At three stitches, your next left-click joins the blades for five cuts
+		The five cuts deal a total of 855% melee damage plus 513% ranged damage per stitch
+		Only the shears can lunge. Hold movement keys toward your aim during windup to dash up to 24 tiles. Release to stop
 		Aim at a stitched enemy 30–40 tiles away to turn the tip gold and deal 20% more blade damage
 		Dawn breaks on the fifth cut. The returning needle hits up to two unstitched enemies for 200% ranged damage each
 		'Daybreak is near. Snip this thread and let the sun out.'
@@ -357,12 +349,11 @@ StitchedStarlightValise: {
 	DisplayName: Stitched Starlight Valise
 	Tooltip:
 		'''
-		Benefits from both magic and summon damage bonuses
-		Fire two homing waves through walls. Each bursts on impact for repeated hits that ignore defense
-		Keep firing to call up to three Kaltons without using minion slots. Each triggers a Starlight Waltz every 12 hits
-		Right-click for Little Encore to trigger their waltzes and restore all three Kaltons to full durability
-		During the encore, fire three waves as stars rain down and Kaltons take 30% of your damage
-		A broken Kalton bursts in retaliation and has a 50% chance to return
+		Fire two homing magic waves that pass through walls and burst for repeated hits
+		Call up to three Kaltons, each taking one free minion slot and triggering a Starlight Waltz every 12 hits
+		Kaltons mark enemies for 3 seconds. Waves gain 45 armor penetration and full summon-specific damage bonuses against marked enemies
+		Right-click for Little Encore to temporarily field five Kaltons (keep up to three if slots allow afterward), share 30% of incoming damage and fire three waves
+		During the encore, hit your Kaltons with waves for powerful bursts. They have a 70% chance to return and resist wave detonation for 18 frames
 		Lasts 5 seconds with a 12 second cooldown
 		'Tonight, I'll keep watch with you.'
 		'''
@@ -419,12 +410,7 @@ StoppedPocketWatch: {
 
 MarbleSoda: {
     DisplayName: Marble Soda
-    Tooltip:
-        '''
-        Uses no ammo. Marbles bounce once off solid tiles and deal 40% more damage after bouncing
-        Hold right click for 0.9 seconds and release after the chime to fire 5 marbles at 55% damage each
-        Each burst hits an enemy at most twice. The bottle vents for 1 second after a burst
-        '''
+    Tooltip: Uses no ammo. Ricochets once for 40% more damage. Hold right click for 0.4s and release after the chime for five short-range shots, up to three hits per target
 }
 
 WreckBrass: {
@@ -453,7 +439,7 @@ TrapRubbing: {
 }
 FoundryBlueprint: {
     DisplayName: "Seventh Foundry Survey Plan"
-    Tooltip: "Left-click to locate the foundry or preview a site in the Underworld\nAim at the air above the west entrance floor, 4–6 tiles to your right\nRight-click the same tile within 15 seconds to build once per world"
+    Tooltip: "Left-click for directions or to survey a site. Red tiles mark obstructions\nAim at the air above the west entrance floor, 4–6 tiles to your right\nRight-click the same tile within 15 seconds to build once per world"
 }
 PatrolReport: {
     DisplayName: "Last Patrol"
@@ -469,7 +455,7 @@ BrokenNeedle: {
 }
 OldNeedle: {
     DisplayName: "Old Sewing Needle"
-    Tooltip: "Use to inspect the thread"
+    Tooltip: "Filed on pickup. Left-click to inspect the thread again."
 }
 DeepPearl: {
     DisplayName: "Deepwater Pearl"
@@ -537,7 +523,7 @@ SignedBall: {
 }
 OldAdmission: {
     DisplayName: "Old Admission Ticket"
-    Tooltip: "Left-click to read the pencilled note on the back. Keep it for the reading table."
+    Tooltip: "Filed on pickup. Left-click to reread. Keep for the table."
 }
 WorkOrder: {
     DisplayName: "Maintenance Order 07"
@@ -549,19 +535,19 @@ SurveyLens: {
 }
 RepairProbe: {
     DisplayName: "Maintenance Probe"
-    Tooltip: "Wire to a switch near the survey point and flip it."
+    Tooltip: "Place inside the frame. Right-click or wire to power up."
 }
 ReaderIndex: {
     DisplayName: "Readers’ Register"
-    Tooltip: "Left-click a regular bookcase or a Reading Shelf in the Grand Library.\nRight-click empty space to browse the shared journal.\nTry holding it when you talk to Fer."
+    Tooltip: "Left-click a bookcase or Reading Shelf to investigate. Right-click in the open to read. Use tabs or scroll to turn pages. Hold when speaking to Fer."
 }
 UnfinishedPortrait: {
     DisplayName: "An Unfinished Portrait"
-    Tooltip: "Use on a table with the old ticket. Right-click rotates the ticket."
+    Tooltip: "Bring the ticket near a table. Turn and confirm on the panel."
 }
 BarnabyCard: {
     DisplayName: "Barnaby’s Library Card"
-    Tooltip: "Reveals treasure when equipped. Show it to Fer."
+    Tooltip: "Reveals treasure when equipped. Carry or wear it to show Fer."
 }
 SkyOptic: {
     DisplayName: "Firmament Viewer"
@@ -569,5 +555,55 @@ SkyOptic: {
 }
 UnderworldPass: {
     DisplayName: "Underworld Express Pass"
-    Tooltip: "Right-click on safe ground in the Underworld to set the world station\nUse out of combat to travel there"
+    Tooltip: "Right-click on safe ground in the Underworld to set a station. Confirm moves in multiplayer\nLeft-click to travel to the map marker. Keep enemies 12 tiles away"
+}
+
+ClockworkBrass: {
+    DisplayName: Clockwork Brass
+    Tooltip: Forge clock armor at an anvil
+}
+
+HourRapier: {
+    DisplayName: Hour Hand
+    Tooltip: Every fifth consecutive thrust echoes in reverse for double damage
+}
+
+PocketOrrery: {
+    DisplayName: Pocket Orrery
+    Tooltip: Casts a dial that cuts clockwise, reverses and bursts on the way back
+}
+
+GuardBell: {
+    DisplayName: Clockwork Guard Bell
+    Tooltip: Guards thrust in unison. Whip enemies to empower one volley per second
+}
+
+ClockCoat: {
+    DisplayName: Pendulum Coat
+    Tooltip: 4% increased damage
+}
+
+ClockGreaves: {
+    DisplayName: Pendulum Greaves
+    Tooltip: 3% increased critical strike chance
+}
+
+HourMask: {
+    DisplayName: Hour Mask
+    Tooltip: 10% increased melee speed
+}
+
+MinuteMask: {
+    DisplayName: Minute Mask
+    Tooltip: 9% increased ranged critical strike chance
+}
+
+StarMask: {
+    DisplayName: Astral Mask
+    Tooltip: 40 more maximum mana and 8% reduced mana cost
+}
+
+BellMask: {
+    DisplayName: Chime Mask
+    Tooltip: Increases maximum minions by 1
 }

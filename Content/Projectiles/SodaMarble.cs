@@ -42,6 +42,8 @@ public sealed class SodaMarble : ModProjectile
 
     public override void AI()
     {
+        if (Wave != 0)
+            Projectile.timeLeft = Math.Min(Projectile.timeLeft, 12);
         // Never project a reflected trail back through the wall, including a late ai[1] sync.
         if (Main.netMode != NetmodeID.Server && Bounced && reflectedTravel < 28f)
             reflectedTravel = Math.Min(28f, reflectedTravel + Projectile.velocity.Length());
@@ -63,6 +65,9 @@ public sealed class SodaMarble : ModProjectile
         {
             SoundEngine.PlaySound(SoundID.Item37, Projectile.Center);
             Ripple(reflection: true);
+            for (int i = -2; i <= 2; i++)
+                Dust.NewDustPerfect(Projectile.Center, DustID.Water,
+                    Projectile.velocity.RotatedBy(i * .38f) * .22f).noGravity = true;
         }
         return false;
     }
@@ -118,7 +123,7 @@ public sealed class SodaMarble : ModProjectile
     public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
     {
         if (Wave != 0)
-            modifiers.SourceDamage *= 0.55f;
+            modifiers.SourceDamage *= 0.76f;
         else if (Bounced)
             modifiers.SourceDamage *= 1.4f;
     }

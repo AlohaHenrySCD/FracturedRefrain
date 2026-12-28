@@ -2,8 +2,7 @@ using System;
 using System.IO;
 using FracturedRefrain.Common.Visuals;
 using FracturedRefrain.Content.NPCs;
-using FracturedRefrain.Content.NPCs.Bosses.AzureLoong;
-using FracturedRefrain.Content.NPCs.Bosses.UndyingWyrms;
+using FracturedRefrain.Common.NPCs;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -39,69 +38,30 @@ public sealed class FerKalton : ModProjectile
             return false;
         }
 
-        if (target.boss || NPCID.Sets.ShouldBeCountedAsBoss[target.type] || IsStandaloneBossPart(target))
-        {
-            return false;
-        }
-
-        if (target.realLife >= 0 && target.realLife < Main.maxNPCs)
-        {
-            NPC head = Main.npc[target.realLife];
-            if (head is not null && head.type > NPCID.None && (head.boss || NPCID.Sets.ShouldBeCountedAsBoss[head.type] || IsStandaloneBossPart(head)))
-            {
-                return false;
-            }
-        }
-
-        return true;
+        return !IsBossFamily(target);
     }
 
-    private static bool IsStandaloneBossPart(NPC npc)
-    {
-        if (npc.ModNPC is AzureLoongClawHitbox or LoongThunderNode or WeaveWardOrb)
-        {
-            return true;
-        }
+    // The bestiary groups vanilla limbs and segments with their bosses, including
+    // detached Eater sections. Spawn ancestry covers independently living children.
+    internal static bool HasBossTag(NPC npc) =>
+        // Unknown types must never enter targeting or per-type global lookups.
+        npc.type <= NPCID.None || npc.type >= NPCID.Sets.ShouldBeCountedAsBoss.Length ||
+        npc.type >= NPCID.Sets.BossHeadTextures.Length || npc.type >= NPCID.Sets.CanHitPastShimmer.Length ||
+        npc.type >= NPCID.Sets.CantTakeLunchMoney.Length ||
+        npc.boss || NPCID.Sets.ShouldBeCountedAsBoss[npc.type] ||
+        NPCID.Sets.BossBestiaryPriority.Contains(npc.type) ||
+        NPCID.Sets.BossHeadTextures[npc.type] >= 0 ||
+        npc.aiStyle is NPCAIStyleID.AncientLight or NPCAIStyleID.AncientDoom ||
+        // Vanilla dragon segments can hit through shimmer. Mounted ship weapons cannot take coins.
+        npc.aiStyle == NPCAIStyleID.Worm && NPCID.Sets.CanHitPastShimmer[npc.type] ||
+        npc.aiStyle == NPCAIStyleID.Rider && NPCID.Sets.CantTakeLunchMoney[npc.type];
 
-        return npc.type switch
-        {
-            NPCID.SkeletronHand
-                or NPCID.PrimeCannon
-                or NPCID.PrimeSaw
-                or NPCID.PrimeVice
-                or NPCID.PrimeLaser
-                or NPCID.GolemHead
-                or NPCID.GolemHeadFree
-                or NPCID.GolemFistLeft
-                or NPCID.GolemFistRight
-                or NPCID.MoonLordHead
-                or NPCID.MoonLordHand
-                or NPCID.MoonLordFreeEye
-                or NPCID.Creeper
-                or NPCID.PlanterasHook
-                or NPCID.PlanterasTentacle
-                or NPCID.PirateShipCannon
-                or NPCID.MartianSaucerCannon
-                or NPCID.MartianSaucerTurret
-                or NPCID.TheHungry
-                or NPCID.TheHungryII
-                or NPCID.CultistBossClone
-                or NPCID.CultistDragonHead
-                or NPCID.CultistDragonBody1
-                or NPCID.CultistDragonBody2
-                or NPCID.CultistDragonBody3
-                or NPCID.CultistDragonBody4
-                or NPCID.CultistDragonTail
-                or NPCID.AncientCultistSquidhead
-                or NPCID.AncientLight
-                or NPCID.AncientDoom
-                or NPCID.Probe
-                or NPCID.EaterofWorldsHead
-                or NPCID.EaterofWorldsBody
-                or NPCID.EaterofWorldsTail => true,
-            _ => false
-        };
-    }
+    private static bool IsBossOrChild(NPC npc) => HasBossTag(npc) ||
+        npc.TryGetGlobalNPC(out FerDrowsyGlobalNPC state) && state.BossChild;
+
+    internal static bool IsBossFamily(NPC npc) =>
+        IsBossOrChild(npc) || (uint)npc.realLife < Main.maxNPCs && Main.npc[npc.realLife] is { type: > NPCID.None } head &&
+        IsBossOrChild(head);
 
     public static bool IsValidNonBossTarget(NPC target)
     {
@@ -222,7 +182,7 @@ public sealed class FerKalton : ModProjectile
         }
 
         NPC ownerNpc = Main.npc[ownerIdx];
-        if (!ownerNpc.active || ownerNpc.ModNPC is not Fer fer || fer.IsRetreating || ownerNpc.IsShimmerVariant)
+        if (!ownerNpc.active || ownerNpc.ModNPC is not Fer fer || !fer.Defending || fer.IsRetreating || ownerNpc.IsShimmerVariant)
         {
             if (Main.netMode != NetmodeID.MultiplayerClient)
             {
@@ -245,7 +205,7 @@ public sealed class FerKalton : ModProjectile
 
     private void UpdateCruiseAndLunge(NPC ownerNpc, Fer fer)
     {
-        Projectile.damage = (int)(145 * (1f + 0.25f * (StackLevel - 1)));
+        Projectile.damage = (int)(Fer.DefenseDamage(145) * (1f + 0.25f * (StackLevel - 1)));
         Projectile.knockBack = 6.5f;
 
         if (Main.netMode != NetmodeID.MultiplayerClient && (Projectile.timeLeft <= 42 || Durability <= 0))
@@ -395,7 +355,7 @@ public sealed class FerKalton : ModProjectile
         {
             if (timer is 36 or 24 or 12)
             {
-                int waltzDamage = (int)(210 * (1f + 0.35f * (StackLevel - 1)));
+                int waltzDamage = (int)(Fer.DefenseDamage(210) * (1f + 0.35f * (StackLevel - 1)));
                 float radiusSq = WaltzRadius * WaltzRadius;
                 foreach (NPC target in Main.ActiveNPCs)
                 {

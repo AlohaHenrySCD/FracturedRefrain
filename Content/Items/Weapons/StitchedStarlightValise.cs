@@ -3,6 +3,7 @@ using FracturedRefrain.Content.Projectiles;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
+using Terraria.DataStructures;
 using Terraria.ModLoader;
 
 namespace FracturedRefrain.Content.Items.Weapons;
@@ -11,8 +12,8 @@ public sealed class StitchedStarlightValise : StarryEncoreValise
 {
     protected override int EncoreCooldownTicks => 720;
     protected override int AutoKaltonCooldownTicks => 15;
-    protected override int MaxKaltonsNormal => 3;
-    protected override int MaxKaltonsEncore => 3;
+    protected override int MaxKaltonsNormal => NightWatchRules.NormalLimit;
+    protected override int MaxKaltonsEncore => 5;
     protected override float AimRange => 960f;
     protected override float CursorRange => 288f;
     protected override StarryEncorePlayer State(Player player) => player.GetModPlayer<StitchedStarlightPlayer>();
@@ -21,7 +22,7 @@ public sealed class StitchedStarlightValise : StarryEncoreValise
     public override void SetDefaults()
     {
         base.SetDefaults();
-        Item.damage = 64;
+        Item.damage = 125;
         Item.crit = 8;
         Item.mana = 10;
         Item.useTime = Item.useAnimation = 15;
@@ -30,9 +31,18 @@ public sealed class StitchedStarlightValise : StarryEncoreValise
         Item.shoot = ModContent.ProjectileType<StitchedStarlightStream>();
     }
 
-    // The magic modifier already contains Generic. Add only the summon-specific modifier.
-    public override void ModifyWeaponDamage(Player player, ref StatModifier damage) =>
-        damage = damage.CombineWith(player.GetDamage(DamageClass.Summon));
+    public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position,
+        Vector2 velocity, int type, int damage, float knockback)
+    {
+        if (player.whoAmI != Main.myPlayer)
+            return false;
+
+        var state = player.GetModPlayer<StitchedStarlightPlayer>();
+        // The opening cast alone fills the encore. Failed revivals must cost a companion.
+        if (player.altFunctionUse != 2 && (state.HasActiveDomain() || !state.HasFreeSlot()))
+            state.AutoKaltonCooldown = System.Math.Max(1, state.AutoKaltonCooldown);
+        return base.Shoot(player, source, position, velocity, type, damage, knockback);
+    }
 
     public override bool CanUseItem(Player player)
     {

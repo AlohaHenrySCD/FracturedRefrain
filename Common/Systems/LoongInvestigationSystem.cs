@@ -22,6 +22,7 @@ public sealed class LoongInvestigationSystem : ModSystem
         pendingSlot = -1;
     }
 
+    // A torn map or a stranger is still visible, but only mercy grants the ordinary clue.
     private static bool Eligible => AzureLoongWorldSystem.Fate switch
     {
         AzureLoongFate.None => Main.hardMode,
@@ -31,7 +32,7 @@ public sealed class LoongInvestigationSystem : ModSystem
 
     private static bool CanInspect(Player player, int slot)
     {
-        if (!player.active || player.dead || player.ghost || player.CCed || player.noItems ||
+        if (!NPC.downedBoss2 || !player.active || player.dead || player.ghost || player.CCed || player.noItems ||
             (uint)slot >= 50 || player.inventory[slot].type != ModContent.ItemType<LoongSummonCharm>() ||
             player.inventory[slot].stack != 1)
             return false;
@@ -55,7 +56,8 @@ public sealed class LoongInvestigationSystem : ModSystem
         }
         if (Main.netMode == NetmodeID.SinglePlayer)
         {
-            InvestigationWorldSystem.TryRecord(InvestigationClue.AzureLoongFate);
+            if (AzureLoongWorldSystem.Fate == AzureLoongFate.Spared)
+                InvestigationWorldSystem.TryRecord(InvestigationClue.AzureLoongFate);
             LoongReflection.Show(shore, AzureLoongWorldSystem.Fate);
             return;
         }
@@ -80,7 +82,8 @@ public sealed class LoongInvestigationSystem : ModSystem
             if (!CanInspect(player, slot) || !ShimmerShore.TryFind(player, out Point shore))
                 return;
             // Ownership of the clue is shared. Each visitor still sees their own reflection.
-            InvestigationWorldSystem.TryRecord(InvestigationClue.AzureLoongFate);
+            if (AzureLoongWorldSystem.Fate == AzureLoongFate.Spared)
+                InvestigationWorldSystem.TryRecord(InvestigationClue.AzureLoongFate);
             ModPacket reply = ModContent.GetInstance<FracturedRefrain>().GetPacket();
             reply.Write((byte)PacketType.LoongReflection);
             reply.Write(slot);

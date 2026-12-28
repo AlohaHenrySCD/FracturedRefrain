@@ -21,6 +21,12 @@ public sealed class TrialStamp : GlobalItem
     internal static bool IsStamped(Item item) =>
         item.ModItem is ForgeWeapon && item.TryGetGlobalItem(out TrialStamp stamp) && stamp.stamped;
 
+    internal static void Inherit(Item input, Item output)
+    {
+        if (IsStamped(input))
+            output.GetGlobalItem<TrialStamp>().stamped = true;
+    }
+
     public override void OnSpawn(Item item, IEntitySource source)
     {
         // DropItemInstanced runs OnSpawn before sending the item to each participant.

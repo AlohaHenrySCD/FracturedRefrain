@@ -4,6 +4,7 @@ using FracturedRefrain.Content.Items.Tools;
 using FracturedRefrain.Content.Projectiles;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -16,6 +17,17 @@ public sealed class BounceBellPlayer : ModPlayer
     private Vector2 previous, feet;
     private uint? lastUse;
     private bool grappledDuringMovement;
+    private bool cushion;
+
+    // Fall damage is resolved at the beginning of the update AFTER terrain contact.
+    public override bool ImmuneTo(PlayerDeathReason damageSource, int cooldownCounter, bool dodgeable) =>
+        cushion && damageSource.SourceOtherIndex == 0;
+
+    public override void UpdateDead()
+    {
+        cushion = false;
+        recovery.Update(true);
+    }
 
     internal void Place(int x, int y)
     {
@@ -46,6 +58,7 @@ public sealed class BounceBellPlayer : ModPlayer
             step.Projectile.Kill();
         step = null;
         previous = feet = default;
+        cushion = false;
         recovery = default;
         lastUse = null;
         grappledDuringMovement = false;
@@ -58,6 +71,8 @@ public sealed class BounceBellPlayer : ModPlayer
     {
         if (Main.netMode == NetmodeID.MultiplayerClient && Player.whoAmI != Main.myPlayer)
             return;
+        if (!recovery.WaitingForGround || !OnFoot)
+            cushion = false;
         previous = feet;
         feet = Player.Bottom;
         recovery.Update(recovery.WaitingForGround && OnFoot && Player.velocity.Y == 0 && HasSupport());
@@ -124,6 +139,7 @@ public sealed class BounceBellPlayer : ModPlayer
         if (!rider.OnFoot)
             return;
         rider.recovery.Spend();
+        rider.cushion = true;
         player.velocity.Y = RehearsalRules.JumpSpeed(player.gravity);
         if (Main.netMode == NetmodeID.MultiplayerClient)
             NetMessage.SendData(MessageID.PlayerControls, number: player.whoAmI);

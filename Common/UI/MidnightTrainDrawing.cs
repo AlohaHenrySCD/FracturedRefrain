@@ -12,10 +12,12 @@ public sealed partial class MidnightTrainSystem
 {
     // Measurements are in UI pixels, shared by drawing and input. Keep the
     // centre clear for the rider even at low resolution / high UI zoom.
-    private float Scale => view == View.Ride
-        ? Math.Min(2.5f, Math.Min((Main.screenWidth - 32f) / 260f, Main.screenHeight / 350f))
-        : Math.Min(2.5f, Math.Min((Main.screenWidth - 32f) / 224f, (Main.screenHeight * 0.23f - 5) / 60f));
-    private static Vector2 Centre => new(Main.screenWidth / 2, (int)(Main.screenHeight * 0.27f));
+    private float Scale => ScaleFor(Main.screenWidth, Main.screenHeight);
+    private float ScaleFor(int width, int height) => view == View.Ride
+        ? Math.Min(2.5f, Math.Min((width - 32f) / 260f, height / 350f))
+        : Math.Min(2.5f, Math.Min((width - 32f) / 224f, (height * 0.23f - 5) / 60f));
+    private static Vector2 Centre => CentreFor(Main.screenWidth, Main.screenHeight);
+    private static Vector2 CentreFor(int width, int height) => new(width / 2, (int)(height * 0.27f));
 
     private static float Ease(int time, int start, int end) =>
         MathHelper.SmoothStep(0f, 1f, (time - start) / (float)(end - start));
@@ -120,10 +122,8 @@ public sealed partial class MidnightTrainSystem
         }
     }
 
-    private Rectangle Bounds(Action action)
+    private static Rectangle Bounds(Action action, Vector2 p, float s)
     {
-        float s = Scale;
-        Vector2 p = Centre;
         if (action == Action.Unfold)
             return new Rectangle((int)(p.X + 78 * s), (int)(p.Y + 8 * s), (int)(34 * s), (int)(34 * s));
         int column = action == Action.Turn ? -1 : action is Action.Close or Action.Skip ? 1 : 0;
@@ -131,9 +131,9 @@ public sealed partial class MidnightTrainSystem
         return new Rectangle((int)p.X + column * w - w / 2, (int)(p.Y + 44 * s), w, (int)(16 * s + 5));
     }
 
-    private Action HitTest()
+    private Action HitTest(Point mouse, Vector2 center, float scale)
     {
-        bool Hit(Action action) => Bounds(action).Contains(Main.mouseX, Main.mouseY);
+        bool Hit(Action action) => Bounds(action, center, scale).Contains(mouse);
         if (view == View.Ride)
             return Hit(Action.Skip) ? Action.Skip : Action.None;
         if (view == View.Back && Main.hardMode && Hit(Action.Unfold))
@@ -142,7 +142,11 @@ public sealed partial class MidnightTrainSystem
             return Action.Turn;
         if (Hit(Action.Replay))
             return Action.Replay;
-        return Hit(Action.Close) ? Action.Close : Action.None;
+        if (Hit(Action.Close))
+            return Action.Close;
+        Vector2 offset = mouse.ToVector2() - center;
+        return offset.X >= -112 * scale && offset.X < 112 * scale &&
+            offset.Y >= -42 * scale && offset.Y < 42 * scale ? Action.Paper : Action.None;
     }
 
     private void DrawActions()
@@ -160,7 +164,7 @@ public sealed partial class MidnightTrainSystem
 
         void Button(Action action, string key)
         {
-            Rectangle rect = Bounds(action);
+            Rectangle rect = Bounds(action, Centre, Scale);
             string text = Text(key);
             float scale = Math.Min(Math.Min(1f, Scale * 0.53f), (rect.Width - 4) / FontAssets.MouseText.Value.MeasureString(text).X);
             Utils.DrawBorderString(Main.spriteBatch, text, new Vector2(rect.Center.X, rect.Center.Y),

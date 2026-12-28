@@ -6,7 +6,18 @@ using Terraria.ModLoader;
 
 namespace FracturedRefrain.Common.Hardmode.ForgeArms;
 
-public sealed class ObsidianChandelier : ForgeWeapon
+public sealed class OverclockedObsidianChandelier : ObsidianChandelier
+{
+    protected override int StockType => ModContent.ItemType<ObsidianChandelier>();
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Item.damage = 82;
+        Item.rare = ItemRarityID.Lime;
+    }
+}
+
+public class ObsidianChandelier : ForgeWeapon
 {
     public override int Index => 3;
     public override bool AltFunctionUse(Player player) => false;
@@ -28,13 +39,14 @@ public sealed class ObsidianChandelier : ForgeWeapon
         player.LimitPointToPlayerReachableArea(ref point);
         if (Collision.SolidCollision(point - new Vector2(16), 32, 32))
             return;
-        Projectile.NewProjectile(source, point, Vector2.Zero, type, damage, knockback, player.whoAmI, Refit);
+        Projectile.NewProjectile(source, point, Vector2.Zero, type, damage, knockback, player.whoAmI, Refit + (Overclocked ? 4 : 0));
         player.UpdateMaxTurrets();
     }
 }
 
 public sealed class HangingCrucible : ForgeShot
 {
+    private int Part => (int)Projectile.ai[0] % 4;
     private int lastDrip;
     private int sampledTimeLeft = Projectile.SentryLifeTime;
 
@@ -57,10 +69,10 @@ public sealed class HangingCrucible : ForgeShot
         if (!Mine || !Main.player[Projectile.owner].active || Main.player[Projectile.owner].dead)
             return;
 
-        if (++Projectile.ai[2] >= (Projectile.ai[0] == 1 ? 15 : 21))
+        if (++Projectile.ai[2] >= (Part == 1 ? 15 : 21))
         {
             Projectile.ai[2] = 0;
-            Drip(Vector2.UnitY * (Projectile.ai[0] == 2 ? 10f : 5f), Projectile.ai[0] == 1 ? .88f : 1f);
+            Drip(Vector2.UnitY * (Part == 2 ? 10f : 5f), Part == 1 ? .88f : 1f);
         }
 
         // Only the lamp's owner may spend its shared cooldown, even for a teammate's flame.
@@ -68,25 +80,37 @@ public sealed class HangingCrucible : ForgeShot
             return;
         foreach (Projectile flame in Main.ActiveProjectiles)
         {
+            if (flame.friendly && !flame.hostile && ProjectileID.Sets.IsAWhip[flame.type] &&
+                flame.Colliding(flame.Hitbox, Projectile.Hitbox))
+            {
+                Rain(Vector2.UnitY * 10, 2);
+                break;
+            }
             if (flame.ModProjectile is not BellowsFlame || !flame.Hitbox.Intersects(Projectile.Hitbox) ||
                 !float.IsFinite(flame.velocity.LengthSquared()) ||
                 flame.owner >= Main.maxPlayers || !Main.player[flame.owner].active || Main.player[flame.owner].dead)
                 continue;
 
             Vector2 velocity = flame.velocity.SafeNormalize(Vector2.UnitY) * 13f;
-            int half = Projectile.ai[0] == 3 ? 3 : 2;
-            Projectile.ai[1] = 120;
-            Projectile.netUpdate = true;
-            for (int i = -half; i <= half; i++)
-                Drip(velocity.RotatedBy(i * .19f), .86f);
+            Rain(velocity, flame.ai[1] > 0 ? 4 : Part == 3 ? 3 : 2);
             break;
         }
     }
 
-    private void Drip(Vector2 velocity, float power) =>
+    internal void Rain(Vector2 velocity, int half)
+    {
+        if (!Mine || Projectile.ai[1] > 0)
+            return;
+        Projectile.ai[1] = 120;
+        Projectile.netUpdate = true;
+        for (int i = -half; i <= half; i++)
+            Drip(velocity.RotatedBy(i * .19f), Part == 3 && half == 4 ? 1f : .86f, true);
+    }
+
+    private void Drip(Vector2 velocity, float power, bool rain = false) =>
         Projectile.NewProjectile(Projectile.GetSource_FromThis(), Projectile.Center, velocity,
             ModContent.ProjectileType<MoltenIron>(), (int)(Projectile.damage * power),
-            Projectile.knockBack, Projectile.owner, Projectile.ai[0]);
+            Projectile.knockBack, Projectile.owner, Projectile.ai[0], rain ? 1 : 0);
 
     public override bool PreDraw(ref Color lightColor)
     {
@@ -101,7 +125,7 @@ public sealed class HangingCrucible : ForgeShot
         base.PreDraw(ref lightColor);
 
         // Only the owner advances ai[2]. Between snapshots observers estimate the glow locally.
-        int period = Projectile.ai[0] == 1 ? 15 : 21;
+        int period = Part == 1 ? 15 : 21;
         if (Mine || lastDrip != (int)Projectile.ai[2])
         {
             lastDrip = (int)Projectile.ai[2];
@@ -125,15 +149,27 @@ public sealed class MoltenIron : ForgeShot
 
     public override void AI()
     {
+        if (Projectile.ai[1] > 0 || Projectile.ai[0] >= 4)
+        {
+            NPC target = Wardrobe.WardrobePlayer.Nearest(Projectile.Center, 280);
+            if (target != null)
+                Projectile.velocity = Vector2.Lerp(Projectile.velocity, (target.Center - Projectile.Center).SafeNormalize(Vector2.UnitY) * 13, .075f);
+        }
         Projectile.rotation = Projectile.velocity.ToRotation();
         Projectile.velocity.Y = MathHelper.Min(16, Projectile.velocity.Y + .22f);
         if (Main.netMode != NetmodeID.Server)
             Dust.NewDustPerfect(Projectile.Center, DustID.Torch, -.1f * Projectile.velocity).noGravity = true;
     }
 
+    public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
+    {
+        if (Mine && Projectile.ai[0] >= 4)
+            ForgeBurst.Spawn(Projectile, Projectile.Center);
+    }
+
     public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
     {
-        if (Projectile.ai[0] == 2)
+        if ((int)Projectile.ai[0] % 4 == 2)
             modifiers.ArmorPenetration += 10;
     }
 
@@ -145,5 +181,22 @@ public sealed class MoltenIron : ForgeShot
             return;
         float flash = (Projectile.timeLeft - 61) / 5f;
         WeaponLight.Star(Projectile.Center, 14 + flash * 12, ForgeColors.Gold, .6f * flash, Projectile.rotation);
+    }
+}
+
+public sealed class CrucibleWhip : GlobalProjectile
+{
+    public override bool AppliesToEntity(Projectile entity, bool lateInstantiation) =>
+        lateInstantiation && ProjectileID.Sets.IsAWhip[entity.type];
+
+    public override void OnHitNPC(Projectile projectile, NPC target, NPC.HitInfo hit, int damageDone)
+    {
+        if (Main.myPlayer != projectile.owner || Main.netMode == NetmodeID.Server || target.friendly)
+            return;
+        foreach (Projectile lamp in Main.ActiveProjectiles)
+            if (lamp.owner == projectile.owner && lamp.ModProjectile is HangingCrucible crucible &&
+                target.Center.Y >= lamp.Center.Y && target.Center.Y - lamp.Center.Y <= 560 &&
+                System.Math.Abs(target.Center.X - lamp.Center.X) <= 160)
+                crucible.Rain((target.Center - lamp.Center).SafeNormalize(Vector2.UnitY) * 10, 2);
     }
 }

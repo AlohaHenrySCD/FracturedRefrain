@@ -1,3 +1,4 @@
+using FracturedRefrain.Common.Systems;
 using System.Collections.Generic;
 using FracturedRefrain.Content.Projectiles;
 using Microsoft.Xna.Framework;
@@ -13,7 +14,9 @@ public sealed class LoongThunderNode : ModNPC
 {
     private const int Flight = 38, WarnTicks = 44, PulseTicks = 12;
     private int Age => (int)NPC.ai[1];
-    private bool Charged => NPC.ai[2] != 0;
+    // ai[2] uniquely identifies a node even when its slot is reused within the same fight.
+    private bool Charged => NPC.ai[2] < 0;
+    internal bool Anchored => Age >= Flight;
     private int Period => Charged ? 96 : 126;
     private float PulseRadius => Charged ? 128f : 110f;
     private int Cycle => (Age - Flight) % Period;
@@ -23,7 +26,10 @@ public sealed class LoongThunderNode : ModNPC
 
     public override void SetStaticDefaults()
     {
+        NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers { Hide = true });
         NPCID.Sets.MustAlwaysDraw[Type] = true;
+        // Zero contact damage would otherwise skip difficulty and player scaling entirely.
+        NPCID.Sets.NeedsExpertScaling[Type] = true;
         NPCID.Sets.DontDoHardmodeScaling[Type] = true;
     }
 
@@ -49,17 +55,12 @@ public sealed class LoongThunderNode : ModNPC
 
     public override void AI()
     {
-        NPC head = Main.npc[(int)NPC.ai[0]];
-        NPC.ai[1]++;
-        if (!head.active || head.ModNPC is not AzureLoong { Fighting: true })
+        if (LoongOwner.Head(NPC.ai[0], NPC.ai[3]) == null)
         {
-            if (Main.netMode != NetmodeID.MultiplayerClient)
-            {
-                NPC.active = false;
-                NPC.netUpdate = true;
-            }
+            LoongOwner.Retire(NPC);
             return;
         }
+        NPC.ai[1]++;
         if (Charged && NPC.width == 36)
         {
             Vector2 center = NPC.Center;
@@ -74,7 +75,8 @@ public sealed class LoongThunderNode : ModNPC
         {
             NPC.netUpdate = true;
             Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, Vector2.Zero,
-                ModContent.ProjectileType<LoongThunderOrb>(), Charged ? 11 : 13, 0, Main.myPlayer, NPC.whoAmI);
+                ModContent.ProjectileType<LoongThunderOrb>(), AzureLoongRules.OrbDamage, 0, Main.myPlayer,
+                NPC.whoAmI, NPC.ai[2], NPC.ai[3]);
         }
         if (Main.netMode != NetmodeID.Server)
             Lighting.AddLight(NPC.Center, Warning ? Vector3.One : new Vector3(0.1f, 0.5f, 0.7f));
@@ -89,7 +91,7 @@ public sealed class LoongThunderNode : ModNPC
         {
             NPC other = Main.npc[slot];
             if (other.active && other.ModNPC is LoongThunderNode node &&
-                other.ai[0] == NPC.ai[0] && node.Age >= Flight && NPC.DistanceSQ(other.Center) < 420 * 420)
+                other.life > 0 && other.ai[0] == NPC.ai[0] && other.ai[3] == NPC.ai[3] && node.Anchored && NPC.DistanceSQ(other.Center) < 420 * 420)
                 yield return (other.Center, true);
         }
     }
@@ -111,12 +113,10 @@ public sealed class LoongThunderNode : ModNPC
         if (Main.netMode == NetmodeID.Server)
             return false;
 
-        void DrawSegment(Vector2 a, Vector2 b, float width, Color color)
-        {
-            Vector2 d = b - a;
-            batch.Draw(TextureAssets.MagicPixel.Value, a - screenPos, new Rectangle(0, 0, 1, 1),
-                color, d.ToRotation(), new Vector2(0, 0.5f), new Vector2(d.Length() + 1, width), SpriteEffects.None, 0);
-        }
+        Texture2D tex = TextureAssets.Npc[Type].Value;
+        LoongBrush brush = new(batch, screenPos, tex);
+        if (Age < Flight)
+            brush.Trail(NPC.Center - NPC.velocity * 5, NPC.Center, 26, new Color(254, 186, 88, 0) * 0.68f);
 
         // Draw web arcs between nearby thunder nodes.
         foreach (var ray in Rays())
@@ -128,8 +128,8 @@ public sealed class LoongThunderNode : ModNPC
                 Vector2 next = Vector2.Lerp(NPC.Center, ray.End, i / (float)steps);
                 if (i < steps)
                     next += (i * 2.4f + Age / 3).ToRotationVector2() * 5;
-                DrawSegment(last, next, 9, Color.DeepSkyBlue * 0.55f);
-                DrawSegment(last, next, 3, Color.LightCyan);
+                brush.Stroke(last, next, 9, Color.DeepSkyBlue * 0.55f);
+                brush.Stroke(last, next, 3, Color.LightCyan);
                 last = next;
             }
         }
@@ -150,9 +150,9 @@ public sealed class LoongThunderNode : ModNPC
                 // Outer boundary preview ring + contracting charge ring.
                 for (int k = 0; k < ringSteps; k++)
                 {
-                    DrawSegment(RingPt(k, PulseRadius, 0), RingPt(k + 1, PulseRadius, 0),
+                    brush.Stroke(RingPt(k, PulseRadius, 0), RingPt(k + 1, PulseRadius, 0),
                         2, Color.Cyan * (0.28f + 0.45f * WarnProgress));
-                    DrawSegment(RingPt(k, r, 0), RingPt(k + 1, r, 0),
+                    brush.Stroke(RingPt(k, r, 0), RingPt(k + 1, r, 0),
                         2, Color.Gold * (0.35f + 0.5f * WarnProgress));
                 }
             }
@@ -163,12 +163,11 @@ public sealed class LoongThunderNode : ModNPC
                 {
                     Vector2 a = RingPt(k, PulseRadius, 7);
                     Vector2 b = RingPt(k + 1, PulseRadius, 7);
-                    DrawSegment(a, b, 11 * fade, Color.DeepSkyBlue * (0.65f * fade));
-                    DrawSegment(a, b, 4 * fade, Color.LightCyan * fade);
+                    brush.Stroke(a, b, 11 * fade, Color.DeepSkyBlue * (0.65f * fade));
+                    brush.Stroke(a, b, 4 * fade, Color.LightCyan * fade);
                 }
             }
         }
-        Texture2D tex = TextureAssets.Npc[Type].Value;
         float size = Charged ? 1.18f : 1;
         if (Warning)
             batch.Draw(tex, NPC.Center - screenPos, null, new Color(190, 210, 130, 0), -Age * 0.1f,

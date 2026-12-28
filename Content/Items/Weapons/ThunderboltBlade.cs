@@ -31,10 +31,15 @@ public sealed class ThunderboltBlade : ModItem
         Vector2 velocity, int type, int damage, float knockback)
     {
         var state = player.GetModPlayer<AzureLoongPlayer>();
-        if (player.whoAmI == Main.myPlayer && state.strikeCooldown == 0 && TryFindGroundStrikePoint(Main.MouseWorld, out Vector2 groundPos))
+        if (player.whoAmI == Main.myPlayer && state.strikeCooldown == 0)
         {
-            state.strikeCooldown = 28;
-            Projectile.NewProjectile(source, groundPos, Vector2.Zero, type, damage, knockback, player.whoAmI);
+            // Use Terraria's actual rounded swing duration, including attack speed and prefixes.
+            state.strikeCooldown = Math.Max(1, player.itemAnimationMax);
+            bool grounded = TryFindGroundStrikePoint(Main.MouseWorld, out Vector2 groundPos);
+            if (!grounded && WorldGen.SolidTile(Main.MouseWorld.ToTileCoordinates()))
+                return false;
+            Projectile.NewProjectile(source, grounded ? groundPos : Main.MouseWorld, Vector2.Zero,
+                type, damage, knockback, player.whoAmI, grounded ? 0 : 1);
         }
         return false;
     }

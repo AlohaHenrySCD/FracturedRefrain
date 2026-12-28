@@ -10,13 +10,6 @@ public sealed class AccessoryBalanceItem : GlobalItem
 {
     public override bool IsLoadingEnabled(Mod mod) => VanillaBalanceSystem.Enabled;
 
-    private static bool IsBalloon(int type) => type is ItemID.ShinyRedBalloon or ItemID.BalloonPufferfish
-        or ItemID.CloudinaBalloon or ItemID.SandstorminaBalloon or ItemID.BlizzardinaBalloon
-        or ItemID.HoneyBalloon or ItemID.FartInABalloon or ItemID.SharkronBalloon
-        or ItemID.BlueHorseshoeBalloon or ItemID.WhiteHorseshoeBalloon or ItemID.YellowHorseshoeBalloon
-        or ItemID.BalloonHorseshoeFart or ItemID.BalloonHorseshoeHoney or ItemID.BalloonHorseshoeSharkron
-        or ItemID.BundleofBalloons or ItemID.HorseshoeBundle;
-
     private static bool IsGlove(int type) => type is ItemID.FeralClaws or ItemID.PowerGlove
         or ItemID.BerserkerGlove or ItemID.MechanicalGlove or ItemID.FireGauntlet;
 
@@ -42,8 +35,6 @@ public sealed class AccessoryBalanceItem : GlobalItem
                 player.GetCritChance(DamageClass.Ranged) -= 5f;
                 break;
             default:
-                if (IsBalloon(item.type))
-                    effects.Balloon = true;
                 if (IsGlove(item.type))
                 {
                     // Each vanilla glove adds 12%. Keep only the first, regardless of slot order.
@@ -76,10 +67,6 @@ public sealed class AccessoryBalanceItem : GlobalItem
             case ItemID.MasterNinjaGear:
                 Replace(item.type == ItemID.MasterNinjaGear ? 1 : 0, "Dodge");
                 break;
-            case ItemID.AncientChisel:
-            case ItemID.HandOfCreation:
-                Replace(0, "Chisel");
-                break;
             case ItemID.SniperScope:
                 Replace(1, "SniperScope");
                 break;
@@ -95,8 +82,6 @@ public sealed class AccessoryBalanceItem : GlobalItem
                 Replace(item.type == ItemID.CelestialShell ? 2 : 0, "StoneDamage");
                 break;
             default:
-                if (IsBalloon(item.type))
-                    tooltips.Add(new TooltipLine(Mod, "BalloonSpeed", Text("Balloon")));
                 if (IsGlove(item.type))
                     tooltips.Add(new TooltipLine(Mod, "GloveSpeed", Text("Gloves")));
                 break;

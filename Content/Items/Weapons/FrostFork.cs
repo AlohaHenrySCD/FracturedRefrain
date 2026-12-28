@@ -18,7 +18,7 @@ public sealed class FrostFork : ModItem
     {
         Item.width = Item.height = 56;
         Item.DamageType = DamageClass.Magic;
-        Item.damage = 50;
+        Item.damage = 160;
         Item.knockBack = 4f;
         Item.mana = 8;
         Item.useStyle = ItemUseStyleID.Shoot;
@@ -34,9 +34,11 @@ public sealed class FrostFork : ModItem
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position,
         Vector2 velocity, int type, int damage, float knockback)
     {
-        // The initial item use already paid for the first fork.
+        if (player.whoAmI != Main.myPlayer) return false;
+        // The cast pays for the lead shot. The empty formation buys its first lance later.
+        Projectile.NewProjectile(source, player.Center, velocity, type, damage, knockback, player.whoAmI);
         Projectile.NewProjectile(source, player.Center, Vector2.Zero, type, damage, knockback,
-            player.whoAmI, ai0: 1f, ai1: velocity.ToRotation());
+            player.whoAmI, ai0: FrostForkProj.Empty, ai1: velocity.ToRotation());
         return false;
     }
 

@@ -21,7 +21,6 @@ public abstract class ArsenalWeapon : ModItem
         {
             TideChapter => WeaponTrace.Surf,
             UniversalRoar => WeaponTrace.Arc,
-            Silhouette => WeaponTrace.Iris,
             ThousandFolio => WeaponTrace.Jade,
             _ => WeaponTrace.Brass
         };

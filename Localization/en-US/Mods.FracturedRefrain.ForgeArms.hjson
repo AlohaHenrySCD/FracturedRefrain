@@ -1,35 +1,55 @@
 Stock: Stock parts
 
 Items: {
+    OverclockedGreatFurnace: {
+        DisplayName: "Great Furnace · Blazing Heart"
+        Tooltip: "Swings and hits build heat. At four stacks the molten whip casts a crescent and sprays iron\nRight-click to vent with a slam. At four stacks, up to five eruptions leave burning embers"
+        Refit1: Heavy Spine · Swings deal 30% more damage and more knockback at 15% lower speed
+        Refit2: Cooling Loop · Venting deals 25% more damage
+        Refit3: Limiter Removed · Heat builds to six stacks, extending the whip further
+    }
+    OverclockedHellBell: {
+        DisplayName: "Hell Bell · Scorched Toll"
+        Tooltip: "Alternating barrels fire three pellets, then two\nThe second barrel and double shots add an explosive slug that homes ahead and ignores 32 defense\nRight-click for both barrels and a fan-shaped blast. Use recoil to change direction in midair"
+        Refit1: Long Barrels · Tighter spread and 25% faster bullets
+        Refit2: Short Barrels · Wider spread, stronger recoil and 18% higher fire rate
+        Refit3: Magma Chamber · Each barrel adds a piercing incendiary round
+    }
+    OverclockedFurnaceBellows: {
+        DisplayName: "Furnace Bellows · White Gale"
+        Tooltip: "Blue fire leaves cinders. Right-click to pull enemies in and release a pressure jet\nReclaim up to three of your cinders ahead to turn two jets into a moving firestorm\nIntake makes bosses and immovable enemies take 25% more fire damage for 4s\nBlow a chandelier to release nine drops"
+        Refit1: Extended Nozzle · Increases flame and intake range
+        Refit2: Double Bladder · Releases nine flames after intake instead of seven
+        Refit3: Recirculation Valve · Both attacks cost 20% less mana
+    }
+    OverclockedObsidianChandelier: {
+        DisplayName: "Obsidian Chandelier · Starforge"
+        Tooltip: "Whip the lamp or enemies below for five homing drops\nWhite Gale releases nine drops. Shared 2s cooldown\nEach impact bursts into a molten ring"
+        Refit1: Fine Spout · Drips every 15 ticks with 12% less damage per drop
+        Refit2: Counterweight · Faster falling drops and 10 armor penetration for molten iron
+        Refit3: Seven Branches · Standard bellows release seven drops. Whips still release five
+    }
+    OverclockCore: {
+        DisplayName: Overclock Core
+        Tooltip: Overclock a foundry weapon at a Hellforge while keeping its prefix and refit
+    }
     GreatFurnace: {
         DisplayName: Great Furnace
-        Tooltip:
-            '''
-            Consecutive swings build heat, softening the blade into a whip on the fourth swing
-            Right-click to vent all heat in a magma column toward the cursor
-            '''
+        Tooltip: "Swings and hits build heat. At four stacks the molten whip casts a returning blade\nAdjust your aim before release and move to guide its return. The blade shatters on walls\nRight-click to slam and vent all heat into a magma column toward the cursor"
         Refit1: Heavy Spine · Swings deal 30% more damage and more knockback at 15% lower speed
         Refit2: Cooling Loop · Venting deals 25% more damage
         Refit3: Limiter Removed · Heat builds to six stacks, extending the whip further
     }
     HellBell: {
         DisplayName: Hell Bell
-        Tooltip:
-            '''
-            Alternates barrels with each blast
-            Right-click to fire both barrels together. Aim down to launch yourself
-            '''
+        Tooltip: "Alternate barrels, firing five pellets per shot\nThe second barrel and double shots add a piercing slug that ignores 32 defense\nRight-click for both barrels. Fire down to jump or use recoil to change direction in midair"
         Refit1: Long Barrels · Tighter spread and 25% faster bullets
         Refit2: Short Barrels · Wider spread, stronger recoil and 18% higher fire rate
         Refit3: Magma Chamber · Each barrel adds a piercing incendiary round
     }
     FurnaceBellows: {
         DisplayName: Furnace Bellows
-        Tooltip:
-            '''
-            Hold to breathe fire or right-click to draw in ordinary enemies and release a fan of flames
-            Blow on your own or an ally's Obsidian Chandelier to shower enemies with molten iron
-            '''
+        Tooltip: "Five jets build full pressure, turning the stream gold. Pressure fades after 1.5s without firing\nRight-click to draw in ordinary enemies and release a fan of flames\nAt full pressure, adjust your aim during intake. The three central jets tighten, speed up and deal extra damage\nBlow on your own or an ally's Obsidian Chandelier to shower enemies with molten iron"
         Refit1: Extended Nozzle · Increases flame and intake range
         Refit2: Double Bladder · Releases nine flames after intake instead of seven
         Refit3: Recirculation Valve · Both attacks cost 20% less mana
@@ -38,21 +58,34 @@ Items: {
         DisplayName: Obsidian Chandelier
         Tooltip:
             '''
-            Suspends a sentry that drips molten iron
+            Whip this hanging sentry or enemies below it for five homing drops
             Blow on it with Furnace Bellows to send a shower of iron downwind once every 2 seconds
             '''
         Refit1: Fine Spout · Drips every 15 ticks with 12% less damage per drop
         Refit2: Counterweight · Faster falling drops and 10 armor penetration for molten iron
-        Refit3: Seven Branches · Each shower sprays seven drops instead of five
+        Refit3: Seven Branches · Standard bellows release seven drops. Whips still release five
     }
 }
 
 Projectiles: {
+    GaleCinder.DisplayName: Gale Cinder
+    BellAction.DisplayName: Twin Barrels
+    ForgeWave.DisplayName: Molten Wave
+    ForgeBurst.DisplayName: Molten Ring
+    DemonFlare.DisplayName: Demon Flare
     FurnaceEdge.DisplayName: Furnace Edge
+    TemperBlade.DisplayName: Tempered Blade
     MagmaVent.DisplayName: Magma Vent
     SlagRound.DisplayName: Slag Round
     BellowsIntake.DisplayName: Bellows Intake
     BellowsFlame.DisplayName: Bellows Flame
     HangingCrucible.DisplayName: Obsidian Chandelier
     MoltenIron.DisplayName: Molten Iron
+}
+
+Buffs: {
+    HeatSoak: {
+        DisplayName: Heat Soak
+        Description: "Take 25% more fire damage"
+    }
 }

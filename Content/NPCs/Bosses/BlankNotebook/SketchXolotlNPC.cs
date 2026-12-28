@@ -8,7 +8,7 @@ namespace FracturedRefrain.Content.NPCs.Bosses.BlankNotebook;
 
 public sealed class SketchXolotlNPC : NotebookSketch
 {
-    private const int Threshold = 4000;
+    private float Threshold => System.Math.Max(1f, NPC.ai[3]);
     protected override bool Left => true;
     internal bool Interrupted => NPC.ai[1] >= Threshold;
     internal int RecoveryTick => (int)NPC.ai[2];
@@ -17,6 +17,14 @@ public sealed class SketchXolotlNPC : NotebookSketch
 
     protected override void Attack(BlankNotebookBoss book, Player player)
     {
+        if (book.Current == Move.Outline)
+        {
+            int count = 0;
+            foreach (Player participant in Main.ActivePlayers)
+                if (book.Present(participant))
+                    count++;
+            NPC.ai[3] = Common.LibraryBalance.Outline(count, Main.expertMode, Main.masterMode);
+        }
         if (book.Current == Move.Skulls)
             for (int i = -1; i <= 1; i++)
                 book.Fire<XolotlSkullProj>(NPC.Center, new Vector2(i * 7, -5), 36, parameter: player.whoAmI);

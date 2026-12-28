@@ -1,5 +1,4 @@
 using FracturedRefrain.Content.NPCs.Bosses.BlankNotebook;
-using FracturedRefrain.Common.Systems;
 using Terraria;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
@@ -19,9 +18,9 @@ internal static class WorkshopLoot
         public override ItemDropAttemptResult TryDroppingItem(DropAttemptInfo info)
         {
             NPC npc = info.npc;
-            if (npc.ModNPC is BlankNotebookBoss && Main.netMode == NetmodeID.Server)
+            if (npc.ModNPC is BlankNotebookBoss book && Main.netMode == NetmodeID.Server)
                 foreach (Player player in Main.ActivePlayers)
-                    if (GrandLibraryWorldSystem.VaultBounds.Contains(player.Center.ToTileCoordinates()))
+                    if (book.Arena.Contains(player.Center.ToTileCoordinates()))
                         npc.playerInteraction[player.whoAmI] = true;
             float value = npc.value;
             try { return base.TryDroppingItem(info); }

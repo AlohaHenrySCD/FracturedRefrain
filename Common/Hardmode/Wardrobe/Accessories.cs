@@ -21,6 +21,7 @@ public enum Trinket
     FrameThirteen = 1 << 9,
     PermafrostCore = 1 << 10,
     DevilDice = 1 << 11,
+    Quench = 1 << 13,
     MagmaVentricle = 1 << 12,
 }
 
@@ -98,6 +99,8 @@ public sealed class PermafrostCore() : WardrobeTrinket(Trinket.PermafrostCore)
 {
     public override void AddRecipes() => Pattern().AddIngredient<FrostGear>(2).AddIngredient(ItemID.IceBlock, 30).Register();
 }
+
+public sealed class FurnaceQuenchCrest() : WardrobeTrinket(Trinket.Quench);
 
 public sealed class DevilDice() : WardrobeTrinket(Trinket.DevilDice)
 {

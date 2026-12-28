@@ -41,7 +41,9 @@ public sealed class ClockworkPlane : ModItem
         if (player.whoAmI == Main.myPlayer && player.altFunctionUse != 2)
         {
             player.AddBuff(Item.buffType, 2);
-            Projectile.NewProjectile(source, player.Top, Vector2.Zero, type, damage, knockback, player.whoAmI);
+            int index = Projectile.NewProjectile(source, player.Top, Vector2.Zero, type, damage, knockback, player.whoAmI);
+            if (index < Main.maxProjectiles)
+                Main.projectile[index].originalDamage = Item.damage;
         }
         return false;
     }

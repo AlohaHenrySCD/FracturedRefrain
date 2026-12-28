@@ -1,5 +1,6 @@
 using System;
 using FracturedRefrain.Common.BlankNotebook;
+using FracturedRefrain.Common.Projectiles;
 using Microsoft.Xna.Framework;
 using Terraria;
 
@@ -9,7 +10,7 @@ public sealed class PapalotlCounterStabProj : NotebookShot
 {
     protected override int Windup => (int)Parameter;
     protected override int Lifetime => Windup + 30;
-    protected override void Step() => Projectile.Center = Start + Aim * Math.Clamp((Age - Windup) * 115, 0, 2070);
+    protected override void Step() => Projectile.Center = Start + Aim * Math.Clamp((Age - Windup) * BossPace.Speed * 115, 0, 2070);
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) =>
         Pencil.Touches(targetHitbox, Start, Projectile.Center + Aim * 80, 23);
 

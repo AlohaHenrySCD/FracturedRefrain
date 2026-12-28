@@ -13,14 +13,23 @@ public sealed partial class InvestigationWorldSystem : ModSystem
     private static InvestigationProgress Current => ShatteredFirmamentSystem.InMainWorld ? progress : default;
 
     public static bool HasClue(InvestigationClue clue) => Current.HasClue(clue);
+    public static bool HasAllClues => Current.HasAllClues;
     public static bool CanEnterReality => Current.CanEnterReality;
     public static bool CanReachTrueEnding => Current.CanReachTrueEnding;
     internal static InvestigationHint GuideHint => Current.GuideHint;
 
     // Call only after the authoritative gameplay condition has been verified.
-    public static bool TryRecord(InvestigationClue clue)
+    public static bool TryRecord(InvestigationClue clue) => RecordVerified(clue, redemption: false);
+
+    // Reserved for the authoritative post-Moon Lord challenge completion, never a client request.
+    internal static bool TryRedeemAzureLoongClue() => RecordVerified(InvestigationClue.AzureLoongFate, redemption: true);
+
+    private static bool RecordVerified(InvestigationClue clue, bool redemption)
     {
         if (Main.netMode == NetmodeID.MultiplayerClient || !ShatteredFirmamentSystem.InMainWorld)
+            return false;
+        if (clue == InvestigationClue.AzureLoongFate &&
+            !AzureLoongRules.CanRecord06(AzureLoongWorldSystem.Fate, redemption, NPC.downedMoonlord))
             return false;
         if (!progress.TryRecord(clue))
             return false;

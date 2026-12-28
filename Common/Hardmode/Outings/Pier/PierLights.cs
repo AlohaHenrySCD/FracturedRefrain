@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using FracturedRefrain.Common.Hardmode.Foundry;
 using FracturedRefrain.Common.Hardmode.NightShift;
@@ -8,6 +9,7 @@ using Terraria.Chat;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
+using Terraria.UI;
 
 namespace FracturedRefrain.Common.Hardmode.Outings;
 
@@ -18,6 +20,7 @@ public sealed class MirrorHandle : ModItem
 
     public override void SetDefaults()
     {
+        Item.value = Item.buyPrice(silver: 25);
         Item.width = Item.height = 24;
         Item.rare = ItemRarityID.LightRed;
         Item.useStyle = ItemUseStyleID.HoldUp;
@@ -55,7 +58,22 @@ public sealed class PierLights : ModSystem
             Main.NewText(Language.GetTextValue(Prefix + key), Color.Gold);
     }
 
-    private static PierLantern Current()
+    public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
+    {
+        if (Main.netMode == NetmodeID.Server || Main.gameMenu || Main.mapFullscreen || Main.playerInventory ||
+            Main.LocalPlayer.HeldItem.ModItem is not MirrorHandle) return;
+        int i = layers.FindIndex(l => l.Name == "Vanilla: Mouse Text");
+        if (i >= 0) layers.Insert(i, new LegacyGameInterfaceLayer("FracturedRefrain: Lighthouse", () =>
+        {
+            int tier = Current()?.Tier ?? selected;
+            string mode = Language.GetTextValue(Prefix + "Mode" + tier);
+            Utils.DrawBorderString(Main.spriteBatch, $"{tier + 1}/3   {mode}",
+                new Vector2(Main.screenWidth / 2f, Main.screenHeight - 40), Color.Wheat, .9f, .5f, .5f);
+            return true;
+        }, InterfaceScaleType.UI));
+    }
+
+    internal static PierLantern Current()
     {
         int slot = NPC.FindFirstNPC(ModContent.NPCType<PierLantern>());
         return slot < 0 ? null : Main.npc[slot].ModNPC as PierLantern;
@@ -63,29 +81,29 @@ public sealed class PierLights : ModSystem
 
     internal static void Use(Player p)
     {
-        if (p.altFunctionUse == 2)
+        PierLantern lantern = Current();
+        if (p.altFunctionUse == 2 && lantern == null)
         {
             selected = (byte)((selected + 1) % 3);
             Say(p, "Mode" + selected);
             return;
         }
-        PierLantern lantern = Current();
         if (lantern == null)
             Expedition.Request(ExpeditionAction.Pier, selected);
         else if (!lantern.Near(p))
             Say(p, "Busy");
         else
-            lantern.RequestTurn();
+            lantern.RequestTurn(p.altFunctionUse == 2);
     }
 
     internal static void Handle(Player p, byte data, int x, int y)
     {
         // Expedition has already checked player state, world and request rate.
         if (Main.netMode == NetmodeID.MultiplayerClient || p.HeldItem.ModItem is not MirrorHandle ||
-            !Main.hardMode || data > 8) return;
+            !Main.hardMode || data > 14) return;
         if (data >= 3)
         {
-            Current()?.Turn(p, data - 3, x, y);
+            Current()?.Turn(p, (data - 3) % 6, x, y, data >= 9);
             return;
         }
         if (x != 0 || y != 0) return;
@@ -123,7 +141,7 @@ public sealed partial class PierLantern : ModNPC
     private const int Duration = 90 * 60;
     private readonly MirrorCircuit circuit = new();
     private readonly int[] reservedUntil = new int[6], operatorId = new int[6];
-    private int Tier => (int)NPC.ai[0];
+    internal int Tier => (int)NPC.ai[0];
     private int Session => (int)NPC.ai[1];
     private int Age => (int)NPC.ai[2];
     private int Mirrors => Tier == 2 ? 6 : 3;
@@ -163,7 +181,7 @@ public sealed partial class PierLantern : ModNPC
 
     internal bool Near(Player p) => p.active && !p.dead && !p.ghost && p.WithinRange(NPC.Center, 32 * 16);
 
-    internal void Turn(Player p, int mirror, int session, int revision)
+    internal void Turn(Player p, int mirror, int session, int revision, bool reverse)
     {
         if (mirror >= Mirrors || session != Session || revision != circuit.Revision[mirror] ||
             !Near(p) || !p.WithinRange(Position(mirror), 24 * 16)) return;
@@ -172,7 +190,7 @@ public sealed partial class PierLantern : ModNPC
             PierLights.Say(p, "Reserved");
             return;
         }
-        circuit.Click(mirror);
+        circuit.Click(mirror, reverse);
         operatorId[mirror] = p.whoAmI;
         reservedUntil[mirror] = Age + 36;
         NPC.netUpdate = true;
@@ -196,8 +214,18 @@ public sealed partial class PierLantern : ModNPC
         NPC.netUpdate = true;
         if (Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, NPC.whoAmI);
-        if (circuit.Finished) OutingLog.Unlock(Tier);
+        if (circuit.Finished) OutingLog.AwardTier(Tier);
         foreach (Player p in Main.ActivePlayers)
             if (Near(p)) PierLights.Say(p, circuit.Finished ? "Success" : "Time");
+    }
+}
+
+public sealed class QuietPier : GlobalNPC
+{
+    public override void EditSpawnRate(Player player, ref int spawnRate, ref int maxSpawns)
+    {
+        if (PierLights.Current()?.Near(player) != true) return;
+        spawnRate *= 8;
+        maxSpawns = Math.Max(1, maxSpawns / 4);
     }
 }

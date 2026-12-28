@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using FracturedRefrain.Common.Systems;
 using Microsoft.Xna.Framework;
@@ -15,13 +16,16 @@ namespace FracturedRefrain.Common.Hardmode.Foundry;
 [Flags]
 internal enum Jobs : ushort
 {
-    Powered = 1, Bar = 2, Blade = 4, Gun = 8, Locker = 16, Stores = 32,
-    Vault = 64, Restored = 128, FirstValve = 256, SecondValve = 512
+    Powered = 1, Bar = 2, Blade = 4, Gun = 8, Stores = 32,
+    Restored = 128, FirstValve = 256, SecondValve = 512, Hiring = 1024
 }
 
 public sealed partial class Workshop : ModSystem
 {
+    private static readonly HashSet<string> receipts = new(StringComparer.OrdinalIgnoreCase);
     private static Jobs jobs;
+    internal static bool Powered => Done(Jobs.Powered);
+    internal static bool Recruiting => WorkshopRules.Recruiting(Restored, Done(Jobs.Hiring));
     private static byte air, stock;
     private static int production;
     private static int stroke;
@@ -34,6 +38,7 @@ public sealed partial class Workshop : ModSystem
 
     public override void ClearWorld()
     {
+        receipts.Clear();
         jobs = 0;
         stock = air = 0;
         stroke = production = 0;
@@ -42,6 +47,7 @@ public sealed partial class Workshop : ModSystem
 
     public override void SaveWorldData(TagCompound tag)
     {
+        if (receipts.Count > 0) tag["ForgeClaims"] = new List<string>(receipts);
         if (jobs == 0) return;
         tag["ForgeJobs"] = (int)jobs;
         tag["ForgeAir"] = air;
@@ -51,6 +57,7 @@ public sealed partial class Workshop : ModSystem
 
     public override void LoadWorldData(TagCompound tag)
     {
+        receipts.UnionWith(tag.GetList<string>("ForgeClaims"));
         jobs = (Jobs)tag.GetInt("ForgeJobs");
         air = (byte)(tag.GetByte("ForgeAir") % 3);
         stock = (byte)Math.Min((int)tag.GetByte("ForgeStock"), Capacity);
@@ -115,13 +122,25 @@ public sealed partial class Workshop : ModSystem
         if (Main.netMode == NetmodeID.MultiplayerClient && stroke > 0) stroke--;
     }
 
+    private static Asset<Texture2D> chainArt, barArt, hammerArt, bucketArt;
+
+    public override void Load()
+    {
+        if (Main.netMode == NetmodeID.Server || Main.dedServ) return;
+        const string path = "FracturedRefrain/Common/Hardmode/Foundry/";
+        chainArt = ModContent.Request<Texture2D>(path + "FactoryChain");
+        barArt = ModContent.Request<Texture2D>(path + "FactoryBar");
+        hammerArt = ModContent.Request<Texture2D>(path + "FactoryHammer");
+        bucketArt = ModContent.Request<Texture2D>(path + "FactoryBucket");
+    }
+
+    public override void Unload() => chainArt = barArt = hammerArt = bucketArt = null;
+
     internal static void DrawProcess(SpriteBatch batch, StationKind kind, Vector2 pos)
     {
         if (Main.netMode == NetmodeID.Server || !Done(Jobs.Powered)) return;
         // Leave room for the low row of torches in the smallest layout.
         const int MarkerY = -52;
-        const string Art = "FracturedRefrain/Common/Hardmode/Foundry/";
-        static Texture2D Part(string path) => ModContent.Request<Texture2D>(path, AssetRequestMode.ImmediateLoad).Value;
         void Draw(Texture2D part, float x, float y) =>
             batch.Draw(part, pos + new Vector2(x, y), null, Color.White, 0f, part.Size() * .5f, 1f, SpriteEffects.None, 0f);
 
@@ -129,18 +148,18 @@ public sealed partial class Workshop : ModSystem
         {
             float lift = 36 * Math.Abs(MathF.Sin(stroke * MathHelper.Pi / 50));
             float feed = Math.Max(0, stroke - 110) * 1.2f;
-            var chain = Part(Art + "FactoryChain");
+            var chain = chainArt.Value;
             for (int i = 0; i < 4; i++)
                 Draw(chain, 16 * i, 14);
-            Draw(Part(Art + "FactoryBar"), feed, 2);
-            Draw(Part(Art + "FactoryHammer"), 0, -11 - lift);
+            Draw(barArt.Value, feed, 2);
+            Draw(hammerArt.Value, 0, -11 - lift);
         }
         else if (kind == StationKind.Stores && Done(Jobs.Bar))
-            Draw(Part(Art + "FactoryBar"), 0, MarkerY);
+            Draw(barArt.Value, 0, MarkerY);
         else if (kind == StationKind.Lamp && !FoundryAccess.Has(3))
-            Draw(Part(Art + "FactoryBucket"), 22 * (air - 1), MarkerY);
+            Draw(bucketArt.Value, 22 * (air - 1), MarkerY);
         else if (kind == StationKind.Pump && stock > 0)
-            Draw(Part(Art + "FactoryBucket"), 0, MarkerY);
+            Draw(bucketArt.Value, 0, MarkerY);
     }
 
     internal static void Operate(Player player, byte code, int x, int y)
@@ -148,28 +167,20 @@ public sealed partial class Workshop : ModSystem
         if (Main.netMode == NetmodeID.MultiplayerClient || code > (byte)StationKind.Vault || !InReach(player, x, y) ||
             !FoundryWorld.Bounds.Contains(x, y)) return;
         var kind = (StationKind)code;
-        Tile tile = Main.tile[x,y];
-        if (FoundryWorld.Node(kind) != new Point(x,y) || !tile.HasTile ||
-            tile.TileType != ModContent.TileType<FoundryStation>() || tile.TileFrameX != code * 18) return;
+        if (!FoundryStation.Resolve(kind, x, y, out int destination)) return;
 
         if (kind == StationKind.Desk || kind == StationKind.Secret)
         {
             InspectOffice(player, kind);
             return;
         }
+        if (!Main.hardMode) { Tell(player, "Wall"); return; }
         if (kind == StationKind.Locker)
         {
-            if (Main.hardMode && !Done(Jobs.Locker))
-            {
-                jobs |= Jobs.Locker;
-                Give<EmployeeBadge>(player);
-                Sync();
-            }
-            Tell(player, "Bunk");
+            Offer(player, 1);
             return;
         }
 
-        if (!Main.hardMode) { Tell(player, "Wall"); return; }
         if (kind == StationKind.Switch)
         {
             if (!Done(Jobs.Powered))
@@ -180,12 +191,17 @@ public sealed partial class Workshop : ModSystem
             }
             else if (FoundryAccess.Has(4) && Done(Jobs.Blade | Jobs.Gun) && FoundryAccess.Has(3))
             {
-                if (!Restored)
+                if (Restored)
+                {
+                    jobs ^= Jobs.Hiring;
+                    Tell(player, Recruiting ? "Hiring" : "Quiet");
+                }
+                else
                 {
                     jobs |= Jobs.Restored;
-                    Sync();
+                    Tell(player, "Handover");
                 }
-                Tell(player, "Handover");
+                Sync();
             }
             else Tell(player, "Checklist", Done(Jobs.Blade) ? 1 : 0, Done(Jobs.Gun) ? 1 : 0,
                 FoundryAccess.Has(3) ? 1 : 0, FoundryAccess.Has(4) ? 1 : 0);
@@ -226,28 +242,34 @@ public sealed partial class Workshop : ModSystem
                 Pump(player);
                 return;
             case StationKind.Vault:
-                if (Done(Jobs.Vault)) { Tell(player, "Empty"); return; }
                 if (!Done(Jobs.Blade | Jobs.Gun) || !FoundryAccess.Has(3)) { Tell(player, "Locks"); return; }
-                jobs |= Jobs.Vault;
-                Give<ForgeArms.FurnaceBellows>(player);
-                Give<ForgeArms.ObsidianChandelier>(player);
-                Tell(player, "Pair");
-                break;
+                Offer(player, 6);
+                return;
             case StationKind.Scrap:
                 Salvage.Collect(player);
                 return;
             case StationKind.Lift:
             case StationKind.Freight:
-                Ride(player, kind);
+                Ride(player, destination);
                 return;
             case StationKind.Furnace:
                 if (player.HeldItem.createTile == TileID.Torches)
-                    FurnaceTrial.Start(player);
+                    FurnaceTrial.Start(player, x, y);
                 else Tell(player, "TrialHint");
                 return;
         }
         Sync();
     }
+
+    private static void Offer(Player player, int mask)
+    {
+        int due = WorkshopRules.Missing(receipts, player.name, mask);
+        if (due == 0) Tell(player, mask == 1 ? "Bunk" : "Empty");
+        else player.GetModPlayer<FoundryDelivery>().Offer((byte)due);
+    }
+
+    internal static void Confirm(Player player, int reward) =>
+        receipts.Add(WorkshopRules.Key(player.name, reward));
 
     private static void Give<T>(Player p, int count = 1) where T : ModItem =>
         Item.NewItem(p.GetSource_Misc("Foundry07"), p.Hitbox, ModContent.ItemType<T>(), count);
@@ -292,10 +314,10 @@ public sealed partial class Workshop : ModSystem
         }
     }
 
-    private static void Ride(Player p, StationKind origin)
+    private static void Ride(Player p, int destination)
     {
         if (FurnaceTrial.Active || p.mount.Active || p.grapCount > 0) { Tell(p, "Jammed"); return; }
-        Point dest = FoundryWorld.Node(origin == StationKind.Lift ? StationKind.Freight : StationKind.Lift);
+        Point dest = new FoundryPlan(FoundryWorld.Bounds).Landing(destination);
         Vector2 pos = dest.ToWorldCoordinates() - p.Size / 2;
         if (!FoundryWorld.Bounds.Contains(dest) || Collision.SolidCollision(pos, p.width, p.height) ||
             Collision.LavaCollision(pos, p.width, p.height)) { Tell(p, "Jammed"); return; }

@@ -22,7 +22,7 @@ public sealed class UnderworldPass : ModItem
     }
 
     public override void AddRecipes() => CreateRecipe().AddIngredient<EmberAsh>(20)
-        .AddIngredient(ItemID.HellstoneBar, 5).AddTile(TileID.Hellforge).AddCondition(Condition.Hardmode).Register();
+        .AddIngredient(ItemID.HellstoneBar, 3).AddTile(TileID.Hellforge).AddCondition(Condition.Hardmode).Register();
 
     public override bool AltFunctionUse(Player player) => true;
     public override bool? UseItem(Player player)
@@ -47,11 +47,15 @@ public sealed class UnderworldPass : ModItem
 public sealed class UnderworldTransit : ModSystem
 {
     private static Point station;
+    internal static Point Station => station;
+    private static readonly (Player Owner, Point Target, ulong Until)[] confirmations =
+        new (Player, Point, ulong)[Main.maxPlayers];
     private static readonly ulong[] readyAt = new ulong[Main.maxPlayers];
     public override void ClearWorld()
     {
         station = default;
         Array.Clear(readyAt);
+        Array.Clear(confirmations);
     }
 
     public override void SaveWorldData(TagCompound tag)
@@ -60,6 +64,14 @@ public sealed class UnderworldTransit : ModSystem
     }
 
     public override void LoadWorldData(TagCompound tag) => station = tag.Get<Point>("HellStation");
+
+    public override void NetSend(BinaryWriter writer)
+    {
+        writer.Write(station.X);
+        writer.Write(station.Y);
+    }
+
+    public override void NetReceive(BinaryReader reader) => station = new Point(reader.ReadInt32(), reader.ReadInt32());
 
     private static bool Safe(Player p, Vector2 pos) =>
         pos.Y >= Main.UnderworldLayer * 16 && WorldGen.InWorld((int)pos.X / 16, (int)pos.Y / 16, 12)
@@ -70,10 +82,12 @@ public sealed class UnderworldTransit : ModSystem
     internal static void Use(Player p, byte action)
     {
         if (Main.netMode == NetmodeID.MultiplayerClient || !ShatteredFirmamentSystem.InMainWorld ||
-            !Main.hardMode || !p.active || p.dead || p.CCed || p.noItems || action > 1 ||
+            !Main.hardMode || !p.active || p.dead || p.ghost || p.CCed || p.noItems || action > 1 ||
             p.HeldItem.ModItem is not UnderworldPass || Main.GameUpdateCount < readyAt[p.whoAmI])
             return;
         readyAt[p.whoAmI] = Main.GameUpdateCount + 25;
+        var pending = confirmations[p.whoAmI];
+        confirmations[p.whoAmI] = default;
         void Tell(string key)
         {
             string text = "Mods.FracturedRefrain.Transit." + key;
@@ -88,7 +102,7 @@ public sealed class UnderworldTransit : ModSystem
             return;
         }
         foreach (NPC npc in Main.ActiveNPCs)
-            if (npc.boss || (!npc.friendly && npc.damage > 0 && npc.WithinRange(p.Center, 480)))
+            if (npc.boss || (!npc.friendly && npc.damage > 0 && npc.WithinRange(p.Center, Foundry.WorkshopRules.ThreatRadius)))
             {
                 Tell("Busy");
                 return;
@@ -101,7 +115,16 @@ public sealed class UnderworldTransit : ModSystem
                 Tell("Unsafe");
                 return;
             }
+            if (station != default && station != here && Main.netMode == NetmodeID.Server &&
+                !Foundry.WorkshopRules.ConfirmMove(pending.Owner == p, pending.Target == here, Main.GameUpdateCount, pending.Until))
+            {
+                confirmations[p.whoAmI] = (p, here, Main.GameUpdateCount + 300);
+                Tell("Confirm");
+                return;
+            }
             station = here;
+            Array.Clear(confirmations);
+            if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.WorldData);
             Tell("Bound");
             return;
         }

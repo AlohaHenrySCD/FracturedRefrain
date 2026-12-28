@@ -1,5 +1,9 @@
 FracturedRefrainServerConfig: {
     DisplayName: Fractured Refrain server settings
+    EnableVanillaBossRework: {
+        Label: Vanilla boss rework
+        Tooltip: Adjusts health, defense, attacks and projectile speed in 20 vanilla boss fights, including Deerclops, Betsy and the Martian Saucer. Disabled with Calamity or Fargo's Souls. Requires a reload.
+    }
     RefrainBladeDamageScale: {
         Label: Refrain Blade damage multiplier
         Tooltip: Applies to all players as soon as the server accepts the change

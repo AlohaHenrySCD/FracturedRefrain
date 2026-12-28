@@ -28,8 +28,13 @@ public sealed partial class Workshop
             return;
         }
 
-        if (player.HeldItem.ModItem is EmployeeBadge)
+        if (Carries<EmployeeBadge>(player))
         {
+            if (!Has(Record.Doll))
+            {
+                Mark(Record.Doll);
+                Tell(player, "DollNote");
+            }
             if (!Has(Record.Patrol))
             {
                 Mark(Record.Patrol);

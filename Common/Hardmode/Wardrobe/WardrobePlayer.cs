@@ -15,7 +15,7 @@ public sealed partial class WardrobePlayer : ModPlayer
 
     // Combat meters and input are consumed by their owner only. No peer reads these.
     private int charge, heat, pearls, souls, pact, furnace, surge;
-    private int chargeTime, hitDelay, shotDelay, frostDelay, furnaceDelay, shieldTime, shieldDelay, heartDelay;
+    private int chargeTime, hitDelay, shotDelay, frostDelay, furnaceDelay, trailTime, shieldDelay, heartDelay;
     private bool activate;
     private Suit previous;
     private bool Owner => Main.netMode != NetmodeID.Server && Player.whoAmI == Main.myPlayer;
@@ -23,6 +23,8 @@ public sealed partial class WardrobePlayer : ModPlayer
 
     public override void ResetEffects()
     {
+        pendingShieldHeal = false;
+        pendingHeart = null;
         Set = Suit.None;
         Variant = 0;
         Trinkets = 0;
@@ -39,6 +41,9 @@ public sealed partial class WardrobePlayer : ModPlayer
     private void ResetSuit()
     {
         charge = heat = pearls = souls = pact = furnace = surge = chargeTime = 0;
+        ResetExploration();
+        greedy = false;
+        hunger = chain = 0;
         ForgetHistory();
     }
 
@@ -46,6 +51,7 @@ public sealed partial class WardrobePlayer : ModPlayer
     {
         ResetEffects();
         ResetSuit();
+        ResetMasque();
         ResetMovement();
         activate = false;
     }
@@ -58,7 +64,7 @@ public sealed partial class WardrobePlayer : ModPlayer
     private bool Share(Trinket item, int radius)
     {
         foreach (Player other in Main.ActivePlayers)
-            if (Ally(other) && Player.WithinRange(other.Center, radius) &&
+            if (Ally(other) && AccessoryRules.InRange(Vector2.DistanceSquared(Player.Center, other.Center), radius) &&
                 (Has(item) || other.GetModPlayer<WardrobePlayer>().Has(item)))
                 return true;
         return false;
@@ -69,13 +75,13 @@ public sealed partial class WardrobePlayer : ModPlayer
         if (Player.dead || Player.ghost)
             return;
 
-        if (Has(Trinket.SpringShoes | Trinket.LeadBookmark))
-            Player.noFallDmg = true;
-        if (Owner && Share(Trinket.SharedSky, 512))
-            Player.endurance += .06f;
-
+        UpdateMasque();
+        ApplyAccessories();
         if (Main.netMode != NetmodeID.MultiplayerClient)
+        {
+            UpdateHoney();
             RollDice();
+        }
 
         if (!Owner)
             return;
@@ -85,13 +91,17 @@ public sealed partial class WardrobePlayer : ModPlayer
             ResetSuit();
             previous = Set;
         }
+        Tick(ref glowCooldown);
+        Tick(ref bloomDelay);
+        Tick(ref manualDelay);
         Tick(ref frostDelay);
         Tick(ref furnaceDelay);
         Tick(ref shotDelay);
         Tick(ref hitDelay);
+        Tick(ref scytheDelay);
         Tick(ref surge);
         Tick(ref furnace);
-        Tick(ref shieldTime);
+        Tick(ref trailTime);
         Tick(ref shieldDelay);
         Tick(ref heartDelay);
         Tick(ref proofDelay);
@@ -101,20 +111,9 @@ public sealed partial class WardrobePlayer : ModPlayer
         if (Player.CCed)
             activate = false;
         ApplySuit();
+        FoundryAccessories();
         activate = false;
-        if (Has(Trinket.PermafrostCore) && frostDelay == 0)
-        {
-            frostDelay = 60;
-            int count = 0;
-            foreach (NPC npc in Main.ActiveNPCs)
-            {
-                if (!npc.CanBeChasedBy() || !npc.WithinRange(Player.Center, 320))
-                    continue;
-                Fire(npc, Player.Center, 75, Shot.Frost);
-                if (++count >= 3)
-                    break;
-            }
-        }
+        UpdateFrost();
     }
 
     private void ApplySuit()
@@ -131,41 +130,42 @@ public sealed partial class WardrobePlayer : ModPlayer
                 MaintainCompanions(3);
                 break;
             case Suit.Diver:
-                Player.ignoreWater = Player.gills = true;
+                Player.ignoreWater = Player.gills = Player.accFlipper = true;
+                if (Player.dashType != 0 && Player.dashDelay < 0 && dashDelay == 0)
+                {
+                    surge = 120;
+                    dashDelay = 38;
+                }
+                if (surge > 0)
+                {
+                    Player.moveSpeed += .15f;
+                    Player.GetAttackSpeed(DamageClass.Generic) += .1f;
+                    Player.GetCritChance(DamageClass.Generic) += 10;
+                }
                 break;
             case Suit.Siren:
                 Player.maxMinions += 2;
-                if (pearls < 3 && ++chargeTime >= 240)
-                {
-                    chargeTime = 0;
-                    pearls++;
-                }
+                CoastRules.Recharge(ref pearls, ref chargeTime);
                 MaintainCompanions(pearls);
-                if (surge > 0)
-                    Player.GetDamage(DamageClass.Generic) += .2f;
                 break;
             case Suit.Heavy:
                 Player.noKnockback = true;
+                if (activate && furnace == 0 && manualDelay == 0) Ignite();
                 if (furnace > 0)
                 {
                     Player.endurance += .15f;
-                    AutoFire(Shot.Molten, 96, 18);
+                    Player.GetDamage(DamageClass.Melee) += .20f;
                 }
+                break;
+            case Suit.Magnet:
+                if (surge > 0) Player.moveSpeed += .12f;
                 break;
             case Suit.Grove:
-                Player.maxMinions += 2;
-                Player.lifeRegen += 2 * Math.Min(3, Player.ownedProjectileCounts[ModContent.ProjectileType<ParasiticBud>()]);
+                Player.maxMinions += 3;
                 break;
             case Suit.Sun:
-                if (Main.dayTime)
-                    Player.GetDamage(DamageClass.Generic) += .15f;
-                if (!Main.dayTime || Main.eclipse)
-                {
-                    Player.statDefense += 12;
-                    Player.lifeRegen += 6;
-                }
-                if (Main.eclipse)
-                    AutoFire(Shot.Molten, 112, 36);
+            case Suit.Wake:
+                UpdateExploration();
                 break;
             case Suit.Masque:
                 switch (Variant)
@@ -196,36 +196,25 @@ public sealed partial class WardrobePlayer : ModPlayer
                 if (activate && furnaceDelay == 0)
                 {
                     Notify("Fired");
-                    furnaceDelay = 1440;
-                    furnace = 600;
+                    furnaceDelay = FoundryRules.Recharge;
+                    furnace = FoundryRules.Duration;
                 }
                 if (furnace > 0)
                 {
-                    Player.GetDamage(DamageClass.Generic) += .3f;
-                    Player.statDefense -= 16;
+                    Player.GetDamage(DamageClass.Melee) += FoundryRules.Melee;
+                    Player.GetAttackSpeed(DamageClass.Melee) += FoundryRules.Speed;
+                    Player.noKnockback = true;
+                    Player.statDefense -= FoundryRules.Defense;
                 }
                 break;
             case Suit.Pact:
                 if (activate)
                 {
                     pact = (pact + 1) % 3;
+                    hunger = chain = 0;
                     Notify("Pact" + pact);
                 }
-                if (pact == 0)
-                {
-                    Player.GetCritChance(DamageClass.Generic) += 12;
-                    Player.treasureMagnet = true;
-                }
-                else if (pact == 1)
-                {
-                    Player.GetDamage(DamageClass.Generic) += .25f;
-                    Player.statDefense -= 12;
-                }
-                else
-                {
-                    Player.endurance += .08f;
-                    Player.lifeRegen += 10;
-                }
+                ApplyPact();
                 break;
         }
     }
@@ -237,29 +226,19 @@ public sealed partial class WardrobePlayer : ModPlayer
     }
 
     // Authority timers are independent of unequipping or clearing a buff.
-    private int honeyDelay, diceDelay = 1200;
+    private int honeyDelay, diceDelay = 900;
 
     private void RollDice()
     {
-        Tick(ref honeyDelay);
         if (!Has(Trinket.DevilDice))
         {
-            diceDelay = 1200;
+            diceDelay = 900;
             return;
         }
         if (--diceDelay > 0)
             return;
-        diceDelay = 1200;
-        int buff = Main.rand.Next(6) switch
-        {
-            0 => BuffID.Wrath,
-            1 => BuffID.Rage,
-            2 => BuffID.Ironskin,
-            3 => BuffID.Endurance,
-            4 => BuffID.Regeneration,
-            _ => BuffID.Swiftness
-        };
-        Grant(Player, buff, diceDelay);
+        diceDelay = 900;
+        Grant(Player, FoundryBoon.Roll(), diceDelay);
     }
 
     private static void Grant(Player target, int type, int duration)
@@ -272,59 +251,54 @@ public sealed partial class WardrobePlayer : ModPlayer
 
     public override void OnHurt(Player.HurtInfo info)
     {
+        pendingShieldHeal = false;
+        bool heartHit = pendingHeart != null && ReferenceEquals(pendingHeart, info.DamageSource);
+        pendingHeart = null;
         if (info.PvP || info.Damage <= 0)
             return;
-        if (Main.netMode != NetmodeID.MultiplayerClient && Has(Trinket.HoneyHarness) && honeyDelay == 0)
-        {
-            honeyDelay = 600;
-            Grant(Player, BuffID.Honey, 360);
-            foreach (Player other in Main.ActivePlayers)
-                if (Ally(other) && Player.WithinRange(other.Center, 480))
-                    Grant(other, BuffID.Honey, 360);
-        }
+        if (Main.netMode != NetmodeID.MultiplayerClient && Has(Trinket.HoneyHarness))
+            ShareHoney();
 
         if (!Owner)
             return;
-        if (Set == Suit.Heavy && furnace == 0 && (heat += info.Damage) >= 120)
-        {
-            heat = 0;
-            furnace = 480;
-            Notify("Fired");
-        }
-        if (Set == Suit.Siren && pearls > 0)
-        {
-            pearls--;
-            surge = 240;
-        }
-        if (Set == Suit.Wake && Variant == 1 && souls > 0)
-            souls--;
+        if (heartHit) TriggerHeart();
+        if (Set == Suit.Heavy) AddPressure(true);
+        if (Set == Suit.Siren)
+            CoastRules.Spend(ref pearls);
+        if (CanSpendShield) BreakShield();
+    }
+
+    public override void PostHurt(Player.HurtInfo info)
+    {
+        if (Owner && ExplorationRules.ClaimShieldHeal(ref pendingShieldHeal, Player.statLife, Player.dead))
+            Player.Heal(6);
     }
 
     public override void ModifyHurt(ref Player.HurtModifiers modifiers)
     {
+        pendingHeart = null;
         if (!Owner || modifiers.PvP)
             return;
+        if (Set == Suit.Pact && pact == 1)
+            modifiers.FinalDamage *= FoundryRules.Taken;
         if (Set == Suit.Siren && pearls > 0)
             modifiers.FinalDamage *= .75f;
-        if (Set == Suit.Wake && Variant == 1 && souls > 0)
-            modifiers.FinalDamage *= .7f;
+        if (CanSpendShield) modifiers.FinalDamage *= .65f;
         if (Has(Trinket.SecondHeart | Trinket.MagmaVentricle))
             modifiers.ModifyHurtInfo += Absorb;
     }
 
     private void Absorb(ref Player.HurtInfo hit)
     {
-        if (hit.Cancelled || hit.Damage <= 1)
+        if (hit.Cancelled || hit.Damage <= 0)
             return;
-        if (Has(Trinket.MagmaVentricle) && shieldTime > 0)
+        if (hit.Damage > 1 && Has(Trinket.MagmaVentricle) && shieldDelay == 0)
         {
-            shieldTime = 0;
-            hit.Damage = Math.Max(1, hit.Damage - 50);
+            shieldDelay = 720;
+            hit.Damage = FoundryRules.Reduced(hit.Damage);
+            Sparks(Player.Center, 90);
         }
-        else if (Has(Trinket.SecondHeart) && heartDelay == 0 && Player.statLife < .35f * Player.statLifeMax2)
-        {
-            heartDelay = 1500;
-            hit.Damage = Math.Max(1, hit.Damage - 80);
-        }
+        else if (Has(Trinket.SecondHeart) && AccessoryRules.CanAbsorb(Player.statLife, Player.statLifeMax2, heartDelay))
+            AbsorbHeart(ref hit);
     }
 }

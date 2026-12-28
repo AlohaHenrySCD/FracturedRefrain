@@ -1,3 +1,4 @@
+using FracturedRefrain.Common.Systems;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -7,11 +8,21 @@ namespace FracturedRefrain.Content.NPCs.Bosses.AzureLoong;
 
 public sealed class AzureLoongClawHitbox : ModNPC
 {
+    private AzureLoong Head => LoongOwner.Head(NPC.ai[0], NPC.ai[1]);
+
+    public override void SetStaticDefaults()
+    {
+        NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new NPCID.Sets.NPCBestiaryDrawModifiers { Hide = true });
+        // The claw deals no contact damage, so tML would skip its scaling hook.
+        NPCID.Sets.NeedsExpertScaling[Type] = true;
+    }
+
     public override void SetDefaults()
     {
         NPC.width = 48;
         NPC.height = 40;
         NPC.lifeMax = 1100;
+        NPC.damage = 0;
         NPC.defense = 8;
         NPC.knockBackResist = NPC.npcSlots = NPC.value = 0;
         NPC.hide = NPC.noGravity = NPC.noTileCollide = NPC.netAlways = NPC.dontTakeDamage = true;
@@ -22,16 +33,15 @@ public sealed class AzureLoongClawHitbox : ModNPC
 
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
     {
-        // Independent claw HP (~2.2k Master solo, ~3.0k Legendary solo).
-        NPC.lifeMax = (int)(NPC.lifeMax * 0.68f * balance * bossAdjustment);
+        // The claw's own multiplier targets 2244 / 2992 HP in solo Master / Legendary.
+        NPC.lifeMax = (int)(NPC.lifeMax * 0.68f * balance);
     }
 
     public override bool CheckActive() => false;
 
     public override bool? DrawHealthBar(byte hbPosition, ref float scale, ref Vector2 position)
     {
-        NPC head = Main.npc[(int)NPC.ai[0]];
-        if (head.active && head.ModNPC is AzureLoong dragon && dragon.Planted && !dragon.ClawBroken)
+        if (Head is { PalmReady: true, Planted: true, ClawBroken: false })
         {
             scale = 0.85f;
             return true;
@@ -41,14 +51,16 @@ public sealed class AzureLoongClawHitbox : ModNPC
 
     public override void AI()
     {
-        NPC head = Main.npc[(int)NPC.ai[0]];
-        if (!head.active || head.ModNPC is not AzureLoong { Fighting: true } dragon || dragon.ClawBroken)
+        if (Head is not { ClawBroken: false } dragon)
         {
-            if (Main.netMode != NetmodeID.MultiplayerClient)
-            {
-                NPC.active = false;
-                NPC.netUpdate = true;
-            }
+            NPC.dontTakeDamage = true;
+            LoongOwner.Retire(NPC);
+            return;
+        }
+        // Keep the server position while a late joiner is still waiting for the first pose.
+        if (!dragon.PalmReady)
+        {
+            NPC.dontTakeDamage = true;
             return;
         }
         NPC.width = dragon.Charged ? 57 : 48;
@@ -64,9 +76,8 @@ public sealed class AzureLoongClawHitbox : ModNPC
 
     public override void OnKill()
     {
-        NPC head = Main.npc[(int)NPC.ai[0]];
-        if (head.active && head.ModNPC is AzureLoong dragon)
-            dragon.BreakClaw();
+        if (Main.netMode != NetmodeID.MultiplayerClient)
+            Head?.BreakClaw();
     }
 
     public override void HitEffect(NPC.HitInfo hit)

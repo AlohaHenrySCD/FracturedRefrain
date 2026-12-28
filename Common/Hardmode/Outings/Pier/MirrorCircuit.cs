@@ -14,12 +14,14 @@ internal sealed class MirrorCircuit
     internal bool Finished => Charge[0] == Exposure && Charge[1] == Exposure && Charge[2] == Exposure;
     internal bool Clouded(int mirror) => (Fog & (1 << mirror)) != 0;
 
-    internal void Click(int mirror)
+    private int decay;
+
+    internal void Click(int mirror, bool reverse = false)
     {
         if (Clouded(mirror))
             Fog &= (byte)~(1 << mirror);
         else
-            Direction[mirror] = (byte)((Direction[mirror] + 1) % 4);
+            Direction[mirror] = (byte)((Direction[mirror] + (reverse ? 3 : 1)) % 4);
         Revision[mirror]++;
     }
 
@@ -61,6 +63,7 @@ internal sealed class MirrorCircuit
     internal bool Expose(int tier)
     {
         if (Fog != 0) return false;
+        decay = (decay + 1) % 6;
         int mask = Receivers(tier, Trace(tier, out _));
         bool changed = false;
         for (int lamp = 0; lamp < 3; lamp++)
@@ -68,8 +71,8 @@ internal sealed class MirrorCircuit
             if (Charge[lamp] == Exposure) continue;
             if ((mask & (1 << lamp)) == 0)
             {
-                changed |= Charge[lamp] != 0;
-                Charge[lamp] = 0;
+                if (decay == 0 && Charge[lamp] > 0)
+                    changed |= --Charge[lamp] == 0;
                 continue;
             }
             if (++Charge[lamp] == Exposure / 2)

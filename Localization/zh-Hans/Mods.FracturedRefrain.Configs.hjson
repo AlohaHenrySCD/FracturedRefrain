@@ -1,5 +1,9 @@
 FracturedRefrainServerConfig: {
     DisplayName: Fractured Refrain 服务端设置
+    EnableVanillaBossRework: {
+        Label: 原版 Boss 改造
+        Tooltip: 调整 20 场原版 Boss 战的生命、防御、招式和弹速，包含独眼巨鹿、双足翼龙和火星飞碟。与灾厄或 Fargo's Souls 同载时自动停用，修改需重载。
+    }
     RefrainBladeDamageScale: {
         Label: 回响之刃伤害倍率
         Tooltip: 服务器接受修改后，立即对所有玩家生效

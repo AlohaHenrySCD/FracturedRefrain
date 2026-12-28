@@ -16,6 +16,15 @@ public sealed partial class DawnweaverNeedle
 
         float opacity = Projectile.owner == Main.myPlayer ? 1f : .48f;
         Vector2 tip = Projectile.Center;
+        foreach (Projectile p in Main.ActiveProjectiles)
+        {
+            if (p.owner != Projectile.owner || p.identity != Projectile.ai[0] ||
+                p.ModProjectile is not DawnweaverHoldout holdout)
+                continue;
+            // The soft beam's bright core spans about 19 of 64 rows, or 2 px at this width.
+            DawnweaverHoldout.Silk(holdout.ThreadAnchor, tip, new Color(255, 154, 105, 0) * (.74f * opacity), 6.5f);
+            break;
+        }
         if (ModVfxAssets.TryGet(ModVfxAssets.MeteorStreak, out Texture2D streak))
         {
             // The cache contains substeps. Stretch one tapered highlight over the travelled path.

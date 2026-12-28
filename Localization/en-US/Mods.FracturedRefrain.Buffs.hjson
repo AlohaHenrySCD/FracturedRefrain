@@ -5,17 +5,17 @@ ClockworkPlaneBuff: {
 
 ThunderInfusionBuff: {
     DisplayName: "Thunder Infusion"
-    Description: "Thunder-infused, increasing all damage by 5%"
+    Description: "6% increased damage. Attacks periodically release lightning"
 }
 
 LoongWhipTagBuff: {
     DisplayName: "Loongscale Mark"
-    Description: "Takes 7 extra summon tag damage"
+    Description: "Takes 4 extra summon tag damage"
 }
 
 ThunderThornsCooldownBuff: {
     DisplayName: "Thunder Thorns Recharging"
-    Description: "Thunder Thorns recoil ward is recharging"
+    Description: "Thunder Thorns are recharging"
 }
 
 CinderMarkBuff: {
@@ -51,4 +51,9 @@ FadedDraftBuff: {
 ClockworkRabbitPetBuff: {
     DisplayName: Little Clockwork Rabbit
     Description: It hasn't missed a step
+}
+
+GuardBellBuff: {
+    DisplayName: Clockwork Guard
+    Description: Your guards strike in rhythm
 }

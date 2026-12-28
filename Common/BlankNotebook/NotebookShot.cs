@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using FracturedRefrain.Common.Systems;
 using FracturedRefrain.Content.NPCs.Bosses.BlankNotebook;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -83,7 +82,7 @@ public abstract class NotebookShot : ModProjectile
 
     public override bool ShouldUpdatePosition() => false;
     public override bool? CanDamage() => Live && Age < Lifetime - 10 && Book != null ? null : false;
-    public override bool CanHitPlayer(Player target) => GrandLibraryWorldSystem.VaultBounds.Contains(target.Center.ToTileCoordinates());
+    public override bool CanHitPlayer(Player target) => Book?.CanStrike(target) == true;
 
     public sealed override void AI()
     {

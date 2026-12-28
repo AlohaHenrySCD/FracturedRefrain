@@ -15,9 +15,7 @@ public sealed class FoundryPopulation : ModSystem
     {
         if (!p.active || p.dead || p.ghost || !FoundryWorld.Bounds.Contains(p.Center.ToTileCoordinates()))
             return false;
-        if (!Workshop.Restored) return true;
-        Vector2 scrap = FoundryWorld.Node(StationKind.Scrap).ToWorldCoordinates();
-        return p.Center.Y >= scrap.Y - 6 * 16 && p.WithinRange(scrap, 18 * 16);
+        return Workshop.Recruiting;
     }
 
     public override void PostUpdateWorld()
@@ -32,8 +30,8 @@ public sealed class FoundryPopulation : ModSystem
             if (!Inside(p)) continue;
             if (Main.rand.Next(++players) == 0) focus = p;
         }
-        if (focus == null || (focus.calmed && Main.rand.NextBool()) || (Workshop.Restored && Main.rand.NextBool())) return;
-        int limit = Workshop.Restored ? 2 : players == 1 ? 4 : 6;
+        if (focus == null || (focus.calmed && Main.rand.NextBool())) return;
+        int limit = players == 1 ? 4 : 6;
         if (Count() >= limit) return;
 
         int type = Main.rand.Next(13) switch
@@ -64,7 +62,7 @@ public sealed class FoundryPopulation : ModSystem
         Point origin = target.Center.ToTileCoordinates();
         for (int attempt = 0; attempt < 32; attempt++)
         {
-            int x = origin.X + Main.rand.Next(15, Workshop.Restored ? 23 : 38) * (Main.rand.NextBool() ? 1 : -1);
+            int x = origin.X + Main.rand.Next(15, 38) * (Main.rand.NextBool() ? 1 : -1);
             if (x < bounds.Left + 2 || x >= bounds.Right - 2) continue;
             for (int y = origin.Y - 2; y <= origin.Y + 28 && y < bounds.Bottom; y++)
             {

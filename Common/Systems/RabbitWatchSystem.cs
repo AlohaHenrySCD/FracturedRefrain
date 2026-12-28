@@ -114,7 +114,7 @@ public sealed class RabbitWatchSystem : ModSystem
 
     public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
     {
-        if (remaining <= 0)
+        if (Main.netMode == NetmodeID.Server || remaining <= 0)
             return;
         int index = layers.FindIndex(layer => layer.Name == "Vanilla: Mouse Text");
         layers.Insert(index < 0 ? layers.Count : index, new LegacyGameInterfaceLayer(
@@ -123,10 +123,11 @@ public sealed class RabbitWatchSystem : ModSystem
 
     private static bool Draw()
     {
+        if (Main.netMode == NetmodeID.Server) return true;
         var art = ModContent.Request<Texture2D>("FracturedRefrain/Assets/UI/OpenRabbitWatch").Value;
-        Vector2 center = new Vector2(Main.screenWidth / 2f, Main.screenHeight * 0.66f) / Main.UIScale;
+        Vector2 center = new Vector2(Main.screenWidth / 2f, Main.screenHeight * 0.66f);
         float fade = Math.Clamp(Math.Min(Duration - remaining, remaining) / 18f, 0f, 1f);
-        float scale = Math.Min(1f, Main.screenWidth / Main.UIScale / 440f);
+        float scale = Math.Min(1f, Main.screenWidth / 440f);
         Main.spriteBatch.Draw(art, center, null, Color.White * fade, 0f, art.Size() / 2f, scale,
             SpriteEffects.None, 0f);
         Utils.DrawBorderString(Main.spriteBatch, Text("Time"), center + new Vector2(-91, 6) * scale,

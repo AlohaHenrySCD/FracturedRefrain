@@ -1,3 +1,4 @@
+using Microsoft.Xna.Framework;
 using FracturedRefrain.Content.Items.Weapons;
 using Terraria;
 using Terraria.Audio;
@@ -35,12 +36,20 @@ public sealed partial class DawnweaverNeedle : ModProjectile
             DawnweaversShears.ApplyRangedStats(Projectile, Main.player[Projectile.owner]);
     }
 
+    public override bool? CanHitNPC(NPC target) =>
+        Projectile.ai[1] > 0 && target.whoAmI + 1 != Projectile.ai[1] ? false : null;
+
+    public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox) =>
+        Projectile.ai[1] > 0 ? true : null;
+
     public override void AI()
     {
+        if (Projectile.timeLeft == 48)
+            Projectile.timeLeft -= (int)Projectile.ai[2];
         if (Main.netMode == NetmodeID.Server)
             return;
         Projectile.rotation = Projectile.velocity.ToRotation();
-        if (Projectile.timeLeft == 48)
+        if (Projectile.timeLeft == 48 - Projectile.ai[2])
             SoundEngine.PlaySound(SoundID.Item5 with { Pitch = 0.32f, Volume = 0.55f }, Projectile.Center);
     }
 

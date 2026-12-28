@@ -12,15 +12,28 @@ namespace FracturedRefrain.Content.NPCs.Bosses.ClockworkRabbit;
 [AutoloadBossHead]
 public sealed partial class ClockworkRabbitBoss : ModNPC
 {
-    private enum Beat { Arrive, WindUp, Move, Volley, ChaseKey, Stalled, Leave }
+    private enum Beat { Arrive, WindUp, Move, Volley, Sweep, ChaseKey, Stalled, Leave }
 
     private const int Width = 104, Height = 140;
     private const int ContactWidth = 60, ContactHeight = 56;
-    private const int ChaseDelay = 18, HopTime = 34, ChaseTime = ChaseDelay + 3 * HopTime, StallTime = 180;
+    private const int ChaseDelay = 16, StallTime = 120;
+    private const int NeedleDamage = 11, ButtonDamage = 13, DialDamage = 13, HandsDamage = 14;
     private static readonly Vector2 FootOffset = new(0, ContactHeight / 2);
     private static int nextEncounter;
     private readonly Vector2[] path = new Vector2[5];
     private Vector2 key;
+    private bool overloaded;
+    private int HopTime => overloaded ? 20 : 25;
+    // Keep the spring exposed for the original three beats. Each hop ends with a planted pause.
+    private int HopFlight => HopTime - 3;
+    private int HopAge => Math.Max(0, Time - ChaseDelay);
+    private int HopTick => HopAge % HopTime;
+    private float HopProgress => Math.Min(1, HopTick / (float)HopFlight);
+    private int ChaseTime => ChaseDelay + 3 * HopTime;
+    private int VolleyTime => overloaded ? 24 : 30;
+    internal bool SpringExposed => Chasing && Time >= 10;
+    internal bool Chasing => State == Beat.ChaseKey && Time < ChaseTime;
+    internal bool Fighting => State != Beat.Leave;
 
     // Path, key and warnings track the centre of the original contact box, not the taller body.
     private Vector2 ContactCenter => NPC.Bottom - FootOffset;
@@ -34,9 +47,8 @@ public sealed partial class ClockworkRabbitBoss : ModNPC
     private int Segment => Math.Abs(Step);
     private bool Jumping => Segment >= 3;
     private bool StallActive => State == Beat.Stalled && Time < StallTime;
-    private int WarnTime => Rewinding ? 40 : Jumping ? 42 : 48;
-    private int MoveTime => Jumping ? 48 : 21;
-    internal bool AllowsButtons => Step > 0 && Jumping && State is Beat.Move or Beat.WindUp or Beat.Volley;
+    private int WarnTime => Rewinding ? 32 : Jumping ? (overloaded ? 34 : 42) : (overloaded ? 38 : 48);
+    private int MoveTime => Jumping ? (overloaded ? 33 : 42) : (overloaded ? 15 : 18);
     public override string LocalizationCategory => "ClockworkRabbit.NPCs";
 
     public override void SetStaticDefaults()
@@ -54,14 +66,14 @@ public sealed partial class ClockworkRabbitBoss : ModNPC
         NPC.aiStyle = -1;
         NPC.boss = NPC.noGravity = NPC.noTileCollide = NPC.netAlways = NPC.lavaImmune = true;
         NPC.knockBackResist = 0;
-        NPC.lifeMax = 4000;
-        NPC.defense = 8;
+        NPC.lifeMax = 5450;
+        NPC.defense = 12;
         NPC.damage = 24;
         NPC.value = Item.buyPrice(gold: 2);
         NPC.HitSound = SoundID.NPCHit4;
         NPC.DeathSound = SoundID.NPCDeath14;
         if (Main.netMode != NetmodeID.Server)
-            Music = MusicID.Boss1;
+            Music = MusicID.Boss3; // FR-AUD-001
     }
 
     public override void SetBestiary(BestiaryDatabase database, BestiaryEntry bestiaryEntry) =>
@@ -110,7 +122,8 @@ public sealed partial class ClockworkRabbitBoss : ModNPC
     }
 
     public override bool CanHitPlayer(Player target, ref int cooldownSlot) =>
-        State == Beat.Move && Time > 0 && Time < MoveTime &&
+        (State == Beat.Move && Time > 0 && Time < MoveTime ||
+            Chasing && HopTick > 0 && HopTick < HopFlight) &&
         ContactBox.Intersects(target.Hitbox) &&
         !Collision.SolidCollision(ContactCenter - new Vector2(ContactWidth, ContactHeight) * 0.5f,
             ContactWidth, ContactHeight) &&
@@ -121,6 +134,7 @@ public sealed partial class ClockworkRabbitBoss : ModNPC
         foreach (Vector2 point in path)
             writer.WriteVector2(point);
         writer.WriteVector2(key);
+        writer.Write(overloaded);
     }
 
     public override void ReceiveExtraAI(BinaryReader reader)
@@ -128,6 +142,7 @@ public sealed partial class ClockworkRabbitBoss : ModNPC
         for (int i = 0; i < path.Length; i++)
             path[i] = reader.ReadVector2();
         key = reader.ReadVector2();
+        overloaded = reader.ReadBoolean();
     }
 
     private static Vector2 ClampToWorld(Vector2 point) => Vector2.Clamp(point, new Vector2(160),
@@ -256,15 +271,65 @@ public sealed partial class ClockworkRabbitBoss : ModNPC
         return FindLanding(desired) - FootOffset;
     }
 
+    private Vector2 ChasePosition(float t) => Vector2.SmoothStep(path[0], key, t) -
+        Vector2.UnitY * Math.Abs(MathF.Sin(t * MathHelper.Pi * 3)) * 48;
+
     private void BeginChase()
     {
-        ClearButtons();
         path[0] = ContactCenter;
         Player p = Main.player[NPC.target];
-        float offset = p.Center.X > path[0].X ? 64 : -64;
-        key = LandingNear(path[0], p.Bottom + Vector2.UnitX * offset, 960);
+        float offset = p.Center.X > path[0].X ? 224 : -224;
+        key = LandingNear(path[0], p.Bottom + Vector2.UnitX * offset, 640);
         NPC.ai[2] = 0;
         Begin(Beat.ChaseKey);
+        int slot = NPC.NewNPC(NPC.GetSource_FromAI(), (int)NPC.Center.X, (int)NPC.Center.Y,
+            ModContent.NPCType<RabbitSpring>(), ai0: NPC.whoAmI, ai1: NPC.ai[3]);
+        if (slot < Main.maxNPCs)
+        {
+            Main.npc[slot].Center = SpringPosition;
+            Main.npc[slot].netUpdate = true;
+        }
+        else
+            NextRound();
+    }
+
+    internal Vector2 SpringPosition
+    {
+        get
+        {
+            float t = MathHelper.Clamp(Time / (float)(ChaseTime - 10), 0, 1);
+            Vector2 pos = Vector2.Lerp(path[0] - Vector2.UnitY * 68, key, t);
+            pos.X += 72 * MathF.Sin(t * MathHelper.TwoPi * 2);
+            pos.Y -= 112 * MathF.Abs(MathF.Sin(t * MathHelper.Pi * 3));
+            return ClampToWorld(pos);
+        }
+    }
+
+    internal void Deflect(Vector2 position)
+    {
+        if (!SpringExposed || Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+        key = position;
+        Begin(Beat.Stalled);
+    }
+
+    private void NextRound()
+    {
+        int next = FindTarget(NPC.target + 1);
+        if (next < 0)
+        {
+            Retreat();
+            return;
+        }
+        NPC.target = next;
+        LockStep(1);
+    }
+
+    private void Hazard(RabbitHazard.Mechanism shape, Vector2 origin, int damage)
+    {
+        Projectile.NewProjectile(NPC.GetSource_FromAI(), origin, Vector2.Zero,
+            ModContent.ProjectileType<RabbitHazard>(), damage, 0, Main.myPlayer, NPC.whoAmI, NPC.ai[3],
+            (int)shape * RabbitHazard.Stride);
     }
 
     private void FinishStep()
@@ -273,36 +338,45 @@ public sealed partial class ClockworkRabbitBoss : ModNPC
         {
             for (int i = -2; i <= 2; i++)
             {
-                Vector2 velocity = -Vector2.UnitY.RotatedBy(i * 0.51f) * 7.5f;
-                Projectile.NewProjectile(NPC.GetSource_FromAI(), ContactCenter, velocity,
-                    ModContent.ProjectileType<RabbitButton>(), 10, 0, Main.myPlayer, NPC.whoAmI, NPC.ai[3]);
+                Vector2 velocity = -Vector2.UnitY.RotatedBy(i * 0.49f + (Step == 3 ? -0.13f : 0.13f)) * 7.5f;
+                Projectile.NewProjectile(NPC.GetSource_FromAI(), ContactCenter, RabbitButton.Launch(velocity),
+                    ModContent.ProjectileType<RabbitButton>(), ButtonDamage, 0, Main.myPlayer, NPC.whoAmI, NPC.ai[3]);
             }
         }
 
         if (Step == 4)
             Begin(Beat.Volley);
         else if (Step == -1)
-            BeginChase();
+        {
+            Hazard(RabbitHazard.Mechanism.Hands, NPC.Center, HandsDamage);
+            Begin(Beat.Sweep);
+        }
         else
             LockStep(Step + 1);
     }
 
-    private void ClearButtons()
+    private void ClearEncounter()
     {
         foreach (Projectile p in Main.ActiveProjectiles)
-            if (p.ModProjectile is RabbitButton && p.ai[0] == NPC.whoAmI && p.ai[1] == NPC.ai[3])
+            if (p.ModProjectile is (RabbitButton or RabbitHazard) && p.ai[0] == NPC.whoAmI && p.ai[1] == NPC.ai[3])
                 p.Kill();
+        foreach (NPC n in Main.ActiveNPCs)
+            if (n.ModNPC is RabbitSpring spring && n.ai[0] == NPC.whoAmI && n.ai[1] == NPC.ai[3])
+                spring.Remove();
     }
 
     public override void OnKill()
     {
         if (Main.netMode != NetmodeID.MultiplayerClient)
-            ClearButtons();
+        {
+            ClearEncounter();
+            RabbitWorld.MarkDefeated();
+        }
     }
 
     private void Retreat()
     {
-        ClearButtons();
+        ClearEncounter();
         NPC.dontTakeDamage = true;
         Begin(Beat.Leave);
     }
@@ -323,6 +397,13 @@ public sealed partial class ClockworkRabbitBoss : ModNPC
             }
         }
 
+        // Change tempo only between moves so a jump never skips part of its arc.
+        if (authority && !overloaded && NPC.life <= NPC.lifeMax / 2 &&
+            (State == Beat.WindUp && Time == 0 || State is Beat.Volley or Beat.Stalled or Beat.Arrive))
+        {
+            overloaded = true;
+            NPC.netUpdate = true;
+        }
         NPC.dontTakeDamage = State == Beat.Leave;
         NPC.ai[1]++;
         if (Main.netMode != NetmodeID.Server)
@@ -338,39 +419,42 @@ public sealed partial class ClockworkRabbitBoss : ModNPC
                 }
                 break;
             case Beat.WindUp:
-                if (Time >= WarnTime)
+                if (authority && Rewinding && Time == WarnTime + MoveTime - RabbitHazard.DialWarning)
+                    Hazard(RabbitHazard.Mechanism.Dial, PositionAt(1), DialDamage);
+                if (authority && Time >= WarnTime)
                     Begin(Beat.Move);
                 break;
             case Beat.Move:
                 NPC.Bottom = PositionAt(Math.Min(Time / (float)MoveTime, 1)) + FootOffset;
+                if (authority && Rewinding && Time == MoveTime - RabbitHazard.DialWarning)
+                    Hazard(RabbitHazard.Mechanism.Dial, PositionAt(1), DialDamage);
+                if (authority && !Jumping && !Rewinding && (Time == MoveTime / 3 || Time == MoveTime * 2 / 3))
+                    Hazard(RabbitHazard.Mechanism.Needle, ContactCenter, NeedleDamage);
                 if (authority && Time >= MoveTime)
                     FinishStep();
                 break;
             case Beat.Volley:
-                if (authority && Time >= RabbitButton.Lifetime)
+                if (authority && Time >= VolleyTime)
                 {
-                    if (NPC.life <= NPC.lifeMax / 2)
-                    {
-                        ClearButtons();
+                    if (overloaded)
                         LockStep(-4);
-                    }
                     else
                         BeginChase();
                 }
                 break;
+            case Beat.Sweep:
+                if (authority && Time >= RabbitHazard.SweepDuration)
+                    BeginChase();
+                break;
             case Beat.ChaseKey:
-                float u = MathHelper.Clamp((Time - ChaseDelay) / (float)(ChaseTime - ChaseDelay), 0, 1);
-                NPC.Bottom = Vector2.SmoothStep(path[0], key, u) + FootOffset -
-                    Vector2.UnitY * Math.Abs(MathF.Sin(u * MathHelper.Pi * 3)) * 48;
+                int hop = HopAge / HopTime;
+                NPC.Bottom = ChasePosition(Math.Min(1, (hop + HopProgress) / 3)) + FootOffset;
                 if (authority && Time >= ChaseTime)
-                    Begin(Beat.Stalled);
+                    NextRound();
                 break;
             case Beat.Stalled:
                 if (authority && Time >= StallTime)
-                {
-                    NPC.target = FindTarget(NPC.target + 1);
-                    LockStep(1);
-                }
+                    NextRound();
                 break;
             case Beat.Leave:
                 NPC.velocity = -Vector2.UnitY * 4;

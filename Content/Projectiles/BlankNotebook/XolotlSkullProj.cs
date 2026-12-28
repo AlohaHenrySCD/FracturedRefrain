@@ -1,5 +1,6 @@
 using System;
 using FracturedRefrain.Common.BlankNotebook;
+using FracturedRefrain.Common.Projectiles;
 using FracturedRefrain.Content.NPCs.Bosses.BlankNotebook;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -20,7 +21,7 @@ public sealed class XolotlSkullProj : NotebookShot
         {
             if (Live && (uint)Parameter < Main.maxPlayers)
             {
-                if (!BlankNotebookBoss.Present(Main.player[(int)Parameter]) && Main.netMode != NetmodeID.MultiplayerClient)
+                if (Book?.Present(Main.player[(int)Parameter]) != true && Main.netMode != NetmodeID.MultiplayerClient)
                 {
                     Parameter = Book.NPC.target;
                     Projectile.netUpdate = true;
@@ -28,7 +29,7 @@ public sealed class XolotlSkullProj : NotebookShot
                 Vector2 delta = Main.player[(int)Parameter].Center - Projectile.Center;
                 Aim = Vector2.Lerp(Aim, delta.SafeNormalize(Vector2.UnitY) * 8.5f, .085f);
             }
-            Projectile.Center += Aim;
+            Projectile.Center += Aim * BossPace.Speed;
         }
         if (Main.netMode != NetmodeID.MultiplayerClient && (Age == Stop || Age < Stop && Age % 25 == 0))
             Projectile.netUpdate = true;
@@ -44,7 +45,7 @@ public sealed class XolotlSkullProj : NotebookShot
         Vector2 center = Projectile.Center;
         if (!Live)
         {
-            Pencil.SketchDash(Start, Start + Aim * Windup, Pencil.EaseOutCubic(Age / 14f), 1, Pencil.Draft, 3, Heat);
+            Pencil.SketchDash(Start, Start + Aim * (Windup * BossPace.Speed), Pencil.EaseOutCubic(Age / 14f), 1, Pencil.Draft, 3, Heat);
             for (int i = 0; i < 3; i++)
                 Pencil.SketchArc(center, 65 - Age + i * 6, Age * .15f + i * 2, 2.8f,
                     Emergence, 1 - Age / (float)Windup, Pencil.Lead, 5);

@@ -61,7 +61,7 @@ public sealed class TrailRoute : ModSystem
         if (Main.netMode == NetmodeID.Server || Main.gameMenu) return;
         Player player = Main.LocalPlayer;
         if (!player.active || player.dead || player.ghost || player.Center.Y < Main.worldSurface * 16 ||
-            !(player.HasItem(ModContent.ItemType<ReturnSpool>()) || player.HasItem(ModContent.ItemType<KeeperLantern>())))
+            !player.HasItem(ModContent.ItemType<ReturnSpool>()))
         {
             Stop(player);
             points.Clear();

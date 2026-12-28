@@ -48,19 +48,19 @@ public abstract class WardrobeArmor(Suit suit, EquipType piece, int defense, int
 
             case (Suit.Diver, EquipType.Head, _): player.GetCritChance(DamageClass.Generic) += 4; break;
             case (Suit.Diver, EquipType.Body, _): player.GetDamage(DamageClass.Generic) += .08f; break;
-            case (Suit.Diver, EquipType.Legs, _): player.GetCritChance(DamageClass.Generic) += 3; break;
+            case (Suit.Diver, EquipType.Legs, _): player.GetCritChance(DamageClass.Generic) += 6; break;
 
             case (Suit.Siren, EquipType.Head, _): player.GetDamage(DamageClass.Summon) += .06f; break;
             case (Suit.Siren, EquipType.Body, _): player.GetDamage(DamageClass.Summon) += .08f; break;
-            case (Suit.Siren, EquipType.Legs, _): player.whipRangeMultiplier += .08f; break;
+            case (Suit.Siren, EquipType.Legs, _): player.whipRangeMultiplier += .15f; break;
 
             case (Suit.Heavy, EquipType.Head, _): player.GetArmorPenetration(DamageClass.Melee) += 8; break;
             case (Suit.Heavy, EquipType.Body, _): player.GetDamage(DamageClass.Melee) += .14f; break;
             case (Suit.Heavy, EquipType.Legs, _): player.GetAttackSpeed(DamageClass.Melee) += .06f; break;
 
-            case (Suit.Magnet, EquipType.Head, _): player.GetCritChance(DamageClass.Ranged) += 8; break;
+            case (Suit.Magnet, EquipType.Head, _): player.GetCritChance(DamageClass.Ranged) += 10; break;
             case (Suit.Magnet, EquipType.Body, _): player.GetDamage(DamageClass.Ranged) += .14f; break;
-            case (Suit.Magnet, EquipType.Legs, _): player.GetArmorPenetration(DamageClass.Ranged) += 4; break;
+            case (Suit.Magnet, EquipType.Legs, _): player.GetArmorPenetration(DamageClass.Ranged) += 6; break;
 
             case (Suit.Grove, EquipType.Head, _): player.GetArmorPenetration(DamageClass.Summon) += 6; break;
             case (Suit.Grove, EquipType.Body, _): player.GetDamage(DamageClass.Summon) += .14f; break;
@@ -127,35 +127,34 @@ public abstract class WardrobeArmor(Suit suit, EquipType piece, int defense, int
                 player.GetDamage(DamageClass.Summon) += .06f;
                 break;
             case Suit.Diver:
-                player.GetDamage(DamageClass.Generic) += .06f;
-                player.GetArmorPenetration(DamageClass.Generic) += 4;
+                player.GetDamage(DamageClass.Generic) += .08f;
+                player.GetArmorPenetration(DamageClass.Generic) += 8;
                 break;
             case Suit.Pact:
                 player.GetDamage(DamageClass.Generic) += .06f;
                 player.GetCritChance(DamageClass.Generic) += 3;
                 break;
             case Suit.Siren:
-                player.GetDamage(DamageClass.Summon) += .04f;
-                player.GetArmorPenetration(DamageClass.Summon) += 4;
+                player.GetDamage(DamageClass.Summon) += .12f;
                 break;
             case Suit.Heavy:
-                player.statLifeMax2 += 30;
+                player.statLifeMax2 += 40;
                 player.GetDamage(DamageClass.Melee) += .08f;
                 break;
             case Suit.Magnet:
-                player.GetDamage(DamageClass.Ranged) += .10f;
+                player.GetDamage(DamageClass.Ranged) += .12f;
                 player.GetArmorPenetration(DamageClass.Ranged) += 6;
                 break;
             case Suit.Grove:
-                player.GetDamage(DamageClass.Summon) += .08f;
-                player.maxTurrets++;
+                player.GetDamage(DamageClass.Summon) += .09f;
                 break;
             case Suit.Sun:
-                player.GetDamage(DamageClass.Magic) += .08f;
-                player.manaCost -= .10f;
+                player.GetDamage(DamageClass.Magic) += .14f;
+                player.GetCritChance(DamageClass.Magic) += 7;
+                player.manaCost -= .18f;
                 break;
             case Suit.Wake:
-                player.GetDamage(DamageClass.Generic) += variant == 0 ? .10f : .06f;
+                player.GetDamage(DamageClass.Generic) += variant == 0 ? .16f : .12f;
                 break;
             case Suit.Masque:
                 switch (variant)
@@ -262,44 +261,44 @@ public sealed class StormcallerCoat() : WardrobeArmor(Suit.Tao, EquipType.Body, 
 public sealed class StormcallerBoots() : WardrobeArmor(Suit.Tao, EquipType.Legs, 10, 5);
 
 [AutoloadEquip(EquipType.Head)]
-public sealed class DeepDiverHelm() : WardrobeArmor(Suit.Diver, EquipType.Head, 11, 5);
+public sealed class DeepDiverHelm() : WardrobeArmor(Suit.Diver, EquipType.Head, 14, 5);
 [AutoloadEquip(EquipType.Body)]
-public sealed class DeepDiverCoat() : WardrobeArmor(Suit.Diver, EquipType.Body, 18, 5);
+public sealed class DeepDiverCoat() : WardrobeArmor(Suit.Diver, EquipType.Body, 21, 5);
 [AutoloadEquip(EquipType.Legs)]
-public sealed class DeepDiverBoots() : WardrobeArmor(Suit.Diver, EquipType.Legs, 12, 5);
+public sealed class DeepDiverBoots() : WardrobeArmor(Suit.Diver, EquipType.Legs, 15, 5);
 
 [AutoloadEquip(EquipType.Head)]
-public sealed class SirenHelm() : WardrobeArmor(Suit.Siren, EquipType.Head, 6, 5);
+public sealed class SirenHelm() : WardrobeArmor(Suit.Siren, EquipType.Head, 8, 5);
 [AutoloadEquip(EquipType.Body)]
-public sealed class SirenCoat() : WardrobeArmor(Suit.Siren, EquipType.Body, 12, 5);
+public sealed class SirenCoat() : WardrobeArmor(Suit.Siren, EquipType.Body, 15, 5);
 [AutoloadEquip(EquipType.Legs)]
-public sealed class SirenBoots() : WardrobeArmor(Suit.Siren, EquipType.Legs, 9, 5);
+public sealed class SirenBoots() : WardrobeArmor(Suit.Siren, EquipType.Legs, 11, 5);
 
 [AutoloadEquip(EquipType.Head)]
 public sealed class DoomworksHelm() : WardrobeArmor(Suit.Heavy, EquipType.Head, 18, 7);
 [AutoloadEquip(EquipType.Body)]
-public sealed class DoomworksCoat() : WardrobeArmor(Suit.Heavy, EquipType.Body, 25, 7);
+public sealed class DoomworksCoat() : WardrobeArmor(Suit.Heavy, EquipType.Body, 28, 7);
 [AutoloadEquip(EquipType.Legs)]
 public sealed class DoomworksBoots() : WardrobeArmor(Suit.Heavy, EquipType.Legs, 18, 7);
 
 [AutoloadEquip(EquipType.Head)]
 public sealed class MagneticHelm() : WardrobeArmor(Suit.Magnet, EquipType.Head, 10, 7);
 [AutoloadEquip(EquipType.Body)]
-public sealed class MagneticCoat() : WardrobeArmor(Suit.Magnet, EquipType.Body, 18, 7);
+public sealed class MagneticCoat() : WardrobeArmor(Suit.Magnet, EquipType.Body, 20, 7);
 [AutoloadEquip(EquipType.Legs)]
 public sealed class MagneticBoots() : WardrobeArmor(Suit.Magnet, EquipType.Legs, 14, 7);
 
 [AutoloadEquip(EquipType.Head)]
-public sealed class SymbioticHelm() : WardrobeArmor(Suit.Grove, EquipType.Head, 11, 7);
+public sealed class SymbioticHelm() : WardrobeArmor(Suit.Grove, EquipType.Head, 9, 7);
 [AutoloadEquip(EquipType.Body)]
-public sealed class SymbioticCoat() : WardrobeArmor(Suit.Grove, EquipType.Body, 19, 7);
+public sealed class SymbioticCoat() : WardrobeArmor(Suit.Grove, EquipType.Body, 16, 7);
 [AutoloadEquip(EquipType.Legs)]
-public sealed class SymbioticBoots() : WardrobeArmor(Suit.Grove, EquipType.Legs, 14, 7);
+public sealed class SymbioticBoots() : WardrobeArmor(Suit.Grove, EquipType.Legs, 11, 7);
 
 [AutoloadEquip(EquipType.Head)]
 public sealed class SunPriestHelm() : WardrobeArmor(Suit.Sun, EquipType.Head, 13, 7);
 [AutoloadEquip(EquipType.Body)]
-public sealed class SunPriestCoat() : WardrobeArmor(Suit.Sun, EquipType.Body, 20, 7);
+public sealed class SunPriestCoat() : WardrobeArmor(Suit.Sun, EquipType.Body, 18, 7);
 [AutoloadEquip(EquipType.Legs)]
 public sealed class SunPriestBoots() : WardrobeArmor(Suit.Sun, EquipType.Legs, 15, 7);
 
@@ -310,7 +309,7 @@ public sealed class UndertakerCoat() : WardrobeArmor(Suit.Wake, EquipType.Body, 
 [AutoloadEquip(EquipType.Legs)]
 public sealed class UndertakerBoots() : WardrobeArmor(Suit.Wake, EquipType.Legs, 15, 8);
 [AutoloadEquip(EquipType.Head)]
-public sealed class UndertakerMourningVeil() : WardrobeArmor(Suit.Wake, EquipType.Head, 12, 8, 1);
+public sealed class UndertakerMourningVeil() : WardrobeArmor(Suit.Wake, EquipType.Head, 20, 8, 1);
 
 [AutoloadEquip(EquipType.Head)]
 public sealed class MasqueradeHelm() : WardrobeArmor(Suit.Masque, EquipType.Head, 14, 8);

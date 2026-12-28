@@ -1,10 +1,16 @@
 NPCs: {
-    ChiefEngineer.DisplayName: Chief Engineer
-    RailArm.DisplayName: Live Rail Arm
-    HammerArm.DisplayName: Drop Hammer Arm
+    ChiefEngineer.DisplayName: Iron Crown of the Boundary · Zero Seven
+    RailArm.DisplayName: Orrery Prism Cannon
+    HammerArm.DisplayName: Jet Forge Hammer
+    ArcBee.DisplayName: Arc Interceptor
+    OverclockWelder.DisplayName: Overclocked Welder
 }
 
 Projectiles: {
     LiveRail.DisplayName: Live Rail
-    DropHammer.DisplayName: Drop Hammer
+    DropHammer.DisplayName: Forge Shockwave
+    FurnaceRivet.DisplayName: Searing Rivet
+    ArcNet.DisplayName: Arc Grid
+    FurnaceCross.DisplayName: Furnace Cross
+    MaintenanceFence.DisplayName: Maintenance Fence
 }

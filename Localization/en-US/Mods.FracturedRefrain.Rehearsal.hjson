@@ -1,4 +1,16 @@
-Button: Play Catch · No bell? Your first catch earns one!
-Join: "Fer: {0} seconds left! Run in for a header, swing a sword or take a shot! On your first catch each round, you get a Bounce Bell only if you don't have one in your inventory."
+Button: Play Catch · 1 catch for a Bounce Bell, 15 for an Inertia Star Knot
+Join: "Fer: {0} seconds left! Head it, swing a sword or shoot! Your first catch earns a Bounce Bell. Make 15 catches yourself this round for an Inertia Star Knot. I'll only give you what you're missing!"
+KnotGift: "Fer: Fifteen! That's your Inertia Star Knot at your feet. Take it for a spin!"
+Items: {
+    InertiaStarKnot: {
+        DisplayName: Inertia Star Knot
+        Tooltip:
+            '''
+            Start at full speed and turn on a dime, even in midair
+            Keep moving for 1 second to gain 12% top speed, step up ledges and prevent normal fall damage
+            All effects stop while any boss is active anywhere in the world
+            '''
+    }
+}
 Gift: "Fer: Nice catch! Make room for the Bounce Bell at your feet."
 Curtain: "Mr. Barnaby: {0} catches between them, miss. May I toss you the broom for the confetti?"

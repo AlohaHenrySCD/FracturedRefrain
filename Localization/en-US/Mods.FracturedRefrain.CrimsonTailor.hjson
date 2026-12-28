@@ -1,0 +1,27 @@
+Items: {
+    CrimsonShuttle: {
+        DisplayName: Crimson Star Shuttle
+        Tooltip:
+            '''
+            Use in the main world after defeating the Crimson Seam Tailor or the Moon Lord
+            Summons the Crimson Seam Tailor alone. Reusable.
+            '''
+    }
+    CrimsonThreadShard: {
+        DisplayName: Crimson Thread Shard
+        Tooltip: "After defeating the Moon Lord and gathering at least 14 clues in this main world, immerse in Shimmer at any time to obtain Dawnweaver’s Shears"
+    }
+}
+
+NPCs: {
+    CrimsonSeamTailor.DisplayName: Crimson Seam Tailor
+    StarKnot.DisplayName: Golden Star Knot
+}
+Projectiles.TailorThread.DisplayName: Crimson Cut
+Entrance: The pillars have fallen. The Crimson Seam Tailor stitches the last rift shut!
+Stitch: Final Stitch · Break the Golden Star Knot
+Rift: Starlit Rift · Safe from the cut
+Stunned: Recoil · Defenses down
+Curtain: Curtain Call
+Return: Get back inside the crimson threads!
+Intercept: "...Wait, don't cut that one—oh no!"

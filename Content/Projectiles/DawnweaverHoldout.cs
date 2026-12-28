@@ -13,7 +13,10 @@ namespace FracturedRefrain.Content.Projectiles;
 public sealed partial class DawnweaverHoldout : ModProjectile
 {
     internal const int CutDuration = 30;
+    private const int ReleaseFrame = 5;
     private const int SewDuration = 16;
+    private const int FirstSlashFrame = 8;
+    private const int SecondSlashFrame = 20;
     internal const int CutFrame = 16;
     internal const int ComboInterval = 2;
     internal const int ComboFinalFrame = 24;
@@ -21,6 +24,7 @@ public sealed partial class DawnweaverHoldout : ModProjectile
     private const float PrecisionStart = Reach * 0.75f;
     private static readonly float HalfAngle = MathHelper.ToRadians(70f);
     private const int Capacity = 3;
+    private const int ThreadLifetime = 180;
 
     // ai[0] aim angle, ai[1] signed one-based frame (+cut, -sew), ai[2] lifetime or locked combo.
     private const float ComboLocked = -1f;
@@ -31,8 +35,8 @@ public sealed partial class DawnweaverHoldout : ModProjectile
     private bool Sewing => Projectile.ai[1] < 0;
     private int ActionFrame => (int)MathF.Abs(Projectile.ai[1]) - 1;
     private bool Combo => Cutting && Projectile.ai[2] == ComboLocked;
-    private int ReturnAge => returnCount > 0 && Cutting ? ActionFrame - (Combo ? ComboFinalFrame : CutFrame) : -1;
-    internal int DawnAge => Cutting && (Combo || stitchCount == Capacity) ? ActionFrame : -1;
+    private int ReturnAge => returnCount > 0 && Combo ? ActionFrame - ComboFinalFrame : -1;
+    internal int DawnAge => Combo ? ActionFrame : -1;
     private bool Precision => (stitchCount >= 1 && IsPrecision(0)) ||
         (stitchCount >= 2 && IsPrecision(1)) || (stitchCount >= 3 && IsPrecision(2));
 
@@ -93,20 +97,28 @@ public sealed partial class DawnweaverHoldout : ModProjectile
         if (mine)
         {
             UpdateInput();
+            if (Sewing && ActionFrame == ReleaseFrame)
+            {
+                Owner.ChangeDir(Aim.X < 0 ? -1 : 1);
+                FireNeedle();
+                Projectile.netUpdate = true;
+            }
             if (stitchCount > 0)
                 UpdateThread();
-            // Commit before moving. Losing a knot during the lunge costs thread damage,
-            // never the five blade hits. A late third stitch at impact grants no movement.
-            if (Cutting && !Combo && stitchCount == Capacity &&
-                (ActionFrame == CutFrame - LungeFrames || ActionFrame == CutFrame))
+            // Choose the form once, after validating the thread against the new aim.
+            // A needle arriving during a twin slash belongs to the next attack.
+            if (Cutting && ActionFrame == 0 && stitchCount == Capacity)
             {
                 Projectile.ai[2] = ComboLocked;
                 Projectile.netUpdate = true;
             }
             if (Combo)
+            {
                 UpdateLunge();
-            if (Cutting && (ActionFrame == CutFrame || (Combo && ActionFrame > CutFrame &&
-                ActionFrame <= ComboFinalFrame && (ActionFrame - CutFrame) % ComboInterval == 0)))
+                if (ActionFrame is >= CutFrame and <= ComboFinalFrame && (ActionFrame - CutFrame) % ComboInterval == 0)
+                    Cut();
+            }
+            else if (Cutting && ActionFrame is FirstSlashFrame or SecondSlashFrame)
                 Cut();
 
             // A needle may have landed after this projectile's previous update.
@@ -129,36 +141,54 @@ public sealed partial class DawnweaverHoldout : ModProjectile
         }
         if (Main.netMode != NetmodeID.Server)
         {
-            Owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full,
-                BladeDirection.ToRotation() - MathHelper.PiOver2);
+            PoseArms();
             PlayCutSounds(mine ? 1f : 0.5f);
         }
     }
 
     private void PlayCutSounds(float volume)
     {
-        if (!Cutting || ActionFrame < CutFrame)
+        if (!Combo)
+        {
+            if (!Cutting || ActionFrame < FirstSlashFrame)
+            {
+                lastCutSound = -1;
+                return;
+            }
+            bool heavy = ActionFrame >= SecondSlashFrame;
+            int contact = heavy ? SecondSlashFrame : FirstSlashFrame;
+            if (contact > lastCutSound)
+            {
+                SoundEngine.PlaySound(SoundID.Item71 with
+                {
+                    Pitch = heavy ? -.32f : .24f,
+                    Volume = (heavy ? .64f : .46f) * volume
+                }, Mouth);
+                lastCutSound = contact;
+            }
+            return;
+        }
+        if (ActionFrame < CutFrame)
         {
             lastCutSound = -1;
             if (DawnAge == 4)
                 SoundEngine.PlaySound(SoundID.Item29 with { Pitch = -0.25f, Volume = 0.28f * volume }, Mouth);
-            if (Cutting && ActionFrame == CutFrame - 6)
+            if (ActionFrame == CutFrame - LungeFrames)
                 SoundEngine.PlaySound(SoundID.Item71 with { Pitch = -0.32f, Volume = 0.42f * volume }, Mouth);
             return;
         }
-        bool rapid = DawnAge >= 0;
-        int beat = rapid ? Math.Min(ActionFrame, ComboFinalFrame) : CutFrame;
+        int beat = Math.Min(ActionFrame, ComboFinalFrame);
         beat -= (beat - CutFrame) % ComboInterval;
         if (beat > lastCutSound)
         {
-            bool light = rapid && beat < ComboFinalFrame;
+            bool light = beat < ComboFinalFrame;
             float pitch = light ? 0.05f * (beat - CutFrame) : -0.5f;
             SoundEngine.PlaySound(SoundID.Tink with { Pitch = pitch, Volume = (light ? 0.28f : 0.56f) * volume }, Mouth);
             if (beat == ComboFinalFrame)
                 SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.42f, Volume = 0.38f * volume }, Mouth);
             lastCutSound = beat;
         }
-        if (Combo && ReturnAge == 3)
+        if (ReturnAge == 3)
             SoundEngine.PlaySound(SoundID.Item4 with { Pitch = 0.23f, Volume = 0.28f * volume }, Mouth);
     }
 
@@ -181,7 +211,7 @@ public sealed partial class DawnweaverHoldout : ModProjectile
             Owner.talkNPC >= 0 || Owner.chest != -1)
         {
             StopLunge();
-            if (ActionFrame >= 0 && (disabled || (Cutting && ActionFrame <= (Combo ? ComboFinalFrame : CutFrame))))
+            if (ActionFrame >= 0 && (disabled || Sewing || (Cutting && ActionFrame <= (Combo ? ComboFinalFrame : SecondSlashFrame))))
             {
                 EndAction();
                 Projectile.netUpdate = true;
@@ -215,14 +245,50 @@ public sealed partial class DawnweaverHoldout : ModProjectile
         {
             lungeClosed = false;
             lungeTravel = 0;
-            return;
         }
+    }
+
+    private void FireNeedle()
+    {
+        Vector2 origin = Owner.MountedCenter;
+        Vector2 tip = CurrentPose(out _).Tip(-Facing);
+        float extent = Vector2.Dot(tip - origin, Aim);
+        // Resolve the skipped part of the ray nearest-first, before any tile behind the target.
+        int close = -1;
+        float nearest = extent + 4;
+        foreach (NPC npc in Main.ActiveNPCs)
+        {
+            if (!Valid(npc))
+                continue;
+            float distance = Entry(npc, origin, Aim, 4);
+            if (distance < nearest && Visible(origin, origin + Aim * distance))
+            {
+                close = npc.whoAmI;
+                nearest = distance;
+            }
+        }
+        if (close < 0 && !Visible(origin, tip))
+            return;
 
         Item weapon = Owner.HeldItem;
-        Projectile.NewProjectile(Owner.GetSource_ItemUse(weapon), Owner.MountedCenter,
-            Aim * DawnweaverNeedle.Speed, ModContent.ProjectileType<DawnweaverNeedle>(),
+        Vector2 end = origin + Aim * (48 * 16);
+        Vector2 velocity = (Main.MouseWorld - tip).SafeNormalize(Aim);
+        if (Vector2.Dot(velocity, Aim) < .85f)
+            velocity = (end - tip).SafeNormalize(Aim);
+        int index = Projectile.NewProjectile(Owner.GetSource_ItemUse(weapon), tip,
+            velocity * DawnweaverNeedle.Speed, ModContent.ProjectileType<DawnweaverNeedle>(),
             Owner.GetWeaponDamage(weapon) * 3 / 2, Owner.GetWeaponKnockback(weapon),
-            Projectile.owner, Projectile.identity);
+            Projectile.owner, Projectile.identity, close + 1, MathF.Ceiling(extent / DawnweaverNeedle.Speed));
+        if (close >= 0 && (uint)index < Main.maxProjectiles && Main.projectile[index].ModProjectile is DawnweaverNeedle)
+        {
+            Projectile needle = Main.projectile[index];
+            // Immediate contact consumes the needle before its first AI sound cue.
+            if (Main.netMode != NetmodeID.Server)
+                SoundEngine.PlaySound(SoundID.Item5 with { Pitch = 0.32f, Volume = 0.55f }, tip);
+            needle.Damage();
+            if (needle.active)
+                needle.Kill();
+        }
     }
 
     // Target dummies are immortal. Damage still goes through the normal NPC and player hit hooks.
@@ -233,6 +299,9 @@ public sealed partial class DawnweaverHoldout : ModProjectile
     {
         if (Combo || Owner.dead || Owner.HeldItem.ModItem is not DawnweaversShears)
             return;
+        // A lower-slot needle may arrive before UpdateThread on the expiry tick.
+        if (stitchCount > 0 && unchecked(Main.GameUpdateCount - lastStitchTick) >= ThreadLifetime)
+            stitchCount = 0;
         bool filling = stitchCount == Capacity - 1;
         if (stitchCount == Capacity)
         {
@@ -241,7 +310,7 @@ public sealed partial class DawnweaverHoldout : ModProjectile
         }
         stitches[stitchCount++] = new Stitch(target, target.type, point - target.Center);
         lastStitchTick = Main.GameUpdateCount;
-        Projectile.ai[2] = 180;
+        Projectile.ai[2] = ThreadLifetime;
         TrimThread();
         stitchesChanged = Projectile.netUpdate = true;
         if (Main.netMode != NetmodeID.Server && filling && stitchCount == Capacity)

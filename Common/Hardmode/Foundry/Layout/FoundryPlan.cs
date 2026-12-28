@@ -41,6 +41,14 @@ internal readonly struct FoundryPlan(Rectangle site)
         return new Point(site.X + Column(column), site.Y + floor - 2);
     }
 
+    internal Point Landing(int floor) => floor switch
+    {
+        0 => Node(StationKind.Lift),
+        1 => new Point(site.X + Column(5), site.Y + Middle - 2),
+        2 => Node(StationKind.Freight),
+        _ => throw new ArgumentOutOfRangeException(nameof(floor))
+    };
+
     private Tile At(int x, int y) => Main.tile[x + site.X, y + site.Y];
     private void Wall(int x, int y, ushort type)
     {
@@ -105,7 +113,7 @@ internal readonly struct FoundryPlan(Rectangle site)
         {
             int start = Column(direction < 0 ? 4 : 8);
             Stair(start, Upper, Middle, direction);
-            Stair(start, Middle, Lower, direction);
+            Stair(Annex && direction > 0 ? start - 1 : start, Middle, Lower, direction);
         }
         for (int n = 1; n < 12; n += 2)
         {
@@ -114,15 +122,44 @@ internal readonly struct FoundryPlan(Rectangle site)
             Light(x, Lower - (Annex ? 4 : 6));
             if (n is not (5 or 7)) Light(x, Middle - (Annex ? 4 : 7));
         }
-        foreach (StationKind kind in Enum.GetValues<StationKind>())
-        {
-            Point p = Node(kind);
-            FoundryStation.Place(p.X, p.Y, kind);
-        }
+        Equip(false);
         WorldGen.RangeFrame(site.Left, site.Top, site.Right - 1, site.Bottom - 1);
         for (int x = site.Left; x < site.Right; x++)
         for (int y = site.Top; y < site.Bottom; y++)
             Framing.WallFrame(x, y);
+    }
+
+    internal void Equip(bool upgrade)
+    {
+        // Only fill unused space in existing factories. Never force placement through player furniture.
+        if (Annex)
+        {
+            if (upgrade) TrimLegacyStair();
+            Place(7, Upper, TileID.Bookcases);
+            Place(10, Upper, TileID.WorkBenches);
+        }
+        Place(Column(6) - 1, Upper, TileID.Hellforge);
+        Place(Column(6) + 1, Upper, TileID.MythrilAnvil);
+        foreach (StationKind kind in Enum.GetValues<StationKind>())
+            FoundryStation.Place(Node(kind), kind, upgrade);
+        FoundryStation.Place(Landing(1), StationKind.Lift, upgrade);
+    }
+
+    private void TrimLegacyStair()
+    {
+        // The original annex's last sloped platform occupies the pump's bottom-left cell.
+        // Only trim a continuous, unmodified run, leaving wiring and the wall intact.
+        int start = Column(8);
+        for (int d = 1; d < Lower - Middle; d++)
+        {
+            Tile stair = At(start + d, Middle + d);
+            if (!stair.HasTile || stair.TileType != TileID.Platforms || stair.TileFrameY != 0 ||
+                stair.Slope != SlopeType.SlopeDownRight || stair.HasActuator || stair.IsActuated ||
+                stair.TileColor != PaintID.None || stair.LiquidAmount != 0) return;
+        }
+        Tile end = At(Column(10) - 1, Lower - 1);
+        end.HasTile = false;
+        end.Slope = SlopeType.Solid;
     }
 
     private void Backdrop(int x, int y, int dx, int bay)

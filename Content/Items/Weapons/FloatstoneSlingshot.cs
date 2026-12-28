@@ -18,14 +18,24 @@ public sealed class FloatstoneSlingshot : ModItem
         Item.damage = 10;
         Item.knockBack = 2f;
         Item.useStyle = ItemUseStyleID.Shoot;
-        Item.useTime = Item.useAnimation = 28;
+        Item.useTime = Item.useAnimation = 19;
         Item.autoReuse = true;
         Item.noMelee = true;
         Item.shoot = ModContent.ProjectileType<FloatstonePebble>();
-        Item.shootSpeed = 8f;
+        Item.shootSpeed = 16f;
         Item.rare = ItemRarityID.White;
         Item.value = Item.sellPrice(copper: 20);
         Item.UseSound = SoundID.Item5;
+    }
+
+    private int shots;
+
+    public override bool Shoot(Player player, Terraria.DataStructures.EntitySource_ItemUse_WithAmmo source,
+        Vector2 position, Vector2 velocity, int type, int damage, float knockback)
+    {
+        shots = (shots + 1) % 4;
+        Projectile.NewProjectile(source, position, velocity, type, damage, knockback, player.whoAmI, shots == 0 ? 1 : 0);
+        return false;
     }
 
     public override Vector2? HoldoutOffset() => new(-11, -6);

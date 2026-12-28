@@ -27,6 +27,7 @@ public sealed class FoundryBlueprint : ModItem
         if (Main.netMode != NetmodeID.Server && player.whoAmI == Main.myPlayer)
         {
             var tile = Main.MouseWorld.ToTileCoordinates();
+            if (player.altFunctionUse != 2) FoundryWorld.SelectGate(tile);
             Expedition.Request(ExpeditionAction.Deploy, (byte)(player.altFunctionUse == 2 ? 1 : 0), tile.X, tile.Y);
         }
         return true;

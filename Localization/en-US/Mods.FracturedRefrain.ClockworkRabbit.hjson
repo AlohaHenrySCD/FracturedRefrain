@@ -5,16 +5,21 @@ Items: {
             '''
             Summons Mr. Clockwork Rabbit on the surface of the main world after defeating the Eater of Worlds or Brain of Cthulhu
             Works day or night. Not consumable
+            Strike the loose spring to stall the rabbit
             'Please be late on time.'
             '''
     }
 }
 
+Overload: Overclocked
+
 NPCs: {
+    RabbitSpring.DisplayName: Copper Spring
     ClockworkRabbitBoss.DisplayName: Mr. Clockwork Rabbit
 }
 
 Projectiles: {
+    RabbitHazard.DisplayName: Watch Mechanism
     RabbitButton.DisplayName: Brass Button
 }
 

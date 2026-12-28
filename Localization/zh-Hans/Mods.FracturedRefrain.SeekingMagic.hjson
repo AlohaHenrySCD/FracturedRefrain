@@ -1,0 +1,36 @@
+Items: {
+    TidalCompass: {
+        DisplayName: 潮汐罗盘
+        Tooltip:
+            '''
+            射出一颗洋流流星，起飞后稍移光标可调整航向
+            指针优先锁定最接近航向的敌人，流星沿弧线追击
+            起飞后约 0.13 秒，拨转至少 4° 对准敌人，分出一道造成 55% 伤害的回潮
+            '''
+    }
+    SporeChimes: {
+        DisplayName: 孢子风铃
+        Tooltip:
+            '''
+            散射三颗追踪孢子，优先寄生不同敌人
+            命中造成 75% 伤害，开花时摇铃放出一颗造成 25% 伤害的小孢子
+            小孢子优先飞向邻敌，附近只有宿主时会折返
+            '''
+    }
+    SunseekerNegative: {
+        DisplayName: 逐日底片
+        Tooltip:
+            '''
+            拍下瞄准方向的敌人，片刻后从留影处射出日光
+            光束最多再反射两次，每次保留 65% 伤害
+            首次命中后 0.3 秒，底片再次曝光，对原目标追加 80% 伤害
+            躲到掩体后会逃出镜头
+            '''
+    }
+}
+
+Projectiles: {
+    TidalMeteor.DisplayName: 潮汐流星
+    ChimeSpore.DisplayName: 风铃孢子
+    SunseekerStar.DisplayName: 逐日星
+}

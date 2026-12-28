@@ -10,9 +10,10 @@ public sealed class GlaurungClawSlashProj : NotebookShot
     internal const int Drop = 34;
     private const float Radius = 104;
     protected override int Windup => Drop;
-    protected override int Lifetime => Drop + 36 + 10;
+    private NotebookFlight Flight => new(Windup, 36);
+    protected override int Lifetime => Flight.Lifetime;
     private Vector2 Direction(int i) => Aim.RotatedBy(i * .82f);
-    private Vector2 Wave(int i) => Start + Direction(i) * (64 + (Age - Drop) * 20);
+    private Vector2 Wave(int i) => Start + Direction(i) * (64 + Flight.Travel(Age) * 20);
 
     protected override void Step()
     {

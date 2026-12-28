@@ -21,7 +21,7 @@ internal static class TicketOverlay
         { 2, 1, 0, 3 }
     };
 
-    private static bool DeskNearby(Player player)
+    private static Point? DeskNearby(Player player)
     {
         Point at = player.Center.ToTileCoordinates();
         for (int y = at.Y - 7; y <= at.Y + 7; y++)
@@ -30,16 +30,50 @@ internal static class TicketOverlay
             if (!WorldGen.InWorld(x, y, 5)) continue;
             Tile tile = Main.tile[x, y];
             if (tile.HasTile && Expedition.IsDesk(tile.TileType) && Expedition.InReach(player, x, y))
-                return true;
+                return new Point(x, y);
         }
-        return false;
+        return null;
     }
 
     private static string Text(string key) => Language.GetTextValue(Expedition.Prefix + "Puzzle." + key);
 
+    private static Vector2 Origin(Player player, Vector2 screen, out float scale)
+    {
+        // Dock below the play area. If the camera has reached the bottom of
+        // the world the player can be below centre, so use the opposite side.
+        Vector2 avatar = Vector2.Transform(player.Center - Main.screenPosition,
+            Main.GameViewMatrix.TransformationMatrix * Matrix.Invert(Main.UIScaleMatrix));
+        var layout = TicketLayout.Dock(screen.X, screen.Y, avatar.X, avatar.Y);
+        scale = layout.Scale;
+        return new Vector2(layout.X, layout.Y);
+    }
+
+    private static Rectangle Button(Vector2 origin, float scale, int i) =>
+        Utils.CenteredRectangle(origin + new Vector2(TicketLayout.XAt(i), TicketLayout.YAt(i)) * scale,
+            new Vector2(i == 2 ? 224 : 110, 32) * scale);
+
+    internal static void Update(Player player, bool click)
+    {
+        if (player.CCed || player.noItems || !Expedition.CanOverlay(player) ||
+            DeskNearby(player) is not Point desk) return;
+        Vector2 origin = Origin(player, new Vector2(Main.screenWidth, Main.screenHeight), out float scale);
+        if (!new Rectangle((int)origin.X, (int)origin.Y, (int)(480 * scale), (int)(232 * scale)).Contains(Main.mouseX, Main.mouseY)) return;
+        player.mouseInterface = true;
+        if (!click) return;
+        Main.mouseLeftRelease = false;
+        if (Expedition.Has(Record.Message)) return;
+        for (int i = 0; i < 3; i++)
+        {
+            if (!Button(origin, scale, i).Contains(Main.mouseX, Main.mouseY)) continue;
+            if (i == 2) Expedition.Request(ExpeditionAction.Overlay, TicketPuzzle.Rotation, desk.X, desk.Y);
+            else TicketPuzzle.Turn(i == 0);
+            break;
+        }
+    }
+
     internal static void Draw(Player player, Vector2 screen)
     {
-        if (player.CCed || player.noItems || !Expedition.CanOverlay(player) || !DeskNearby(player)) return;
+        if (player.CCed || player.noItems || !Expedition.CanOverlay(player) || DeskNearby(player) == null) return;
 
         // Re-read the shared solution even if a teammate solved it while we
         // were looking at the wrong side. Local alignment only reveals scraps.
@@ -52,14 +86,7 @@ internal static class TicketOverlay
         Color paper = new(255, 242, 205), ink = new(58, 42, 36), red = new(144, 45, 31);
         Color faded = new(180, 116, 83), blue = new(32, 85, 101);
 
-        // Dock below the play area. If the camera has reached the bottom of
-        // the world the player can be below centre, so use the opposite side.
-        Vector2 avatar = Vector2.Transform(player.Center - Main.screenPosition,
-            Main.GameViewMatrix.TransformationMatrix) / Main.UIScale;
-        float scale = Math.Min(1f, Math.Min((screen.X - 32) / 480, (screen.Y * .5f - 64) / 232));
-        Vector2 origin = new(screen.X - 16 - 480 * scale, screen.Y - 16 - 232 * scale);
-        if (avatar.Y > origin.Y - 48 && avatar.X > origin.X - 36)
-            origin.Y = 16;
+        Vector2 origin = Origin(player, screen, out float scale);
         Vector2 At(float x, float y) => origin + new Vector2(x, y) * scale;
         void Fill(float x, float y, float w, float h, Color color)
         {
@@ -115,7 +142,18 @@ internal static class TicketOverlay
         Write(Text(read ? "Read" : offset == 0 ? "Aligned" : "Match"), 350, 108, blue, 224, .95f);
         Write(Text(read ? "Order" : "Imprint"), 350, 134, ink, 224);
         Fill(350, 156, 224, 1, faded);
-        Write(Text(read ? "Admission" : "Turn"), 350, 177, ink, 224);
-        Write(Text(read ? "Review" : "Submit"), 350, 203, red, 224);
+        if (read)
+        {
+            Write(Text("Admission"), 350, 177, ink, 224);
+            Write(Text("Review"), 350, 203, red, 224);
+            return;
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            Rectangle button = Button(origin, scale, i);
+            batch.Draw(TextureAssets.MagicPixel.Value, button, button.Contains(Main.mouseX, Main.mouseY) ? red : blue);
+            Write(Text(i == 0 ? "Reverse" : i == 1 ? "Turn" : "Submit"),
+                TicketLayout.XAt(i), TicketLayout.YAt(i), paper, i == 2 ? 214 : 102);
+        }
     }
 }

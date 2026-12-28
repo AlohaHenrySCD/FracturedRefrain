@@ -12,38 +12,44 @@ namespace FracturedRefrain.Common.Hardmode.Foundry;
 
 public sealed class IronDemon : FactoryEnemy
 {
-    private bool AimLocked => Timer >= 85 && NPC.ai[1] > 0;
+    private bool AimLocked => Timer >= 66 && NPC.ai[1] > 0;
     protected override bool FacingLeft => AimLocked ? NPC.ai[1] < NPC.Center.X : base.FacingLeft;
     public override void SetDefaults() => Configure(175, 27, 44, 42, true);
 
     protected override void Act(Player target)
     {
-        if (++Timer < 85)
+        if (++Timer < 66)
         {
-            Fly(target.Center - new Vector2(NPC.direction * 230, 76), 5.4f);
+            Fly(target.Center - new Vector2(NPC.direction * 230, 76), 6.8f);
             return;
         }
         NPC.velocity = Vector2.Zero;
-        if (Authority && Timer == 85)
+        if (Authority && Timer == 66)
         {
             NPC.ai[1] = target.Center.X;
             NPC.ai[2] = target.Center.Y;
             NPC.netUpdate = true;
         }
-        if (Timer < 130) return;
+        if (Timer is not (108 or 122)) return;
         if (Authority)
         {
-            Vector2 aim = new(NPC.ai[1], NPC.ai[2]);
-            Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, (aim - NPC.Center).SafeNormalize(Vector2.UnitY) * 10,
-                ModContent.ProjectileType<CastSpear>(), 18, 0, Main.myPlayer);
+            Vector2 aim = Mark(Timer == 108 ? -1 : 1);
+            Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, (aim - NPC.Center).SafeNormalize(Vector2.UnitY) * 13,
+                ModContent.ProjectileType<CastSpear>(), FoundryCombatRules.Spear, 0, Main.myPlayer);
         }
-        Timer = 0;
+        if (Timer == 122)
+        {
+            Timer = NPC.ai[1] = NPC.ai[2] = 0;
+            if (Authority) NPC.netUpdate = true;
+        }
     }
 
+    private Vector2 Mark(int side) => new(NPC.ai[1], NPC.ai[2] + side * 26);
     protected override void Warning(Vector2 screen)
     {
-        if (AimLocked)
-            ShiftSigns.Dots(NPC.Center - screen, new Vector2(NPC.ai[1], NPC.ai[2]) - screen, Color.Gold);
+        if (!AimLocked) return;
+        if (Timer < 108) ShiftSigns.Line(NPC.Center - screen, Mark(-1) - screen, Color.Gold);
+        ShiftSigns.Line(NPC.Center - screen, Mark(1) - screen, Color.OrangeRed);
     }
 }
 
@@ -53,7 +59,9 @@ public sealed class ScrapReclaimer : FactoryEnemy
 
     protected override void Act(Player target)
     {
-        Walk(NPC.ai[1] > 0 ? 4.1f : 1.8f);
+        if (NPC.ai[1] > 120) NPC.velocity.X = 0;
+        else if (NPC.ai[1] > 96) NPC.velocity.X = NPC.ai[2] * 10;
+        else Walk(NPC.ai[1] > 0 ? 4.6f : 2.6f);
         NPC.rotation += NPC.velocity.X / 18;
         if (NPC.ai[1] > 0) --NPC.ai[1];
         if (!Authority || ++Timer < 10) return;
@@ -66,6 +74,7 @@ public sealed class ScrapReclaimer : FactoryEnemy
                 scrap.Kill();
                 NPC.life = Math.Min(NPC.lifeMax, NPC.life + NPC.lifeMax / 6);
                 NPC.ai[1] = 150;
+                NPC.ai[2] = NPC.direction;
                 NPC.netUpdate = true;
                 continue;
             }
@@ -76,6 +85,8 @@ public sealed class ScrapReclaimer : FactoryEnemy
 
     protected override void Warning(Vector2 screen)
     {
+        if (NPC.ai[1] > 120)
+            ShiftSigns.Line(NPC.Center - screen, NPC.Center - screen + Vector2.UnitX * NPC.ai[2] * 240, Color.Gold, 4);
         if (NPC.ai[1] > 0) ShiftSigns.Ring(NPC.Center - screen, 22, Color.Gold);
     }
 }
@@ -91,8 +102,9 @@ public sealed class FoundryForeman : FactoryEnemy
 
     protected override void Act(Player target)
     {
-        Walk(Timer >= 300 ? 0 : 2.1f);
-        if (++Timer < 360) return;
+        Walk(WindingUp ? 0 : 2.8f);
+        if (++Timer == 210 && Authority) NPC.netUpdate = true;
+        if (Timer < 270) return;
         Timer = 0;
         if (!Authority) return;
         if (FoundryPopulation.Count() < 6 && NPC.ai[1] < 3)
@@ -100,21 +112,41 @@ public sealed class FoundryForeman : FactoryEnemy
             ++NPC.ai[1];
             FoundryPopulation.Spawn(target, ModContent.NPCType<FurnaceWorker>(), NPC);
         }
+        Order(240);
+    }
+
+    public override void HitEffect(NPC.HitInfo hit)
+    {
+        if (!Authority || !WindingUp) return;
+        Timer = 0;
+        Order(-FoundryCombatRules.ConfusionTicks);
+    }
+
+    private void Order(int ticks)
+    {
         foreach (NPC other in Main.ActiveNPCs)
         {
             if (other.ModNPC is not FactoryEnemy || other == NPC || !NPC.WithinRange(other.Center, 480)) continue;
-            other.ai[3] = 2 * 240 + ((int)other.ai[3] & 1);
+            other.ai[3] = FoundryCombatRules.Order((int)other.ai[3], ticks);
+            // A reversed order cancels attacks, but cannot refill a broken tank.
+            if (ticks < 0 && other.ModNPC is not IronPorter)
+                other.ai[0] = other.ai[1] = other.ai[2] = 0;
             other.netUpdate = true;
         }
         NPC.netUpdate = true;
     }
 
-    protected override bool WindingUp => Timer >= 300;
+    protected override bool WindingUp => FoundryCombatRules.Whistling(Timer);
+
+    protected override void Warning(Vector2 screen)
+    {
+        if (WindingUp) ShiftSigns.Ring(NPC.Top - screen, 12 + (270 - Timer) * .45f, Color.Yellow);
+    }
 
     public override void ModifyNPCLoot(NPCLoot npcLoot)
     {
         base.ModifyNPCLoot(npcLoot);
-        npcLoot.Add(ItemDropRule.Common(ModContent.Find<ModItem>("FracturedRefrain/ForemanHorn").Type));
+        npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<ForemanHorn>()));
     }
 }
 

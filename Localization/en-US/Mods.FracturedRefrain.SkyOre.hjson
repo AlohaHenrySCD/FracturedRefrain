@@ -1,5 +1,3 @@
-Arrival: Aetherglint Ore glimmers in the clouds near the Floating Islands...
-
 Tiles: {
     AetherglintOreTile: {
         MapEntry: Aetherglint Ore
@@ -9,18 +7,18 @@ Tiles: {
 Items: {
     AetherglintOre: {
         DisplayName: Aetherglint Ore
-        Tooltip: Smelt 4 Aetherglint Ore into 1 Aetherglint Bar at a Furnace
+        Tooltip: Exchange at a Work Bench for 1 Soul of Flight
     }
     AetherglintBar: {
         DisplayName: Aetherglint Bar
-        Tooltip: Craft a Skywatch Badge, Cloudcity Probe or Windturn Rudder at a Mythril or Orichalcum Anvil
+        Tooltip: Exchange at a Work Bench for 4 Souls of Flight
     }
     SkywatchBadge: {
         DisplayName: Skywatch Badge
         Tooltip:
             '''
-            Increases all damage by 12%, rising to 20% while ascending or falling
-            The bonus stays at 12% while mounted, climbing ropes or grappling
+            Increases all damage by 8%, rising to 14% while ascending or falling
+            The bonus stays at 8% while mounted, climbing ropes or grappling
             '''
     }
     CloudcityProbe: {
@@ -39,6 +37,7 @@ Items: {
             '''
             Increases horizontal acceleration by 35% while rising or falling
             Increases horizontal deceleration by 45% while falling
+            Slightly boosts wing ascent. Hold Down to descend faster
             Has no effect while mounted, climbing ropes or grappling
             '''
     }

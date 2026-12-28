@@ -183,11 +183,6 @@ internal static class PacketHandler
             RehearsalPackets.Handle(reader, whoAmI, type, size);
             return;
         }
-        if (type is PacketType.SilverJugTransfer or PacketType.SilverJugResult)
-        {
-            SilverJugPlayer.Handle(reader, whoAmI, type, size);
-            return;
-        }
         if (type is PacketType.RabbitWatchInspect or PacketType.RabbitWatchOpen)
         {
             if (size == 2)
@@ -207,14 +202,14 @@ internal static class PacketHandler
         }
         if (type == PacketType.ExpeditionRequest)
         {
-            if (size == 7 && Main.netMode == NetmodeID.Server && Netplay.Clients[whoAmI].State == 10)
+            if (size == 7 && Main.netMode == NetmodeID.Server && Hardmode.Expedition.Connected(whoAmI))
                 Hardmode.Expedition.Handle(Main.player[whoAmI], (Hardmode.ExpeditionAction)reader.ReadByte(),
                     reader.ReadByte(), reader.ReadInt16(), reader.ReadInt16());
             return;
         }
         if (type == PacketType.UnderworldTransit)
         {
-            if (size == 2 && Main.netMode == NetmodeID.Server && Netplay.Clients[whoAmI].State == 10)
+            if (size == 2 && Main.netMode == NetmodeID.Server && Hardmode.Expedition.Connected(whoAmI))
                 Hardmode.UnderworldTransit.Use(Main.player[whoAmI], reader.ReadByte());
             return;
         }
@@ -293,6 +288,10 @@ internal static class PacketHandler
             LucidSnapshotPlayer.TriggerRealityShutterServer(Main.player[whoAmI]);
             return;
         }
+        // Registered handlers and client notifications have already returned.
+        var sender = Netplay.Clients[whoAmI];
+        if (!LegacyRequestGate.Allows(type, sender.State, sender.PendingTermination))
+            return;
         if (type == PacketType.BlankNotebookCounterHit)
         {
             if (size != 10)
@@ -319,6 +318,9 @@ internal static class PacketHandler
             return;
         }
         if (size != (type == PacketType.AzureLoongFateChoice ? 2 : 1))
+            return;
+        if (type == PacketType.BlankNotebookSummon && (Main.netMode != NetmodeID.Server ||
+            !LibraryBalance.Connected(Netplay.Clients[whoAmI].State, Netplay.Clients[whoAmI].PendingTermination)))
             return;
         Dispatch(Main.player[whoAmI], type, size == 2 ? (AzureLoongFate)reader.ReadByte() : AzureLoongFate.None);
     }

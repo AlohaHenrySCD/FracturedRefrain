@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Common/Projectiles/BossPace.cs" />
+    <Compile Include="../../Common/Hardmode/Engineer/EngineerCycle.cs" />
+    <Compile Include="../../Common/Hardmode/Engineer/FoundrySalvo.cs" />
+    <Compile Include="../../Common/Hardmode/NightShift/ShiftRules.cs" />
+    <None Include="../../Common/Hardmode/Engineer/*.png" Link="Engineer/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

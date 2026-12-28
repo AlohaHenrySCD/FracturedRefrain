@@ -133,26 +133,3 @@ public sealed class ReversibleSign : TrailTool
 
     protected override void Use(Player player, bool alternate) => TrailSign.PlaceOrFlip(player);
 }
-
-public sealed class KeeperLantern : TrailTool
-{
-    public override void AddRecipes() => CreateRecipe().AddIngredient<PrismClip>()
-        .AddIngredient<ReturnSpool>().AddIngredient<ReversibleSign>().AddIngredient(ItemID.ChlorophyteBar, 3)
-        .AddCondition(OutingLog.Stamp(6)).AddCondition(Condition.DownedPlantera).AddTile(TileID.MythrilAnvil).Register();
-
-    public override void HoldItem(Player player)
-    {
-        if (Main.netMode == NetmodeID.Server || player.dead || !Allied(player, Main.LocalPlayer)) return;
-        PrismClip.Preview(player, 64);
-        foreach (Player ally in Main.ActivePlayers)
-            if (!ally.dead && !ally.ghost && Allied(player, ally) && player.WithinRange(ally.Center, 320))
-                Lighting.AddLight(ally.Center, 1f, .83f, .51f);
-    }
-
-    protected override void Use(Player player, bool alternate)
-    {
-        if (alternate) ModContent.GetInstance<TrailRoute>().Toggle(player, player.controlDown);
-        else if (player.controlDown) TrailSign.PlaceOrFlip(player);
-        else PrismClip.Survey(player, 64);
-    }
-}

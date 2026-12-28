@@ -20,14 +20,13 @@ public sealed class LoongSummonCharm : ModItem
         Item.consumable = false;
     }
 
-    public override bool CanUseItem(Player player) => Main.hardMode ||
-        AzureLoongWorldSystem.Fate == AzureLoongFate.Spared ||
-        !NPC.AnyNPCs(ModContent.NPCType<AzureLoong>());
+    public override bool CanUseItem(Player player) => NPC.downedBoss2 &&
+        ShatteredFirmamentSystem.InMainWorld && !NPC.AnyNPCs(ModContent.NPCType<AzureLoong>());
 
     public override void ModifyTooltips(List<TooltipLine> tooltips) =>
         tooltips.Add(new TooltipLine(Mod, "Inspect", Language.GetTextValue("Mods.FracturedRefrain.LoongStory.Inspect")));
 
-    public override bool CanRightClick() => Main.netMode != NetmodeID.Server &&
+    public override bool CanRightClick() => NPC.downedBoss2 && Main.netMode != NetmodeID.Server &&
         Main.playerInventory && Main.npcShop == 0 && Main.LocalPlayer.talkNPC < 0 &&
         Main.LocalPlayer.chest == -1 && Main.mouseItem.IsAir && InventorySlot(Main.LocalPlayer) >= 0;
 
@@ -52,7 +51,9 @@ public sealed class LoongSummonCharm : ModItem
         if (Main.netMode == NetmodeID.Server || player.whoAmI != Main.myPlayer)
             return true;
 
-        if (Main.hardMode)
+        if (!CanUseItem(player))
+            return false;
+        if (Main.hardMode && !AzureLoongWorldSystem.CanRecall)
         {
             Main.NewText(Language.GetTextValue("Mods.FracturedRefrain.Common.Loong.HardmodeBlocked"));
             return true;
@@ -79,6 +80,7 @@ public sealed class LoongSummonCharm : ModItem
                 .AddIngredient(ItemID.FallenStar, 5)
                 .AddIngredient(bar, 8)
                 .AddTile(TileID.Anvils)
+                .AddCondition(Condition.DownedEowOrBoc)
                 .Register();
     }
 }

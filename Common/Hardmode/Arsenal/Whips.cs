@@ -26,12 +26,6 @@ public sealed class PaperDragonslayer : ArsenalWhip
     public override void AddRecipes() => Paper().Register();
 }
 
-public sealed class LanternParade : ArsenalWhip
-{
-    public override void SetDefaults() => ConfigureWhip<LanternWhip>(113, ItemRarityID.Yellow);
-    public override void AddRecipes() => CreateRecipe().AddIngredient<HarvestWax>(6).AddTile(TileID.MythrilAnvil).Register();
-}
-
 public abstract class WhipStrike : ArsenalShot
 {
     // Shared draw scratch only. Leave the engine's collision points untouched.
@@ -51,9 +45,9 @@ public abstract class WhipStrike : ArsenalShot
         // Run out to the tip at full extension and roll back with the retracting whip.
         float wave = Math.Clamp(t < .65f ? t / .65f : (1 - t) / .35f, 0, 1);
         float crest = wave * (points.Count - 1);
-        Color accent = this is DragonWhip ? PaperInk.Teal : PaperInk.Gold;
+        Color accent = PaperInk.Teal;
         var texture = Terraria.GameContent.TextureAssets.Projectile[Type].Value;
-        float rim = texture.Width * .46f * (this is DragonWhip ? 1 : -1);
+        float rim = texture.Width * .46f;
         for (int i = 1; i < points.Count; i++)
         {
             Vector2 diff = points[i] - points[i - 1];
@@ -129,72 +123,6 @@ public sealed class PaperDragon : ArsenalShot
     public override bool? CanDamage() => Projectile.timeLeft >= 24 ? false : null;
 }
 
-public sealed class LanternWhip : WhipStrike
-{
-    protected override void Tag(NPC target)
-    {
-        int type = ModContent.ProjectileType<ParadeLight>();
-        ArsenalWeapon.Find(Projectile.owner, type, target.whoAmI)?.Kill();
-        Spawn<ParadeLight>(target.Top, Vector2.Zero, .65f, target.whoAmI, target.type);
-    }
-}
-
-public sealed class ParadeLight : ArsenalShot
-{
-    public override void SetDefaults() => Setup(DamageClass.Summon, 28, 240);
-    public override bool? CanDamage() => false;
-
-    public override bool PreDraw(ref Color lightColor)
-    {
-        if (Main.netMode == NetmodeID.Server) return false;
-        Vector2 wick = Projectile.Center - Vector2.UnitY * 2;
-        float heat = Projectile.ai[2] / 20f;
-        float flicker = .5f + .5f * MathF.Sin(Projectile.timeLeft * .41f);
-        WeaponLight.Glow(wick, 34 + 48 * heat + 6 * flicker, PaperInk.Gold, .14f + .48f * heat);
-        DrawCentered(Color.Lerp(lightColor, Color.White, .45f + .55f * heat));
-        if (heat > 0)
-        {
-            WeaponLight.Star(wick, 26 + 15 * heat, PaperInk.Gold, .85f * heat);
-            Vector2 ember = wick + new Vector2(7 * flicker - 4, -38 * (1 - heat));
-            WeaponLight.Streak(ember + Vector2.UnitY * 14, ember, 7, PaperInk.Gold, .7f * heat);
-        }
-        return false;
-    }
-
-    public override void AI()
-    {
-        if (Target((int)Projectile.ai[0]) is not NPC target || target.type != (int)Projectile.ai[1])
-        {
-            if (Mine) Projectile.Kill();
-            return;
-        }
-        Projectile.Center = target.Top - Vector2.UnitY * 24;
-        if (Projectile.ai[2] > 0) Projectile.ai[2]--;
-        Projectile.alpha = Projectile.ai[2] > 0 ? 0 : 110;
-    }
-
-    public void Ignite(NPC target)
-    {
-        if (!Mine || Projectile.ai[2] != 0 || Projectile.ai[1] != target.type) return;
-        Projectile.ai[2] = 20;
-        Projectile.netUpdate = true;
-        Spawn<LanternFlame>(target.Center, Vector2.Zero);
-    }
-}
-
-public sealed class LanternFlame : ArsenalShot
-{
-    public override void SetDefaults() => Setup(DamageClass.Summon, 114, 6);
-    public override bool PreDraw(ref Color lightColor)
-    {
-        if (Main.netMode == NetmodeID.Server) return false;
-        float heat = Projectile.timeLeft / 6f;
-        WeaponLight.Ring(Projectile.Center, 134 - 86 * heat, PaperInk.Gold, .65f * heat);
-        return DrawCentered(Color.White * (.3f + .48f * heat), fitWidth: true);
-    }
-}
-
-// Input-only hooks. All timers and target IDs live on their owner's projectiles.
 public sealed class ArsenalPlayer : ModPlayer
 {
     public override bool FreeDodge(Player.HurtInfo info)
@@ -204,15 +132,5 @@ public sealed class ArsenalPlayer : ModPlayer
             return false;
         return ArsenalWeapon.Find(Player.whoAmI, ModContent.ProjectileType<TideGuard>())?.ModProjectile is TideGuard guard
             && guard.Block();
-    }
-
-    public override void OnHitNPCWithProj(Projectile proj, NPC target, NPC.HitInfo hit, int damageDone)
-    {
-        if (Player.whoAmI != Main.myPlayer || proj.owner != Player.whoAmI || damageDone <= 0 ||
-            !proj.minion && !ProjectileID.Sets.MinionShot[proj.type] || proj.ModProjectile is LanternFlame) return;
-        int type = ModContent.ProjectileType<ParadeLight>();
-        if (Player.ownedProjectileCounts[type] > 0 &&
-            ArsenalWeapon.Find(Player.whoAmI, type, target.whoAmI)?.ModProjectile is ParadeLight lamp)
-            lamp.Ignite(target);
     }
 }

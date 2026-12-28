@@ -1,3 +1,4 @@
+using FracturedRefrain.Common.Hardmode.CrimsonTailor;
 using FracturedRefrain.Content.Items.Materials;
 using FracturedRefrain.Content.Items.Weapons;
 using Terraria;
@@ -8,19 +9,20 @@ namespace FracturedRefrain.Common.Systems;
 
 public sealed class DreamRemnantShimmerSystem : ModSystem
 {
-    private int remnantType;
+    private int remnantType, shardType;
 
-    public override void PostSetupContent() => remnantType = ModContent.ItemType<DreamRemnant>();
+    public override void PostSetupContent()
+    {
+        remnantType = ModContent.ItemType<DreamRemnant>();
+        shardType = ModContent.ItemType<CrimsonThreadShard>();
+    }
 
     public override void PreUpdateItems()
     {
-        // Clients need CanShimmer for presentation. Vanilla only commits the conversion
-        // in single-player or on the server, using the destination on that tick.
-        int result = -1;
-        if (ShatteredFirmamentSystem.InMainWorld && NPC.downedMoonlord && InvestigationWorldSystem.CanReachTrueEnding)
-            result = Main.dayTime ? ModContent.ItemType<DawnweaversShears>() : ModContent.ItemType<StitchedStarlightValise>();
-
-        ItemID.Sets.ShimmerTransformToItem[remnantType] = result;
+        // Vanilla commits on the server. Clients need the same mapping for CanShimmer.
+        bool ready = ShatteredFirmamentSystem.InMainWorld && NPC.downedMoonlord && InvestigationWorldSystem.CanReachTrueEnding;
+        ItemID.Sets.ShimmerTransformToItem[remnantType] = ready ? ModContent.ItemType<StitchedStarlightValise>() : -1;
+        ItemID.Sets.ShimmerTransformToItem[shardType] = ready ? ModContent.ItemType<DawnweaversShears>() : -1;
     }
 
     public override void OnWorldUnload() => ResetTransform();
@@ -31,5 +33,7 @@ public sealed class DreamRemnantShimmerSystem : ModSystem
     {
         if (remnantType > 0 && remnantType < ItemID.Sets.ShimmerTransformToItem.Length)
             ItemID.Sets.ShimmerTransformToItem[remnantType] = -1;
+        if (shardType > 0 && shardType < ItemID.Sets.ShimmerTransformToItem.Length)
+            ItemID.Sets.ShimmerTransformToItem[shardType] = -1;
     }
 }

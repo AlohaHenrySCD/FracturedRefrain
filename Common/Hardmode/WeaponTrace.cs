@@ -37,25 +37,26 @@ public sealed class WeaponTrace : GlobalProjectile
     private static Color Hue(Projectile p) => p.ModProjectile switch
     {
         TidalWave or TideGuard or ReelingHarpoon or TwinFish => Surf,
-        GlacialFork or Iceberg or IceSkater => Frost,
+        GlacialFork or Iceberg => Frost,
         WarMachine or FactoryShell or GearBlade => Arc,
         Rivet => p.ai[0] == -2 ? Brass : Arc,
         MagneticPole => p.ai[0] == 0 ? Color.HotPink : Arc,
-        CavalryRush => p.ai[0] == 1 ? Flame : Brass,
+        CavalryRush => Brass,
         HammerBlast or AncientQueen or AncientBee or Sunbeam or CornerLens => Brass,
-        FilmFrame => p.timeLeft > 46 ? Brass : Frost,
-        FilmCut or ShadowWound or OrganPipe => Iris,
-        WatchingArrow or VanishingArrow or PaperDragon or DragonWhip or FolioCut or EditRegion => Jade,
+        OrganPipe => Iris,
+        WatchingArrow => p.ai[1] == 1 ? Brass : new Color(48, 207, 222),
+        VanishingArrow or PaperDragon or DragonWhip or FolioCut or EditRegion => Jade,
         FolioReplay => Color.Wheat,
         _ => Flame
     };
 
     private static int Depth(Projectile p) => p.ModProjectile switch
     {
-        TidalWave or IceSkater or TwinFish or GearBlade => Length,
-        GlacialFork or CavalryRush or FolioReplay or FilmCut or FilmFrame or PaperDragon or WatchingArrow => 6,
-        AncientQueen or PumpkinShade or Rivet or ReelingHarpoon or FactoryShell or VanishingArrow or FolioCut => 5,
-        AncientBee or OrganPipe or Sunbeam or SlagRound or MoltenIron or BellowsFlame => 3,
+        TidalWave when p.ai[0] == 3 => 0, // The counter has its own curling wake.
+        TidalWave or TwinFish or GearBlade => Length,
+        GlacialFork or CavalryRush or FolioReplay or PaperDragon => 6,
+        AncientQueen or Rivet or ReelingHarpoon or FactoryShell or VanishingArrow or FolioCut => 5,
+        WatchingArrow or AncientBee or OrganPipe or Sunbeam or SlagRound or MoltenIron or BellowsFlame => 3,
         _ => 0
     };
 
@@ -78,9 +79,7 @@ public sealed class WeaponTrace : GlobalProjectile
         Color tint = Hue(projectile);
         if (projectile.ModProjectile is TwinFish)
         {
-            // The hitboxes flank the minion's center on two mirrored figure eights.
-            for (int sign = -1; sign <= 1; sign += 2)
-                Ribbon(projectile, depth, sign < 0 ? Surf : Frost, 10, sign);
+            Ribbon(projectile, depth, projectile.ai[2] > 0 ? Surf : Brass, 10);
             return true;
         }
 
@@ -89,24 +88,22 @@ public sealed class WeaponTrace : GlobalProjectile
             TidalWave => 23 * projectile.scale,
             CavalryRush => 35,
             GearBlade => 12 * projectile.scale,
-            FilmCut or PumpkinShade or AncientQueen or FolioReplay => 19,
-            IceSkater or BellowsFlame or PaperDragon => 15,
+            AncientQueen or FolioReplay => 19,
+            BellowsFlame or PaperDragon => 15,
             _ => 9
         };
-        Ribbon(projectile, depth, tint, width, 0);
+        Ribbon(projectile, depth, tint, width);
         return true;
     }
 
-    private void Ribbon(Projectile p, int depth, Color color, float width, int fish)
+    private void Ribbon(Projectile p, int depth, Color color, float width)
     {
         int limit = Depth(p);
         float power = limit == 3 ? .32f : .48f;
         Vector2 next = p.Center;
-        if (fish != 0) next += TwinFish.SwimOffset(p.ai[0]) * fish;
         for (int i = 0; i < depth; i++)
         {
             Vector2 past = samples[(head - i + Length) % Length];
-            if (fish != 0) past += TwinFish.SwimOffset(p.ai[0] - i) * fish;
             Vector2 delta = next - past;
             if (delta.LengthSquared() > 96 * 96) break;
             float fade = 1 - i / (float)limit;
@@ -136,6 +133,6 @@ public sealed class WeaponTrace : GlobalProjectile
         // Clamp long-range segment and whip hits to the struck NPC, not the player.
         Vector2 point = Vector2.Clamp(projectile.Center, target.TopLeft, target.BottomRight);
         WeaponImpact.Emit(point, projectile.velocity, Hue(projectile), hit.Crit,
-            projectile.ModProjectile is TidalWave or TwinFish or Iceberg or HammerBlast or LanternFlame or MagmaVent);
+            projectile.ModProjectile is TidalWave or TwinFish or Iceberg or HammerBlast or MagmaVent);
     }
 }

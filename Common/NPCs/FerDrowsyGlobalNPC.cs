@@ -5,6 +5,7 @@ using FracturedRefrain.Content.Projectiles;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
+using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
@@ -14,29 +15,46 @@ namespace FracturedRefrain.Common.NPCs;
 public sealed class FerDrowsyGlobalNPC : GlobalNPC
 {
     private const float WakeBurstRadius = 115f;
-    private const int WakeBurstDamage = 240;
 
     public override bool InstancePerEntity => true;
 
     public int DrowsyTimer;
     public int SourceFerWhoAmI = -1;
 
-    private bool wakeBurstInProgress;
+    internal bool BossChild { get; private set; }
+
+    // SimpleStrikeNPC invokes HitEffect synchronously on *other* NPC instances.
+    private static bool wakeBurstInProgress;
 
     public override bool AppliesToEntity(NPC entity, bool lateInstantiation)
     {
-        return lateInstantiation && FerKalton.IsNonBossHostileCategory(entity);
+        // Only use type defaults here. Parent and realLife may differ at instantiation on peers.
+        return lateInstantiation && !entity.friendly && !entity.townNPC && !entity.CountsAsACritter &&
+            !entity.immortal && !FerKalton.HasBossTag(entity);
+    }
+
+    public override void OnSpawn(NPC npc, IEntitySource source)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient && source is EntitySource_Parent { Entity: NPC parent } &&
+            FerKalton.IsBossFamily(parent))
+        {
+            BossChild = true;
+            npc.netUpdate = true;
+        }
     }
 
     public override void SendExtraAI(NPC npc, BitWriter bitWriter, BinaryWriter binaryWriter)
     {
+        bitWriter.WriteBit(BossChild);
         bitWriter.WriteBit(DrowsyTimer > 0);
+        if (DrowsyTimer > 0)
+            binaryWriter.Write((byte)Math.Min(byte.MaxValue, DrowsyTimer));
     }
 
     public override void ReceiveExtraAI(NPC npc, BitReader bitReader, BinaryReader binaryReader)
     {
-        bool isDrowsy = bitReader.ReadBit();
-        DrowsyTimer = isDrowsy ? Math.Max(DrowsyTimer, 108) : 0;
+        BossChild = bitReader.ReadBit();
+        DrowsyTimer = bitReader.ReadBit() ? binaryReader.ReadByte() : 0;
     }
 
     public static void ApplyDrowsy(NPC npc, int duration, int sourceFerWhoAmI)
@@ -51,10 +69,10 @@ public sealed class FerDrowsyGlobalNPC : GlobalNPC
             return;
         }
 
-        bool wasDrowsy = globalNpc.DrowsyTimer > 0;
+        int previous = globalNpc.DrowsyTimer;
         globalNpc.DrowsyTimer = Math.Max(globalNpc.DrowsyTimer, duration);
         globalNpc.SourceFerWhoAmI = sourceFerWhoAmI;
-        if (!wasDrowsy)
+        if (previous != globalNpc.DrowsyTimer)
         {
             npc.netUpdate = true;
         }
@@ -67,8 +85,11 @@ public sealed class FerDrowsyGlobalNPC : GlobalNPC
             return true;
         }
 
-        if (!FerKalton.IsValidNonBossTarget(npc))
+        if (!FerKalton.IsValidNonBossTarget(npc) ||
+            Main.netMode != NetmodeID.MultiplayerClient && !SourceActive)
         {
+            if (Main.netMode != NetmodeID.MultiplayerClient)
+                npc.netUpdate = true;
             DrowsyTimer = 0;
             SourceFerWhoAmI = -1;
             return true;
@@ -103,14 +124,21 @@ public sealed class FerDrowsyGlobalNPC : GlobalNPC
         return true;
     }
 
+    private bool SourceActive => (uint)SourceFerWhoAmI < Main.maxNPCs &&
+        Main.npc[SourceFerWhoAmI] is { active: true, IsShimmerVariant: false, ModNPC: Fer { Defending: true, IsRetreating: false } };
+
     public override void HitEffect(NPC npc, NPC.HitInfo hit)
     {
-        if (DrowsyTimer <= 0 || wakeBurstInProgress)
+        if (DrowsyTimer <= 0)
         {
             return;
         }
 
-        if (!FerKalton.IsNonBossHostileCategory(npc))
+        if (Main.netMode != NetmodeID.MultiplayerClient)
+            npc.netUpdate = true;
+
+        if (wakeBurstInProgress || !FerKalton.IsNonBossHostileCategory(npc) ||
+            Main.netMode != NetmodeID.MultiplayerClient && !SourceActive)
         {
             DrowsyTimer = 0;
             SourceFerWhoAmI = -1;
@@ -127,7 +155,6 @@ public sealed class FerDrowsyGlobalNPC : GlobalNPC
 
         if (Main.netMode != NetmodeID.MultiplayerClient)
         {
-            npc.netUpdate = true;
             wakeBurstInProgress = true;
             try
             {
@@ -150,7 +177,7 @@ public sealed class FerDrowsyGlobalNPC : GlobalNPC
                     }
 
                     int hitDir = other.Center.X >= npc.Center.X ? 1 : -1;
-                    other.SimpleStrikeNPC(WakeBurstDamage, hitDir, crit: false, knockBack: 4.5f, noPlayerInteraction: true);
+                    other.SimpleStrikeNPC(Fer.DefenseDamage(240), hitDir, crit: false, knockBack: 4.5f, noPlayerInteraction: true);
                 }
             }
             finally
@@ -201,7 +228,7 @@ public sealed class FerDrowsyGlobalNPC : GlobalNPC
                 continue;
             }
 
-            if (fer.IsRetreating || candidate.IsShimmerVariant)
+            if (!fer.Defending || fer.IsRetreating || candidate.IsShimmerVariant)
             {
                 continue;
             }

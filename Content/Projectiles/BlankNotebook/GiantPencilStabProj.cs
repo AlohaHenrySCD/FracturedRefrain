@@ -1,6 +1,6 @@
 using System;
 using FracturedRefrain.Common.BlankNotebook;
-using FracturedRefrain.Content.NPCs.Bosses.BlankNotebook;
+using FracturedRefrain.Common.Projectiles;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -13,7 +13,8 @@ public sealed class GiantPencilStabProj : NotebookShot
     private const int Reach = 242;
     protected override int Windup => 42;
     protected override int Lifetime => 83;
-    private Vector2 Tip => Start - Vector2.UnitY * Math.Max(0, Impact - Age) * 54;
+    // The tip reaches the cross early. The graphite burst keeps its own clock.
+    private Vector2 Tip => Start - Vector2.UnitY * Math.Max(0, Impact - Windup - (Age - Windup) * BossPace.Speed) * 54;
     private float Radius => Math.Max(0, Age - Impact) * 11;
 
     protected override void Step()
@@ -22,7 +23,7 @@ public sealed class GiantPencilStabProj : NotebookShot
         {
             if (Main.netMode != NetmodeID.MultiplayerClient)
             {
-                if ((uint)Parameter >= Main.maxPlayers || !BlankNotebookBoss.Present(Main.player[(int)Parameter]))
+                if ((uint)Parameter >= Main.maxPlayers || Book?.Present(Main.player[(int)Parameter]) != true)
                 {
                     Parameter = Book.NPC.target;
                     Projectile.netUpdate = true;

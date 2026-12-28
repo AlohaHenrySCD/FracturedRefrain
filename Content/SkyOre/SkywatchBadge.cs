@@ -1,4 +1,4 @@
-using System;
+using FracturedRefrain.Common.Players;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -21,14 +21,14 @@ public sealed class SkywatchBadge : ModItem
 
     public override void UpdateAccessory(Player player, bool hideVisual)
     {
-        bool risingOrFalling = MathF.Abs(player.velocity.Y) > 0.5f
-            && !player.mount.Active && !player.pulley && player.grappling[0] < 0;
-        player.GetDamage(DamageClass.Generic) += risingOrFalling ? 0.20f : 0.12f;
+        player.GetDamage(DamageClass.Generic) += SkyMotion.Badge(player.velocity.Y,
+            player.mount.Active, player.pulley, player.grappling[0]);
     }
 
     public override void AddRecipes() => CreateRecipe()
-        .AddIngredient<AetherglintBar>(6)
-        .AddIngredient(ItemID.SoulofFlight, 5)
+        .AddRecipeGroup(Common.Systems.AetherglintSystem.SkyBars, 6)
+        .AddIngredient(ItemID.SoulofFlight, 15)
+        .AddIngredient(ItemID.SunplateBlock, 12)
         .AddTile(TileID.MythrilAnvil)
         .Register();
 }

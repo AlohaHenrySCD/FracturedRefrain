@@ -1,0 +1,29 @@
+Items: {
+    TrialHalberd: {
+        DisplayName: Trial Halberd
+        Tooltip:
+            '''
+            Tap for a sweeping overhead chop that hits foes up close and below you
+            Hold for a quarter second until the second click locks your facing
+            Release to slam 20 tiles ahead, reaching up to 10 tiles down in midair
+            The slam deals triple damage and the upswing deals 1.5x damage
+            Upgrades to Press No. 7
+            '''
+    }
+    SeventhPress: {
+        DisplayName: Press No. 7
+        Tooltip:
+            '''
+            Tap for a sweeping overhead chop that hits foes up close and below you
+            Hold for a quarter second until the second click locks your facing
+            Release to slam 20 tiles ahead for triple damage, reaching up to 10 tiles down in midair
+            Steam spreads from the impact, rising up to 28 tiles for 2.5x damage. Walls block the steam
+            '''
+    }
+}
+
+Projectiles: {
+    TrialHalberdSwing.DisplayName: Trial Halberd
+    SeventhPressSwing.DisplayName: Press No. 7
+    SeventhPressSteam.DisplayName: High-Pressure Steam
+}

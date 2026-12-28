@@ -11,6 +11,8 @@ namespace FracturedRefrain.Content.Projectiles;
 
 public sealed class LoongScaleWhipProj : ModProjectile
 {
+    private bool splashed;
+
     public override void SetStaticDefaults() => ProjectileID.Sets.IsAWhip[Type] = true;
 
     public override void SetDefaults() => Projectile.DefaultToWhip();
@@ -19,6 +21,11 @@ public sealed class LoongScaleWhipProj : ModProjectile
     {
         target.AddBuff(ModContent.BuffType<LoongWhipTagBuff>(), 240);
         Main.player[Projectile.owner].MinionAttackTargetNPC = target.whoAmI;
+        if (!splashed && Main.netMode != NetmodeID.Server && Projectile.owner == Main.myPlayer)
+        {
+            splashed = true;
+            LoongArc.Splash(Projectile, target);
+        }
         Projectile.damage = (int)(Projectile.damage * 0.75f);
     }
 

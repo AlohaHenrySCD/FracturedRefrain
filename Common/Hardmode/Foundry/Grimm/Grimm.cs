@@ -6,9 +6,12 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.GameContent;
+using Terraria.GameContent.Bestiary;
 using Terraria.ID;
 using Terraria.Localization;
+using Terraria.Map;
 using Terraria.ModLoader;
+using Terraria.UI;
 
 namespace FracturedRefrain.Common.Hardmode.Foundry;
 
@@ -32,18 +35,49 @@ public sealed class GrimmResidence : ModSystem
     }
 }
 
+// Vanilla town head drawing skips Grimm because he doesn't use town housing.
+public sealed class GrimmMap : ModMapLayer
+{
+    public override Position GetDefaultPosition() => new Before(IMapLayer.Pings);
+
+    public override void Draw(ref MapOverlayDrawContext context, ref string text)
+    {
+        if (Main.netMode == NetmodeID.Server || !ShatteredFirmamentSystem.InMainWorld) return;
+        int slot = NPC.FindFirstNPC(ModContent.NPCType<Grimm>());
+        if (slot < 0) return;
+
+        NPC smith = Main.npc[slot];
+        int head = NPC.TypeToDefaultHeadIndex(smith.type);
+        if (head < 0 || !TextureAssets.NpcHead[head].IsLoaded) return;
+        if (context.Draw(TextureAssets.NpcHead[head].Value, smith.Center / 16f, Color.White,
+            new SpriteFrame(1, 1, 0, 0), 1f, 1.25f, Alignment.Center,
+            smith.spriteDirection < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None).IsMouseOver)
+            text = smith.TypeName;
+    }
+}
+
+[AutoloadHead]
 public sealed class Grimm : ModNPC
 {
     public override string Texture => "FracturedRefrain/Common/Hardmode/Foundry/Grimm/Grimm";
     public override string LocalizationCategory => "Grimm.NPCs";
 
     // Chat state belongs solely to the local viewer. Closing the dialogue invalidates a grant.
-    private ForgeWeapon preview;
+    internal ForgeWeapon Preview { get; private set; }
+    internal bool Waiting => pending != 0;
     private byte option;
     private int serial;
     private int pending;
     private int pendingSlot;
     private ulong expires;
+
+    public override void SetStaticDefaults()
+    {
+        Main.npcFrameCount[Type] = 3;
+        // Unlock the bestiary by talking to Grimm. He cannot be killed and needs no house.
+        NPCID.Sets.ActsLikeTownNPC[Type] = true;
+        NPCID.Sets.NoTownNPCHappiness[Type] = true;
+    }
 
     public override void SetDefaults()
     {
@@ -56,6 +90,12 @@ public sealed class Grimm : ModNPC
         NPC.netAlways = NPC.noGravity = NPC.noTileCollide = true;
     }
 
+    public override void SetBestiary(BestiaryDatabase database, BestiaryEntry entry)
+    {
+        entry.Info.Add(BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Biomes.TheUnderworld);
+        entry.Info.Add(new FlavorTextBestiaryInfoElement(this.GetLocalizationKey("Bestiary")));
+    }
+
     public override bool CheckActive() => false;
     public override bool CanChat() => true;
     public override bool CanBeHitByNPC(NPC attacker) => false;
@@ -64,21 +104,34 @@ public sealed class Grimm : ModNPC
         NPC.velocity = Vector2.Zero;
         NPC.TargetClosest();
         NPC.spriteDirection = NPC.direction;
-        if (Main.netMode != NetmodeID.Server && pending != 0 &&
-            (Main.GameUpdateCount >= expires || Main.LocalPlayer.talkNPC != NPC.whoAmI))
+        if (Main.netMode != NetmodeID.Server && Preview != null &&
+            (Waiting && Main.GameUpdateCount >= expires || Main.LocalPlayer.talkNPC != NPC.whoAmI ||
+             Main.LocalPlayer.HeldItem.ModItem != Preview || Main.LocalPlayer.selectedItem != pendingSlot))
         {
+            bool interrupted = Waiting;
             Cancel();
             if (Main.LocalPlayer.talkNPC == NPC.whoAmI)
-                Main.npcChatText = Say("Retry");
+                Main.npcChatText = interrupted ? Say("Retry") : GetChat();
         }
+    }
+
+    public override void FindFrame(int frameHeight)
+    {
+        if (Main.netMode == NetmodeID.Server) return;
+        // Two breaths in six seconds, with a short blink during the first rest.
+        uint tick = NPC.IsABestiaryIconDummy ? 0u : Main.GameUpdateCount % 360u;
+        int frame = tick is >= 60 and < 66 ? 1 : tick % 180 >= 110 ? 2 : 0;
+        NPC.frame.Y = frame * frameHeight;
     }
 
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
     {
         if (Main.netMode == NetmodeID.Server) return false;
+        // Let the bestiary frame and scale its dummy independently of the world foot anchor.
+        if (NPC.IsABestiaryIconDummy) return true;
         var body = TextureAssets.Npc[Type].Value;
-        spriteBatch.Draw(body, NPC.Bottom - screenPos, null, drawColor, 0f,
-            new Vector2(body.Width / 2f, body.Height), 1f,
+        spriteBatch.Draw(body, NPC.Bottom - screenPos, NPC.frame, drawColor, 0f,
+            new Vector2(NPC.frame.Width / 2f, NPC.frame.Height), 1f,
             NPC.spriteDirection < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
         return false;
     }
@@ -86,12 +139,13 @@ public sealed class Grimm : ModNPC
     public override void AddShops()
     {
         Condition restored = new(Language.GetText("Mods.FracturedRefrain.Grimm.Restored"), () => Workshop.Restored);
+        Condition powered = new(Language.GetText("Mods.FracturedRefrain.Grimm.Powered"), () => Workshop.Powered);
         NPCShop shop = new NPCShop(Type)
             .Add(ItemID.Rope)
             .Add(new Item(ItemID.ObsidianSkinPotion) { shopCustomPrice = Item.buyPrice(silver: 75) })
             .Add(new Item(ItemID.MiningPotion) { shopCustomPrice = Item.buyPrice(silver: 50) })
             .Add<EmergencyStop>(Condition.Hardmode)
-            .Add<EmployeeBadge>(restored)
+            .Add<EmployeeBadge>(powered)
             .Add(ItemID.Wrench, restored)
             .Add(ItemID.Wire, restored)
             .Add(ItemID.Cog, restored)
@@ -105,35 +159,49 @@ public sealed class Grimm : ModNPC
         shop.Register();
     }
 
-    private static string Say(string key, params object[] args) =>
+    internal static string Say(string key, params object[] args) =>
         Language.GetTextValue("Mods.FracturedRefrain.Grimm." + key, args);
 
     private void Cancel()
     {
         pending = 0;
-        preview = null;
+        Preview = null;
     }
 
     public override string GetChat()
     {
         Cancel();
-        return Say(Main.LocalPlayer.HeldItem.type == ModContent.ItemType<OverloadCore>()
-            ? "Core" : Workshop.Restored ? "Reopened" : "Greeting");
+        if (Main.LocalPlayer.HeldItem.type == ModContent.ItemType<OverloadCore>())
+            return Say("Core");
+        return Say(Main.rand.Next(7) switch
+        {
+            0 => "Furnace",
+            1 => "Scrap",
+            2 => "Badge",
+            3 => "Chief",
+            4 => "Tea",
+            _ => Workshop.Restored ? "Reopened" : "Greeting",
+        });
     }
 
     public override void SetChatButtons(ref string button, ref string button2)
     {
-        button = preview == null ? Language.GetTextValue("LegacyInterface.28") : Say("Fit");
-        button2 = Say(preview == null ? "Options" : "Next");
+        button = Language.GetTextValue("LegacyInterface.28");
+        button2 = Say(Preview == null ? "Options" : "Close");
     }
 
     public override void OnChatButtonClicked(bool firstButton, ref string shopName)
     {
-        if (pending != 0)
-            return;
-        if (firstButton && preview == null)
+        if (Waiting || Main.netMode == NetmodeID.Server) return;
+        if (firstButton)
         {
+            Cancel();
             shopName = "Shop";
+            return;
+        }
+        if (Preview != null)
+        {
+            Main.npcChatText = GetChat();
             return;
         }
 
@@ -150,23 +218,20 @@ public sealed class Grimm : ModNPC
             Main.npcChatText = Say("Locked");
             return;
         }
-        if (preview != weapon || !firstButton)
-        {
-            option = preview == weapon ? (byte)(option + 1) : (byte)0;
-            if (option == weapon.Refit)
-                option++;
-            if (option > 3)
-            {
-                Main.npcChatText = GetChat();
-                return;
-            }
-            preview = weapon;
-            Main.npcChatText = Say("Preview", p.HeldItem.Name, weapon.DescribeRefit(weapon.Refit), weapon.DescribeRefit(option));
-            return;
-        }
-
-        serial = serial % 2047 + 1;
+        Preview = weapon;
         pendingSlot = p.selectedItem;
+        Main.npcChatText = Say("Preview");
+    }
+
+    internal void Install(byte target)
+    {
+        if (Main.netMode == NetmodeID.Server || Waiting || Preview == null) return;
+        Player p = Main.LocalPlayer;
+        ForgeWeapon weapon = Preview;
+        if (p.HeldItem.ModItem != weapon || p.selectedItem != pendingSlot ||
+            !FoundryRules.CanRefit(weapon.Refit, target)) return;
+        option = target;
+        serial = serial % 2047 + 1;
         pending = (serial << 4) | (weapon.Index << 2) | weapon.Refit;
         expires = Main.GameUpdateCount + 180;
         Main.npcChatText = Say("Wait");
@@ -185,10 +250,9 @@ public sealed class Grimm : ModNPC
     {
         grimm = null;
         if (!p.active || p.dead || p.ghost || p.CCed || p.noItems || !Main.hardMode ||
-            token is < 16 or > short.MaxValue || slot is < 0 or > 9 || p.selectedItem != slot ||
-            p.talkNPC < 0 || p.talkNPC >= Main.maxNPCs || target > 3 ||
-            p.HeldItem.ModItem is not ForgeWeapon w || w.Refit == target || w.Refit != (token & 3) ||
-            w.Index != ((token >> 2) & 3) || !FoundryAccess.Has(w.Index))
+            slot is < 0 or > 9 || p.selectedItem != slot || p.talkNPC < 0 || p.talkNPC >= Main.maxNPCs ||
+            p.HeldItem.ModItem is not ForgeWeapon w || !FoundryAccess.Has(w.Index) ||
+            !WorkshopRules.MatchesRefit(target, slot, token, w.Index, w.Refit))
             return false;
 
         NPC smith = Main.npc[p.talkNPC];
@@ -221,10 +285,10 @@ public sealed class Grimm : ModNPC
             return;
         Player p = Main.LocalPlayer;
         if (!Valid(p, data, x, y, out Grimm smith) || smith.pending != y || smith.pendingSlot != x || smith.option != data ||
-            Main.GameUpdateCount >= smith.expires || smith.preview != p.HeldItem.ModItem)
+            Main.GameUpdateCount >= smith.expires || smith.Preview != p.HeldItem.ModItem)
             return;
 
-        ForgeWeapon weapon = smith.preview;
+        ForgeWeapon weapon = smith.Preview;
         smith.Cancel();
         if (!weapon.TryRefit(data))
             return;

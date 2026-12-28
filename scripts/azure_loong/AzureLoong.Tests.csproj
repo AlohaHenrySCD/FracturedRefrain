@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Common/Projectiles/BossPace.cs" />
+    <Compile Include="../../Common/Systems/AzureLoongRules.cs" />
+    <Compile Include="../../Common/Systems/AzureLoongWorldSystem.cs" />
+    <Compile Include="../../Common/Systems/InvestigationProgress.cs" />
+    <Compile Include="../../Common/Systems/InvestigationWorldSystem.cs" />
+    <Compile Include="../../Common/Systems/LoongOwner.cs" />
+  </ItemGroup>
+</Project>

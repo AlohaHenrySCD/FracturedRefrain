@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Common/Hardmode/ExpeditionRules.cs" />
+    <Compile Include="../../Common/Hardmode/Outings/Pier/MirrorCircuit.cs" />
+    <Compile Include="../../Common/Hardmode/Outings/OutingStamps.cs" />
+    <Compile Include="../../Common/Hardmode/TicketLayout.cs" />
+    <Compile Include="../../Common/Hardmode/JournalGuidance.cs" />
+    <Compile Include="../../Common/Hardmode/JournalLayout.cs" />
+    <Compile Include="../../Common/Systems/InvestigationProgress.cs" />
+  </ItemGroup>
+</Project>

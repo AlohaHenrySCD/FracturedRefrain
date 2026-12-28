@@ -1,4 +1,5 @@
 using System;
+using FracturedRefrain.Common.Projectiles;
 using FracturedRefrain.Common.Visuals;
 using FracturedRefrain.Content.NPCs.Bosses.ClockworkRabbit;
 using Microsoft.Xna.Framework;
@@ -12,10 +13,17 @@ namespace FracturedRefrain.Content.Projectiles;
 
 public sealed class RabbitButton : ModProjectile
 {
-    internal const int Lifetime = 90;
+    private const float Gravity = .26f;
+    internal const int Lifetime = 112;
+
+    // Gravity runs before movement. Sample the original y(t) = vy*t + g*t*(t+1)/2
+    // at t = age * pace, including the half-step correction at launch.
+    internal static Vector2 Launch(Vector2 velocity) =>
+        velocity * BossPace.Speed + Vector2.UnitY * (Gravity * .5f * BossPace.Speed * (1 - BossPace.Speed));
+
     private const int ArmTime = 10, FadeTime = 8;
-    // A negative age means the one floor bounce has already been used.
-    private int Age => (int)Math.Abs(Projectile.ai[2]);
+    private int Bounces => (int)Projectile.ai[2] / 128;
+    private int Age => (int)Projectile.ai[2] % 128;
     private bool Armed => Age >= ArmTime && Age < Lifetime - FadeTime;
 
     // Client-only history. Do not derive a tail through the floor from the outgoing velocity.
@@ -37,7 +45,7 @@ public sealed class RabbitButton : ModProjectile
     {
         int index = (int)Projectile.ai[0];
         return (uint)index < Main.maxNPCs && Main.npc[index] is { active: true, ModNPC: ClockworkRabbitBoss boss } npc &&
-            npc.ai[3] == Projectile.ai[1] && boss.AllowsButtons;
+            npc.ai[3] == Projectile.ai[1] && boss.Fighting;
     }
 
     public override bool? CanDamage() => Armed && ValidOwner() ? null : false;
@@ -50,9 +58,9 @@ public sealed class RabbitButton : ModProjectile
                 Projectile.Kill();
             return;
         }
-        Projectile.ai[2] += Projectile.ai[2] < 0 ? -1 : 1;
+        Projectile.ai[2]++;
         Projectile.timeLeft = Math.Min(Projectile.timeLeft, Math.Max(1, Lifetime + 1 - Age));
-        Projectile.velocity.Y += 0.26f;
+        Projectile.velocity.Y += Gravity * BossPace.Speed * BossPace.Speed;
         if (Main.netMode != NetmodeID.Server)
         {
             Projectile.rotation += 0.15f + Projectile.velocity.X * 0.02f;
@@ -68,7 +76,7 @@ public sealed class RabbitButton : ModProjectile
 
     public override bool OnTileCollide(Vector2 oldVelocity)
     {
-        if (Projectile.ai[2] < 0 || oldVelocity.X != Projectile.velocity.X ||
+        if (Bounces >= 2 || oldVelocity.X != Projectile.velocity.X ||
             oldVelocity.Y <= 0 || oldVelocity.Y == Projectile.velocity.Y)
             return true;
 
@@ -78,8 +86,8 @@ public sealed class RabbitButton : ModProjectile
             tail = Projectile.Center + Projectile.velocity;
             impact = tail + Vector2.UnitY * (Projectile.height * 0.5f);
         }
-        Projectile.ai[2] = -Math.Max(Age, 1);
-        Projectile.velocity.Y = -Math.Min(5.5f, oldVelocity.Y * 0.72f);
+        Projectile.ai[2] += 128;
+        Projectile.velocity.Y = -Math.Min(5.5f * BossPace.Speed, oldVelocity.Y * 0.72f);
         if (Main.netMode != NetmodeID.MultiplayerClient)
             Projectile.netUpdate = true;
         if (Main.netMode != NetmodeID.Server)
@@ -111,7 +119,7 @@ public sealed class RabbitButton : ModProjectile
         const float rim = 8f;
         if (length > rim && ModVfxAssets.TryGet(ModVfxAssets.MeteorStreak, out Texture2D streak))
         {
-            Color hot = Projectile.ai[2] < 0 ? new Color(255, 188, 60, 0) : new Color(255, 92, 35, 0);
+            Color hot = Bounces > 0 ? new Color(255, 188, 60, 0) : new Color(255, 92, 35, 0);
             Vector2 start = Projectile.Center - thread * (rim / length) - Main.screenPosition;
             Main.EntitySpriteDraw(streak, start, null, hot * 0.78f, thread.ToRotation(),
                 new Vector2(streak.Width, streak.Height / 2f),

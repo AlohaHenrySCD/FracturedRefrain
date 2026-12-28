@@ -221,6 +221,16 @@ public sealed class SlimeOnDuty : ModBuff
 
 public sealed class MiningSlime : ModProjectile
 {
+    private static Asset<Texture2D> miningPick;
+
+    public override void Load()
+    {
+        if (!Main.dedServ && Main.netMode != NetmodeID.Server)
+            miningPick = ModContent.Request<Texture2D>("FracturedRefrain/Common/Hardmode/Foundry/Grimm/MiningPick");
+    }
+
+    public override void Unload() => miningPick = null;
+
     public override string LocalizationCategory => "Grimm.Projectiles";
     public override string Texture => $"FracturedRefrain/Common/Hardmode/Foundry/Grimm/{Name}";
 
@@ -262,8 +272,7 @@ public sealed class MiningSlime : ModProjectile
         var body = TextureAssets.Projectile[Type].Value;
         Main.EntitySpriteDraw(body, center, null, lightColor, 0f, body.Size() * .5f, 1f, flip);
 
-        var pick = ModContent.Request<Texture2D>("FracturedRefrain/Common/Hardmode/Foundry/Grimm/MiningPick",
-            AssetRequestMode.ImmediateLoad).Value;
+        var pick = miningPick.Value;
         float swing = MathF.Cos(Projectile.ai[0] * MathHelper.TwoPi / 48);
         Main.EntitySpriteDraw(pick, center + new Vector2(8 * facing, 0), null, lightColor, swing * facing,
             new Vector2(facing > 0 ? 0 : pick.Width, pick.Height), 1f, flip);

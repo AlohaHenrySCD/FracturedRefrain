@@ -11,15 +11,14 @@ namespace FracturedRefrain.Common.Players;
 
 public sealed class MarbleSodaPlayer : ModPlayer
 {
-    internal const int ShakeTicks = 54;
-    private const int VentTicks = 60;
+    internal const int ShakeTicks = 24;
     private Item bottle;
-    private int slot, charge, damage, vent;
+    private int slot, charge, damage;
     private float knockback, speed;
     private int wave;
     private readonly byte[] hits = new byte[Main.maxNPCs];
 
-    internal bool CanUse => bottle == null && vent == 0;
+    internal bool CanUse => bottle == null;
     internal bool Shaking => bottle != null;
 
     internal void Begin(Item item, int damage, float knockback, float speed)
@@ -37,16 +36,10 @@ public sealed class MarbleSodaPlayer : ModPlayer
     public override void OnEnterWorld()
     {
         bottle = null;
-        vent = wave = 0;
+        wave = 0;
     }
 
     public override void UpdateDead() => bottle = null;
-
-    public override void PreUpdate()
-    {
-        if (vent > 0)
-            vent--;
-    }
 
     public override void PostUpdate()
     {
@@ -77,7 +70,6 @@ public sealed class MarbleSodaPlayer : ModPlayer
 
     private void Release()
     {
-        vent = VentTicks;
         wave = wave % 65535 + 1;
         Array.Clear(hits);
         SoundEngine.PlaySound(SoundID.Item112, Player.Center);
@@ -85,12 +77,12 @@ public sealed class MarbleSodaPlayer : ModPlayer
         Vector2 aim = (Main.MouseWorld - origin).SafeNormalize(Vector2.UnitX * Player.direction) * speed;
         for (int i = -2; i <= 2; i++)
             Projectile.NewProjectile(Player.GetSource_ItemUse(bottle), origin,
-                aim.RotatedBy(MathHelper.ToRadians(i * 6f)), ModContent.ProjectileType<SodaMarble>(),
+                aim.RotatedBy(MathHelper.ToRadians(i * 10f)), ModContent.ProjectileType<SodaMarble>(),
                 damage, knockback, Player.whoAmI, wave);
     }
 
     // Scatter expires before this player can fire the next wave. A stale ID never reopens a budget.
-    internal bool CanHit(int id, int pool) => wave == id && hits[pool] < 2;
+    internal bool CanHit(int id, int pool) => wave == id && hits[pool] < 3;
 
     internal void RecordHit(int id, int pool)
     {

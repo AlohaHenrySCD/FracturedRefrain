@@ -5,16 +5,21 @@ Items: {
             '''
             击败世界吞噬怪或克苏鲁之脑后，在主世界地表召唤发条兔先生
             昼夜皆可，不会消耗
+            击打弹出的铜发条，使发条兔停摆
             “请准时迟到。”
             '''
     }
 }
 
+Overload: 过载走时
+
 NPCs: {
+    RabbitSpring.DisplayName: 铜发条
     ClockworkRabbitBoss.DisplayName: 发条兔先生
 }
 
 Projectiles: {
+    RabbitHazard.DisplayName: 怀表机关
     RabbitButton.DisplayName: 黄铜纽扣
 }
 

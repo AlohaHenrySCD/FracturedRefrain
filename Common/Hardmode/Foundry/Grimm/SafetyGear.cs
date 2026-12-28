@@ -114,12 +114,14 @@ public sealed class SafetyPlayer : ModPlayer
         bool activate = pressed;
         pressed = false;
         if (Button && activate && !Stopped && !Player.HasBuff<MachineRestarting>() &&
-            !Player.dead && !Player.ghost && !Player.CCed && !Player.noItems && !Player.ItemAnimationActive)
+            !Player.dead && !Player.ghost && !Player.CCed && !Player.noItems)
         {
             Player.AddBuff(ModContent.BuffType<MachineRestarting>(), 1800);
             if (Player.HasBuff<MachineRestarting>())
             {
                 Player.AddBuff(ModContent.BuffType<MachineStopped>(), 90);
+                Player.channel = Player.controlUseItem = false;
+                Player.itemAnimation = Player.itemTime = 0;
                 Player.RemoveAllGrapplingHooks();
                 if (Player.mount.Active)
                     Player.mount.Dismount(Player);

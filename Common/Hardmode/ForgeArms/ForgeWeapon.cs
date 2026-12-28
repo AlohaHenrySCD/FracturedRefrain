@@ -18,16 +18,23 @@ internal static class ForgeColors
     internal static readonly Color Gold = new(255, 198, 79, 0);
 }
 
+public sealed class OverclockCore : WorkshopMaterial
+{
+    public override string LocalizationCategory => "ForgeArms.Items";
+}
+
 public abstract class ForgeWeapon : ModItem
 {
+    protected virtual int StockType => 0;
+    protected bool Overclocked => StockType != 0;
     public abstract int Index { get; }
     public byte Refit { get; private set; }
     public override string LocalizationCategory => "ForgeArms.Items";
 
-    // Grimm owns payment, slot validation and SyncEquipment. A refit never changes the prefix.
+    // Grimm owns slot validation and SyncEquipment. A refit never changes the prefix.
     internal bool TryRefit(byte option)
     {
-        if (option > 3 || option == Refit)
+        if (!FoundryRules.CanRefit(Refit, option))
             return false;
         Refit = option;
         return true;
@@ -69,13 +76,37 @@ public abstract class ForgeWeapon : ModItem
         Item.value = Item.sellPrice(gold: 3);
     }
 
-    public sealed override void AddRecipes() => CreateRecipe()
-        .AddIngredient(ItemID.HellstoneBar, 12)
-        .AddIngredient<EmberAsh>(8)
-        .AddIngredient<KilnGlass>(4)
-        .AddTile(TileID.Hellforge)
-        .AddCondition(FoundryAccess.Weapon(Index))
-        .Register();
+    public sealed override void AddRecipes()
+    {
+        if (Overclocked)
+        {
+            CreateRecipe().AddIngredient(StockType).AddIngredient<OverclockCore>()
+                .AddIngredient<InfernalSteel>(6).AddTile(TileID.Hellforge)
+                .AddOnCraftCallback((recipe, result, consumed, destination) =>
+                {
+                    foreach (Item input in consumed)
+                    {
+                        if (input.type != StockType || input.ModItem is not ForgeWeapon stock)
+                            continue;
+                        // Clear the random crafting prefix before applying the original once.
+                        result.SetDefaults(Type);
+                        if (input.prefix != 0)
+                            result.Prefix(input.prefix);
+                        ((ForgeWeapon)result.ModItem).TryRefit(stock.Refit);
+                        Foundry.TrialStamp.Inherit(input, result);
+                        break;
+                    }
+                }).Register();
+            return;
+        }
+        CreateRecipe()
+            .AddIngredient(ItemID.HellstoneBar, 8)
+            .AddIngredient<EmberAsh>(8)
+            .AddIngredient<KilnGlass>(4)
+            .AddTile(TileID.Hellforge)
+            .AddCondition(FoundryAccess.Weapon(Index))
+            .Register();
+    }
 
     public override bool AltFunctionUse(Player player) => true;
 

@@ -52,12 +52,19 @@ public sealed class BlankNotebookBoss : ModNPC
     internal bool Bold { get; private set; }
     private bool commitDeath;
     private int lastEffect = -1;
-    internal static Vector2 Gallery => new(GrandLibraryWorldSystem.VaultBounds.Center.X * 16,
+    // The stationary book's bottom is the server-selected anchor, including on late joins.
+    // Building and clearing the library are blocked while this NPC is active.
+    private static bool Temporary => !GrandLibraryWorldSystem.HasLibrary;
+    internal bool CanStrike(Player player) => Common.LibraryBalance.AllowedTarget(Temporary, Present(player));
+    internal Rectangle Arena => !Temporary ? GrandLibraryWorldSystem.VaultBounds :
+        new Rectangle((int)NPC.Bottom.X / 16 - 82, (int)NPC.Bottom.Y / 16 - 47, 164, 94);
+    internal Vector2 Gallery => Temporary ? NPC.Bottom : new(GrandLibraryWorldSystem.VaultBounds.Center.X * 16,
         (GrandLibraryWorldSystem.VaultBounds.Bottom - 47) * 16);
 
     public override void SetStaticDefaults()
     {
         Main.npcFrameCount[Type] = 5;
+        NPCID.Sets.MustAlwaysDraw[Type] = true;
         NPCID.Sets.NeedsExpertScaling[Type] = true;
         NPCID.Sets.MPAllowedEnemies[Type] = false;
     }
@@ -73,7 +80,8 @@ public sealed class BlankNotebookBoss : ModNPC
         NPC.knockBackResist = 0;
         NPC.value = Item.buyPrice(gold: 16);
         NPC.aiStyle = -1;
-        Music = MusicID.Boss3;
+        if (Main.netMode != NetmodeID.Server)
+            Music = MusicID.Boss2;
     }
 
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment) =>
@@ -104,8 +112,8 @@ public sealed class BlankNotebookBoss : ModNPC
         NPC.immortal = NPC.dontTakeDamage = !Fighting;
     }
 
-    internal static bool Present(Player player) => player.active && !player.dead && !player.ghost &&
-        GrandLibraryWorldSystem.VaultBounds.Contains(player.Center.ToTileCoordinates());
+    internal bool Present(Player player) => player.active && !player.dead && !player.ghost &&
+        Arena.Contains(player.Center.ToTileCoordinates());
 
     private bool TargetPlayer()
     {
@@ -230,7 +238,7 @@ public sealed class BlankNotebookBoss : ModNPC
         {
             int i = NPC.NewNPC(NPC.GetSource_FromAI(), (int)NPC.Center.X + x, (int)NPC.Center.Y,
                 ModContent.NPCType<T>(), ai0: NPC.whoAmI, Target: NPC.target);
-            if (i >= Main.maxNPCs)
+            if ((uint)i >= Main.maxNPCs)
                 return false;
             ((NotebookSketch)Main.npc[i].ModNPC).Bind(this);
             return true;
@@ -287,11 +295,14 @@ public sealed class BlankNotebookBoss : ModNPC
         }
     }
 
+    // Page tears also launch their blades here, with their own base damage.
+    internal static int ShotDamage(int raw) => raw > 0 ? raw + Math.Max(1, (raw + 2) / 4) : 0;
+
     internal void Fire<T>(Vector2 start, Vector2 aim, int damage, int delay = 0, float parameter = 0) where T : NotebookShot
     {
         if (Main.netMode != NetmodeID.MultiplayerClient && Fighting)
             Projectile.NewProjectile(NPC.GetSource_FromAI(), start, aim, ModContent.ProjectileType<T>(),
-                damage, 0, Main.myPlayer, NPC.whoAmI, -delay, parameter);
+                ShotDamage(damage), 0, Main.myPlayer, NPC.whoAmI, -delay, parameter);
     }
 
     public override bool CheckDead()
@@ -308,7 +319,7 @@ public sealed class BlankNotebookBoss : ModNPC
     public override void OnKill() => GrandLibraryWorldSystem.MarkNotebookDowned();
     public override void BossLoot(ref int potionType) => potionType = ItemID.GreaterHealingPotion;
     public override void ModifyNPCLoot(NPCLoot loot) =>
-        loot.Add(ItemDropRule.Common(ModContent.ItemType<LibraryPaperBundle>()));
+        Common.Hardmode.WorkshopLoot.Personal<LibraryPaperBundle>(loot);
 
     private void Effects()
     {
@@ -330,10 +341,38 @@ public sealed class BlankNotebookBoss : ModNPC
         }
     }
 
+    private void DrawBoundary(SpriteBatch batch, Vector2 screenPos)
+    {
+        Rectangle bounds = Arena;
+        Vector2 corner = bounds.TopLeft() * 16 - screenPos;
+        int width = bounds.Width * 16, height = bounds.Height * 16;
+        Rectangle pixel = new Rectangle(0, 0, 1, 1);
+        void Dash(int x, int y, int w, int h)
+        {
+            Rectangle mark = new((int)corner.X + x, (int)corner.Y + y, w, h);
+            Rectangle edge = mark;
+            edge.Inflate(2, 2);
+            batch.Draw(TextureAssets.MagicPixel.Value, edge, pixel, Pencil.Lead);
+            batch.Draw(TextureAssets.MagicPixel.Value, mark, pixel, Pencil.Paper);
+        }
+        for (int x = 0; x < width; x += 32)
+        {
+            Dash(x, -2, 20, 4);
+            Dash(x, height - 2, 20, 4);
+        }
+        for (int y = 0; y < height; y += 32)
+        {
+            Dash(-2, y, 4, 20);
+            Dash(width - 2, y, 4, 20);
+        }
+    }
+
     public override bool PreDraw(SpriteBatch batch, Vector2 screenPos, Color drawColor)
     {
         if (Main.netMode == NetmodeID.Server)
             return false;
+        if (Temporary)
+            DrawBoundary(batch, screenPos);
         Texture2D art = TextureAssets.Npc[Type].Value;
         int frame = State == Mode.Turning ? Math.Min(3, Tick / 10) :
             State == Mode.Dying ? Math.Clamp((Tick - 76) / 9, 0, 4) : 0;

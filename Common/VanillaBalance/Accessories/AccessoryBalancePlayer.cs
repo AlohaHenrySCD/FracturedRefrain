@@ -8,14 +8,14 @@ namespace FracturedRefrain.Common.VanillaBalance.Accessories;
 
 public sealed class AccessoryBalancePlayer : ModPlayer
 {
-    internal bool Insignia, Balloon, SniperScope, Ninja;
+    internal bool Insignia, SniperScope, Ninja;
     internal bool GloveSpeedApplied;
 
     public override bool IsLoadingEnabled(Mod mod) => VanillaBalanceSystem.Enabled;
 
     public override void ResetEffects()
     {
-        Insignia = Balloon = SniperScope = Ninja = GloveSpeedApplied = false;
+        Insignia = SniperScope = Ninja = GloveSpeedApplied = false;
     }
 
     public override void PostUpdateEquips()
@@ -25,14 +25,6 @@ public sealed class AccessoryBalancePlayer : ModPlayer
             Player.GetAttackSpeed(DamageClass.Melee) -= 0.10f;
         if (Player.wereWolf)
             Player.GetAttackSpeed(DamageClass.Melee) -= 0.051f;
-        if (Player.chiselSpeed)
-            Player.pickSpeed += 0.10f;
-
-        if (Balloon)
-        {
-            Player.jumpBoost = false;
-            Player.jumpSpeedBoost += 0.75f;
-        }
         if (Insignia)
         {
             // Vanilla checks this flag for both wings and rocket boots. Apply after wing slots resolve.

@@ -16,14 +16,44 @@ namespace FracturedRefrain.Common.Hardmode;
 [Autoload(Side = ModSide.Client)]
 public sealed class InquiryOverlay : ModSystem
 {
+    private static bool Visible => Main.netMode != NetmodeID.Server && !Main.gameMenu && !Main.mapFullscreen &&
+        !Main.hideUI && !Main.playerInventory && !Main.drawingPlayerChat && !Main.inFancyUI && !InquiryJournal.IsOpen &&
+        Main.LocalPlayer is { active: true, dead: false, ghost: false, talkNPC: < 0 };
+
+    private bool leftDown;
+
+    public override void UpdateUI(GameTime gameTime)
+    {
+        bool click = Main.hasFocus && Main.mouseLeft && !leftDown;
+        leftDown = Main.mouseLeft || !Main.hasFocus;
+        if (Visible && Main.LocalPlayer.HeldItem.ModItem is UnfinishedPortrait)
+            TicketOverlay.Update(Main.LocalPlayer, click);
+    }
+
     public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
     {
-        if (Main.netMode == NetmodeID.Server || Main.gameMenu || Main.mapFullscreen) return;
+        if (!Visible) return;
         var held = Main.LocalPlayer.HeldItem.ModItem;
-        if (held is not (UnfinishedPortrait or SurveyLens or SkyOptic)) return;
+        if (held is not (UnfinishedPortrait or SurveyLens or SkyOptic or RepairProbe)) return;
         int index = layers.FindIndex(layer => layer.Name == "Vanilla: Mouse Text");
+        if (held is RepairProbe && Expedition.Has(Record.West | Record.East) && ShatteredFirmamentSystem.InMainWorld && index >= 0)
+            layers.Insert(index, new LegacyGameInterfaceLayer("FracturedRefrain: Probe site", DrawSite, InterfaceScaleType.Game));
         if (index >= 0)
             layers.Insert(index, new LegacyGameInterfaceLayer("FracturedRefrain: Survey readout", Draw, InterfaceScaleType.UI));
+    }
+
+    private static bool DrawSite()
+    {
+        Vector2 start = new Vector2((Expedition.SiteX - 12) * 16, (Expedition.SiteY - 10) * 16) - Main.screenPosition;
+        int x = (int)start.X, y = (int)start.Y;
+        const int w = 25 * 16, h = 21 * 16;
+        void Edge(int left, int top, int width, int height) => Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value,
+            new Rectangle(left, top, width, height), Color.Aquamarine);
+        Edge(x, y, w, 3);
+        Edge(x, y + h - 3, w, 3);
+        Edge(x, y, 3, h);
+        Edge(x + w - 3, y, 3, h);
+        return true;
     }
 
     private static bool Draw()
@@ -49,7 +79,7 @@ public sealed class InquiryOverlay : ModSystem
         }
 
         Point tile = p.Center.ToTileCoordinates();
-        if (p.ZoneBeach && Expedition.Has(Record.Engineer))
+        if (p.HeldItem.ModItem is not RepairProbe && p.ZoneBeach && Expedition.Has(Record.Engineer))
         {
             bool west = tile.X < Main.maxTilesX / 2;
             string shore = Label(west ? "Puzzle.West" : "Puzzle.East");

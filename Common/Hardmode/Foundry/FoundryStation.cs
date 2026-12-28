@@ -28,12 +28,46 @@ public sealed class FoundryStation : ModTile
         AddMapEntry(Color.Orange, CreateMapEntryName());
     }
 
-    internal static void Place(int x, int y, StationKind kind)
+    internal static void Place(Point node, StationKind kind, bool upgrade)
     {
-        Tile tile = Main.tile[x, y];
-        tile.ResetToType((ushort)ModContent.TileType<FoundryStation>());
-        tile.TileFrameX = (short)(18 * (int)kind);
-        tile.TileFrameY = 0;
+        ushort id = (ushort)ModContent.TileType<FoundryStation>();
+        Tile center = Main.tile[node.X, node.Y];
+        if (upgrade && (center.HasTile
+            ? center.TileType != id || center.TileFrameX != 18 * (int)kind || center.TileFrameY != 0
+            : center.LiquidAmount != 0 || center.HasActuator || center.IsActuated)) return;
+        for (int dx = -1; dx <= 1; dx++)
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            Tile tile = Main.tile[node.X + dx, node.Y + dy];
+            if (upgrade && (tile.HasTile || tile.LiquidAmount != 0 || tile.HasActuator || tile.IsActuated)) continue;
+            // ResetToType erases wires. Preserve player wiring in legacy factories.
+            if (upgrade)
+            {
+                tile.HasTile = true;
+                tile.TileType = id;
+            }
+            else tile.ResetToType(id);
+            tile.TileFrameX = (short)(18 * (int)kind);
+            tile.TileFrameY = (short)(dx == 0 && dy == 0 ? 0 : 18);
+        }
+    }
+
+    internal static bool Resolve(StationKind kind, int x, int y, out int destination)
+    {
+        destination = -1;
+        var plan = new FoundryPlan(FoundryWorld.Bounds);
+        Point node = plan.Node(kind);
+        if (kind is StationKind.Lift or StationKind.Freight)
+        {
+            int floor = kind == StationKind.Freight ? 2 : System.Math.Abs(y - node.Y) <= 1 ? 0 : 1;
+            node = plan.Landing(floor);
+            destination = WorkshopRules.Destination(floor, y - node.Y + 1);
+        }
+        if (!WorkshopRules.InStation(x - node.X, y - node.Y)) return false;
+        bool Matches(Tile tile, int frameY) => tile.HasTile && tile.TileType == ModContent.TileType<FoundryStation>()
+            && tile.TileFrameX == (int)kind * 18 && tile.TileFrameY == frameY;
+        return Matches(Main.tile[node.X, node.Y], 0) &&
+            Matches(Main.tile[x, y], node.X == x && node.Y == y ? 0 : 18);
     }
 
     private static int Slot(int i, int j) => Main.tile[i,j].TileFrameX / 18;
@@ -42,6 +76,7 @@ public sealed class FoundryStation : ModTile
     public override bool CanReplace(int i, int j, int type) => false;
     public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)
     {
+        if (Main.tile[i, j].TileFrameY != 0) return;
         (r,g,b) = Main.hardMode ? (.86f,.39f,.12f) : (.26f,.19f,.08f);
     }
 
@@ -54,7 +89,13 @@ public sealed class FoundryStation : ModTile
         p.noThrow = 2;
         p.cursorItemIconEnabled = true;
         p.cursorItemIconID = -1;
-        p.cursorItemIconText = Language.GetTextValue(Expedition.Prefix + "Workstations." + (StationKind)slot);
+        var kind = (StationKind)slot;
+        string label = kind.ToString();
+        if (!FoundryWorld.Bounds.IsEmpty && Resolve(kind, i, j, out int destination) && destination >= 0)
+            label = "ToFloor" + destination;
+        if (kind == StationKind.Switch && Workshop.Restored)
+            label = Workshop.Recruiting ? "Stop" : "Hire";
+        p.cursorItemIconText = Language.GetTextValue(Expedition.Prefix + "Workstations." + label);
     }
 
     public override bool RightClick(int i, int j)
@@ -66,8 +107,9 @@ public sealed class FoundryStation : ModTile
 
     public override bool PreDraw(int i, int j, SpriteBatch batch)
     {
+        if (Main.netMode == NetmodeID.Server || Main.tile[i, j].TileFrameY != 0) return false;
         int slot = Slot(i,j);
-        if (Main.netMode == NetmodeID.Server || (uint)slot > (uint)StationKind.Vault) return false;
+        if ((uint)slot > (uint)StationKind.Vault) return false;
         var pos = new Vector2(i * 16 + 8 - (int)Main.screenPosition.X, j * 16 + 8 - (int)Main.screenPosition.Y);
         if (!Main.drawToScreen) pos += new Vector2(Main.offScreenRange);
         var frame = new Rectangle(slot * FrameSize, 0, FrameSize, FrameSize);
@@ -76,13 +118,5 @@ public sealed class FoundryStation : ModTile
             new Vector2(FrameSize * .5f), 1f, SpriteEffects.None, 0f);
         Workshop.DrawProcess(batch, (StationKind)slot, pos);
         return false;
-    }
-
-    internal static void DrawIcon(SpriteBatch batch, int id, Vector2 center, float size)
-    {
-        Main.instance.LoadItem(id);
-        Texture2D tex = TextureAssets.Item[id].Value;
-        batch.Draw(tex, center, null, Color.White, 0f, tex.Size() * .5f,
-            size / System.Math.Max(tex.Width, tex.Height), SpriteEffects.None, 0f);
     }
 }

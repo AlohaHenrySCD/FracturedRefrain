@@ -1,3 +1,5 @@
 Busy: "The express does not run during combat."
 Unsafe: "Dismount and set a safe station in the Underworld first."
 Bound: "Party station registered."
+Station: "Underworld Express · Party station"
+Confirm: "This will move the party station. Stand still and right-click again within 5 seconds."

@@ -36,7 +36,7 @@ public sealed class AzureLoongBag : ModItem
             ModContent.ItemType<ThunderboltBlade>(), ModContent.ItemType<BallLightningRifle>(),
             ModContent.ItemType<BallLightningTome>());
         yield return ItemDropRule.Common(ModContent.ItemType<AzureLoongScale>(), 1, 16, 24);
-        yield return ItemDropRule.Common(ModContent.ItemType<ThunderThorns>(), 5);
+        yield return ItemDropRule.Common(ModContent.ItemType<ThunderThorns>(), 1);
     }
 
     public override void ModifyItemLoot(ItemLoot itemLoot)

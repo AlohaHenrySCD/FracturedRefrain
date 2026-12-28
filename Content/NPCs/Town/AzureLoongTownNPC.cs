@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using FracturedRefrain.Common.Net;
 using FracturedRefrain.Common.Systems;
 using FracturedRefrain.Content.Items.Accessories;
@@ -7,6 +8,7 @@ using FracturedRefrain.Content.Projectiles;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.GameContent.Bestiary;
 using Terraria.GameContent.Personalities;
 using Terraria.ID;
 using Terraria.Localization;
@@ -30,11 +32,22 @@ public sealed class AzureLoongTownNPC : ModNPC
         NPCID.Sets.AttackType[Type] = 0;
         NPCID.Sets.AttackTime[Type] = 60;
         NPCID.Sets.AttackAverageChance[Type] = 30;
+        NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new() { Scale = 0.65f, PortraitScale = 0.65f });
         NPC.Happiness
+            .SetNPCAffection<Fer>(AffectionLevel.Like)
             .SetBiomeAffection<ForestBiome>(AffectionLevel.Like)
             .SetBiomeAffection<SnowBiome>(AffectionLevel.Like)
             .SetBiomeAffection<UndergroundBiome>(AffectionLevel.Dislike)
             .SetBiomeAffection<DesertBiome>(AffectionLevel.Dislike);
+    }
+
+    public override List<string> SetNPCNameList() =>
+        new() { this.GetLocalization("Name1").Value, this.GetLocalization("Name2").Value, this.GetLocalization("Name3").Value };
+
+    public override void SetBestiary(BestiaryDatabase database, BestiaryEntry entry)
+    {
+        entry.Info.Add(BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Biomes.Sky);
+        entry.Info.Add(new FlavorTextBestiaryInfoElement(this.GetLocalizationKey("Bestiary")));
     }
 
     public override void SetDefaults()
@@ -71,13 +84,13 @@ public sealed class AzureLoongTownNPC : ModNPC
         bool away = Away;
         NPC.hide = NPC.dontTakeDamage = NPC.noGravity = away;
         if (away)
-        {
             NPC.velocity = Vector2.Zero;
-            if (Main.netMode != NetmodeID.Server && Main.LocalPlayer.talkNPC == NPC.whoAmI)
-            {
-                Main.LocalPlayer.SetTalkNPC(-1);
-                Main.npcChatText = "";
-            }
+        // Mercy may reuse the head's slot. Close the old dialogue on the next AI tick,
+        // after vanilla has finished using talkNPC in its button callback.
+        if ((away || !appeared) && Main.netMode != NetmodeID.Server && Main.LocalPlayer.talkNPC == NPC.whoAmI)
+        {
+            Main.LocalPlayer.SetTalkNPC(-1);
+            Main.npcChatText = "";
         }
         if (Main.netMode != NetmodeID.Server && !away && !appeared)
         {
@@ -96,11 +109,17 @@ public sealed class AzureLoongTownNPC : ModNPC
     public override string GetChat()
     {
         const string story = "Mods.FracturedRefrain.LoongStory.";
-        if (!suggestedMirror)
+        bool reflected = InvestigationWorldSystem.HasClue(InvestigationClue.AzureLoongFate);
+        if (!reflected && !suggestedMirror)
         {
             suggestedMirror = true;
             return Language.GetTextValue(story + "Mirror");
         }
+
+        if (ShatteredFirmamentSystem.FirmamentShattered && Main.rand.NextBool())
+            return this.GetLocalization(Main.rand.NextBool() ? "Rift" : "Home").Value;
+        if (Main.hardMode && Main.rand.NextBool(3))
+            return this.GetLocalization(Main.rand.NextBool() ? "Wind" : "Storm").Value;
 
         bool neighbor = false;
         if (!NPC.downedMoonlord)
@@ -122,7 +141,7 @@ public sealed class AzureLoongTownNPC : ModNPC
             return Language.GetTextValue("Mods.FracturedRefrain.Common.Loong.Chat" + roll);
         string line = (roll - oldLines) switch
         {
-            0 => "Mirror",
+            0 => reflected ? "Reflection" : "Mirror",
             1 => "Lodging",
             2 => "Road",
             3 => "Sky",
@@ -134,7 +153,7 @@ public sealed class AzureLoongTownNPC : ModNPC
     public override void SetChatButtons(ref string button, ref string button2)
     {
         button = Language.GetTextValue("LegacyInterface.28");
-        button2 = Language.GetTextValue("Mods.FracturedRefrain.Common.Loong.Spar");
+        button2 = Main.hardMode ? string.Empty : Language.GetTextValue("Mods.FracturedRefrain.Common.Loong.Spar");
     }
 
     public override void OnChatButtonClicked(bool firstButton, ref string shop)
@@ -154,6 +173,8 @@ public sealed class AzureLoongTownNPC : ModNPC
         .Add<StormcallerBell>()
         .Add<ThunderInfusionPotion>()
         .Add<WindstrideBoots>()
+        .Add(new Item(ItemID.FeatherfallPotion) { shopCustomPrice = Item.buyPrice(silver: 25) }, Condition.Hardmode)
+        .Add(new Item(ItemID.GravitationPotion) { shopCustomPrice = Item.buyPrice(silver: 50) }, Condition.Hardmode)
         .Register();
 
     public override void TownNPCAttackStrength(ref int damage, ref float knockback)

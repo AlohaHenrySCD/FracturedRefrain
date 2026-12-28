@@ -1,5 +1,3 @@
-Arrival: 空岛附近的云层间，浮光矿正熠熠生辉……
-
 Tiles: {
     AetherglintOreTile: {
         MapEntry: 浮光矿
@@ -9,18 +7,18 @@ Tiles: {
 Items: {
     AetherglintOre: {
         DisplayName: 浮光矿
-        Tooltip: 在熔炉旁将 4 块浮光矿熔成 1 块浮光锭
+        Tooltip: 在工作台旁换取 1 个飞翔之魂
     }
     AetherglintBar: {
         DisplayName: 浮光锭
-        Tooltip: 可在秘银砧或山铜砧旁制作巡空徽章、云城探针和折风舵
+        Tooltip: 在工作台旁换取 4 个飞翔之魂
     }
     SkywatchBadge: {
         DisplayName: 巡空徽章
         Tooltip:
             '''
-            所有伤害提高 12%，上升或下落时加成提升至 20%
-            骑乘、攀绳或用抓钩钩住物块时保留 12% 加成
+            所有伤害提高 8%，上升或下落时加成提升至 14%
+            骑乘、攀绳或用抓钩钩住物块时保留 8% 加成
             '''
     }
     CloudcityProbe: {
@@ -38,6 +36,7 @@ Items: {
             '''
             上升或下落时水平加速度提高 35%
             下落时水平减速能力提高 45%
+            略微加快振翅上升，按住下键加快下落
             骑乘、攀绳或用抓钩钩住物块时无效
             '''
     }

@@ -1,0 +1,27 @@
+Items: {
+    CrimsonShuttle: {
+        DisplayName: 绯星银梭
+        Tooltip:
+            '''
+            首次击败绯线裁穹者或月亮领主后可在主世界使用
+            单独召唤绯线裁穹者，不消耗
+            '''
+    }
+    CrimsonThreadShard: {
+        DisplayName: 绯线残片
+        Tooltip: "本主世界已击败月亮领主并收集至少 14 条调查线索后，随时投入微光可化作裁霞破晓剪"
+    }
+}
+
+NPCs: {
+    CrimsonSeamTailor.DisplayName: 绯线裁穹者
+    StarKnot.DisplayName: 星空金结
+}
+Projectiles.TailorThread.DisplayName: 绯线裁空
+Entrance: 四柱尽碎，绯线裁穹者缝住了最后一道天隙！
+Stitch: 终末缝合 · 击碎星空金结
+Rift: 星隙已开 · 裁切无效
+Stunned: 反震 · 破防
+Curtain: 绝界落幕
+Return: 回到绯线之内！
+Intercept: "……等等，别剪断这根——糟了！"

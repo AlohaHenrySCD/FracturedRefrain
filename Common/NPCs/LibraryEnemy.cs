@@ -16,12 +16,16 @@ public abstract class LibraryEnemy : ModNPC
         SpawnModBiomes = new[] { ModContent.GetInstance<LibraryVaultBiome>().Type };
     }
 
+    private bool Upgraded => NPC.downedGolemBoss && this is
+        Content.NPCs.Library.BookWormNPC or Content.NPCs.Library.OrigamiDragonNPC or
+        Content.NPCs.Library.OrigamiWraithNPC or Content.NPCs.Library.WiseMirrorNPC;
+
     protected void Setup(int width, int height, int life, int damage, int defense, bool flies = false)
     {
         NPC.width = width;
         NPC.height = height;
-        NPC.lifeMax = life;
-        NPC.damage = damage;
+        NPC.lifeMax = LibraryBalance.Life(life, Upgraded);
+        NPC.damage = LibraryBalance.Damage(damage, Upgraded);
         NPC.defense = defense;
         NPC.value = Item.buyPrice(silver: 5);
         NPC.aiStyle = -1;
@@ -42,7 +46,7 @@ public abstract class LibraryEnemy : ModNPC
     {
         if (Authority)
             Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, velocity, ModContent.ProjectileType<T>(),
-                damage, 0, Main.myPlayer, ai0);
+                LibraryBalance.Damage(damage, Upgraded), 0, Main.myPlayer, ai0);
     }
 
     public override bool? CanFallThroughPlatforms() =>

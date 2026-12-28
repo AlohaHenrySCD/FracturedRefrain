@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Text.RegularExpressions;
+using FracturedRefrain.Common.Visuals;
 using FracturedRefrain.Common.Net;
 using FracturedRefrain.Common.Systems;
 using FracturedRefrain.Content.NPCs;
@@ -20,10 +22,10 @@ using Terraria.UI.Chat;
 namespace FracturedRefrain.Common.UI;
 
 [Autoload(Side = ModSide.Client)]
-public sealed class FerDialoguePortraitSystem : ModSystem
+public sealed partial class FerDialoguePortraitSystem : ModSystem
 {
     private const int DefaultPanelWidth = 668;
-    private const int MinNarrowPanelWidth = 460;
+    private const int MinNarrowPanelWidth = 540;
     private const int MinPanelHeight = 232;
     private const int PanelBaseTop = 96;
     private const float SlideInDistance = 14f;
@@ -61,6 +63,13 @@ public sealed class FerDialoguePortraitSystem : ModSystem
     private Asset<Texture2D> normalPortrait;
     private Asset<Texture2D> shimmerPortrait;
 
+    private const string PortraitPath = "FracturedRefrain/Assets/UI/FerPortrait";
+    private readonly Dictionary<FerPortraitMood, Asset<Texture2D>> portraits = new();
+    private (FerPortraitMood Mood, bool Shimmer) currentFace, previousFace;
+    private float faceBlend;
+    private string speakerName;
+    private bool shopClosed, airdropClosed;
+
     private float openProgress;
     private bool lastWasShimmer;
     private bool isTalking;
@@ -79,15 +88,18 @@ public sealed class FerDialoguePortraitSystem : ModSystem
 
     public override void Load()
     {
-        if (!Main.dedServ)
+        if (!Main.dedServ && Main.netMode != NetmodeID.Server)
         {
-            normalPortrait = ModContent.Request<Texture2D>("FracturedRefrain/Assets/UI/FerPortrait");
-            shimmerPortrait = ModContent.Request<Texture2D>("FracturedRefrain/Assets/UI/FerPortrait_Shimmer");
+            normalPortrait = ModContent.Request<Texture2D>(PortraitPath);
+            foreach (var mood in Enum.GetValues<FerPortraitMood>())
+                portraits[mood] = ModContent.Request<Texture2D>(PortraitPath + "_" + mood);
+            shimmerPortrait = portraits[FerPortraitMood.Shimmer];
         }
     }
 
     public override void Unload()
     {
+        portraits.Clear();
         normalPortrait = null;
         shimmerPortrait = null;
         ResetState();
@@ -100,8 +112,12 @@ public sealed class FerDialoguePortraitSystem : ModSystem
 
     private void ResetState()
     {
+        CloseAirdrop();
         openProgress = 0f;
         lastWasShimmer = false;
+        currentFace = previousFace = default;
+        faceBlend = 1f;
+        speakerName = string.Empty;
         isTalking = false;
         activeTalkNpcIndex = -1;
         cachedFullText = string.Empty;
@@ -122,12 +138,28 @@ public sealed class FerDialoguePortraitSystem : ModSystem
         visibleCharCount = 0f;
     }
 
+    internal void AdvanceTypewriter(string text, bool justStarted)
+    {
+        if (airdropHost != null)
+            return;
+        if (justStarted || !string.Equals(text, cachedFullText, StringComparison.Ordinal))
+            ResetTypewriter(text);
+        else if (visibleCharCount < text.Length)
+            visibleCharCount = MathF.Min(text.Length, visibleCharCount + TypewriterCharsPerTick);
+    }
+
     public override void UpdateUI(GameTime gameTime)
     {
         // UpdateUI and InterfaceScaleType.UI both operate in UI pixel coordinates; never divide by Main.UIScale.
+        if (Main.netMode == NetmodeID.Server)
+            return;
         Player player = Main.LocalPlayer;
         int talkIdx = player is not null ? player.talkNPC : -1;
         int ferType = ModContent.NPCType<Fer>();
+
+        if (!Main.gameMenu && Main.npcShop != 0 && (uint)talkIdx < Main.maxNPCs &&
+            Main.npc[talkIdx] is { active: true, ModNPC: Fer { IsRetreating: true } })
+            Main.SetNPCShopIndex(0);
 
         bool talking = !Main.dedServ
             && !Main.gameMenu
@@ -147,23 +179,34 @@ public sealed class FerDialoguePortraitSystem : ModSystem
 
         if (talking)
         {
+            var fer = (Fer)Main.npc[talkIdx].ModNPC;
+            if (!justStarted && (shopClosed != fer.IsRetreating || lastWasShimmer != fer.NPC.IsShimmerVariant))
+                Main.npcChatText = fer.NPC.GetChat(); // Includes the investigation override.
+            shopClosed = !fer.CanShop;
+            airdropClosed = !fer.CanAirdrop;
             activeTalkNpcIndex = talkIdx;
+            if (openingDelay > 0)
+                openingDelay--;
+            if (airdropHost != null && (fer != airdropHost || airdropClosed))
+                CloseAirdrop();
             showRehearsal = RehearsalSystem.Available(Main.npc[talkIdx]);
             lastWasShimmer = Main.npc[talkIdx].IsShimmerVariant;
+            var face = (fer.PortraitMood(Main.npcChatText), lastWasShimmer);
+            if (currentFace != face)
+            {
+                previousFace = currentFace;
+                currentFace = face;
+                faceBlend = openProgress > 0f ? 0f : 1f;
+            }
+            faceBlend = Math.Min(1f, faceBlend + .08f);
             openProgress = MathHelper.Clamp(openProgress + 0.11f, 0f, 1f);
 
-            string currentText = Main.npcChatText ?? string.Empty;
-            if (justStarted || !string.Equals(currentText, cachedFullText, StringComparison.Ordinal))
-            {
-                ResetTypewriter(currentText);
-            }
-            else if (visibleCharCount < cachedFullText.Length)
-            {
-                visibleCharCount = MathF.Min(cachedFullText.Length, visibleCharCount + TypewriterCharsPerTick);
-            }
+            AdvanceTypewriter(Main.npcChatText ?? string.Empty, justStarted);
+            speakerName = Main.npc[talkIdx].TypeName;
         }
         else
         {
+            CloseAirdrop();
             activeTalkNpcIndex = -1;
             lastHoveredButton = -1;
 
@@ -219,6 +262,8 @@ public sealed class FerDialoguePortraitSystem : ModSystem
 
     private bool DrawDialoguePanel()
     {
+        if (Main.netMode == NetmodeID.Server)
+            return true;
         Asset<Texture2D> portraitAsset = lastWasShimmer ? shimmerPortrait : normalPortrait;
         if (portraitAsset is null || !portraitAsset.IsLoaded)
         {
@@ -227,7 +272,6 @@ public sealed class FerDialoguePortraitSystem : ModSystem
 
         SpriteBatch spriteBatch = Main.spriteBatch;
         Texture2D pixel = TextureAssets.MagicPixel.Value;
-        Texture2D portrait = portraitAsset.Value;
         DynamicSpriteFont font = FontAssets.MouseText.Value;
 
         float ease = 1f - MathF.Pow(1f - openProgress, 3f);
@@ -237,12 +281,14 @@ public sealed class FerDialoguePortraitSystem : ModSystem
             ? Math.Max(MinNarrowPanelWidth, Main.screenWidth - 28)
             : DefaultPanelWidth;
 
+        bool vending = airdropHost != null;
         bool compactLayout = panelWidth < 580;
         int portraitWidth = compactLayout ? CompactPortraitWidth : DefaultPortraitWidth;
         int portraitHeight = compactLayout ? CompactPortraitHeight : DefaultPortraitHeight;
         int dividerGap = compactLayout ? 18 : DividerGap;
 
-        int rightContentWidth = Math.Max(180, panelWidth - PadX * 2 - portraitWidth - dividerGap);
+        bool menuOnly = vending && panelWidth < 620;
+        int rightContentWidth = panelWidth - PadX * 2 - (menuOnly ? 0 : portraitWidth + dividerGap);
         float wrapMaxWidth = Math.Max(140f, rightContentWidth - 8f);
 
         string displayText = isTalking ? (Main.npcChatText ?? string.Empty) : lastRenderedText;
@@ -253,20 +299,22 @@ public sealed class FerDialoguePortraitSystem : ModSystem
         int extraRow = showRehearsal ? ButtonHeight + ButtonGap : 0;
         int rightNeededHeight = HeaderHeight + HeaderBodyGap + bodyAreaHeight + BodyButtonGap + ButtonHeight + extraRow;
         int minHeight = compactLayout ? Math.Max(194, portraitHeight + PadY * 2) : MinPanelHeight;
-        int panelHeight = Math.Max(minHeight, rightNeededHeight + PadY * 2);
+        int panelHeight = vending ? 284 : Math.Max(minHeight, rightNeededHeight + PadY * 2);
 
-        int panelX = (Main.screenWidth - panelWidth) / 2;
-        int targetY = Math.Min(PanelBaseTop, Math.Max(16, Main.screenHeight - panelHeight - 16));
-        int panelY = targetY + (int)MathF.Round((1f - ease) * SlideInDistance);
-
-        Rectangle panelRect = new(panelX, panelY, panelWidth, panelHeight);
+        var (panelRect, scale) = FitPanel(Main.screenWidth, Main.screenHeight, panelWidth, panelHeight, vending, ease);
+        if (scale < 1f)
+        {
+            // This UI layer owns its batch. The layer ends it after DrawSelf returns.
+            spriteBatch.End();
+            spriteBatch.Begin(SpriteSortMode.Deferred, null, null, null, null, null, Matrix.CreateScale(scale, scale, 1f) * Main.UIScaleMatrix);
+        }
 
         int portraitX = panelRect.X + PadX;
         int portraitY = panelRect.Y + (panelRect.Height - portraitHeight) / 2;
         Rectangle portraitRect = new(portraitX, portraitY, portraitWidth, portraitHeight);
 
         int dividerX = portraitRect.Right + dividerGap / 2;
-        int rightX = portraitRect.Right + dividerGap;
+        int rightX = menuOnly ? panelRect.X + PadX : portraitRect.Right + dividerGap;
         int headerY = panelRect.Y + PadY;
         int bodyTopY = headerY + HeaderHeight + HeaderBodyGap;
         int buttonY = panelRect.Bottom - PadY - ButtonHeight;
@@ -274,39 +322,11 @@ public sealed class FerDialoguePortraitSystem : ModSystem
 
         Rectangle bodyInteractRect = new(rightX - 4, bodyTopY - 4, rightContentWidth + 8, Math.Max(20, bodyBottomY - bodyTopY + 8));
 
-        Rectangle[] buttonRects = BuildButtonRects(rightX, buttonY, rightContentWidth, showRehearsal);
-        string[] buttonLabels =
-        {
-            Language.GetTextValue("LegacyInterface.28"),
-            Language.GetTextValue("Mods.FracturedRefrain.NPCs.Fer.MysteryBox.Button"),
-            Language.GetTextValue("UI.NPCCheckHappiness").Trim(),
-            Language.GetTextValue("LegacyInterface.52"),
-            Language.GetTextValue("Mods.FracturedRefrain.Rehearsal.Button")
-        };
-
         // Determine hover & click state strictly when actively talking (never during fade-out).
-        Point mousePoint = new(Main.mouseX, Main.mouseY);
+        Point mousePoint = new((int)(Main.mouseX / scale), (int)(Main.mouseY / scale));
         bool panelHovered = isTalking && panelRect.Contains(mousePoint);
-        int hoveredButton = -1;
-
         if (panelHovered)
-        {
             Main.LocalPlayer.mouseInterface = true;
-            for (int i = 0; i < buttonRects.Length; i++)
-            {
-                if (buttonRects[i].Contains(mousePoint))
-                {
-                    hoveredButton = i;
-                    break;
-                }
-            }
-        }
-
-        if (isTalking && hoveredButton >= 0 && hoveredButton != lastHoveredButton)
-        {
-            SoundEngine.PlaySound(SoundID.MenuTick);
-        }
-        lastHoveredButton = hoveredButton;
 
         bool mouseJustPressed = isTalking && Main.hasFocus && Main.mouseLeft && !leftMouseWasDown;
         bool mouseHeld = isTalking && Main.hasFocus && Main.mouseLeft;
@@ -377,43 +397,40 @@ public sealed class FerDialoguePortraitSystem : ModSystem
         DrawTopCenterCrest(spriteBatch, pixel, panelRect, accentColor * (0.95f * ease), innerBorderColor * (0.70f * ease));
         DrawBottomCenterAccent(spriteBatch, pixel, panelRect, innerBorderColor * (0.65f * ease));
 
-        // 4. Left embedded portrait alcove (with subtle starlight glow and 1px gentle breath)
-        spriteBatch.Draw(pixel, portraitRect, new Color(9, 13, 22) * (0.86f * ease));
-        Rectangle portraitTopGlow = new(portraitRect.X + 1, portraitRect.Y + 1, portraitRect.Width - 2, portraitRect.Height / 3);
-        spriteBatch.Draw(pixel, portraitTopGlow, ambientTint * ((0.11f + 0.045f * pulse) * ease));
-        Rectangle portraitMidGlow = new(portraitRect.X + 1, portraitRect.Y + portraitRect.Height / 3, portraitRect.Width - 2, portraitRect.Height / 3);
-        spriteBatch.Draw(pixel, portraitMidGlow, accentColor * ((0.035f + 0.02f * pulse) * ease));
+        if (!menuOnly)
+        {
+            // 4. Left embedded portrait alcove (with subtle starlight glow and 1px gentle breath)
+            spriteBatch.Draw(pixel, portraitRect, new Color(9, 13, 22) * (0.86f * ease));
+            Rectangle portraitTopGlow = new(portraitRect.X + 1, portraitRect.Y + 1, portraitRect.Width - 2, portraitRect.Height / 3);
+            spriteBatch.Draw(pixel, portraitTopGlow, ambientTint * ((0.11f + 0.045f * pulse) * ease));
+            Rectangle portraitMidGlow = new(portraitRect.X + 1, portraitRect.Y + portraitRect.Height / 3, portraitRect.Width - 2, portraitRect.Height / 3);
+            spriteBatch.Draw(pixel, portraitMidGlow, accentColor * ((0.035f + 0.02f * pulse) * ease));
 
-        int breathOffsetY = (int)MathF.Round(MathF.Sin((float)Main.GameUpdateCount * 0.045f) * 1.0f);
-        Rectangle portraitArtRect = new(
-            portraitRect.X + 1,
-            portraitRect.Y + 1 + breathOffsetY,
-            portraitRect.Width - 2,
-            portraitRect.Height - 2);
-        spriteBatch.Draw(portrait, portraitArtRect, Color.White * ease);
+            DrawFace(spriteBatch, portraitRect, ambientTint, pulse, ease);
 
-        DrawRectBorder(spriteBatch, pixel, portraitRect, 1, innerBorderColor * (0.78f * ease));
-        DrawMicroCornerDots(spriteBatch, pixel, portraitRect, accentColor * (0.92f * ease));
+            DrawRectBorder(spriteBatch, pixel, portraitRect, 1, innerBorderColor * (0.78f * ease));
+            DrawMicroCornerDots(spriteBatch, pixel, portraitRect, accentColor * (0.92f * ease));
 
-        // 5. Center vertical fading ornamental divider
-        DrawVerticalFadeDivider(
-            spriteBatch,
-            pixel,
-            dividerX,
-            panelRect.Y + 18,
-            panelRect.Height - 36,
-            innerBorderColor * (0.75f * ease),
-            accentColor * (0.95f * ease));
+            // 5. Center vertical fading ornamental divider
+            DrawVerticalFadeDivider(
+                spriteBatch,
+                pixel,
+                dividerX,
+                panelRect.Y + 18,
+                panelRect.Height - 36,
+                innerBorderColor * (0.75f * ease),
+                accentColor * (0.95f * ease));
+        }
 
         // 6. Right top speaker header & horizontal gradient underline
-        string titleKey = lastWasShimmer
-            ? "Mods.FracturedRefrain.NPCs.Fer.Portrait.ShimmerTitle"
-            : "Mods.FracturedRefrain.NPCs.Fer.Portrait.NormalTitle";
-        string speakerTitle = Language.GetTextValue(titleKey);
+        string speakerTitle = vending ? Language.GetTextValue("Mods.FracturedRefrain.NPCs.Fer.MysteryBox.Button")
+            : speakerName;
 
         Vector2 titlePos = new(rightX, headerY + 1f);
         const float titleScale = 1.06f;
         Utils.DrawBorderString(spriteBatch, speakerTitle, titlePos, titleColor * ease, titleScale);
+        if (vending && new Rectangle(rightX, headerY, (int)(font.MeasureString(speakerTitle).X * titleScale), HeaderHeight).Contains(mousePoint))
+            Main.instance.MouseText(Language.GetTextValue("Mods.FracturedRefrain.NPCs.Fer.MysteryBox.OpenPrompt"));
 
         if (lastWasShimmer)
         {
@@ -432,6 +449,28 @@ public sealed class FerDialoguePortraitSystem : ModSystem
             rightContentWidth,
             innerBorderColor * (0.86f * ease),
             accentColor * (0.95f * ease));
+
+        if (vending)
+        {
+            DrawAirdropMenu(rightX, bodyTopY, rightContentWidth, buttonY, mousePoint, mouseJustPressed, ease);
+            leftMouseWasDown = Main.mouseLeft;
+            return true;
+        }
+
+        Rectangle[] buttonRects = BuildButtonRects(rightX, buttonY, rightContentWidth, showRehearsal);
+        string[] buttonLabels =
+        {
+            Language.GetTextValue("LegacyInterface.28"),
+            Language.GetTextValue("Mods.FracturedRefrain.NPCs.Fer.MysteryBox.Button"),
+            Language.GetTextValue("UI.NPCCheckHappiness").Trim(),
+            Language.GetTextValue("LegacyInterface.52"),
+            Language.GetTextValue("Mods.FracturedRefrain.Rehearsal.Button")
+        };
+        int hoveredButton = panelHovered ? Array.FindIndex(buttonRects, rect => rect.Contains(mousePoint)) : -1;
+        bool Disabled(int index) => index is 0 or 2 && shopClosed || index == 1 && airdropClosed;
+        if (hoveredButton >= 0 && hoveredButton != lastHoveredButton && !Disabled(hoveredButton))
+            SoundEngine.PlaySound(SoundID.MenuTick);
+        lastHoveredButton = hoveredButton;
 
         // 7. Right middle body text with smooth typewriter reveal (zero-jitter wrapped lines)
         int totalVisibleBudget = isTalking
@@ -486,7 +525,8 @@ public sealed class FerDialoguePortraitSystem : ModSystem
         // 8. Right bottom integrated vintage capsule button bar
         for (int i = 0; i < buttonRects.Length; i++)
         {
-            bool isBtnHovered = hoveredButton == i;
+            bool disabled = Disabled(i);
+            bool isBtnHovered = !disabled && hoveredButton == i;
             bool isBtnPressed = isBtnHovered && mouseHeld;
 
             DrawVintageCapsuleButton(
@@ -502,7 +542,7 @@ public sealed class FerDialoguePortraitSystem : ModSystem
                 accentColor,
                 isBtnHovered,
                 isBtnPressed,
-                ease);
+                disabled ? ease * .45f : ease);
         }
 
         // 9. Handle clicks (strict edge trigger +防连点)
@@ -543,6 +583,14 @@ public sealed class FerDialoguePortraitSystem : ModSystem
             return;
         }
 
+        var fer = (Fer)npc.ModNPC;
+        if (buttonIndex is 0 or 2 && !fer.CanShop)
+        {
+            fer.DeclineService();
+            ResetTypewriter(Main.npcChatText);
+            return;
+        }
+
         switch (buttonIndex)
         {
             case 0: // Shop (tML 1.4.4 allocates Main.instance.shop with length 2; mod shops always use index 1)
@@ -561,17 +609,16 @@ public sealed class FerDialoguePortraitSystem : ModSystem
                 break;
 
             case 1: // Airdrop Gacha (secondary chat button)
-                if (npc.ModNPC is Fer ferNpc)
-                {
-                    ferNpc.TriggerSecondaryChatButton();
+                fer.TriggerSecondaryChatButton();
+                if (airdropHost == null)
                     ResetTypewriter(Main.npcChatText);
-                }
                 break;
 
             case 2: // Happiness
                 ShoppingSettings settings = Main.ShopHelper.GetShoppingSettings(Main.LocalPlayer, npc);
                 Main.LocalPlayer.currentShoppingSettings = settings;
-                Main.npcChatText = settings.HappinessReport ?? string.Empty;
+                string report = settings.HappinessReport ?? string.Empty;
+                Main.npcChatText = npc.IsShimmerVariant ? string.Join("\n", Array.FindAll(SplitSpeakers(report), line => !IsBarnaby(line))) : report;
                 ResetTypewriter(Main.npcChatText);
                 SoundEngine.PlaySound(SoundID.MenuTick);
                 break;
@@ -610,6 +657,61 @@ public sealed class FerDialoguePortraitSystem : ModSystem
         return rects;
     }
 
+    // ShopHelper joins several localized paragraphs with spaces. Isolate each aside,
+    // including the end of the aside before the next happiness sentence.
+    internal static string[] SplitSpeakers(string text) =>
+        Regex.Replace(text, @"(（巴纳比[^）]*）|\(Mr\. Barnaby[^)]*\))", "\n$1\n")
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private static bool IsBarnaby(string line) => line.StartsWith("（巴纳比", StringComparison.Ordinal)
+        || line.StartsWith("(Mr. Barnaby", StringComparison.Ordinal);
+
+    internal static (Rectangle Panel, float Scale) FitPanel(int width, int height, int panelWidth, int panelHeight,
+        bool vending, float ease)
+    {
+        // PlayerInput.SetZoom_UI already converted the viewport and cursor to UI units.
+        const int margin = 14; // Includes the lower-right shadow and the top crest.
+        float scale = Math.Min(1f, Math.Min(width / (panelWidth + 2f * margin), height / (panelHeight + 2f * margin)));
+        int viewWidth = Math.Max(panelWidth + margin * 2, (int)(width / scale));
+        int viewHeight = Math.Max(panelHeight + margin * 2, (int)(height / scale));
+        int top = vending ? Math.Clamp(viewHeight / 2 - panelHeight - 50, margin, PanelBaseTop) : PanelBaseTop;
+        int slide = (int)MathF.Round((1f - ease) * SlideInDistance);
+        int y = Math.Clamp(top + slide, margin, viewHeight - panelHeight - margin);
+        return (new Rectangle((viewWidth - panelWidth) / 2, y, panelWidth, panelHeight), scale);
+    }
+
+    private void DrawFace(SpriteBatch batch, Rectangle frame, Color glow, float pulse, float ease)
+    {
+        if (ModVfxAssets.TryGet(ModVfxAssets.BloomCircle, out Texture2D bloom))
+            batch.Draw(bloom, frame, glow * ((.45f + .35f * pulse) * ease));
+
+        float blend = MathHelper.SmoothStep(0f, 1f, faceBlend);
+        if (blend < 1f)
+            Paint(previousFace, 1f - blend);
+        Paint(currentFace, blend);
+
+        void Paint((FerPortraitMood Mood, bool Shimmer) face, float opacity)
+        {
+            // Investigation keeps its Serious dialogue mood, but Fer stays in her shimmer outfit.
+            var asset = face.Shimmer && face.Mood == FerPortraitMood.Serious
+                ? shimmerPortrait : portraits[face.Mood];
+            if (!asset.IsLoaded)
+                asset = face.Shimmer ? shimmerPortrait : normalPortrait;
+            if (asset is not { IsLoaded: true })
+                return;
+            float time = Main.GameUpdateCount;
+            bool sleepy = face.Mood is FerPortraitMood.Sleepy or FerPortraitMood.Quilt;
+            bool speaking = isTalking && visibleCharCount < cachedFullText.Length && airdropHost == null;
+            float bob = MathF.Sin(time * (sleepy ? .025f : .05f)) * 1.5f;
+            if (speaking)
+                bob += MathF.Sin(time * .48f) * 1.2f;
+            int shake = speaking && face.Mood == FerPortraitMood.Annoyed ? (int)MathF.Round(2f * MathF.Sin(time)) : 0;
+            var destination = new Rectangle(frame.X + 4 + shake, frame.Y + 4 + (int)MathF.Round(bob),
+                frame.Width - 8, frame.Height - 8);
+            batch.Draw(asset.Value, destination, Color.White * (opacity * ease));
+        }
+    }
+
     private void EnsureWrappedLines(DynamicSpriteFont font, string text, float maxWidth)
     {
         string safeText = text ?? string.Empty;
@@ -629,21 +731,10 @@ public sealed class FerDialoguePortraitSystem : ModSystem
         }
 
         string normalized = safeText.Replace("\r\n", "\n").Replace('\r', '\n');
-        string[] paragraphs = normalized.Split('\n');
+        string[] paragraphs = SplitSpeakers(normalized);
 
         foreach (string paragraph in paragraphs)
-        {
-            if (paragraph.Length == 0)
-            {
-                cachedWrappedLines.Add(new WrappedLine(string.Empty, false));
-                continue;
-            }
-
-            bool isBarnabyParagraph = paragraph.StartsWith("（巴纳比", StringComparison.Ordinal)
-                || paragraph.StartsWith("(Mr. Barnaby", StringComparison.Ordinal);
-
-            WrapParagraph(font, paragraph, maxWidth, isBarnabyParagraph, cachedWrappedLines);
-        }
+            WrapParagraph(font, paragraph, maxWidth, IsBarnaby(paragraph), cachedWrappedLines);
     }
 
     private static void WrapParagraph(
@@ -813,6 +904,9 @@ public sealed class FerDialoguePortraitSystem : ModSystem
         spriteBatch.Draw(pixel, new Rectangle(drawRect.X + 1, drawRect.Bottom - 2, 1, 1), cornerColor);
         spriteBatch.Draw(pixel, new Rectangle(drawRect.Right - 2, drawRect.Bottom - 2, 1, 1), cornerColor);
 
+        // The price rows paint their coin and two text columns separately.
+        if (label.Length == 0)
+            return;
         // Centered label with automatic width clamping
         Vector2 textSize = font.MeasureString(label);
         float maxTextWidth = Math.Max(20f, drawRect.Width - 12f);

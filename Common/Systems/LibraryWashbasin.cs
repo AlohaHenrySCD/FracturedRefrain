@@ -18,11 +18,28 @@ public sealed class LibraryWashbasin : ModSystem
     private const string CheckedKey = "LibraryWashbasinChecked";
     private const string FittedKey = "LibraryWashbasinFitted";
     private bool checkedLayout, fitted, occupied;
+    private TagCompound invalidFlags;
 
-    public override void ClearWorld() => checkedLayout = fitted = occupied = false;
+    public override void ClearWorld()
+    {
+        checkedLayout = fitted = occupied = false;
+        invalidFlags = null;
+    }
 
     public override void SaveWorldData(TagCompound tag)
     {
+        if (invalidFlags != null)
+        {
+            foreach (var entry in invalidFlags)
+                tag[entry.Key] = entry.Value;
+            return;
+        }
+        if (LayoutUnavailable)
+        {
+            if (checkedLayout) tag[CheckedKey] = true;
+            if (fitted) tag[FittedKey] = true;
+            return;
+        }
         if (!HasLibrary)
             return;
 
@@ -41,13 +58,17 @@ public sealed class LibraryWashbasin : ModSystem
 
     public override void LoadWorldData(TagCompound tag)
     {
-        checkedLayout = tag.GetBool(CheckedKey);
-        fitted = tag.GetBool(FittedKey);
+        ClearWorld();
+        checkedLayout = ReadLibraryFlag(tag, CheckedKey, out object badCheck);
+        fitted = ReadLibraryFlag(tag, FittedKey, out object badFit);
+        // Both decisions are required before changing any furniture or liquid.
+        if (badCheck != null || badFit != null)
+            invalidFlags = tag;
     }
 
     public override void PostWorldLoad()
     {
-        if (fitted || !HasLibrary || Main.netMode == NetmodeID.MultiplayerClient ||
+        if (invalidFlags != null || fitted || !HasLibrary || Main.netMode == NetmodeID.MultiplayerClient ||
             !ShatteredFirmamentSystem.InMainWorld)
             return;
 

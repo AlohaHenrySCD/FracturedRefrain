@@ -29,7 +29,9 @@ public sealed class CloudcityProbe : ModItem
     }
 
     public override void AddRecipes() => CreateRecipe()
-        .AddIngredient<AetherglintBar>(4)
+        .AddRecipeGroup(Common.Systems.AetherglintSystem.SkyBars, 4)
+        .AddIngredient(ItemID.SoulofFlight, 10)
+        .AddIngredient(ItemID.Cloud, 20)
         .AddIngredient(ItemID.MetalDetector)
         .AddTile(TileID.MythrilAnvil)
         .Register();

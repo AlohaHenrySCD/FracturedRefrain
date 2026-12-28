@@ -14,7 +14,6 @@ public sealed class GrandLibraryProtectionSystem : ModSystem
         On_WorldGen.ReplaceWall += ReplaceWall;
         On_Wiring.DeActive += ProtectGate;
         On_Wiring.ReActive += ProtectOpenGate;
-        MessageBuffer.OnTileChangeReceived += TilesChanged;
     }
 
     public override void Unload()
@@ -22,31 +21,25 @@ public sealed class GrandLibraryProtectionSystem : ModSystem
         On_WorldGen.ReplaceWall -= ReplaceWall;
         On_Wiring.DeActive -= ProtectGate;
         On_Wiring.ReActive -= ProtectOpenGate;
-        MessageBuffer.OnTileChangeReceived -= TilesChanged;
     }
-
-    private static void TilesChanged(int x, int y, int size, TileChangeType type) => MarkShellChanged(x, y, size);
 
     // Vanilla wall swapping bypasses ModWall.KillWall.
     private static bool ReplaceWall(On_WorldGen.orig_ReplaceWall orig, int x, int y, ushort type) =>
-        (!WorldGen.InWorld(x, y) || DownedBlankNotebook || !IsVaultWall(Main.tile[x, y].WallType)) && orig(x, y, type);
+        !HallWall(x, y) && (!WorldGen.InWorld(x, y) || DownedBlankNotebook || !IsVaultWall(Main.tile[x, y].WallType)) && orig(x, y, type);
 
     private static bool ProtectedFromWiring(int x, int y)
     {
         if (!WorldGen.InWorld(x, y))
             return false;
         Tile tile = Main.tile[x, y];
-        return tile.HasTile && (tile.TileType == ModContent.TileType<SlidingBookshelfTile>() ||
+        return tile.HasTile && (HallTile(x, y, tile.TileType) || tile.TileType == ModContent.TileType<SlidingBookshelfTile>() ||
             !DownedBlankNotebook && TileLoader.GetTile(tile.TileType) is NotebookTile && InVault(new Point(x, y)));
     }
 
     private static void ProtectGate(On_Wiring.orig_DeActive orig, int x, int y)
     {
         if (!ProtectedFromWiring(x, y))
-        {
             orig(x, y);
-            MarkShellChanged(x, y);
-        }
     }
 
     private static void ProtectOpenGate(On_Wiring.orig_ReActive orig, int x, int y)
@@ -93,15 +86,38 @@ public sealed class LibraryGraveGuard : GlobalProjectile
     }
 }
 
+public sealed class LibraryWallGuard : GlobalWall
+{
+    public override void KillWall(int i, int j, int type, ref bool fail) => fail |= HallWall(i, j);
+    public override bool CanExplode(int i, int j, int type) => !HallWall(i, j);
+}
+
 public sealed class LibraryTileGuard : GlobalTile
 {
-    public override void KillTile(int i, int j, int type, ref bool fail, ref bool effectOnly, ref bool noItem)
+    public override bool CanKillTile(int i, int j, int type, ref bool blockDamaged)
     {
-        if (!fail && !effectOnly)
-            MarkShellChanged(i, j);
+        if (!HallTile(i, j, type))
+            return true;
+        blockDamaged = false;
+        return false;
     }
 
-    public override void ReplaceTile(int i, int j, int type, int targetType, int targetStyle) => MarkShellChanged(i, j);
+    public override void KillTile(int i, int j, int type, ref bool fail, ref bool effectOnly, ref bool noItem)
+    {
+        if (HallTile(i, j, type))
+            fail = noItem = true;
+    }
+
+    public override bool TileFrame(int i, int j, int type, ref bool resetFrame, ref bool noBreak)
+    {
+        if (Main.tileFrameImportant[type] && !TileID.Sets.Platforms[type] && HallTile(i, j, type))
+            noBreak = true;
+        return true;
+    }
+
+    public override bool CanExplode(int i, int j, int type) => !HallTile(i, j, type);
+    public override bool CanReplace(int i, int j, int type, int targetType) => !HallTile(i, j, type);
+    public override bool Slope(int i, int j, int type) => !HallTile(i, j, type);
 
     public override bool CanPlace(int i, int j, int type) =>
         type != TileID.Tombstones || !InVault(new Point(i, j));

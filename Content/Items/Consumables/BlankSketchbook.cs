@@ -25,11 +25,20 @@ public sealed class BlankSketchbook : ModItem
         return true;
     }
 
-    public override void AddRecipes() => CreateRecipe()
-        .AddIngredient<ChewedPage>(12)
-        .AddIngredient<OrigamiCardstock>(8)
-        .AddIngredient<ForbiddenGraphiteCore>(4)
-        .AddIngredient(ItemID.Book, 3)
-        .AddTile(TileID.Bookcases)
-        .Register();
+    public override void AddRecipes()
+    {
+        CreateRecipe()
+            .AddIngredient<ChewedPage>(12)
+            .AddIngredient<OrigamiCardstock>(8)
+            .AddIngredient<ForbiddenGraphiteCore>(4)
+            .AddIngredient(ItemID.Book, 3)
+            .AddTile(TileID.Bookcases)
+            .DisableDecraft().Register();
+
+        CreateRecipe().AddIngredient(ItemID.Book, 3).AddIngredient(ItemID.Silk, 8)
+            .AddIngredient(ItemID.SoulofNight, 6).AddTile(TileID.Bookcases)
+            .AddCondition(Condition.DownedGolem, new Condition(Terraria.Localization.Language.GetText(
+                GrandLibraryWorldSystem.TextKey + "NoHall"), () => ShatteredFirmamentSystem.InMainWorld &&
+                !GrandLibraryWorldSystem.HasLibrary)).DisableDecraft().Register();
+    }
 }

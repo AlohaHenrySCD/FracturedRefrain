@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+  <PropertyGroup Condition="Exists('$(TML_SDK_DIR)/tMLMod.targets')">
+    <BuildMod>false</BuildMod>
+    <OutputTmlReferences>true</OutputTmlReferences>
+    <DefineConstants>$(DefineConstants);TEST_WALL_SHOTS</DefineConstants>
+  </PropertyGroup>
+  <Import Project="$(TML_SDK_DIR)/tMLMod.targets" Condition="Exists('$(TML_SDK_DIR)/tMLMod.targets')" />
+  <ItemGroup Condition="Exists('$(TML_SDK_DIR)/tMLMod.targets')">
+    <Compile Include="../../Common/VanillaBosses/*.cs;../../Common/Configs/FracturedRefrainServerConfig.cs" />
+    <Compile Include="../../Common/Projectiles/BossPace.cs" />
+    <Compile Include="../../Common/Visuals/ModVfxAssets.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="!Exists('$(TML_SDK_DIR)/tMLMod.targets')">
+    <Compile Remove="WallShotChecks.cs" />
+    <Compile Include="../../Common/VanillaBosses/BossRules.cs" />
+  </ItemGroup>
+</Project>

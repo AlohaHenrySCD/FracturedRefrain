@@ -6,7 +6,7 @@ Items: {
             Left-click at the coast in Hardmode to light three rides in 90 seconds
             Right-click to choose the next round. Start with Refraction
             Beat all mechanical bosses for Split Light and Plantera for Twin Beams
-            Follow the star. Left-click mirrors to turn clockwise or wipe away fog
+            In play, left turns clockwise, right turns back. Either wipes fog. Charge fades slowly
             Each ride needs 4 seconds of light and stays lit for the round
             Play solo or share the mirrors with a friend. Reusable
             '''
@@ -42,10 +42,11 @@ Rule0: "Pass light right from the star. Aim up for 4s."
 Rule1: "Light exactly two rides for 4s. Lit rides count."
 Rule2: "Top goes left, bottom goes right. Meet at one ride for 4s."
 TooMany: "Too much spread! Aim at just two rides."
-Point: "Left-click mirrors to turn. Breaking a beam resets partial progress."
-Rotate: "Left-click to turn clockwise"
+Point: "Left turns clockwise, right turns back. Charge fades slowly."
+Rotate: "Left clockwise · Right counterclockwise"
 Equip: "Hold a Mirror Crank to help"
 Fog: "Light paused. Wipe every foggy mirror to resume."
 Wipe: "Click to wipe"
 Time: "The last ferry has left. Left-click to try again."
 Success: "All three rides glow. Someone on the pier waves to the last ferry."
+Retired: "Craft the card into an album and take a crank to the coast."

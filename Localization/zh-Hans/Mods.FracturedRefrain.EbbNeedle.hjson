@@ -1,0 +1,16 @@
+Items: {
+    EbbNeedle: {
+        DisplayName: 退潮针
+        Tooltip:
+            '''
+            点按左键刺向前方一片敌人，按住朝光标快速连刺，最远24格
+            任一枪尖在10格外命中，回抽时再贯穿一次，黄铜刻线亮起
+            趁刻线发亮再按左键，向身后滑步，遇墙停下
+            滑步期间仍会受伤
+            '''
+    }
+}
+
+Projectiles: {
+    EbbNeedleThrust.DisplayName: 退潮针
+}

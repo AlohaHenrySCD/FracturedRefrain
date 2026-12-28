@@ -42,9 +42,9 @@ public sealed class SketchGlaurungNPC : NotebookSketch
     }
 
     private static int Side(int index) => index % 2 == 0 ? -1 : 1;
-    private static Vector2 Prediction(Player player)
+    private Vector2 Prediction(Player player)
     {
-        Vector2 center = BlankNotebookBoss.Gallery;
+        Vector2 center = Book.Gallery;
         return center + Vector2.Clamp(player.Center + player.velocity * 14 - center, new(-1120, -605), new(1120, 605));
     }
 
@@ -53,7 +53,7 @@ public sealed class SketchGlaurungNPC : NotebookSketch
     private (Vector2 Start, Vector2 Span) Seam(int i)
     {
         int side = Side(i);
-        Vector2 center = Vector2.Lerp(BlankNotebookBoss.Gallery, To, .62f);
+        Vector2 center = Vector2.Lerp(Book.Gallery, To, .62f);
         center.Y += (i - 1) * 241;
         Vector2 half = new(side * 1000, -330);
         return (center + half, -2 * half);
@@ -101,7 +101,7 @@ public sealed class SketchGlaurungNPC : NotebookSketch
             To = target;
         NPC.ai[1] = index;
         NPC.netUpdate = true;
-        Vector2 direction = (BlankNotebookBoss.Gallery - target).SafeNormalize(Vector2.UnitY);
+        Vector2 direction = (Book.Gallery - target).SafeNormalize(Vector2.UnitY);
         book.Fire<GlaurungClawSlashProj>(target, direction, 38);
     }
 

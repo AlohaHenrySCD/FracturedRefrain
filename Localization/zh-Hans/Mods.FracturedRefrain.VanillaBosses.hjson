@@ -1,0 +1,35 @@
+Projectiles: {
+    SlimeLanding.DisplayName: 史莱姆王落点
+    GelWave.DisplayName: 凝胶波
+    BloodFang.DisplayName: 血牙散射
+    CorruptSpit.DisplayName: 魔唾液
+    BrainPhantom.DisplayName: 交叉幻影
+    HoneyBubble.DisplayName: 毒蜜泡
+    StaggeredStinger.DisplayName: 交错毒刺
+    SpiralBone.DisplayName: 旋转骨环
+    WallVolley.DisplayName: 血肉齐射
+    WallSweep.DisplayName: 聚焦扫射
+    SlagWave.DisplayName: 熔渣波浪
+    SegmentLaser.DisplayName: 体节齐射
+    ProbeSweep.DisplayName: 探针集结扫射
+    DrillRush.DisplayName: 钻地突袭
+    TwinSniper.DisplayName: 扇形狙击
+    FlameRush.DisplayName: 魔焰冲刺
+    CursedPillar.DisplayName: 诅咒火柱
+    PrimeLaser.DisplayName: 交叉激光
+    PrimeBlade.DisplayName: 旋转锯片
+    PetalShot.DisplayName: 花瓣连射
+    ThornBall.DisplayName: 扇形尖刺球
+    SpiralSpore.DisplayName: 螺旋孢子
+    PlanteraBite.DisplayName: 撕咬突进
+    TempleSwing.DisplayName: 神庙弧拳
+    TempleColumn.DisplayName: 神庙聚能光柱
+    TempleSweep.DisplayName: 神庙横扫
+    TempleQuake.DisplayName: 神庙地震波
+    ClapWave.DisplayName: 合掌冲击波
+    FrostSplit.DisplayName: 六向冰晶
+    HuntingFlame.DisplayName: 追猎火弧
+    CrossArc.DisplayName: 交叉电弧
+    StarCross.DisplayName: 双星轨射线
+    DeathrayCue.DisplayName: 幻影死光预兆
+}

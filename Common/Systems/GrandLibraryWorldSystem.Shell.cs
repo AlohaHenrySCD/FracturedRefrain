@@ -1,121 +1,76 @@
 using System;
-using System.Collections.Generic;
 using FracturedRefrain.Content.Tiles;
-using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.Chat;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
 
 namespace FracturedRefrain.Common.Systems;
 
 public sealed partial class GrandLibraryWorldSystem
 {
+    // Preserve the existing save and WorldData bit for previously dismantled halls.
     public static bool LibraryShellIntact { get; private set; }
-    private static bool shellDirty;
-    private static bool[,] shellVisited;
-    private static readonly Queue<Point> shellExterior = new();
 
-    // Include the two-block eaves, the foundation and one cell outside each edge.
-    private static Rectangle ShellArea => new(SurfaceBounds.Left - 3, SurfaceBounds.Top - 1,
-        SurfaceBounds.Width + 6, VaultBounds.Top - SurfaceBounds.Top + 2);
-
-    internal static void MarkShellChanged(int x, int y, int size = 1)
+    internal static bool HallWall(int i, int j)
     {
-        if (LibraryShellIntact && !shellDirty && Main.netMode != NetmodeID.MultiplayerClient &&
-            ShellArea.Intersects(new Rectangle(x, y, size, size)))
-            shellDirty = true;
-    }
-
-    public override void PostWorldLoad() => CheckShell();
-    public override void PreSaveAndQuit() => CheckShell();
-
-    public override void PostUpdateEverything()
-    {
-        // Wait for multi-tile edits and server packets to finish. Also catch direct tile writes.
-        if (shellDirty || Main.GameUpdateCount % 120 == 0)
-            CheckShell(announce: true);
-    }
-
-    private static void CheckShell(bool announce = false)
-    {
-        shellDirty = false;
-        if (!LibraryShellIntact || Main.netMode == NetmodeID.MultiplayerClient || ShellClosed())
-            return;
-
-        LibraryShellIntact = false;
-        if (!announce)
-            return;
-        const string key = TextKey + "ShellBreached";
-        if (Main.netMode == NetmodeID.Server)
-        {
-            NetMessage.SendData(MessageID.WorldData);
-            ChatHelper.BroadcastChatMessage(NetworkText.FromKey(key), Color.Wheat);
-        }
-        else
-            Main.NewText(Language.GetTextValue(key), Color.Wheat);
-    }
-
-    private static bool ShellClosed()
-    {
-        Rectangle hall = SurfaceBounds, area = ShellArea, shaft = ShaftBounds;
-        if (hall.Width != 65 || hall.Height != 37 || VaultBounds.Top != hall.Bottom + 13 ||
-            !WorldGen.InWorld(area.Left, area.Top, 1) || !WorldGen.InWorld(area.Right - 1, area.Bottom - 1, 1))
+        if (!HasLibrary || !SurfaceBounds.Contains(i, j))
             return false;
-
-        // Search only exterior-connected space. Every storey and the roof cavity count,
-        // even when interior partitions isolate them from the main reading room.
-        shellVisited ??= new bool[area.Width, area.Height];
-        Array.Clear(shellVisited);
-        shellExterior.Clear();
-        void Visit(int x, int y)
-        {
-            if (!area.Contains(x, y) || shellVisited[x - area.Left, y - area.Top])
-                return;
-            shellVisited[x - area.Left, y - area.Top] = true;
-            if (!SealedTile(x, y))
-                shellExterior.Enqueue(new Point(x, y));
-        }
-
-        for (int x = area.Left; x < area.Right; x++)
-        {
-            Visit(x, area.Top);
-            if (!shaft.Contains(x, area.Bottom - 1))
-                Visit(x, area.Bottom - 1);
-        }
-        for (int y = area.Top; y < area.Bottom; y++)
-        {
-            Visit(area.Left, y);
-            Visit(area.Right - 1, y);
-        }
-        while (shellExterior.TryDequeue(out Point p))
-        {
-            int roof = hall.Top + Math.Abs(p.X - hall.Center.X) / 4;
-            if (p.X > hall.Left && p.X < hall.Right - 1 && p.Y >= roof + 2 && p.Y < hall.Bottom - 1)
-                return false;
-            Visit(p.X - 1, p.Y);
-            Visit(p.X + 1, p.Y);
-            Visit(p.X, p.Y - 1);
-            Visit(p.X, p.Y + 1);
-        }
-        return true;
+        int dx = i - SurfaceBounds.Center.X;
+        return Math.Abs(dx) < 32 && j > SurfaceBounds.Top + Math.Abs(dx) / 4 &&
+            (j < SurfaceBounds.Bottom - 1 || dx is >= -2 and <= 1);
     }
 
-    private static bool SealedTile(int x, int y)
+    // Mirror GrandLibraryBuilder.Hall. Empty floor space stays editable, even for
+    // a player-built table, wood block or platform made of the same material.
+    internal static bool HallTile(int i, int j, int type)
     {
-        Tile t = Main.tile[x, y];
-        if (!t.HasTile)
+        if (!HasLibrary || j < SurfaceBounds.Top || j >= VaultBounds.Top)
             return false;
-        if (y == BookshelfOrigin.Y + 4 && x >= BookshelfOrigin.X && x < BookshelfOrigin.X + 4 &&
-            t.TileType == ModContent.TileType<SlidingBookshelfTile>())
+        int x = i - SurfaceBounds.Center.X, d = Math.Abs(x);
+        int h = SurfaceBounds.Bottom - 1 - j;
+        if (d > 34)
+            return false;
+        if (h < 0)
+            return d <= 32 && type == TileID.GrayBrick && !ShaftBounds.Contains(i, j);
+
+        int roof = 36 - d / 4;
+        if (h > roof)
+            return false;
+        if (h == 0)
+            return x is >= -2 and <= 1 ? TileLoader.GetTile(type) is SlidingBookshelfTile : type == TileID.GrayBrick;
+        if (h is >= 1 and <= 3 && d is >= 31 and <= 33 && type == TileID.OpenDoor)
             return true;
-        if (!t.HasUnactuatedTile)
+        if (d == 32 && h <= 3)
+            return type == TileID.ClosedDoor;
+
+        // The builder overlays wood framing on the lower edges of the brick roof.
+        int room = (x + 32) % 16;
+        if (d <= 32 && (d == 32 || h is 10 or 20 or 28 || h is > 20 and < 28 && x % 16 == 0 ||
+            h == 1 && x is >= -14 and <= -7))
+        {
+            bool platform = h == 10 && d is >= 18 and <= 21 || h == 20 && room is >= 10 and <= 13;
+            return type == (platform ? TileID.Platforms : TileID.WoodBlock);
+        }
+        if (h == roof || h == roof - 1 && h >= 28)
+            return type == TileID.GrayBrick;
+        if (d > 32)
             return false;
-        if ((x == SurfaceBounds.Left || x == SurfaceBounds.Right - 1) &&
-            y >= SurfaceBounds.Bottom - 4 && y < SurfaceBounds.Bottom - 1 &&
-            (TileLoader.IsClosedDoor(t) || TileLoader.CloseDoorID(t) >= 0))
-            return true;
-        return Main.tileSolid[t.TileType] && !Main.tileSolidTop[t.TileType];
+
+        return type switch
+        {
+            TileID.Rope => h <= 9 && d == 20 || h is >= 15 and <= 19 && room == 12,
+            TileID.Books => x == -12 && h == 2,
+            TileID.Bookcases => x is >= 10 and <= 12 && h <= 4,
+            TileID.Fireplace => x is >= -28 and <= -26 && h is 11 or 12,
+            TileID.Benches => x is >= -24 and <= -22 && h is 11 or 12,
+            TileID.Tables => h is 21 or 22 && room is >= 3 and <= 5 ||
+                h is 11 or 12 && (Math.Abs(x) <= 1 || Math.Abs(x - 10) <= 1 || Math.Abs(x - 26) <= 1),
+            TileID.Chairs => h is 21 or 22 && room == 6 || h is 11 or 12 && x is -2 or 8 or 24,
+            TileID.Torches => h == 6 && d is 5 or 16 || h == 16 && d is 15 or 28 || h == 25 && room == 4,
+            TileID.MarbleBlock or TileID.Platforms => h is 11 or 12 && x is >= -12 and <= -8 ||
+                h is >= 14 and <= 16 && x is >= -10 and <= -6 &&
+                Main.tile[SurfaceBounds.Center.X - 10, SurfaceBounds.Bottom - 17] is { HasTile: true, TileType: TileID.MarbleBlock },
+            _ => TileLoader.GetTile(type) is LibraryLoreShelfTile or LibraryComputerTile or WashbasinNoteTile or SlidingBookshelfTile
+        };
     }
 }

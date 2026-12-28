@@ -11,13 +11,13 @@ public sealed class GlaurungOrigamiBladeProj : NotebookShot
     // Zero is a short dart from a tear. +/-1 are mirrored waves from the two wings.
     private bool Wing => Parameter != 0;
     protected override int Windup => Wing ? FoldTime : 28;
-    private int Flight => Wing ? 82 : 46;
-    protected override int Lifetime => Windup + Flight + 10;
-    private float T => Pencil.Unit((Age - Windup) / (float)Flight);
+    private NotebookFlight Flight => new(Windup, Wing ? 82 : 46);
+    protected override int Lifetime => Flight.Lifetime;
+    private float T => Pencil.Unit(Flight.Travel(Age) / Flight.Steps);
     private Vector2 Path(float t)
     {
         float drift = Wing ? 82 * Parameter * MathF.Sin(t * MathHelper.TwoPi * 2) : 36 * MathF.Sin(t * MathHelper.Pi);
-        return Start + Aim * (t * Flight * 26) + new Vector2(-Aim.Y, Aim.X) * drift;
+        return Start + Aim * (t * Flight.Steps * 26) + new Vector2(-Aim.Y, Aim.X) * drift;
     }
     private Vector2 Heading => (Path(T + .01f) - Path(T - .01f)).SafeNormalize(Aim);
 
@@ -41,7 +41,7 @@ public sealed class GlaurungOrigamiBladeProj : NotebookShot
         {
             Span<Vector2> curl = stackalloc Vector2[9];
             for (int i = 0; i < curl.Length; i++)
-                curl[i] = Path(Math.Max(0, T - i / (float)Flight));
+                curl[i] = Path(Math.Max(0, T - i / (float)Flight.Steps));
             Pencil.SketchPolyline(curl, 1, FadeOut * .65f, Pencil.Lead, 2);
         }
         DrawSketchSprite(Heading.ToRotation(), 1 + .07f * MathF.Sin(Age * .27f), Live ? 1 : .68f, Live);

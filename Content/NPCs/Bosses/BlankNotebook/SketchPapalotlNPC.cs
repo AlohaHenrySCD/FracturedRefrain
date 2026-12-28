@@ -76,7 +76,7 @@ public sealed class SketchPapalotlNPC : ChargingSketch
     internal void Report(Player player, int encounterId, int sequence)
     {
         if (Main.netMode == NetmodeID.MultiplayerClient || !Guarding ||
-            encounterId != EncounterId || sequence != Sequence || !BlankNotebookBoss.Present(player))
+            encounterId != EncounterId || sequence != Sequence || Book?.Present(player) != true)
             return;
         reports[player.whoAmI] = sequence;
         TryCounter(player);
@@ -85,7 +85,7 @@ public sealed class SketchPapalotlNPC : ChargingSketch
     private void TryCounter(Player player)
     {
         if (reports[player.whoAmI] != Sequence || Main.netMode == NetmodeID.Server && witnesses[player.whoAmI] != Sequence ||
-            !BlankNotebookBoss.Present(player))
+            Book?.Present(player) != true)
             return;
         NPC.ai[2] = 1;
         NPC.netUpdate = true;

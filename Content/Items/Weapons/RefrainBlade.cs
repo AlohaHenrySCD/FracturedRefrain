@@ -1,5 +1,6 @@
 using FracturedRefrain.Common.Configs;
 using Microsoft.Xna.Framework;
+using FracturedRefrain.Content.Projectiles;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -14,6 +15,8 @@ public sealed class RefrainBlade : ModItem
         Item.height = 32;
         Item.DamageType = DamageClass.Melee;
         Item.damage = 12;
+        Item.shoot = ModContent.ProjectileType<StarEcho>();
+        Item.shootSpeed = 1f;
         Item.knockBack = 4f;
         Item.useStyle = ItemUseStyleID.Swing;
         Item.useTime = Item.useAnimation = 20;

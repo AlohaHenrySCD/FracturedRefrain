@@ -1,0 +1,36 @@
+Items: {
+    TidalCompass: {
+        DisplayName: Tidal Compass
+        Tooltip:
+            '''
+            Launches a meteor on a curving current
+            Nudge the cursor just after casting to steer the needle toward an enemy
+            Turn at least 4° onto an enemy after 0.13 seconds to split off a second current for 55% damage
+            '''
+    }
+    SporeChimes: {
+        DisplayName: Spore Chimes
+        Tooltip:
+            '''
+            Scatters three homing spores that prefer separate hosts
+            Spores deal 75% damage on impact and bloom with a chime
+            Each flower releases a smaller spore for 25% damage, seeking a neighbor or returning to its host
+            '''
+    }
+    SunseekerNegative: {
+        DisplayName: Sunseeker Negative
+        Tooltip:
+            '''
+            Photographs an enemy in your sights, then fires sunlight from the recorded position
+            Light reflects to up to two more enemies, retaining 65% damage per reflection
+            A second exposure strikes the first target for 80% damage after 0.3 seconds
+            Taking cover breaks the shot
+            '''
+    }
+}
+
+Projectiles: {
+    TidalMeteor.DisplayName: Tidal Meteor
+    ChimeSpore.DisplayName: Chime Spore
+    SunseekerStar.DisplayName: Sunseeker Star
+}

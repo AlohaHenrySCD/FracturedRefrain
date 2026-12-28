@@ -15,6 +15,7 @@ public sealed class InvestigationGuideGlobalNPC : GlobalNPC
         if (Main.netMode == NetmodeID.Server)
             return;
 
+        Hardmode.Witnesses.ApplyGuideHint(ref chat);
         InvestigationHint hint = InvestigationWorldSystem.GuideHint;
         if (hint == InvestigationHint.None)
             return;

@@ -21,38 +21,11 @@ public sealed class ConsumableBalanceBuff : GlobalBuff
             case BuffID.Archery:
                 player.arrowDamage *= 1.05f / 1.10f;
                 break;
-            case BuffID.Swiftness:
-                player.moveSpeed -= 0.10f;
-                break;
-            case BuffID.Mining:
-                player.pickSpeed += 0.10f;
-                break;
-            case BuffID.SugarRush:
-                player.moveSpeed -= 0.10f;
-                player.pickSpeed += 0.10f;
-                break;
             case BuffID.Clairvoyance:
                 player.GetDamage(DamageClass.Magic) -= 0.02f;
                 player.GetCritChance(DamageClass.Magic) -= 2f;
                 break;
-            case BuffID.WellFed:
-                AdjustFood(player, 0.05f, 0.05f);
-                break;
-            case BuffID.WellFed2:
-                AdjustFood(player, 0.075f, 0.10f);
-                break;
-            case BuffID.WellFed3:
-                AdjustFood(player, 0.10f, 0.15f);
-                break;
         }
-    }
-
-    private static void AdjustFood(Player player, float bonus, float oldMining)
-    {
-        // The new run and mining bonuses both equal the tier's damage bonus.
-        player.GetAttackSpeed(DamageClass.Melee) -= bonus;
-        player.moveSpeed -= 3f * bonus;
-        player.pickSpeed += oldMining - bonus;
     }
 
     internal static string Description(int type)
@@ -61,13 +34,7 @@ public sealed class ConsumableBalanceBuff : GlobalBuff
         {
             BuffID.MagicPower => "MagicPower",
             BuffID.Archery => "Archery",
-            BuffID.Swiftness => "Swiftness",
-            BuffID.Mining => "Mining",
-            BuffID.SugarRush => "SugarRush",
             BuffID.Clairvoyance => "Clairvoyance",
-            BuffID.WellFed => "WellFed",
-            BuffID.WellFed2 => "WellFed2",
-            BuffID.WellFed3 => "WellFed3",
             _ => null
         };
         return key == null ? null : Language.GetTextValue("Mods.FracturedRefrain.ConsumableBalance." + key);
@@ -79,8 +46,6 @@ public sealed class ConsumableBalanceBuff : GlobalBuff
         if (description == null)
             return;
         tip = description;
-        if (Main.expertMode && BuffID.Sets.IsWellFed[type])
-            tip += "\n" + Lang.misc[40].Value;
     }
 }
 
@@ -95,7 +60,6 @@ public sealed class ConsumableBalanceItem : GlobalItem
 
         int type = item.type switch
         {
-            ItemID.SliceOfCake => BuffID.SugarRush,
             ItemID.CrystalBall => BuffID.Clairvoyance,
             _ => item.buffType
         };
@@ -104,7 +68,7 @@ public sealed class ConsumableBalanceItem : GlobalItem
             return;
 
         TooltipLine first = tooltips.Find(line => line.Mod == "Terraria" && line.Name == "Tooltip0");
-        if (first == null || item.type is ItemID.SliceOfCake or ItemID.CrystalBall)
+        if (first == null || item.type == ItemID.CrystalBall)
             tooltips.Add(new TooltipLine(Mod, "BuffEffect", description));
         else
             first.Text = description;

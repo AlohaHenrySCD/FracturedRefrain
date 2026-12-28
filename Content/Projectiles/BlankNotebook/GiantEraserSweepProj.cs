@@ -10,10 +10,11 @@ public sealed class GiantEraserSweepProj : NotebookShot
 {
     private const float Width = 480, Length = 2560;
     protected override int Windup => 45;
-    protected override int Lifetime => 153;
+    private NotebookFlight Flight => new(Windup, 98);
+    protected override int Lifetime => Flight.Lifetime;
     protected override void Step()
     {
-        Projectile.Center = Start + Aim * (Live ? (Age - Windup) * 28 : 0);
+        Projectile.Center = Start + Aim * (Flight.Travel(Age) * 28);
         if (Live && Main.netMode != NetmodeID.Server && Age % 2 == 0)
             for (int i = 0; i < 3; i++)
                 Scraps(Projectile.Center + new Vector2(-100, Main.rand.NextFloat(-225, 225)), 2, 5);

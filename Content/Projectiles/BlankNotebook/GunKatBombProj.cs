@@ -1,5 +1,6 @@
 using System;
 using FracturedRefrain.Common.BlankNotebook;
+using FracturedRefrain.Common.Projectiles;
 using Microsoft.Xna.Framework;
 using Terraria;
 
@@ -15,7 +16,7 @@ public sealed class GunKatBombProj : NotebookShot
 
     protected override void Step()
     {
-        Projectile.Center = Path(Pencil.Unit(Age / 36f));
+        Projectile.Center = Path(Pencil.Unit(Age * BossPace.Speed / 36f));
         if (Age == Windup)
             Scraps(Impact, 22, 10);
     }

@@ -16,6 +16,11 @@ public sealed class FracturedRefrainServerConfig : ModConfig
     [Increment(0.05f)]
     public float RefrainBladeDamageScale = 1f;
 
+    // Rebuild NPC defaults and clear all active encounters together.
+    [DefaultValue(true)]
+    [ReloadRequired]
+    public bool EnableVanillaBossRework = true;
+
     public override bool AcceptClientChanges(ModConfig pendingConfig, int whoAmI, ref NetworkText message)
     {
         if (pendingConfig is FracturedRefrainServerConfig { RefrainBladeDamageScale: >= Minimum and <= Maximum })

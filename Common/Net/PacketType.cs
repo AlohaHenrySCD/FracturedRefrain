@@ -47,8 +47,7 @@ internal enum PacketType : byte
     ExpeditionRequest = 65,
     RefitGrant = 66,
     TrailState = 67,
-    SilverJugTransfer = 145,
-    SilverJugResult = 146,
+    // 145 SilverJugTransfer and 146 SilverJugResult retired (original jug protocol).
     // 148–156 retired (archived in archive/subworlds-v1: SteelShudder).
     PortPortalRequest = 157,
     PortPortalEffect = 158,
@@ -58,4 +57,14 @@ internal enum PacketType : byte
     ForestConversation = 162,
     ForestChime = 163,
     ForestJourney = 164,
+    FerAirdropRequest = 192,
+    FerAirdropResult = 193,
+    StarKnotBossState = 194,
+    SilverJugTransfer = 195,
+    SilverJugResult = 196,
+    ShiftDirect = 197,
+    ShiftRestore = 198,
+    CrimsonTailorRestore = 199,
+    CrimsonTailorRequest = 200,
+    FoundryReceipt = 201,
 }

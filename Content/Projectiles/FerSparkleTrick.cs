@@ -1,3 +1,4 @@
+using FracturedRefrain.Content.NPCs;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
@@ -12,9 +13,12 @@ public sealed class FerSparkleTrick : ModProjectile
     private const float KaltonDetonateRadius = 32f;
 
     // ai[0] >= 1f marks Grand Encore empowered sparkle shot
-    // ai[1] = owner Fer NPC.whoAmI + 1 (0 matches any active FerKalton from vanilla town defense)
+    // ai[1] = owner Fer NPC.whoAmI + 1
     private bool IsEncoreShot => Projectile.ai[0] >= 1f;
     private int OwnerFerWhoAmI => (int)Projectile.ai[1] - 1;
+
+    private bool OwnerDefending => (uint)OwnerFerWhoAmI < Main.maxNPCs &&
+        Main.npc[OwnerFerWhoAmI] is { active: true, IsShimmerVariant: false, ModNPC: Fer { Defending: true, IsRetreating: false } };
 
     private int lastSplashTick = -99;
     private int detonatedKaltonCount;
@@ -33,11 +37,17 @@ public sealed class FerSparkleTrick : ModProjectile
 
     public override bool? CanHitNPC(NPC target)
     {
-        return FerKalton.IsValidNonBossTarget(target) ? null : false;
+        return OwnerDefending && FerKalton.IsValidNonBossTarget(target) ? null : false;
     }
 
     public override void AI()
     {
+        if (Main.netMode != NetmodeID.MultiplayerClient && !OwnerDefending)
+        {
+            Projectile.ai[0] = 0f; // Retiring a volley must not trigger its splash.
+            Projectile.Kill();
+            return;
+        }
         bool encore = IsEncoreShot;
         Projectile.scale = encore ? 1.28f : 1f;
 
@@ -146,6 +156,8 @@ public sealed class FerSparkleTrick : ModProjectile
 
     private void TriggerEncoreSplash(int excludeNpcWhoAmI)
     {
+        if (!OwnerDefending)
+            return;
         int currentTick = (int)Main.GameUpdateCount;
         if (currentTick - lastSplashTick <= 2)
         {

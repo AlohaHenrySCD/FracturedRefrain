@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Common/Hardmode/Foundry/Combat/FoundryCombatRules.cs" />
+    <Compile Include="../../Common/Hardmode/NightShift/ShiftRules.cs" />
+  </ItemGroup>
+</Project>

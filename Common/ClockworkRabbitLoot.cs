@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FracturedRefrain.Content.Items.Armor;
 using FracturedRefrain.Content.Items.Accessories;
 using FracturedRefrain.Content.Items.Consumables;
 using FracturedRefrain.Content.Items.Tools;
@@ -22,7 +23,9 @@ internal static class ClockworkRabbitLoot
 
     internal static IEnumerable<IItemDropRule> Rewards()
     {
-        yield return ItemDropRule.Common(ModContent.ItemType<MarbleSoda>());
+        yield return ItemDropRule.FewFromOptions(2, 1, ModContent.ItemType<MarbleSoda>(),
+            ModContent.ItemType<HourRapier>(), ModContent.ItemType<PocketOrrery>(), ModContent.ItemType<GuardBell>());
+        yield return ItemDropRule.Common(ModContent.ItemType<ClockworkBrass>(), 1, 18, 22);
         yield return ItemDropRule.Common(ModContent.ItemType<ClockworkRabbitEars>());
         yield return ItemDropRule.Common(ModContent.ItemType<RabbitWindingKey>());
         yield return ItemDropRule.Common(ModContent.ItemType<StoppedPocketWatch>());

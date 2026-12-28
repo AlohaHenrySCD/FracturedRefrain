@@ -56,7 +56,8 @@ internal struct InvestigationProgress
     }
 
     private int Count(int mask) => BitOperations.PopCount((uint)(Mask & mask));
-    private int Total => Count(AllMask);
+    internal int Total => Count(AllMask);
+    public bool HasAllClues => Total == 18;
     public bool CanEnterReality => Total >= 9 && Count(PastMask) >= 2 && Count(FerMask) >= 2 && Count(AnomalyMask) >= 2;
     public bool CanReachTrueEnding => CanEnterReality && Total >= 14;
 

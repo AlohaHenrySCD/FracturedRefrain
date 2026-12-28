@@ -9,7 +9,7 @@ public sealed class ThunderThornsCooldownBuff : ModBuff
     public override void SetStaticDefaults()
     {
         Main.debuff[Type] = true;
-        Main.buffNoSave[Type] = true;
+        Main.persistentBuff[Type] = true;
         BuffID.Sets.NurseCannotRemoveDebuff[Type] = true;
     }
 }

@@ -5,17 +5,17 @@ ClockworkPlaneBuff: {
 
 ThunderInfusionBuff: {
     DisplayName: "雷元灌注"
-    Description: "全伤害提高 5%，带有雷属性标记"
+    Description: "全伤害提高 6%，攻击周期性引出电弧"
 }
 
 LoongWhipTagBuff: {
     DisplayName: "龙鳞印记"
-    Description: "受到的召唤标记伤害增加 7 点"
+    Description: "受到的召唤标记伤害增加 4 点"
 }
 
 ThunderThornsCooldownBuff: {
     DisplayName: "雷电荆棘充能中"
-    Description: "雷电荆棘反冲护盾正在重新蓄电"
+    Description: "雷电荆棘正在重新蓄电"
 }
 
 CinderMarkBuff: {
@@ -51,4 +51,9 @@ FadedDraftBuff: {
 ClockworkRabbitPetBuff: {
     DisplayName: 小发条兔
     Description: 它一步也没落下
+}
+
+GuardBellBuff: {
+    DisplayName: 发条卫兵
+    Description: 卫兵正按节拍突刺
 }

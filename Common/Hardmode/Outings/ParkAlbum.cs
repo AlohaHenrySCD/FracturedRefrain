@@ -18,6 +18,7 @@ public sealed class ParkAlbum : ModItem
     public override string LocalizationCategory => "Outings.Items";
     public override void SetDefaults()
     {
+        Item.value = Item.buyPrice(silver: 10);
         Item.width = 24;
         Item.height = 26;
         Item.useStyle = ItemUseStyleID.HoldUp;
@@ -55,8 +56,8 @@ public sealed class AlbumDisplay : ModSystem
         int page = book.Page;
         string Read(string key) => Language.GetTextValue(OutingLog.Prefix + key);
         var batch = Main.spriteBatch;
-        float width = Math.Min(548, Main.screenWidth / Main.UIScale - 24);
-        Vector2 center = new(Main.screenWidth / Main.UIScale / 2, Main.screenHeight / Main.UIScale - 128);
+        float width = Math.Min(548, Main.screenWidth - 24);
+        Vector2 center = new(Main.screenWidth / 2, Main.screenHeight - 128);
         Utils.DrawInvBG(batch, Utils.CenteredRectangle(center, new Vector2(width, 182)), new Color(19, 37, 59, 238));
         void Line(string value, float y, Color color, float scale = .88f)
         {

@@ -18,7 +18,23 @@ internal static class RehearsalRules
         previous <= top && current >= top && current - previous is > 0f and <= 32f && Math.Abs(dx) <= 26f;
 
     internal static float JumpSpeed(float gravity) =>
-        -MathF.Sqrt(2f * 80f * Math.Clamp(gravity, 0.05f, 1f));
+        -MathF.Sqrt(2f * 112f * Math.Clamp(gravity, 0.05f, 1f));
+}
+
+internal sealed class RehearsalRewards
+{
+    private int catches;
+    private bool bell, knot;
+
+    // A missing drop slot retries on the next catch. Already owned counts as claimed.
+    internal void Catch(Func<bool, bool> giveMissing)
+    {
+        catches++;
+        if (!bell)
+            bell = giveMissing(false);
+        if (!knot && catches >= 15)
+            knot = giveMissing(true);
+    }
 }
 
 internal struct BounceRecovery
@@ -32,7 +48,7 @@ internal struct BounceRecovery
     internal void Update(bool grounded)
     {
         if (WaitingForGround && grounded)
-            ticks = 12 * 60;
+            ticks = 270;
         else if (ticks > 0)
             ticks--;
     }

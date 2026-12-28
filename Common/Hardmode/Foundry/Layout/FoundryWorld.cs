@@ -14,11 +14,12 @@ using Terraria.WorldBuilding;
 
 namespace FracturedRefrain.Common.Hardmode.Foundry;
 
-public sealed class FoundryWorld : ModSystem
+public sealed partial class FoundryWorld : ModSystem
 {
     internal static Rectangle Bounds { get; private set; }
     internal static Point Node(StationKind kind) => Bounds.IsEmpty ? default : new FoundryPlan(Bounds).Node(kind);
 
+    private bool equipped;
     private const string Key = "SeventhFoundryBounds";
     private const string Text = "FoundryLayout.";
     private const int Margin = 2;
@@ -28,6 +29,9 @@ public sealed class FoundryWorld : ModSystem
 
     public override void ClearWorld()
     {
+        requestedGate = null;
+        refresh = 0;
+        equipped = false;
         Bounds = Rectangle.Empty;
         Array.Clear(previews);
     }
@@ -35,9 +39,22 @@ public sealed class FoundryWorld : ModSystem
     public override void SaveWorldData(TagCompound tag)
     {
         if (!Bounds.IsEmpty) tag[Key] = Bounds;
+        if (equipped) tag["FoundryEquipped"] = true;
     }
 
-    public override void LoadWorldData(TagCompound tag) => Restore(tag.Get<Rectangle>(Key));
+    public override void LoadWorldData(TagCompound tag)
+    {
+        Restore(tag.Get<Rectangle>(Key));
+        equipped = tag.GetBool("FoundryEquipped");
+    }
+
+    public override void PostWorldLoad()
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient || equipped || Bounds.IsEmpty ||
+            !ShatteredFirmamentSystem.InMainWorld) return;
+        new FoundryPlan(Bounds).Equip(true);
+        equipped = true;
+    }
 
     public override void NetSend(BinaryWriter writer)
     {
@@ -99,6 +116,15 @@ public sealed class FoundryWorld : ModSystem
         return true;
     }
 
+    private static bool Wiring(Tile t) =>
+        t.RedWire || t.BlueWire || t.GreenWire || t.YellowWire || t.HasActuator || t.IsActuated;
+
+    private static bool Blocked(Tile t) =>
+        t.HasTile || t.WallType != WallID.None || t.LiquidAmount != 0 || Wiring(t);
+
+    private static bool CanClear(NPC npc) => !npc.friendly && !npc.townNPC && !npc.boss &&
+        !NPCID.Sets.ShouldBeCountedAsBoss[npc.type] && !npc.dontTakeDamage && (npc.damage > 0 || npc.CanBeChasedBy());
+
     private static bool ClearSite(Rectangle site, bool generating)
     {
         Rectangle buffer = site;
@@ -108,13 +134,12 @@ public sealed class FoundryWorld : ModSystem
         for (int j = buffer.Top; j < buffer.Bottom; ++j)
         {
             Tile t = Main.tile[i, j];
-            if (t.RedWire || t.BlueWire || t.GreenWire || t.YellowWire || t.HasActuator || t.IsActuated)
-                return false;
             if (!generating)
             {
-                if (t.HasTile || t.WallType != WallID.None || t.LiquidAmount != 0) return false;
+                if (Blocked(t)) return false;
                 continue;
             }
+            if (Wiring(t)) return false;
             // The cellar is sealed on three sides. Nothing wet may adjoin the open gates or roof.
             bool inside = site.Contains(i, j);
             if (t.LiquidAmount != 0 && (t.LiquidType != LiquidID.Lava || !inside && j <= deck))
@@ -142,10 +167,24 @@ public sealed class FoundryWorld : ModSystem
         foreach (Player p in Main.ActivePlayers)
             if (pixels.Intersects(p.Hitbox)) return false;
         foreach (NPC npc in Main.ActiveNPCs)
-            if (pixels.Intersects(npc.Hitbox)) return false;
-        foreach (Item item in Main.ActiveItems)
-            if (pixels.Intersects(item.Hitbox)) return false;
+            if (pixels.Intersects(npc.Hitbox) && !CanClear(npc)) return false;
         return true;
+    }
+
+    private static Rectangle Survey(int x, int y, out bool clear)
+    {
+        Rectangle fallback = default;
+        foreach (Point size in sizes)
+        {
+            Rectangle site = new(x, y + 1 - FoundryPlan.Deck(size.X), size.X, size.Y);
+            if (!FitsWorld(site)) continue;
+            fallback = site;
+            if (!ClearSite(site, false)) continue;
+            clear = true;
+            return site;
+        }
+        clear = false;
+        return fallback;
     }
 
     internal static void Deploy(Player player, byte data, int x, int y)
@@ -156,33 +195,46 @@ public sealed class FoundryWorld : ModSystem
             return;
         if (!Bounds.IsEmpty)
         {
-            Expedition.Tell(player, Text + "Located", Bounds.X, Bounds.Y + FoundryPlan.Deck(Bounds.Width) - 1);
+            int delta = Bounds.Left - player.Center.ToTileCoordinates().X;
+            Expedition.Tell(player, Text + (delta < 0 ? "West" : delta > 0 ? "East" : "Here"), Math.Abs(delta));
             return;
         }
         var preview = previews[player.whoAmI];
-        previews[player.whoAmI] = default;
         if (y < Main.UnderworldLayer || !Expedition.InReach(player, x, y))
         {
+            if (data == 0) previews[player.whoAmI] = default;
             Expedition.Tell(player, Text + "Reach");
             return;
         }
+        Rectangle plan = preview.Site;
+        bool sameSite = preview.Owner == player && Main.GameUpdateCount < preview.Until && plan.X == x &&
+            plan.Y + FoundryPlan.Deck(plan.Width) == y + 1 && FitsWorld(plan);
         if (data == 0)
         {
-            foreach (Point size in sizes)
+            if (!sameSite)
             {
-                Rectangle site = new(x, y + 1 - FoundryPlan.Deck(size.X), size.X, size.Y);
-                if (!FitsWorld(site) || !ClearSite(site, false)) continue;
-                previews[player.whoAmI] = (player, site, Main.GameUpdateCount + 900);
-                Expedition.Tell(player, Text + "Preview", x, y, site.Width, site.Height,
-                    site.Left, site.Top, site.Right - 1, site.Bottom - 1);
-                return;
+                previews[player.whoAmI] = default;
+                plan = Survey(x, y, out bool clear);
+                if (!clear)
+                {
+                    Expedition.Tell(player, Text + "Obstructed");
+                    return;
+                }
             }
-            Expedition.Tell(player, Text + "Obstructed");
+            previews[player.whoAmI] = (player, plan, Main.GameUpdateCount + 900);
+            if (Main.netMode == NetmodeID.Server)
+            {
+                byte index = (byte)Array.IndexOf(sizes, new Point(plan.Width, plan.Height));
+                ModPacket notice = FoundryDelivery.Notice(index);
+                notice.Write((short)x);
+                notice.Write((short)y);
+                notice.Send(player.whoAmI);
+            }
+            else ModContent.GetInstance<FoundryWorld>().refresh = 0;
+            Expedition.Tell(player, Text + "Preview", plan.Width, plan.Height);
             return;
         }
-        Rectangle plan = preview.Site;
-        if (preview.Owner != player || Main.GameUpdateCount >= preview.Until || plan.X != x ||
-            plan.Y + FoundryPlan.Deck(plan.Width) != y + 1 || !FitsWorld(plan))
+        if (!sameSite)
         {
             Expedition.Tell(player, Text + "Expired");
             return;
@@ -192,6 +244,11 @@ public sealed class FoundryWorld : ModSystem
             Expedition.Tell(player, Text + "Obstructed");
             return;
         }
+        // Only the confirmed build clears ordinary enemies. Never run their loot hooks.
+        Rectangle area = new(plan.X * 16, plan.Y * 16, plan.Width * 16, plan.Height * 16);
+        foreach (NPC npc in Main.ActiveNPCs)
+            if (area.Intersects(npc.Hitbox) && CanClear(npc))
+                Engineer.ChiefEngineer.Despawn(npc);
         Construct(plan);
         Expedition.Tell(player, Text + "Built");
     }
@@ -200,6 +257,7 @@ public sealed class FoundryWorld : ModSystem
     {
         new FoundryPlan(site).Build();
         Bounds = site;
+        ModContent.GetInstance<FoundryWorld>().equipped = true;
         Array.Clear(previews);
         ModContent.GetInstance<FoundryWorld>().Mod.Logger.Info($"Seventh Foundry at {site}");
         if (Main.netMode != NetmodeID.Server || WorldGen.gen) return;

@@ -19,33 +19,37 @@
 
 跨模块联动通过公共层的轻量接口或标记，保留各模块的私有状态。公共底座单独提小 PR，合入后再接功能。
 
+- [绯线裁穹者](../features/crimson-seam-tailor.md)仅在主世界记录四柱死亡位置，在 `PreUpdateTime` 原版倒计时递减前拦截首战。完成连战时登记 60 帧倒计时，最后一帧在幸存参战者身边唤月总，确认核心存在后结束计时，生成失败最多重试 18 次。原生 103 同步计时。新增独立 1 B 世界首通位和自定义包 199、200，服务端与客户端须一同更新。红网压暗服从场景优先级，菲尔剪影无实体。
+
 改动 `Common/`、公共 Buff、掉落或发包前，查看活跃 PR 的文件和挂钩点。两人要动同一大类时，约定一个入口，按功能拆 `partial class` 文件。共享 override 依次调用独立方法，避免重复注册或依赖文件顺序。
+
+- [菲尔空投惊喜机](../features/fer-airdrop.md)由 `FerTransaction` 按玩家管理一笔待答，单机与服务端验证 `FerPayment` 随身钱包和容量，再用 `FerLoot` 抽取。空投演出不生成物品。双人验证同时投币、铂金找零与满包、等待时关窗或换物、重连和重放，见[包登记](packets.md)及离线测试 `scripts/fer_transaction/Transaction.csproj`。
 
 - [旧借阅卡、微光菲尔和熄灯铃](../features/prehardmode-clues.md)由 `PrehardmodeCluesPlayer` 接收普通架右键，在 `PostUpdate` 检查向导补读、微光见证和地牢实格。仅权威端记录 01、02、05。向导对话与菲尔台词保持原有入口，验证双人各自触发和旧档拆除补查。
 
 - [发条兔先生](../features/clockwork-rabbit.md)由 `LateInvitation.TrySummon` 在权威端校验后生成。战局由独立 Boss AI 维护，换段、转向、易伤和退场沿用原生同步，弹幕按 Boss 槽及战局号清理。`ModifyNPCLoot` 委托 `ClockworkRabbitLoot.Register`，团灭不结算，击杀本身不记调查线索。见[包登记](packets.md)。
 - [发条兔战利品](../features/clockwork-rabbit-loot.md)由普通直掉和专家袋共用固定五件表。`RabbitCufflink.UpdateAccessory` 按原生同步的可用功能槽、玩家距离和敌对状态判定配对，仅改变佩戴者自身属性。`RabbitWatchSystem` 验证背包右键与 `ShimmerShore` 后尝试记录 04，展示只给查看者。`MarbleSodaPlayer` 独立处理蓄力、消气和每波共享生命池的命中上限。`ClockworkRabbitPetBuff` 走原版宠物槽。双人核对袋、袖扣配对、照水、换物、同目标散射与宠物显隐。
 
-- [隐藏调查](../features/investigation.md)的进度由 `InvestigationWorldSystem` 统一保存。肉前核实事件后调用 `TryRecord(InvestigationClue)`，雷龙两条路线共用 6。肉后在 `Expedition.Mark` 同步前和 `PostWorldLoad` 调用 `ImportEvidence`，按见闻补记 7～18，双岸合计一项，击杀标记不计入。保留调查册原计数与用途。`ReaderIndexMarginalia` 为借阅索引附上固定页边小字。向导闲聊由 `InvestigationGuideGlobalNPC.GetChat` 提供，只读取入口提示，不能按真结局资格改词、改概率或增加演出。
+- [隐藏调查](../features/investigation.md)的进度由 `InvestigationWorldSystem` 统一保存。肉前核实事件后调用 `TryRecord(InvestigationClue)`，雷龙留命照水记 6，斩杀仅预留月后权威端赎回接口。肉后在 `Expedition.Mark` 同步前和 `PostWorldLoad` 调用 `ImportEvidence`，按见闻补记 7～18，双岸合计一项，击杀标记不计入。保留调查册原计数与用途。`ReaderIndexMarginalia` 为借阅索引附上固定页边小字。向导闲聊由 `InvestigationGuideGlobalNPC.GetChat` 提供，只读取入口提示，不能按真结局资格改词、改概率或增加演出。
 - [镀银水罐](../features/silver-jug.md)由 `SilverJugPlayer` 核对请求，`SilverJugPool` 在单机或服务端以六格为单位操作真实微光。原生液体更新和 TileSquare 同步，不直接调用隐藏调查。验证双人同取、同倒、换槽与回执超时，见[包登记](packets.md)。
 - [发条小飞机](../features/clockwork-plane.md)的 `ClockworkPlaneBuff` 只检查所属玩家的同型仆从。飞机与[粉笔](../features/truant-chalk.md)由持有者发射，按每次掠过或每笔独立处理多体节命中，不能让一位玩家的命中阻止队友输出。
 
 - [午夜末班车](../features/midnight-train.md)由 `MidnightTrainPlayer.PostUpdate` 在权威端按人核验夜间矿车位移并登记 03。客户端 `MidnightTrainSystem` 本地演出，`SetControls` 只接管停稳后车旁小票上的检票右键及其按住期间。测试双人错峰乘车、未读重连、普通铁轨与镇民交互，详见[包登记](packets.md)。
 
-- [菲尔彩排事故](../features/rehearsal.md)在 `FerDialoguePortraitSystem` 原按钮上方单设一行。权威端 `RehearsalSystem.PostUpdatePlayers` 维护一局、判接球和个人首接奖励。`RehearsalShotTracker.SetDefaults` 仅在局内为新弹重置对应槽的接球记录，覆盖远端首次 SyncProjectile。同发穿透和普通同步不重复计分。踏点由 `BellStep.AI` 调用放铃者的 `BounceBellPlayer.TryStep`，每枚仅触发一次，落地冷却按踩中者共享。双人验证同槽连射、同局重连、满包、同帧踩踏和换物，见[包登记](packets.md)。
+- [菲尔彩排事故](../features/rehearsal.md)在 `FerDialoguePortraitSystem` 原按钮上方单设一行。权威端 `RehearsalSystem.PostUpdatePlayers` 维护一局、判接球和个人首接、15 接奖励。`RehearsalShotTracker.SetDefaults` 仅在局内为新弹重置对应槽的接球记录，覆盖远端首次 SyncProjectile。同发穿透和普通同步不重复计分。踏点由 `BellStep.AI` 调用放铃者的 `BounceBellPlayer.TryStep`，每枚仅触发一次，落地冷却按踩中者共享。双人验证同槽连射、同局重连、满包、同帧踩踏和换物，见[包登记](packets.md)。
 
 - 粒子、音效、纯视觉只在 `Main.netMode != NetmodeID.Server` 执行，视觉随机不得决定玩法。
 - NPC 生成、世界修改、掉落和核心随机只在 `Main.netMode != NetmodeID.MultiplayerClient` 执行。掉落规则只注册一次，不能再在命中逻辑重复发放。
 - 弹幕和 NPC 先明确状态的写入方与 `ai[]` 槽位。额外状态用 `SendExtraAI` 和 `ReceiveExtraAI` 成对读写，关键变更在权威端设置 `netUpdate = true`，避免逐帧强制同步。
 - 新功能在各自的 `docs/features/<slug>.md` 标明归属、叠加或互斥规则、触发时机和联机验证方法。发包另查[包号分配](packets.md)。
-- [余梦碎片](../features/dream-remnant.md)由 `DreamRemnantBagLoot.ModifyItemLoot` 只向月亮领主宝藏袋追加一次固定掉落。不要在月亮领主死亡或开袋回调里再次发放。`DreamRemnantShimmerSystem` 只维护碎片自己的原生微光转化目标，读取本世界月亮领主击败标志和 `InvestigationWorldSystem.CanReachTrueEnding`。双人核对各自开袋、昼夜兑换、未达标时原物捡回及换世界后资格重置。
-- 青霄雷龙的 `ThunderInfusionBuff` 持续 8 分钟，同名药剂刷新时间。由 `AzureLoongPlayer.PostUpdateEquips` 按标记加一次 5% 通用伤害，与其他加法增益叠加。双人分别饮用、续时、取消，核对各自面板和到期恢复。御风踏云靴在同一钩子免疫 WindPushed 并清除当帧风推标记。
-- 青霄雷龙奖励由龙头死亡时按斩杀分支和非切磋状态判定，经典直掉和专家袋共用奖励表。龙鳞鞭标记持续 240 帧，同名刷新，`LoongWhipTagNPC` 按原版召唤标记倍率加 7，可与其他标记叠加。
-- [雷符照水](../features/azure-loong.md)用 `LoongSummonCharm.RightClick` 发起，`ConsumeItem` 返回 false。`ShimmerShore.TryFind` 只找玩家中心 96 像素内最近的可见微光液面格，调用方另查身份、主世界及阶段。`LoongInvestigationSystem` 在权威端尝试记录 06，单独回执后由查看者的 `LoongReflection.PostDrawTiles` 播放倒影或残图。复看替换本机演出，不改雷龙分支。双人核对进度共享、演出独立和换图清理。
-- `AzureLoongPlayer` 按玩家计时，雷电剑冷却 28 帧，雷电荆棘由本机 FreeDodge 抵挡接触伤害后冷却 1800 帧。友方弹幕由持有者本机生成，沿用原生同步。电弧 ai[0..1] 保存起点，ai[2] 为目标索引加一，正值魔法、负值远程。双人核对各自冷却、召唤增伤、反击与掉落，见[青霄雷龙](../features/azure-loong.md)。
+- [余梦碎片](../features/dream-remnant.md)由 `DreamRemnantBagLoot.ModifyItemLoot` 只向月亮领主宝藏袋追加一次固定掉落。不要在月亮领主死亡或开袋回调里再次发放。`DreamRemnantShimmerSystem` 分别维护余梦碎片到巡夜匣、绯线残片到破晓剪的原生微光转化目标，读取本世界月亮领主击败标志和 `InvestigationWorldSystem.CanReachTrueEnding`。双人核对各自开袋、昼夜产物一致、未达标时原物捡回及换世界后资格重置。
+- 青霄雷龙的 `ThunderInfusionBuff` 持续 8 分钟，同名药剂刷新时间。由 `AzureLoongPlayer.PostUpdateEquips` 按标记加一次 6% 通用伤害，命中每 90 帧可触发小电弧，与其他加法增益叠加。双人分别饮用、续时、取消，核对各自面板和到期恢复。御风踏云靴在同一钩子增加跳跃初速并免疫 WindPushed 并清除当帧风推标记。
+- 青霄雷龙奖励由龙头死亡时按斩杀分支和非切磋状态判定，经典直掉和专家袋共用奖励表。龙鳞鞭标记持续 240 帧，同名刷新，`LoongWhipTagNPC` 按原版召唤标记倍率加 4，可与其他标记叠加，每鞭首击溅射一次。
+- [雷符照水](../features/azure-loong.md)用 `LoongSummonCharm.RightClick` 发起，`ConsumeItem` 返回 false。`ShimmerShore.TryFind` 只找玩家中心 96 像素内最近的可见微光液面格，调用方另查身份、主世界及阶段。`LoongInvestigationSystem` 只在留命后由权威端尝试记录 06，单独回执后由查看者的 `LoongReflection.PostDrawTiles` 播放倒影或残图。复看替换本机演出，不改雷龙分支。双人核对进度共享、演出独立和换图清理。
+- `AzureLoongPlayer` 按玩家计时，雷电剑冷却跟随挥剑时长，雷电荆棘由本机 ConsumableDodge 抵挡至少 40 点的可闪避重击后冷却 1440 帧。友方弹幕由持有者本机生成，沿用原生同步。电弧 ai[0..1] 保存起点，ai[2] 为目标索引加一，正值魔法、负值远程，绝对值再加 Main.maxNPCs 时正值召唤、负值通用。双人核对各自冷却、召唤增伤、反击与掉落，见[青霄雷龙](../features/azure-loong.md)。
 - 中子质由 `NeutroniumTile.Load` 注册 `On_Wiring.DeActive`，卸载时解除。仅拦截仍存在的中子质，其余目标调用下一层。双人分别用电线和致动魔杖测试上方留空、上方有砖的中子质和相邻普通砖，确认只有普通砖虚化，见[中子质](../features/neutronium.md)。
-- [大图书馆](../features/grand-library.md) 在 Tile Cleanup 后尝试生成。世界系统按 600 帧检查向导和老编目员住房，保留玩家分房。刷怪速率按玩家中心计算，怪池同时校验玩家与刷怪落脚格均位于密室内，馆外仅移除六种书库怪。密室与竖井外层采用草稿纸块，密室内常驻禁止生成/放置墓碑。**击败空白笔记本前**限制两种密室纸墙（`LibraryVaultWall`、`LinedNotebookWall`）拆除/替换，草稿本物块及纸艺家具继承 `NotebookTile` 在密室内禁挖、禁炸、禁替换、禁斜坡、防岩浆，且随机传送药水通过 `CanBeTeleportedTo("CheckForGoodTeleportationSpot")` 过滤密室落点、法杖按本机目标格及实际落点检查；**击败空白笔记本后**上述密室纸块、背景纸墙、纸艺家具与传送限制全部解封可拆（密室外始终可自由建造）。接入 `On_Wiring.DeActive` / `ReActive` 先检查 `HasTile`，常驻拦截机关书架并在击败空白笔记本前拦截密室内 `NotebookTile`，其余目标继续调用下一层，须与中子质一起测试。逾期减速经 `BlankNotebookPlayer.PostUpdateRunSpeeds` 按受击玩家生效，避免被加速靴覆写。怪物掉落走 `ModifyNPCLoot`，石墨芯受石巨人进度限制。双人分别在馆内外与击败 Boss 前后核对音乐、刷新、传送、纸墙拆解、空箱拆除、密室外建造和独立减速。
-- `GrandLibraryWorldSystem` 在单机或服务端检查地上外壳。首次拆穿时同步 `LibraryShellIntact` 并提示。地上布景依赖这个标记，地下探索遮罩仍按原来的建馆与击杀状态执行。
+- [大图书馆](../features/grand-library.md) 在 Tile Cleanup 后尝试生成。馆址有效时每 600 帧检查向导和老编目员住房，保留玩家分房。馆址异常时暂停住房检查和洗笔池迁移，见[存档兼容](../features/grand-library.md#存档兼容)。刷怪速率按玩家中心计算，怪池同时校验玩家与刷怪落脚格均位于密室内，馆外仅移除六种书库怪。密室与竖井外层采用草稿纸块，密室内常驻禁止生成/放置墓碑。**击败空白笔记本前**限制两种密室纸墙（`LibraryVaultWall`、`LinedNotebookWall`）拆除/替换，草稿本物块及纸艺家具继承 `NotebookTile` 在密室内禁挖、禁炸、禁替换、禁斜坡、防岩浆，且随机传送药水通过 `CanBeTeleportedTo("CheckForGoodTeleportationSpot")` 过滤密室落点、法杖按本机目标格及实际落点检查；**击败空白笔记本后**上述密室纸块、背景纸墙、纸艺家具与传送限制全部解封可拆（密室外始终可自由建造）。接入 `On_Wiring.DeActive` / `ReActive` 先检查 `HasTile`，常驻拦截机关书架并在击败空白笔记本前拦截密室内 `NotebookTile`，其余目标继续调用下一层，须与中子质一起测试。逾期减速经 `BlankNotebookPlayer.PostUpdateRunSpeeds` 按受击玩家生效，避免被加速靴覆写。怪物掉落走 `ModifyNPCLoot`，石墨芯受石巨人进度限制。双人分别在馆内外与击败 Boss 前后核对音乐、刷新、传送、纸墙拆解、空箱拆除、密室外建造和独立减速。
+- `GrandLibraryWorldSystem` 保留旧馆 `LibraryShellIntact` 状态。地上结构由物块和背景墙钩子永久保护。地上布景依赖这个标记，地下探索遮罩仍按原来的建馆与击杀状态执行。
 - `GrandLibraryView` 仅客户端加载。`PostUpdateEverything` 按本机位置与两侧门状态更新立面淡入淡出。`On_Main.DrawPlayers_BehindNPCs` 在绘制角色之前画正面内景、外檐和本机角色背后的立面，进馆时压暗馆外。`On_ScreenDarkness.DrawFront` 在实体绘制后、原方法执行前补齐立面，随加载注册、卸载解除。双人分处馆内外检查各自视角，重载后复测开门与竖井进出。立面不参与碰撞，屋顶碰撞沿用实际砖块。
 - `GrandLibraryFog` 仅客户端加载。按生成器的房间边界缓存遮罩，竖井和画厅独立记录。馆外复用立面前景钩子，进入地下后在 `PostDrawTiles` 绘制，保留玩家和来袭弹幕。战斗期间密室内临时撤除遮罩。加载和卸载时成对挂接、解除 `On_WorldMap.UpdateLighting`，只过滤未探索区域的新增照明采样，不修改光源或清空旧地图。客户端 `GrandLibraryExploration` 用角色存档 `Visits` 按世界 GUID、世界 ID 和馆址保存一个 Int64，低 32 位对应房间，第 32、33 位分别为索道和画厅，缺键默认未探索。无世界存档或网络改动。双人复测分头探索、重连、重载和击杀解封。
 - 纸艺家具复用 `NotebookTile` 的密室保护和 tML 单件掉落映射。受保护的固定帧物件在 `TileFrame` 置 `noBreak`，避免分块同步只收到半件时反复尝试拆除。直尺平台仍按相邻格拼接。两类装饰各有三种外观，拆除均返回原物品。仅开门状态额外登记纸门掉落。纸盒箱由 `BasicChest` 管理开盖、非空保护和物品同步。建馆工具先同步地形，再用 `ChestUpdates` 动作 100 同步五只纸盒箱的左下格、槽号和模组物块类型。双人检查开箱取物、改名、重连与密室内外拆除，详见[包登记](packets.md)。
@@ -118,15 +122,15 @@
 
 ## 裁霞破晓剪
 
-- [裁霞破晓剪](../features/dawnweavers-shears.md)由弹幕归属端处理输入、前冲、穿针与各段伤害。第 11 帧满三针锁定强化后，第 11～16 帧可前冲最多 24 格。普通剪和第 17 帧才锁定的强化剪均不前冲。仅归属客户端在前冲起止用原生 `PlayerControls` 同步位置。双人验证松手、撞墙和切武器后落点一致，旁观端不再执行位移。
-- 手持弹幕 `ai[2] == -1` 标识已锁定强化五连剪，掉针不降级，收招或中断时归零。ExtraAI 格式不变，先同步针脚数量和每针的目标槽、相对偏移，再同步回收路径的点数与世界坐标。首剪按零至三枚有效针脚分别冻结 0、2、3、4 个路径点，有针时首点为剪口，连续命中同一主体时重复记录首针锚点。强化剪每隔 2 帧结算一次近剪和仍有效的针脚，末剪有路径才回针，跳过零长段。双人核对中途丢针、遮挡、打断和同一主体被两人同时穿针时的独立结算。
-- `DawnweaverSky.PostDrawTiles` 只在客户端跟随满三针合剪的玩家绘制局部黎明。各自的天幕独立跟随，不修改全屏天空。`LucidDreamcoreSkySystem.OwnsSky` 生效时跳过绘制。双人分别核对同时合剪、与巡夜匣天幕同屏、切武器、死亡和重新加入后的画面与各自伤害。
+- [裁霞破晓剪](../features/dawnweavers-shears.md)由弹幕归属端处理输入、前冲、穿针与各段伤害。左键起手按有效针数锁定整轮动作。未满三针时双刀在第 9、21 帧各斩一次，保留有效针脚，不触发断线、回针或前冲。中途补齐三针留到下一轮。满三针起手时锁定五连剪，第 11～16 帧可前冲最多 24 格。仅归属客户端在前冲起止用原生 `PlayerControls` 同步位置。双人验证松手、撞墙和切武器后落点一致，旁观端不再执行位移。
+- 手持弹幕 `ai[2] == -1` 标识已锁定强化五连剪，掉针不降级，收招或中断时归零。ExtraAI 格式不变，先同步针脚数量和每针的目标槽、相对偏移，再同步回收路径的点数与世界坐标。首剪按零至三枚有效针脚分别冻结 0、2、3、4 个路径点，有针时首点为剪口，连续命中同一主体时重复记录首针锚点。强化剪从第 17 至 25 帧每隔 2 帧结算一次近剪和仍有效的针脚，末剪有路径才回针，跳过零长段。受控或失焦会中断剩余攻击，双斩保留有效针脚，合剪清除锁定的针脚。双人核对中途丢针、遮挡、打断和同一主体被两人同时穿针时的独立结算。
+- `DawnweaverSky.PostDrawTiles` 只在客户端跟随已锁定合剪的玩家绘制局部黎明。双斩中第三针命中也不会提前显示黎明。各自的天幕独立跟随，不修改全屏天空。`LucidDreamcoreSkySystem.OwnsSky` 生效时跳过绘制。双人分别核对同时合剪、与巡夜匣天幕同屏、切武器、死亡和重新加入后的画面与各自伤害。
 
 ## 缝星巡夜匣
 
 - [缝星巡夜匣](../features/stitched-starlight-valise.md)与星月夜巡匣共用攻击和绘制逻辑。两种匣子通过独立的 `ModPlayer` 和精确弹幕类型区分冷却、随从和领域。仅归属端发射、触发圆舞曲和结算替伤。两种领域同时生效时优先由星月夜巡匣替伤。
 - 星浪的 `ai[0..2]` 依次记录星爆状态、安可标记、追击目标槽加一。卡尔顿的三个槽依次记录命中计数、耐久、旋转剩余帧，ExtraAI 依次写入 Byte 追击目标槽加一和 UInt16 破损次数。圆舞曲的 `ai[0]` 记录半径。
-- `StitchedStarryDomain` 的 `ai[0]` 记录星陨计时，`ai[1]` 记录已过帧数，供中途加入者恢复剩余时间。客户端按该领域绘制局部天幕，不激活完整版天空。无新增自定义包、世界数据或玩家存档字段。双人复测同时开安可、切武器、转火、替伤和重连。
+- `StitchedStarryDomain` 不再落星，`ai[1]` 记录已过帧数，供中途加入者恢复剩余时间。客户端按该领域绘制局部天幕，不激活完整版天空。原生世界同步附带会话随机种子，卡尔顿同步占栏和复出保护，详见巡夜匣功能文档。无新增自定义包或存档字段。双人复测同时开安可、切武器、转火、替伤和重连。
 
 ## 原版物品平衡
 
@@ -136,45 +140,53 @@
 
 ## 肉后至月初可选支线
 
-协作者注意，本次追加了[包 64～66](packets.md)、世界数据、物品同步和全局掉落。两端需同步更新。旧世界缺键从零开始，已存在的建筑不自动改造。新增代码位于 Common/Hardmode，设计与测试索引见[交付清单](../features/hardmode-delivery.md)。
+[包 64～66](packets.md#肉后调查与第七铸造厂)、世界数据和物品同步要求两端同时更新。旧厂房首次补装设施时保留玩家改建。设计与测试索引见[交付清单](../features/hardmode-delivery.md)。
 
 | 世界系统 | 存档键 | WorldData 顺序 |
 | --- | --- | --- |
 | Expedition | HardmodeEvidence，Int32 位集，按 Record 定义 | UInt16 证据，世界共享 |
-| UnderworldTransit | HellStation，Point 像素坐标 | 仅权威端 |
-| NightShiftSystem | NightShiftUsed，bool | bool 当夜使用、byte 阶段、打卡、配额、UInt16 间歇、Vector2 工钟及西东两站，共 30 B。读档不续战 |
-| FoundryWorld | SeventhFoundryBounds，Rectangle | X、Y、宽、高各 Int16 格，空矩形表示未建 |
+| UnderworldTransit | HellStation，Point 像素坐标 | X、Y 各 Int32，共 8 B，未绑定时均为零。建站或改站立即广播，见[地狱特快](../features/hardmode-materials.md#铸造厂与地狱特快) |
+| NightShiftSystem | NightShiftUsed、MetChiefEngineer，均为 bool | bool 当夜使用、byte 阶段、打卡、配额、UInt16 间歇、Vector2 工钟及西东两站、bool 已遭遇，共 31 B。读档不续战，旧档兼容见[午夜大检修](../features/night-shift.md#联机与存档) |
+| FoundryWorld | SeventhFoundryBounds，Rectangle。旧厂房补装标记见[厂房升级](../features/foundry-layout.md#三层通道) | X、Y、宽、高各 Int16 格，空矩形表示未建 |
 | FoundryAccess | SeventhFoundryPatterns，byte | byte 位 0～4 分别为刀、枪、风箱、吊灯、泵 |
-| Workshop | ForgeJobs、ForgeProduction 为 Int32，ForgeAir、ForgeStock 为 byte | UInt16 工序、byte 风压、库存、工位、锻造剩余帧，共 6 B。锻造中读档退回已上坯 |
+| Workshop | ForgeJobs、ForgeProduction 为 Int32，ForgeAir、ForgeStock 为 byte。领取记录见[联机和旧档](../features/seventh-foundry.md#联机和旧档) | UInt16 工序、byte 风压、库存、工位、锻造剩余帧，共 6 B。锻造中读档退回已上坯 |
 | Salvage | ScrapQueue、ScrapDelay，Int32 | 仅权威端轮转与计时 |
 
-- SupplyDrops、Witnesses 为全局掉落和击杀记录入口。空白笔记本补给包含在馆内参战者，每人发放后恢复原币值。ArchiveComputer 只追加调查，不替换原电脑交互。调查、泵站、锻造、发奖与出生点位均由单机或服务端判定。
+- SupplyDrops、Witnesses 为全局掉落和击杀记录入口。空白笔记本的个人补给也覆盖画厅范围内的玩家，包括无馆时的临时画厅，发放后恢复原币值。ArchiveComputer 只追加调查，不替换原电脑交互。调查、泵站、锻造、发奖与出生点位均由单机或服务端判定。
 - 调查册使用 HardmodeEvidence 原有的最高两位。位 14 记录菲尔的门窗对白，位 15 记录旧门票。旧档已有叠票密文时补记门票，保存键、WorldData 长度和顺序不变。借阅索引翻页、票面朝向和读数界面只在本机处理。联机双方需支持包 65 的动作 14、15。
-- 泡芙船长 ai 为球场中心 X、基准 Y、回合计时、腹部状态。ExtraAI 顺序为场次、生命上限、生命、轮次四个 Int32，待发第二球、漏接两个 bool，接球数 Int32，再写两球。每球 byte 阶段，非空时追加 byte 年龄、起终两 Vector2、byte 接手人和 bool 接力。海浪绑定槽和场次。
-- 午夜工队 ai[3] 负数标记班次，正数为工程师槽加一。总工程师 ai 为场次、时钟、断臂位集、离场计时，负时钟表示过载。双臂 ai[0..1] 绑定本体槽和场次。本体与双臂各追加两个 Int32 传生命上限和生命。清场只认本次归属。
-- 高炉守卫的 WeaponBlank 用 ai[0..2] 同步图纸、耐久、计时，StrayGear 用 ai[0..1] 绑定武器坯和速度。参与名单仅权威端保留。ForgeWeapon 以 ForgeRefit 和 1 B 同步改造。TrialStamp 只附于四把地狱武器，键 Trial、同步 bool。仅标记品禁出售与微光。紧急停机和宠物使用原生 Buff。
+- [泡芙船长](../features/puff-captain.md#联机与验收)用 NPC.ai 同步场心与动作，ExtraAI 同步场次、生命、阶段、方向、硬直、运动参数及真球和假球。两端需使用相同字段顺序。
+- [午夜工队](../features/night-shift.md#联机与存档)用负的 ai[3] 标记班次。[总工程师零七](../features/chief-engineer.md#联机与结算)按本体槽位和场次绑定机械与敌弹，本体与各机械的 ExtraAI 字段见功能文档。
+- [高炉失控](../features/foundry-combat.md#联机与验证)的武器坯、齿轮和阀门用原生 ai 槽同步，参与名单仅权威端保留。ForgeWeapon 以 ForgeRefit 和 1 B 同步改造。TrialStamp 只附于四把地狱武器，键 Trial、同步 bool。仅标记品禁出售与微光。紧急停机和宠物使用原生 Buff。
 - 其他玩家主动武器由持有端创建弹幕，装备连击与操作计时不写入世界。多人重点测晚加入、死亡退场、存盘重载、重复领取、改造期间换槽、跨阶段补查和旧档空地二次验空。
 - WeaponPoses 仅在客户端绘制时调整本支线武器的唯一手持图层。WeaponTrace 仅在客户端为 ArsenalShot、ForgeShot 采样轨迹与绘制特效，瞬移超过 96 像素时截断。弹幕和直接近战命中共用 WeaponImpact 的本地短闪，不写入攻击状态、网络包或存档。
 
 ## 闭园后的郊游线
 
-协作者注意，本轮新增[包 67 和 65 的两种动作](packets.md)、WorldData 字段及世界键 ParkStamps。两端一起更新。[游园手册](../features/park-outings.md)只开放本支线配方，不参与原本的结局和月后入口。
+[游园手册](../features/park-outings.md)只开放本支线配方，不参与原本的结局和月后入口。海岸灯塔继续使用[包 65 动作 12](packets.md#闭园后的郊游线)。
 
-- OutingLog 存一个 byte，缺省零，位 0～2 为灯塔三场，3～5 为地下沙漠、雪原、丛林。第六枚后的总奖由低六位全亮推导。WorldData 同顺序一个 byte，无角色存档。
-- TrailRoutes 临时状态不存盘。WorldData 先写 byte 活跃位图，再按沙、冰、林顺序各写一份对应的活跃线路快照，格式为包 67 除类型外的 31 B。局中只在变化时发单条。寻址不改图格，沙堆答案仅在权威端。
+- OutingLog 沿用世界键 ParkStamps，存档和 WorldData 各一个 byte，缺省零。位 0～2 为灯塔三场，位 3～5 为对应纪念章。通关或读旧档时按灯塔进度补章，旧地下章保留，不反推灯塔完成。低六位集齐解锁总奖。
+- [地下三站](../features/park-trails.md)已停运。TrailRoutes 的 WorldData 仍写一个值为零的 byte。读取旧位图时，低三位中每个置位各跳过 31 B。线路快照不再发送，也不写入存档。
 - PierLantern 由权威端生成友方投影，ai[0..2] 是难度、局号和帧龄，ExtraAI 依序为雾位图 byte、6 个方向 byte、6 个 UInt16 修订号、3 个曝光 byte，共 22 B。无掉落。午夜大检修、泡芙船长和高炉失控均检查灯塔占用。
 - TrailRoute 在 PostUpdatePlayers 记录本机短期轨迹，TrailGuide 与 TrailSign 是持有者生成的无伤弹幕，原生同步。指引 ai[0] 表示探测标识或引路剩余帧，ai[1..2] 为第二段终点，路牌 ai[0] 为八方朝向。手册页、纪念灯箱小车及读票提示只在本机显示。
 
 ## 浮光矿与空岛饰品
 
-- [浮光矿](../features/aetherglint.md)由单机或服务端的 `AetherglintSystem.PostUpdateWorld` 在困难模式主世界首次生成，后续黎明余量低于目标一半时最多补 3 簇。协作者请留意新增世界键 `AetherglintSeeded`，仅首次成功后存 true，缺键的旧档可补生。每簇走原生 7×7 图格同步，首次提示走本地化聊天。采矿由 tML 放置物映射掉落单件，无新增自定义包或 WorldData 字段。
-- 巡空徽章在 `UpdateAccessory` 加一次通用伤害，常驻 12%，竖直速度绝对值超过 0.5 时改为 20%。云城探针用 `UpdateInfoAccessory` 保留金属探测，在 `UpdateAccessory` 开启全深度原版探宝、`pickSpeed` 减 0.25，并置 `equippedAnyTileRangeAcc`，与加长握爪及其升级品共用 3 格距离加成。
-- 折风舵由 `WindturnRudderPlayer.ResetEffects` 每帧清空装备标记，`UpdateAccessory` 重设后在 `PostUpdateRunSpeeds` 按当前重力判断升降。竖直速度非零时 `runAcceleration` 乘 1.35，仅下落时 `runSlowdown` 乘 1.45，不改水平速度上限。骑乘、攀绳或抓钩固定时，徽章保留 12%，折风舵无效。双人核对首次提示、黎明补矿、重连、独立装备和反重力方向判定。
+- [浮光矿](../features/aetherglint.md)已停止扫描云层、生成和补矿。旧世界键 `AetherglintSeeded` 停用，旧矿块、原矿与锭保留采放、熔炼和兑换用途。没有新增自定义包或 WorldData 字段。
+- 巡空徽章在 `UpdateAccessory` 加一次通用伤害。云城探针用 `UpdateInfoAccessory` 保留金属探测，在 `UpdateAccessory` 开启全深度原版探宝、`pickSpeed` 减 0.25，并置 `equippedAnyTileRangeAcc`，与加长握爪及其升级品共用 3 格距离加成。
+- 折风舵由 `WindturnRudderPlayer.ResetEffects` 每帧清空装备标记，`UpdateAccessory` 重设后在 `PostUpdateRunSpeeds` 按当前重力判断升降。徽章与舵的数值、骑乘、攀绳和抓钩限制见[空岛饰品](../features/aetherglint.md)。
 
 ## 四职业成长饰品
 
 - [职业饰品](../features/class-accessories.md)的 `ScopeCriticalRoll` 在攻击者本机的 `IL_Projectile.Damage` 普通暴击分支按开火位置到受击点的距离调整原始单次判定阈值，保留召唤标记及碰撞钩子。`ClassAccessoryPlayer`、`ClassAccessoryShot` 在归属端记录余温、开火点、魔法扣费与命中，按发射来源及同玩家父弹关联，魔力原生同步。
 - [指挥铃](../features/conductor-bells.md)在 `On_Player.MinionNPCTargetAim` 原生选敌完成后或本人弹幕命中时开演。`WhipTagBalance` 在同一次晨星和迪朗达尔暴击判定中加入本人的合奏概率，保留鞭炮必暴。灾厄启用时仅由 `ConductorRoll` 尝试扩展原生晨星判定，与本模组鞭标平衡互斥。四条线均未增加网络包或存档字段。
+
+## 本机场景视觉优先级
+
+`SceneVisualArbitration.CanShow(SceneVisualPriority)` 供天空、叠层和滤镜查询。优先级为《世界仅供参考》接管（`LucidSnapshot`）＞ 任意活跃原版或模组 Boss（`Boss`）＞ 碎穹猩红残日、菲尔领域和原生群落（`Environment`）。仅最高层可显示，同层效果仍须自行判断所属 Boss 或环境。服务端、菜单、本机玩家不存在或未激活时，各层均返回 false。
+
+`IsLucidSnapshotActive` 复用 `LucidDreamcoreSkySystem.OwnsSky`，待 FR-VIS-001 移除地表高度限制后自动在全场景生效。
+
+`HasActiveBoss` 遍历活跃 NPC，计入带有 `npc.boss` 标记的 NPC、由 `NPCID.Sets.ShouldBeCountedAsBoss` 指定的特殊 Boss，以及世界吞噬怪的头、体、尾。查询不会切换现有视觉效果。
 
 ## 星海三港（已归档移除）
 

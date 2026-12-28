@@ -1,18 +1,62 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using FracturedRefrain.Common.Players;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
 
 namespace FracturedRefrain.Content.Items.Tools;
 
 public class SilverJug : ModItem
 {
-    // A local tag follows a moved (or cloned) empty jug, never a slot the player may reuse.
-    internal object TransferTag;
+    internal Guid Receipt, World;
+
+    // A sealed jug keeps its original contents but is unusable until its issuing world settles it.
+    public override bool CanUseItem(Player player) => Receipt == Guid.Empty;
+
+    public override void ModifyTooltips(List<TooltipLine> tooltips)
+    {
+        if (Receipt != Guid.Empty)
+            tooltips.Add(new TooltipLine(Mod, "Pending", Language.GetTextValue("Mods.FracturedRefrain.SilverJug.Pending")));
+    }
+
+    public override void SaveData(TagCompound tag)
+    {
+        if (Receipt == Guid.Empty)
+            return;
+        tag["Receipt"] = Receipt.ToString("N");
+        tag["World"] = World.ToString("N");
+    }
+
+    public override void LoadData(TagCompound tag)
+    {
+        Guid.TryParse(tag.GetString("Receipt"), out Receipt);
+        Guid.TryParse(tag.GetString("World"), out World);
+    }
+
+    public override void NetSend(BinaryWriter writer)
+    {
+        writer.Write(Receipt != Guid.Empty);
+        if (Receipt == Guid.Empty)
+            return;
+        writer.Write(Receipt.ToByteArray());
+        writer.Write(World.ToByteArray());
+    }
+
+    public override void NetReceive(BinaryReader reader)
+    {
+        Receipt = World = Guid.Empty;
+        if (!reader.ReadBoolean())
+            return;
+        Receipt = new Guid(reader.ReadBytes(16));
+        World = new Guid(reader.ReadBytes(16));
+    }
 
     public override string Texture => $"Terraria/Images/Item_{ItemID.EmptyBucket}";
     public override string LocalizationCategory => "SilverJug.Items";

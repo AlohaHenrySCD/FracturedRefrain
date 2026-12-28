@@ -16,35 +16,21 @@ internal static class AttackCues
         float clock = Main.GlobalTimeWrappedHourly;
         switch (p.ModProjectile)
         {
-            case TideGuard when left > 105 && p.ai[1] == 0:
-                // The two lips of the shell close over the actual parry window.
-                float window = (left - 105) / 15f;
-                Vector2 normal = p.ai[0].ToRotationVector2();
-                Vector2 edge = new(-normal.Y, normal.X);
-                Ring(at, 38 + window * 60, Frost, .57f, .38f, p.ai[0] + MathHelper.PiOver2);
-                for (int i = -1; i <= 1; i += 2)
-                {
-                    Vector2 lip = at + edge * i * (13 + 22 * window);
-                    Streak(lip - normal * 19, lip, 12, Surf, .7f);
-                    Star(lip, 24, Frost, .7f);
-                }
-                break;
-            case TidalWave when p.ai[0] >= 2:
+            // Keep the normal third slash's splash separate from the counterattack.
+            case TidalWave wave when p.ai[0] == 2 && p.ai[2] <= 0:
                 float rise = (48 - left) / 12f;
-                if (rise is >= 0 and < 1)
+                if (rise is > 0 and < 1)
                 {
-                    bool counter = p.ai[0] == 3;
-                    Vector2 splash = at - p.velocity * (48 - left);
-                    Ring(splash, (counter ? 196 : 110) * MathF.Sqrt(rise), Frost, .72f * (1-rise),
+                    Vector2 splash = wave.LaunchPoint;
+                    Ring(splash, 110 * MathF.Sqrt(rise), Frost, .72f * (1-rise),
                         .44f, p.rotation + MathHelper.PiOver2);
-                    if (counter) Star(splash, 135, Brass, .8f * (1-rise), p.rotation);
                 }
                 break;
-            case ReelingHarpoon when p.ai[1] > 0 && (uint)p.owner < Main.maxPlayers:
+            case ReelingHarpoon harpoon when p.ai[0] >= 0 && (uint)p.owner < Main.maxPlayers:
                 Vector2 start = Main.player[p.owner].MountedCenter;
-                float tension = Math.Min(1, p.ai[1] / 6);
-                Streak(start, at, 13, Brass, .54f * tension);
-                Streak(at, start, 7, Surf, .31f);
+                Vector2 eye = harpoon.ChainEye;
+                Streak(start, eye, 13, Brass, .54f);
+                Streak(eye, start, 7, Surf, .31f);
                 break;
             case Iceberg:
                 FrostBreak(p);
@@ -61,17 +47,9 @@ internal static class AttackCues
                     Streak(at + ray * (shock * 70), at + ray * (38 + 55 * shock), 12, Arc, .56f * (1-shock));
                 }
                 break;
-            case PumpkinShade when left >= 45:
-                float fuse = (65 - left) / 20f;
-                Glow(at, 42 + 40 * fuse, Flame, .25f + .34f * fuse);
-                Star(at - Vector2.UnitY * (14 + fuse * 9), 17 + fuse * 20, Brass, .7f, fuse);
-                break;
             case Rivet when p.ai[0] >= 0:
-                float recall = 1 - Math.Clamp((left - 45) / 25f, 0, 1);
+                float recall = 1 - Math.Clamp((left - 90) / 30f, 0, 1);
                 Star(at, 24 + 24 * recall, Brass, .41f + .22f * MathF.Sin(clock * 15), p.rotation);
-                break;
-            case MagneticPole:
-                Glow(at, 60 + 8 * MathF.Cos(clock * 8), p.ai[0] == 0 ? Color.HotPink : Arc, .38f);
                 break;
             case CornerLens:
                 // Disperse the glint over three facets of the turning prism.
@@ -82,40 +60,12 @@ internal static class AttackCues
                         .28f + .25f * MathF.Cos(phase), phase);
                 }
                 break;
-            case Sunbeam when p.ai[0] == 0 && left > 64:
-                Vector2 origin = at - p.velocity * (70 - left);
-                Streak(origin, at, 12, Brass, (left - 64) * .08f);
-                Star(origin, 42, Frost, (left - 64) * .07f, p.rotation);
-                break;
-            case WatchingArrow when p.ai[0] > 0:
-                // A short leading pupil, not a persistent marker through walls.
-                Vector2 forward = p.velocity.SafeNormalize(Vector2.UnitX);
-                Vector2 brow = new(-forward.Y, forward.X);
-                for (int side = -1; side <= 1; side += 2)
-                    Streak(at - forward * 10 + brow * side * 7, at + forward * 12, 6, Brass, .5f);
-                break;
             case OrganPipe when left >= 57:
                 float crescendo = Math.Clamp((80 - left) / 20f, 0, 1);
                 Vector2 mouth = at + p.rotation.ToRotationVector2() * 15;
                 Glow(mouth, 20 + 28 * crescendo, Iris, .42f * crescendo);
                 Streak(mouth, mouth + p.rotation.ToRotationVector2() * (9 + 32 * crescendo),
                     8, Frost, .56f * crescendo);
-                break;
-            case IceSkater when left <= 50:
-                float t = 1 - left / 50f;
-                Star(at, 25, Frost, .48f, t * MathHelper.TwoPi);
-                if (p.ai[2] == 0 && left < 11)
-                    Ring(new Vector2(p.ai[0], p.ai[1]), 8 + left * 14, Frost, .43f * t);
-                break;
-            case WarMachine when p.ai[1] > 0 && p.scale >= 1:
-                int beat = ((int)p.ai[0] + 26) % 27;
-                if (beat is > 4 and < 20) break;
-                int target = (int)p.ai[1] - 1;
-                if ((uint)target >= Main.maxNPCs || !Main.npc[target].active) break;
-                int face = Main.npc[target].Center.X < at.X ? -1 : 1;
-                Vector2 gun = at + Vector2.UnitX * (face * 18 * p.scale);
-                if (beat < 5) Star(gun, 58, Brass, (5 - beat) * .16f);
-                else Glow(gun, 34, Arc, (beat - 19) * .08f);
                 break;
             case AncientQueen when p.ai[1] > 0:
                 int flight = ((int)p.ai[0] - 1 + p.minionPos * 11) % 78;
@@ -130,18 +80,12 @@ internal static class AttackCues
 
     private static void FrostBreak(Projectile p)
     {
-        int age = 40 - p.timeLeft;
+        int age = 26 - p.timeLeft;
         Vector2 basePoint = p.Bottom - new Vector2(0, 6);
         if (age < 15)
             Ring(basePoint, 40 + age * 7, Frost, (1 - age / 15f) * .67f, .32f);
-        if (p.ai[0] != 1) return;
-        // Each fork launches on an eight-tick boundary from this radial offset.
-        int next = p.timeLeft - p.timeLeft % 8;
-        if (next <= 0) return;
-        Vector2 edge = p.Center + (next * 2.1f).ToRotationVector2() * 110;
-        float charge = 1 - (p.timeLeft - next) / 8f;
-        Streak(Vector2.Lerp(edge, p.Center, .34f), edge, 10, Iris, charge * .45f);
-        Star(edge, 14 + 36 * charge, Frost, charge * .66f);
+        float charge = 1 - p.timeLeft / 26f;
+        Star(p.Top, 14 + 36 * charge, Frost, charge * .66f);
     }
 
     private static void Assemble(Projectile p)
@@ -153,8 +97,9 @@ internal static class AttackCues
             Streak(p.Center, hub, 10, Arc, .5f * close);
             if (p.ai[0] == 0) Glow(hub, 86, Brass, .55f * close);
         }
-        if (p.ai[0] != 0 || p.timeLeft > 40 || p.timeLeft <= 31) return;
-        float age = (40 - p.timeLeft) / 9f;
+        if (p.ai[0] >= 0) return;
+        float age = ((p.ai[0] == -2 ? 16 : 40) - p.timeLeft) / 9f;
+        if (age is < 0 or >= 1) return;
         Star(hub, 108, Brass, .82f * (1 - age), p.rotation);
         Ring(hub, 32 + 94 * age, Arc, .6f * (1 - age));
     }

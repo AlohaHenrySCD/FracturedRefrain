@@ -8,6 +8,7 @@ NPCs: {
     ScrapReclaimer.DisplayName: Scrap Reclaimer
     FoundryForeman.DisplayName: Foundry Foreman
     WeaponBlank.DisplayName: Red-Hot Weapon Blank
+    QuenchValve.DisplayName: Overloaded Quench Valve
     StrayGear.DisplayName: Stray Gear
 }
 
@@ -15,15 +16,19 @@ Projectiles: {
     CastSpear.DisplayName: Steel Spear
     SpilledIron.DisplayName: Spilled Iron
     LooseScrap.DisplayName: Machine Scrap
+    SlagBlast.DisplayName: Slag Core Burst
+    QuenchWave.DisplayName: Quenching Steam Wave
     TrialHammer.DisplayName: Forge Hammer
     TrialPour.DisplayName: Molten Iron Rain
 }
 
 Busy: The furnace is cooling or a fight is already in progress.
-Locked: Defeat any mechanical boss and learn at least one weapon pattern to fire up the furnace.
-Start: Furnace Runaway! Protect the blank for 60 seconds. Break incoming gears and dodge the gold warning lines. Dying or moving over 27 tiles away knocks you out.
+Locked: Defeat any mechanical boss to fire up the furnace.
+Start: Furnace Runaway! Defend the blank for 45 seconds. Break gold valves to skip 3 seconds, repair 1 integrity and clear threats. Dying or moving over 27 tiles away knocks you out.
 Out: You are out of this trial. Try again once the furnace cools.
-Success: Forging complete! Pick up your weapon at the furnace. It will cool in 30 seconds.
+Success: Quenching complete! Collect your Overclock Core, Quench Crest, materials and supplies. The furnace cools in 30 seconds.
 Failed: The fire went out. You can try again in 5 seconds.
 Count: "Integrity {0}/5   {1}s left"
 Stamp: Furnace trial stamp · Cannot be sold or dismantled in Shimmer
+
+Valve: "Quench!  −3s  +1 integrity"

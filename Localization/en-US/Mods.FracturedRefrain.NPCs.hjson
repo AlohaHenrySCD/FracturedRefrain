@@ -8,6 +8,14 @@ WeaveWardOrb.DisplayName: Soulward Bone Orb
 
 AzureLoongTownNPC: {
     DisplayName: "Azure Storm Loong"
+    Name1: "Yunjin"
+    Name2: "Tinglan"
+    Name3: "Jichuan"
+    Bestiary: "A traveler who lost his way among the clouds. He knows every waystation on the road home, and now he knows each chimney in town by its smoke."
+    Wind: "Ever since the wall fell, the east and west winds have been at odds. If you mean to travel, I shall keep an eye on the clouds."
+    Storm: "Did the thunder wake you last night? My apologies. I saw the leak in your roof and tried to shoo the clouds away."
+    Rift: "When the sky split, I thought my old pass had opened. Then I looked back and saw your lantern swaying in the wind."
+    Home: "Should a lost soul come down through the clouds, I can give directions now. See the house beneath that lantern? That one is mine."
     TownNPCMood: {
         Content: "A fine place to listen to the rain."
         NoHome: "I could use a roof of my own."
@@ -17,18 +25,23 @@ AzureLoongTownNPC: {
         HateCrowded: "I can barely hear the thunder over this crowd."
         LikeBiome: "I like the crisp air in the {BiomeName}."
         DislikeBiome: "The {BiomeName} feels stifling."
+        LikeNPC: "{NPCName} has marked a new bakery on my map. When it opens, I shall pay it a visit."
         LikeNPC_Princess: "I enjoy talking with {NPCName}."
         Princess_LovesNPC: "I love the stories {NPCName} tells about the clouds!"
     }
 }
 
 Fer: {
-	DisplayName: Niar
-	GivenName: Fer
+	DisplayName: Fer
 
 	Portrait: {
-		NormalTitle: Niar Fer
-		ShimmerTitle: Niar Fer
+		Smile: Grinning
+		Sleepy: Sleepy
+		Annoyed: Pouting
+		Serious: Thoughtful
+		Shimmer: Distant
+		Suitcase: Suitcase
+		Quilt: Quilt
 	}
 
 	TownNPCMood: {
@@ -77,9 +90,15 @@ Fer: {
 
 	DeathMessage: "{0} snatched Mr. Barnaby out of midair, huffed 'this round doesn't count,' and bolted out of sight!"
 	DeathMessageAlt: "{0} frantically pulled her pilled knit beanie over her ears, clutching the heavy old plush tight as she slipped into the shadows..."
-	Census.SpawnCondition: Moves in with Mr. Barnaby once a vacant house is ready and early progression is met.
+	Census.SpawnCondition: Leave a house vacant and defeat King Slime or the Eye of Cthulhu, house three town NPCs, or have a living player carry a Refrain Blade.
 
 	Dialogue: {
+		SuitcaseClosed: Just me and half a jar of sweets in here. Neither's for sale! Come back when it's quiet.
+		QuiltClosed: ...Leave the quilt down. Can we do this when I come out?
+		ShimmerClosed: Barnaby can barely lift a button. Who's going to haul a crate into the sky? ...Keep your coins. The machine's closed.
+		NPC_Loong_1: "{0} actually went looking for the bakery on my map? That's where I'm going to open one! I've got the sign all planned. Just need someone who can bake."
+		NPC_Loong_2: "{0} asked how many skies we have. Do you think we can count the roof as one more?"
+		NPC_Archivist_1: "{0} saved me a library card, and one for Barnaby too. Shh! I used his to borrow another pirate story."
 		FirstMeet_1: Yo, fresh face! Who runs this place? Never mind, doesn't matter—listen up, everyone calls me Captain from now on. C'mon, show me my new turf!
 		FirstMeet_2:
 			'''
@@ -195,6 +214,7 @@ Fer: {
 			(Mr. Barnaby: ...Quite right, Miss. Everyone understands completely.)
 			'''
 		PostWallOfFlesh_1: What was all that rumbling underneath just now? Shook my sofa half an inch across the floorboards—hurry up and settle things down there!
+		ParkAfterHours: "The seaside park closed, but the lighthouse still shines. The archivist has an After-hours Album and a Mirror Crank. If you go… see if the last ferry has left for me?"
 		PostWallOfFlesh_2:
 			'''
 			So the monsters outside got louder and faster—big deal! I still sleep like a rock.
@@ -252,47 +272,15 @@ Fer: {
 	}
 
 	MysteryBox: {
-		Button: Airdrop (closed)
-		Closed: The airdrop is closed. No coins taken, no prizes given.
-		RehearseNow: Pick Play Catch to rehearse with me!
-		RehearseAfterEye: Come back after you beat the Eye of Cthulhu to rehearse with me!
+		Button: Airdrop
 		OpenPrompt:
 			'''
-			I did name it, though! 'Captain Fer's Supreme Cosmic Drop-Silver-For-Vibes-Gold-For-Double-Thrills-Platinum-To-Kick-The-Crate-Down Airdrop Surprise Machine'!
-			(Mr. Barnaby: Forty-one characters too long, miss. Might we put 'Airdrop' on the button when we open?)
-			'''
-		InsertSilver_1: Just Silver? Eh, better than pocket lint. Watch your head—a small crate's dropping right now, not my fault if it bonks you!
-		InsertSilver_2:
-			'''
-			Clink—Silver logged! Don't expect a gold mine from small change, though it's worth a laugh.
-			(Mr. Barnaby: Silver coin recorded. Kindly step back two paces to avoid bruised shoulders.)
-			'''
-		InsertGold_1: Ooh, big spender! Since you shelled out Gold, I'll pick a nice hefty crate to toss down—catch!
-		InsertGold_2: Gold rings way sweeter than Silver! Bombs away—let's see if anything shiny enough to make me jealous pops out.
-		InsertPlatinum_1:
-			'''
-			Whoa, actual Platinum?! Look at moneybags over here! Hold tight—I'm kicking our vault-grade jumbo crate straight through the clouds!
-			(Mr. Barnaby: Platinum? One moment while I retrieve Miss's jaw from the floor and fetch the crimson leather ledger.)
-			'''
-		InsertPlatinum_2: Big bucks deserve a grand entrance! Clear the drop zone—mega sky-crate inbound, any craters are on my tab!
-		RejectItem_1: Hey, why're you jamming junk into the coin slot? This machine isn't a trash bin—take it back before you jam my gears!
-		RejectItem_2:
-			'''
-			Don't try fobbing off random clutter on me—I've got no use for your scrap. Sending it right back; coins only next time!
-			(Mr. Barnaby: Your item has been returned intact. This unit accepts solely Silver, Gold, and Platinum currency.)
-			'''
-		RejectItem_3: Huh? Trying to pay with that—looking for a freebie or trying to bust my box? Scram, shiny coins only!
-		RareDrop_1: Whoa! You actually pulled THAT? Lucky stiff—I was halfway tempted to keep it for my own stash. Don't you dare lose it!
-		RareDrop_2: Jackpot!! Well, aren't you thrilled? Hurry up and praise the Captain's top-shelf curation!
-		BarnabyAudit_1:
-			'''
-			Don't bug me about receipts, I handed full accounting over to Barnaby... Hey, why're you staring at my pocket?
-			(Mr. Barnaby: Today's crate balance barely broke even—provided Miss returns the Silver coin she pilfered for fruit drops.)
-			'''
-		BarnabyAudit_2:
-			'''
-			Quit clacking that old abacus all day—as long as everyone's having fun, who cares? Honestly, you're getting bossier by the minute!
-			(Mr. Barnaby: You stuffed three extra rare prizes into standard crates last session; at this deficit, next month's ribbon budget is doomed.)
+			Welcome to Captain Fer's Supreme Cosmic
+			Drop-Silver-For-Vibes-Gold-For-Double-Thrills-
+			Platinum-To-Kick-The-Crate-Down
+			Airdrop Surprise Machine!
+			(Mr. Barnaby: The button only has room for
+			'Airdrop', miss.)
 			'''
 	}
 }
@@ -306,6 +294,20 @@ CrumpledDraft404NPC.DisplayName: "Draft 404"
 
 LibraryArchivistNPC: {
     DisplayName: "Archivist"
+    FerNeighbor: Fer insisted Barnaby needed a card of his own, so I issued one. Curious how they both read nothing but pirate stories.
+    Name1: "Edwin"
+    Name2: "Maurice"
+    Name3: "Cyril"
+    Bestiary: "He knows a book by the creases in its spine and the borrower by what they leave between the pages."
+    GuideNeighbor: "The Guide wants to look up just one recipe in the encyclopedia again. Would you bring me my supper?"
+    Day: "A fine day to air out damp books. Remember to turn them over."
+    Night: "Trim that wick. The last time I read by lamplight, all that survived past chapter three was the coastline."
+    BloodMoon: "Black ink only tonight. I have yet to establish where the red is dripping from."
+    Party: "Such evenly cut confetti. Just a moment. Why do these pieces make a complete sentence?"
+    Filed: "At last I can file the Blank Notebook. Biographies, I think. Those last few pages are all drawings of you."
+    LastPage: "Once the notebook settled down, I dared to check the back cover. Would you believe it was due yesterday?"
+    Bookcase: "Golem’s gone? Open a Blank Sketchbook beside an ordinary bookcase with plenty of space around it. Leave yourself room to run."
+    NoLibrary: "We can start a library here. Find me a desk and I’ll enter your book as our first acquisition."
     TownNPCMood: {
         Content: "Every book is shelved and my tea is still warm."
         NoHome: "Could you find me a room with space for a desk?"
@@ -316,6 +318,7 @@ LibraryArchivistNPC: {
         LikeBiome: "The shade in {BiomeName} is perfect for reading."
         DislikeBiome: "The damp in {BiomeName} curls the pages."
         HateBiome: "Even the bindings rot in {BiomeName}!"
+        LikeNPC: "{NPCName} slips a note into every book before returning it. Saves me hours of indexing."
         LikeNPC_Princess: "{NPCName} never dog-ears a page."
         Princess_LovesNPC: "{NPCName} always knows which fairy tale I mean!"
     }

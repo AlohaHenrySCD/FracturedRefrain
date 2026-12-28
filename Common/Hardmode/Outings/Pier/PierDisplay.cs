@@ -24,17 +24,24 @@ public sealed partial class PierLantern
         return -1;
     }
 
-    internal void RequestTurn()
+    internal void RequestTurn(bool reverse)
     {
         int i = Hover();
         if (i < 0) return;
         if (!Main.LocalPlayer.WithinRange(Position(i), 24 * 16))
             PierLights.Say(Main.LocalPlayer, "Closer");
         else
-            Expedition.Request(ExpeditionAction.Pier, (byte)(3 + i), Session, circuit.Revision[i]);
+            Expedition.Request(ExpeditionAction.Pier, (byte)((reverse ? 9 : 3) + i), Session, circuit.Revision[i]);
     }
 
     private static string Text(string key) => Language.GetTextValue(PierLights.Prefix + key);
+
+    private static Asset<Texture2D> cached;
+    public override void Load()
+    {
+        if (!Main.dedServ) cached = ModContent.Request<Texture2D>("FracturedRefrain/Common/Hardmode/Outings/Pier/PierIcons");
+    }
+    public override void Unload() => cached = null;
 
     public override void DrawBehind(int index)
     {
@@ -48,8 +55,7 @@ public sealed partial class PierLantern
         int hover = Hover();
         int rays = circuit.Trace(Tier, out int reached);
         int mask = MirrorCircuit.Receivers(Tier, rays);
-        var icons = ModContent.Request<Texture2D>("FracturedRefrain/Common/Hardmode/Outings/Pier/PierIcons",
-            AssetRequestMode.ImmediateLoad).Value;
+        var icons = cached.Value;
         void Icon(int frame, Vector2 at, int size) =>
             batch.Draw(icons, at, icons.Frame(5, 1, frame), Color.White, 0, new Vector2(16), size / 32f, SpriteEffects.None, 0);
 
@@ -77,6 +83,27 @@ public sealed partial class PierLantern
             bool fog = circuit.Clouded(i);
             ShiftSigns.Ring(at, 23, i == hover ? Color.White : fog ? Color.OrangeRed : powered ? light : Color.SlateGray);
             Icon(fog ? 1 : 0, at, i == hover ? 34 : 26);
+            if (!fog)
+            {
+                void Arrow(int dir)
+                {
+                    Vector2 forward = (-Vector2.UnitY).RotatedBy(dir * MathHelper.PiOver2);
+                    Vector2 tip = at + forward * 21;
+                    void Stroke(Vector2 a, Vector2 b)
+                    {
+                        Vector2 d = b - a;
+                        for (int width = 7; width >= 3; width -= 4)
+                            batch.Draw(TextureAssets.MagicPixel.Value, a, null,
+                                width == 7 ? light * .55f : Color.White, d.ToRotation(),
+                                new Vector2(0, .5f), new Vector2(d.Length(), width), SpriteEffects.None, 0);
+                    }
+                    Stroke(at, tip);
+                    Stroke(tip, tip - forward.RotatedBy(.65) * 10);
+                    Stroke(tip, tip - forward.RotatedBy(-.65) * 10);
+                }
+                Arrow(circuit.Direction[i]);
+                if (Tier == 1) Arrow(circuit.Direction[i] + 1);
+            }
             string direction = Text((Tier == 1 ? "Split" : "Dir") + circuit.Direction[i]);
             Label(fog ? Text("Wipe") : direction, at + Vector2.UnitY * (upper ? -34 : 34),
                 fog ? Color.OrangeRed : powered ? light : Color.Silver);

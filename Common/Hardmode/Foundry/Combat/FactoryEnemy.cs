@@ -20,6 +20,8 @@ public abstract class FactoryEnemy : ModNPC
     protected virtual bool WindingUp => false;
     protected static bool Authority => Main.netMode != NetmodeID.MultiplayerClient;
     protected ref float Timer => ref NPC.ai[0];
+    protected bool Confused => NPC.ai[3] < 0;
+    public override bool CanHitPlayer(Player target, ref int cooldownSlot) => !Confused;
     protected float Pace => NPC.ai[3] >= 2 ? 1.35f : 1;
 
     public override void SetStaticDefaults()
@@ -37,7 +39,7 @@ public abstract class FactoryEnemy : ModNPC
         NPC.defense = 18;
         NPC.aiStyle = -1;
         NPC.knockBackResist = .37f;
-        NPC.value = Item.buyPrice(silver: 3);
+        NPC.value = Item.buyPrice(silver: this is FoundryForeman ? 90 : 18);
         NPC.noGravity = NPC.noTileCollide = flying;
         NPC.lavaImmune = true;
         NPC.HitSound = SoundID.NPCHit4;
@@ -71,6 +73,14 @@ public abstract class FactoryEnemy : ModNPC
         if ((uint)NPC.target >= Main.maxPlayers) return;
         Player target = Main.player[NPC.target];
         NPC.direction = target.Center.X >= NPC.Center.X ? 1 : -1;
+        if (Confused)
+        {
+            NPC.ai[3] += 2;
+            NPC.direction *= -1;
+            NPC.velocity.X = NPC.direction * 2;
+            if (NPC.noGravity) NPC.velocity.Y = 0;
+            return;
+        }
         Act(target);
         if (Pace > 1) NPC.ai[3] -= 2;
     }
@@ -105,14 +115,35 @@ public abstract class FactoryEnemy : ModNPC
             Color glow = new Color(255, 158, 60, 0) * (.45f + .2f * MathF.Sin(Timer * .3f));
             spriteBatch.Draw(body, center - screenPos, null, glow, NPC.rotation, body.Size() / 2, DrawScale, flip, 0);
         }
-        Warning(screenPos);
+        if (Confused) ShiftSigns.Ring(NPC.Center - screenPos, 26, Color.Violet);
+        else Warning(screenPos);
         return false;
     }
 
-    public override void ModifyNPCLoot(NPCLoot npcLoot) =>
-        npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<EmberAsh>(), 2));
+    private sealed class AfterMech : IItemDropRuleCondition
+    {
+        public bool CanDrop(DropAttemptInfo info) => NPC.downedMechBossAny;
+        public bool CanShowItemDropInUI() => true;
+        public string GetConditionDescription() => Condition.DownedMechBossAny.Description.Value;
+    }
 
-    // ai[3] low bit marks summoned workers and split slimes. Higher bits are rally ticks.
+    public override void ModifyNPCLoot(NPCLoot npcLoot)
+    {
+        bool foreman = this is FoundryForeman;
+        npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<EmberAsh>(), 1, foreman ? 6 : 2, foreman ? 10 : 4));
+        npcLoot.Add(ItemDropRule.ByCondition(new AfterMech(), ModContent.ItemType<LivingMagma>(),
+            foreman ? 1 : 2, foreman ? 3 : 1, foreman ? 5 : 2));
+        npcLoot.Add(ItemDropRule.ByCondition(new AfterMech(), ModContent.ItemType<InfernalSteel>(),
+            foreman ? 1 : 3, foreman ? 3 : 1, foreman ? 6 : 2));
+        if (foreman || this is IronDemon or ScrapReclaimer)
+            npcLoot.Add(ItemDropRule.ByCondition(new AfterMech(), ModContent.ItemType<DemonIchor>(),
+                foreman ? 1 : 4, 1, foreman ? 2 : 1));
+        npcLoot.Add(ItemDropRule.Common(ItemID.GoldCoin, foreman ? 1 : 8, 1, foreman ? 3 : 1));
+        npcLoot.Add(ItemDropRule.Common(ItemID.GreaterHealingPotion, foreman ? 1 : 4, 1, 3));
+        npcLoot.Add(ItemDropRule.Common(ItemID.EndurancePotion, foreman ? 3 : 20));
+    }
+
+    // ai[3] low bit marks summoned workers and split slimes. Signed higher bits count rally (+) or confusion (-).
     public override bool PreKill() => ((int)NPC.ai[3] & 1) == 0;
 
     public override void OnKill()
@@ -130,18 +161,18 @@ public sealed class FurnaceWorker : FactoryEnemy
 
     protected override void Act(Player target)
     {
-        if (Timer == 0 && Authority && NPC.WithinRange(target.Center, 146))
+        if (Timer == 0 && Authority && NPC.WithinRange(target.Center, 180))
         {
             Timer = 1;
             NPC.ai[1] = NPC.direction;
             NPC.netUpdate = true;
         }
-        if (Timer == 0) Walk(2.4f);
+        if (Timer == 0) Walk(3.2f);
         else
         {
             NPC.direction = (int)NPC.ai[1];
-            NPC.velocity.X = Timer is >= 36 and < 54 ? NPC.direction * 8.5f * Pace : 0;
-            if (++Timer > 90) Timer = 0;
+            NPC.velocity.X = Timer is >= 36 and < 54 ? NPC.direction * 11 * Pace : 0;
+            if (++Timer > 76) Timer = 0;
         }
     }
 
@@ -157,7 +188,11 @@ public sealed class FurnaceWorker : FactoryEnemy
     {
         Vector2 at = NPC.Center - screen + Vector2.UnitX * NPC.direction * 16;
         if (Timer is > 0 and < 36)
-            ShiftSigns.Dots(at, at + Vector2.UnitX * NPC.direction * 153 * Pace, Color.OrangeRed);
+        {
+            Vector2 end = at + Vector2.UnitX * NPC.direction * 198 * Pace;
+            ShiftSigns.Line(at, end, Color.OrangeRed, 3);
+            ShiftSigns.Ring(end, 15, Color.Gold);
+        }
     }
 }
 
@@ -169,35 +204,67 @@ public sealed class RunawayPress : FactoryEnemy
         NPC.knockBackResist = 0;
     }
 
-    public override bool CanHitPlayer(Player target, ref int cooldownSlot) => Timer is >= 100 and < 112;
+    private bool Jammed => Timer < 0 && NPC.ai[1] == 0;
+
+    private float Landing(Player target)
+    {
+        Point tile = target.Bottom.ToTileCoordinates();
+        for (int y = tile.Y; y < FoundryWorld.Bounds.Bottom; ++y)
+            if (WorldGen.SolidTile(tile.X, y)) return y * 16 - NPC.height / 2f;
+        return target.Center.Y;
+    }
+    public override bool CanHitPlayer(Player target, ref int cooldownSlot) => !Confused && Timer is >= 100 and < 112;
+    public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers)
+    {
+        if (Jammed) modifiers.FinalDamage *= 2;
+    }
 
     protected override void Act(Player target)
     {
+        if (Timer < 0)
+        {
+            ++Timer;
+            NPC.velocity = Vector2.Zero;
+            return;
+        }
         ++Timer;
         if (Timer < 44)
         {
-            Fly(target.Center - Vector2.UnitY * 138, 8);
+            Fly(target.Center - Vector2.UnitY * 138, 10);
             return;
         }
         if (Timer == 44 && Authority)
         {
             NPC.ai[1] = target.Center.X;
-            NPC.ai[2] = target.Center.Y;
+            NPC.ai[2] = Landing(target);
             NPC.netUpdate = true;
         }
         if (Timer < 100)
         {
-            if (NPC.ai[1] > 0) Fly(new Vector2(NPC.ai[1], NPC.ai[2] - 138), 12);
+            if (NPC.ai[1] > 0) Fly(new Vector2(NPC.ai[1], NPC.ai[2] - 144), 14);
         }
-        else NPC.velocity = Timer < 112 ? Vector2.UnitY * 12 : Vector2.Zero;
-        if (Timer >= 165) Timer = 0;
+        else
+        {
+            // OnHitPlayer runs on the victim. Track contact on the server across the whole descent.
+            NPC.velocity = Timer < 112 ? Vector2.UnitY * ((NPC.ai[2] - NPC.Center.Y) / (112 - Timer)) : Vector2.Zero;
+            if (!Authority) return;
+            if (Timer == 100) NPC.ai[1] = 0;
+            foreach (Player p in Main.ActivePlayers)
+                if (FoundryPopulation.Inside(p) && NPC.Hitbox.Intersects(p.Hitbox)) NPC.ai[1] = 1;
+            if (Timer >= 112)
+            {
+                Timer = -FoundryCombatRules.Recovery(NPC.ai[1] != 0);
+                NPC.netUpdate = true;
+            }
+        }
     }
 
     protected override void Warning(Vector2 screen)
     {
+        if (Jammed) ShiftSigns.Ring(NPC.Center - screen, 28, Color.LimeGreen);
         if (Timer is < 44 or >= 100 || NPC.ai[1] <= 0) return;
         Vector2 target = new Vector2(NPC.ai[1], NPC.ai[2]) - screen;
-        ShiftSigns.Dots(target - Vector2.UnitY * 138, target + Vector2.UnitY * 6, Color.OrangeRed);
+        ShiftSigns.Line(target - Vector2.UnitY * 144, target, Color.OrangeRed);
         ShiftSigns.Ring(target, 24, Color.Gold);
     }
 }
@@ -205,15 +272,51 @@ public sealed class RunawayPress : FactoryEnemy
 public sealed class IronPorter : FactoryEnemy
 {
     public override void SetDefaults() => Configure(145, 28, 28, 42);
-    protected override void Act(Player target) => Walk(2.9f);
+    protected override void Act(Player target)
+    {
+        if (Timer <= 0 && Authority)
+        {
+            Timer = 100;
+            NPC.ai[1] = NPC.direction;
+            NPC.netUpdate = true;
+        }
+        --Timer;
+        if (NPC.ai[1] != 0) NPC.direction = (int)NPC.ai[1];
+        if (NPC.ai[2] > 1) --NPC.ai[2];
+        Walk(NPC.ai[2] == 0 ? 3.6f : 1.8f);
+    }
+
+    protected override void Warning(Vector2 screen)
+    {
+        if (NPC.ai[2] > 1)
+            ShiftSigns.Ring(NPC.Center - screen, (22 - NPC.ai[2]) * 12, Color.OrangeRed);
+        // The molten opening is centered at (18, 8) on the bottom-aligned 44x44 porter.
+        if (NPC.ai[2] == 0)
+            ShiftSigns.Ring(NPC.Bottom - screen + new Vector2(FacingLeft ? 4 : -4, -36), 12, Color.OrangeRed);
+    }
+
+    public override void HitEffect(NPC.HitInfo hit)
+    {
+        int facing = Confused ? NPC.direction : (int)NPC.ai[1];
+        if (!Authority || !FoundryCombatRules.TankHit(facing, hit.HitDirection, NPC.ai[2] != 0)) return;
+        NPC.ai[2] = 21;
+        NPC.netUpdate = true;
+        foreach (NPC other in Main.ActiveNPCs)
+        {
+            if (other == NPC || other.life <= 0 || other.ModNPC is not FactoryEnemy ||
+                !NPC.WithinRange(other.Center, 240)) continue;
+            other.AddBuff(BuffID.OnFire3, 240);
+            other.SimpleStrikeNPC(180, other.Center.X < NPC.Center.X ? -1 : 1);
+        }
+    }
 
     public override void OnKill()
     {
         base.OnKill();
-        if (!Authority) return;
+        if (!Authority || NPC.ai[2] != 0) return;
         for (int i = -2; i <= 2; ++i)
             Projectile.NewProjectile(NPC.GetSource_Death(), NPC.Center, new Vector2(i * 2.4f, -6 + Math.Abs(i)),
-                ModContent.ProjectileType<SpilledIron>(), 14, 0, Main.myPlayer);
+                ModContent.ProjectileType<SpilledIron>(), FoundryCombatRules.Spill, 0, Main.myPlayer);
     }
 }
 
@@ -225,10 +328,24 @@ public sealed class SlagSlime : FactoryEnemy
     {
         if (!NPC.collideY) return;
         NPC.velocity.X *= .8f;
-        if (++Timer < 25) return;
+        if (++Timer == 1 && Authority)
+        {
+            NPC.ai[1] = NPC.direction;
+            NPC.ai[2] = NPC.ai[2] == 0 ? 1 : 0;
+            NPC.netUpdate = true;
+        }
+        if (Timer < 32) return;
         Timer = 0;
-        NPC.velocity = new Vector2(NPC.direction * 4 * Pace, -6.5f);
+        NPC.velocity = new Vector2(NPC.ai[1] * (NPC.ai[2] == 1 ? 7 : 4) * Pace, NPC.ai[2] == 1 ? -5 : -8);
         if (Authority) NPC.netUpdate = true;
+    }
+
+    protected override bool WindingUp => Timer > 0;
+    protected override void Warning(Vector2 screen)
+    {
+        if (Timer <= 0) return;
+        Vector2 launch = new(NPC.ai[1] * (NPC.ai[2] == 1 ? 7 : 4) * Pace, NPC.ai[2] == 1 ? -5 : -8);
+        ShiftSigns.Line(NPC.Center - screen, NPC.Center - screen + launch * 10, Color.Orange, 4);
     }
 
     public override void OnKill()

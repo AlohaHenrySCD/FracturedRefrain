@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using FracturedRefrain.Common.Hardmode.Engineer;
 using FracturedRefrain.Common.Hardmode.ForgeArms;
 using FracturedRefrain.Common.Hardmode.NightShift;
+using FracturedRefrain.Common.Hardmode.Wardrobe;
 using FracturedRefrain.Common.Systems;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -16,7 +17,7 @@ namespace FracturedRefrain.Common.Hardmode.Foundry;
 public sealed class FurnaceTrial : ModSystem
 {
     internal const string Prefix = "Mods.FracturedRefrain.FoundryCombat.";
-    internal const int Duration = 60 * 60, Integrity = 5;
+    internal const int Duration = FoundryCombatRules.Duration, Integrity = FoundryCombatRules.Integrity;
     private const int Radius = 27 * 16;
 
     // This roster is server-only. A new connection never inherits a previous occupant's place.
@@ -38,14 +39,6 @@ public sealed class FurnaceTrial : ModSystem
         cooldown = 0;
     }
 
-    internal static int Weapon(int index) => index switch
-    {
-        0 => ModContent.ItemType<GreatFurnace>(),
-        1 => ModContent.ItemType<HellBell>(),
-        2 => ModContent.ItemType<FurnaceBellows>(),
-        _ => ModContent.ItemType<ObsidianChandelier>()
-    };
-
     internal static bool Conflict()
     {
         if (NightShiftSystem.Active || Outings.PierLights.Active) return true;
@@ -63,34 +56,33 @@ public sealed class FurnaceTrial : ModSystem
     }
 
     private static bool Nearby(Player p, Vector2 center) =>
-        p.active && !p.dead && !p.ghost && Main.player[p.whoAmI] == p && p.WithinRange(center, Radius) &&
+        p.active && (Main.netMode != NetmodeID.Server ||
+            ShiftRules.Connected(Netplay.Clients[p.whoAmI].State, Netplay.Clients[p.whoAmI].PendingTermination)) &&
+        !p.dead && !p.ghost && Main.player[p.whoAmI] == p && p.WithinRange(center, Radius) &&
         FoundryWorld.Bounds.Contains(p.Center.ToTileCoordinates());
 
-    public static void Start(Player p)
+    internal static void Start(Player p, int x, int y)
     {
         if (Main.netMode == NetmodeID.MultiplayerClient || !ShatteredFirmamentSystem.InMainWorld ||
             !p.active || p.dead || p.ghost || p.noItems || p.CCed || !Main.hardMode) return;
         Point furnace = FoundryWorld.Node(StationKind.Furnace);
         Vector2 center = furnace.ToWorldCoordinates(8, -36);
-        if (!FoundryWorld.Bounds.Contains(furnace) || !Expedition.InReach(p, furnace.X, furnace.Y) ||
-            !Nearby(p, center)) return;
+        if (!FoundryWorld.Bounds.Contains(furnace) || !WorkshopRules.InStation(x - furnace.X, y - furnace.Y) ||
+            !Expedition.InReach(p, x, y) || !Nearby(p, center)) return;
         if (Active || cooldown > 0 || Conflict())
         {
             Say(p, "Busy");
             return;
         }
 
-        var patterns = new List<int>(4);
-        for (int i = 0; i < 4; i++)
-            if (FoundryAccess.Has(i)) patterns.Add(i);
-        if (!NPC.downedMechBossAny || patterns.Count == 0)
+        if (!NPC.downedMechBossAny)
         {
             Say(p, "Locked");
             return;
         }
 
         int slot = NPC.NewNPC(new EntitySource_WorldEvent(), (int)center.X, (int)center.Y,
-            ModContent.NPCType<WeaponBlank>(), ai0: patterns[Main.rand.Next(patterns.Count)], ai1: Integrity);
+            ModContent.NPCType<WeaponBlank>(), ai1: Integrity);
         if (slot >= Main.maxNPCs)
         {
             Say(p, "Busy");
@@ -139,50 +131,82 @@ public sealed class FurnaceTrial : ModSystem
             Finish(false);
             return;
         }
-        int tick = (int)++core.ai[2];
-        if (tick >= Duration)
+        int tick = (int)++core.ai[3];
+        if (++core.ai[2] >= Duration)
         {
             Finish(true);
             return;
         }
-        if (tick % 120 == 0) core.netUpdate = true;
-        if (tick % 150 == 60)
+        if (tick % 60 == 0) core.netUpdate = true;
+        if (FoundryCombatRules.ValveDue(tick))
         {
-            int wave = tick / 150;
-            bool hammer = wave % 2 == 0;
-            // Switch sides every pair so each player sees both warning patterns.
-            Player target = crew[(crew.Count == 2 ? wave + wave / 2 : wave) % crew.Count];
-            Vector2 origin = target.Center - Vector2.UnitY * 108;
-            if (hammer)
-                Hazard<TrialHammer>(origin, 21);
-            else
-                for (int i = -1; i <= 1; ++i)
-                    Hazard<TrialPour>(origin + Vector2.UnitX * (i * 96), 16);
+            int side = tick / 480 % 2 == 0 ? -1 : 1;
+            Vector2 at = core.Center + new Vector2(side * 112, -56);
+            int slot = NPC.NewNPC(core.GetSource_FromAI(), (int)at.X, (int)at.Y,
+                ModContent.NPCType<QuenchValve>(), ai0: core.whoAmI);
+            if (slot < Main.maxNPCs)
+            {
+                Main.npc[slot].Center = at;
+                Main.npc[slot].netUpdate = true;
+            }
         }
 
-        // Leave enough time for the last attackers to reach the weapon.
-        if (tick % 180 == 90 && tick <= Duration - 180)
+        if (tick % 120 == 60 && core.ai[2] < Duration - 72)
         {
-            int side = tick / 180 % 2 == 0 ? -1 : 1;
-            if (!SendScrap(side, tick) || (crew.Count >= 2 && !SendScrap(-side, tick)))
-                Finish(false); // A full NPC table cannot yield a free clear.
+            int wave = tick / 120;
+            Player target = crew[(crew.Count == 2 ? wave + wave / 2 : wave) % crew.Count];
+            Vector2 origin = target.Center - Vector2.UnitY * 108;
+            if (wave % 2 == 0)
+                Hazard<TrialHammer>(origin, FoundryCombatRules.Hammer);
+            else
+                for (int i = -2; i <= 2; ++i)
+                    Hazard<TrialPour>(origin + Vector2.UnitX * (i * 104), FoundryCombatRules.Rain);
+        }
+
+        if (tick % 120 == 30 && core.ai[2] < Duration - FoundryCombatRules.GearImpact(2))
+        {
+            int wave = tick / 120;
+            int side = wave % 2 == 0 ? -1 : 1;
+            if (!SendScrap(side, wave % 3) || (crew.Count >= 2 && !SendScrap(-side, (wave + 1) % 3)))
+                Finish(false);
         }
     }
 
     private static void Hazard<T>(Vector2 origin, int damage) where T : ModProjectile =>
         Projectile.NewProjectile(blank.NPC.GetSource_FromAI(), origin, Vector2.Zero,
-            ModContent.ProjectileType<T>(), damage, 0, Main.myPlayer, -60);
+            ModContent.ProjectileType<T>(), damage, 0, Main.myPlayer, -54);
 
-    private static bool SendScrap(int side, int tick)
+    private static bool SendScrap(int side, int kind)
     {
         NPC core = blank.NPC;
         float distance = Math.Min(360, (FoundryWorld.Bounds.Width / 2 - 4) * 16);
-        Vector2 at = core.Center + new Vector2(side * distance, tick / 180 % 3 * 24 - 24);
+        Vector2 at = core.Center + Vector2.UnitX * side * distance;
         int slot = NPC.NewNPC(core.GetSource_FromAI(), (int)at.X, (int)at.Y, ModContent.NPCType<StrayGear>(),
-            ai0: core.whoAmI, ai1: tick < Duration * 2 / 3 ? 2.6f : 3.2f);
+            ai0: core.whoAmI, ai1: kind, ai2: side * distance);
         if (slot >= Main.maxNPCs) return false;
+        Main.npc[slot].Center = at;
         Main.npc[slot].netUpdate = true;
         return true;
+    }
+
+    internal static void Quench(QuenchValve valve)
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient || blank == null) return;
+        NPC core = blank.NPC;
+        if (!core.active || core.ModNPC != blank ||
+            !FoundryCombatRules.Quench(ref valve.NPC.ai[0], core.whoAmI, ref core.ai[2], ref core.ai[1])) return;
+        core.netUpdate = true;
+        ClearThreats();
+        Projectile.NewProjectile(core.GetSource_FromAI(), core.Center, Vector2.Zero,
+            ModContent.ProjectileType<QuenchWave>(), 0, 0, Main.myPlayer);
+    }
+
+    private static void ClearThreats()
+    {
+        foreach (NPC npc in Main.ActiveNPCs)
+            if (npc.ModNPC is StrayGear) ChiefEngineer.Despawn(npc);
+        foreach (Projectile projectile in Main.ActiveProjectiles)
+            if (projectile.ModProjectile is TrialHazard) projectile.Kill();
     }
 
     private static void Finish(bool success)
@@ -195,15 +219,23 @@ public sealed class FurnaceTrial : ModSystem
         {
             Array.Clear(core.playerInteraction);
             foreach (Player p in crew) core.playerInteraction[p.whoAmI] = true;
-            core.DropItemInstanced(core.position, core.Size, Weapon((int)core.ai[0]), 1, true);
+            void Give(int type, int count) => core.DropItemInstanced(core.position, core.Size, type, count, true);
+            Give(ModContent.ItemType<OverclockCore>(), 1);
+            Give(ModContent.ItemType<FurnaceQuenchCrest>(), 1);
+            Give(ModContent.ItemType<InfernalSteel>(), 24);
+            Give(ModContent.ItemType<LivingMagma>(), 16);
+            Give(ModContent.ItemType<DemonIchor>(), 4);
+            Give(ModContent.ItemType<KilnGlass>(), 12);
+            Give(ItemID.GoldCoin, 12);
+            Give(ItemID.GreaterHealingPotion, 8);
+            Give(ItemID.EndurancePotion, 3);
+            Give(ItemID.LifeforcePotion, 3);
         }
         foreach (Player p in crew) Say(p, success ? "Success" : "Failed");
         crew.Clear();
+        ClearThreats();
         foreach (NPC npc in Main.ActiveNPCs)
-            if (npc.ModNPC is StrayGear || npc.ModNPC == finished)
+            if (npc.ModNPC is QuenchValve || npc.ModNPC == finished)
                 ChiefEngineer.Despawn(npc);
-        foreach (Projectile projectile in Main.ActiveProjectiles)
-            if (projectile.ModProjectile is TrialHazard)
-                projectile.Kill();
     }
 }

@@ -18,14 +18,14 @@ public sealed class MarbleSoda : ModItem
         Item.rare = ItemRarityID.Green;
         Item.value = Item.sellPrice(silver: 60);
         Item.DamageType = DamageClass.Ranged;
-        Item.damage = 19;
+        Item.damage = 24;
         Item.knockBack = 2f;
         Item.useStyle = ItemUseStyleID.Shoot;
-        Item.useTime = Item.useAnimation = 21;
+        Item.useTime = Item.useAnimation = 16;
         Item.useLimitPerAnimation = 1;
         Item.autoReuse = Item.noMelee = true;
         Item.shoot = ModContent.ProjectileType<SodaMarble>();
-        Item.shootSpeed = 13f;
+        Item.shootSpeed = 18f;
     }
 
     public override bool AltFunctionUse(Player player) => true;

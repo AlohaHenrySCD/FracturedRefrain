@@ -3,10 +3,11 @@ Items: {
         DisplayName: Guest Whistle
         Tooltip:
             '''
-            Blow at the beach during the day in Hardmode to invite Captain Puff
-            The court spans 70 tiles at your feet. A row of platforms helps
-            Jump as the white ring closes. A teammate can follow up at the green ring
-            Jump over waves if you miss. Attack while the captain is belly up
+            Blow at the beach day or night in Hardmode to invite Captain Puff
+            The stage spans 70 tiles at your feet. A platform runway helps
+            Strike or meet the blue and gold ball as the white ring closes
+            A teammate can follow up at the green ring. Avoid red spiked balls
+            Pass through the glowing gap in waves and attack when the shield breaks
             Reusable
             '''
     }

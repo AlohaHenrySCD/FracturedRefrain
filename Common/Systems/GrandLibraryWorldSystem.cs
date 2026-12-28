@@ -33,11 +33,22 @@ public sealed partial class GrandLibraryWorldSystem : ModSystem
     internal static Point16 InsideSwitch => new(BookshelfOrigin.X + 3, VaultBounds.Top + 3);
     internal const string TextKey = "Mods.FracturedRefrain.Common.Library.";
     private int housingTimer;
+    private static TagCompound invalidLayout;
+    private object invalidStock, invalidKill;
+    internal static bool LayoutUnavailable => invalidLayout != null;
 
     public override void ClearWorld()
     {
-        HasLibrary = BookshelfOpen = DownedBlankNotebook = false;
-        LibraryShellIntact = shellDirty = false;
+        invalidLayout = null;
+        invalidStock = invalidKill = null;
+        stocked = DownedBlankNotebook = false;
+        ResetLayout();
+    }
+
+    private void ResetLayout()
+    {
+        HasLibrary = BookshelfOpen = false;
+        LibraryShellIntact = false;
         SurfaceBounds = VaultBounds = Rectangle.Empty;
         BookshelfOrigin = EaselOrigin = default;
         housingTimer = 0;
@@ -45,6 +56,13 @@ public sealed partial class GrandLibraryWorldSystem : ModSystem
 
     public override void SaveWorldData(TagCompound tag)
     {
+        // Preserve even partial coordinates for repair. Progress can change while the hall is offline.
+        if (invalidLayout != null)
+            foreach (var entry in invalidLayout)
+                tag[entry.Key] = entry.Value;
+        // Only a confirmed kill can replace an unreadable victory record.
+        tag["DownedBlankNotebook"] = DownedBlankNotebook ? true : invalidKill ?? false;
+        tag["LibraryCoresStocked"] = invalidStock ?? stocked;
         if (!HasLibrary)
             return;
         tag["HasLibrary"] = true;
@@ -53,29 +71,91 @@ public sealed partial class GrandLibraryWorldSystem : ModSystem
         tag["BookshelfOrigin"] = BookshelfOrigin;
         tag["EaselOrigin"] = EaselOrigin;
         tag["BookshelfOpen"] = BookshelfOpen;
-        tag["DownedBlankNotebook"] = DownedBlankNotebook;
         tag["LibraryShellIntact"] = LibraryShellIntact;
+    }
+
+    internal static bool ReadLibraryFlag(TagCompound tag, string key, out object invalid)
+    {
+        invalid = null;
+        try
+        {
+            return tag.GetBool(key); // Missing keys are valid in older worlds.
+        }
+        catch (IOException)
+        {
+            invalid = tag[key];
+            return false;
+        }
     }
 
     public override void LoadWorldData(TagCompound tag)
     {
-        HasLibrary = tag.GetBool("HasLibrary");
-        LibraryShellIntact = HasLibrary && (!tag.TryGet("LibraryShellIntact", out bool intact) || intact);
-        if (!HasLibrary)
-            return;
-        SurfaceBounds = tag.Get<Rectangle>("SurfaceBounds");
-        VaultBounds = tag.Get<Rectangle>("VaultBounds");
-        BookshelfOrigin = tag.Get<Point16>("BookshelfOrigin");
-        EaselOrigin = tag.Get<Point16>("EaselOrigin");
-        BookshelfOpen = tag.GetBool("BookshelfOpen");
-        DownedBlankNotebook = tag.GetBool("DownedBlankNotebook");
+        ClearWorld();
+        stocked = ReadLibraryFlag(tag, "LibraryCoresStocked", out invalidStock);
+        DownedBlankNotebook = ReadLibraryFlag(tag, "DownedBlankNotebook", out invalidKill);
+        try
+        {
+            if (!tag.GetBool("HasLibrary"))
+            {
+                if (!tag.ContainsKey("SurfaceBounds") && !tag.ContainsKey("VaultBounds") &&
+                    !tag.ContainsKey("BookshelfOrigin") && !tag.ContainsKey("EaselOrigin"))
+                    return;
+            }
+            else if (TrySetLayout(tag.Get<Rectangle>("SurfaceBounds"), tag.Get<Rectangle>("VaultBounds"),
+                tag.Get<Point16>("BookshelfOrigin"), tag.Get<Point16>("EaselOrigin"),
+                tag.GetBool("BookshelfOpen"), !tag.TryGet("LibraryShellIntact", out bool intact) || intact))
+                return;
+        }
+        catch (IOException)
+        {
+            // TagCompound reports incompatible field types as deserialization errors.
+        }
+        invalidLayout = tag;
+        Mod?.Logger.Warn("Invalid Grand Library coordinates. Original data retained, building and clearing disabled.");
+    }
+
+    private static bool InsideWorld(Rectangle area) =>
+        area.X > 0 && area.Y > 0 && area.Width > 0 && area.Height > 0 &&
+        (long)area.X + area.Width < Main.maxTilesX && (long)area.Y + area.Height < Main.maxTilesY;
+
+    private const int CurrentVaultHeight = 184;
+
+    private static (Rectangle Hall, Rectangle Vault, Point16 Shelf, Point16 Easel) LayoutAt(int x, int y, int height)
+    {
+        Rectangle hall = new(x - 32, y - 36, 65, 37);
+        Rectangle vault = new(x - 82, y + 14, 164, height);
+        return (hall, vault, new Point16(x - 2, y - 4), new Point16(x - 1, vault.Bottom - 50));
+    }
+
+    private static bool TrySetLayout(Rectangle hall, Rectangle vault, Point16 shelf, Point16 easel,
+        bool open, bool intact)
+    {
+        // Demolition trusts these exact footprints. Check both published layouts
+        // against generation coordinates, never against tiles players can remodel.
+        if (!InsideWorld(hall) || !InsideWorld(vault) || vault.Height is not (126 or CurrentVaultHeight))
+            return false;
+        var expected = LayoutAt(hall.Center.X, hall.Bottom - 1, vault.Height);
+        if (hall != expected.Hall || vault != expected.Vault || shelf != expected.Shelf || easel != expected.Easel)
+            return false;
+
+        SurfaceBounds = hall;
+        VaultBounds = vault;
+        BookshelfOrigin = shelf;
+        EaselOrigin = easel;
+        BookshelfOpen = open;
+        LibraryShellIntact = intact;
+        HasLibrary = true;
+        return true;
     }
 
     public override void NetSend(BinaryWriter writer)
     {
         writer.Write(HasLibrary);
         if (!HasLibrary)
+        {
+            writer.Write(DownedBlankNotebook);
             return;
+        }
         void WriteBounds(Rectangle bounds)
         {
             writer.Write((short)bounds.X);
@@ -96,20 +176,20 @@ public sealed partial class GrandLibraryWorldSystem : ModSystem
 
     public override void NetReceive(BinaryReader reader)
     {
-        HasLibrary = reader.ReadBoolean();
-        if (!HasLibrary)
+        ResetLayout();
+        if (!reader.ReadBoolean())
         {
-            ClearWorld();
+            DownedBlankNotebook = reader.ReadBoolean();
             return;
         }
         Rectangle ReadBounds() => new(reader.ReadInt16(), reader.ReadInt16(), reader.ReadInt16(), reader.ReadInt16());
-        SurfaceBounds = ReadBounds();
-        VaultBounds = ReadBounds();
-        BookshelfOrigin = new Point16(reader.ReadInt16(), reader.ReadInt16());
-        EaselOrigin = new Point16(reader.ReadInt16(), reader.ReadInt16());
-        BookshelfOpen = reader.ReadBoolean();
+        Rectangle hall = ReadBounds(), vault = ReadBounds();
+        Point16 shelf = new(reader.ReadInt16(), reader.ReadInt16());
+        Point16 easel = new(reader.ReadInt16(), reader.ReadInt16());
+        bool open = reader.ReadBoolean();
         DownedBlankNotebook = reader.ReadBoolean();
-        LibraryShellIntact = reader.BaseStream.Position < reader.BaseStream.Length && reader.ReadBoolean();
+        bool intact = reader.BaseStream.Position < reader.BaseStream.Length && reader.ReadBoolean();
+        TrySetLayout(hall, vault, shelf, easel, open, intact);
     }
 
     internal static Rectangle ShaftBounds => HasLibrary
@@ -182,7 +262,8 @@ public sealed partial class GrandLibraryWorldSystem : ModSystem
 
     public static bool BuildGrandLibrary(int originTileX, int surfaceTileY, bool force = false)
     {
-        if (!force && HasLibrary || Main.netMode == NetmodeID.MultiplayerClient)
+        if (LayoutUnavailable || (!force && HasLibrary) || Main.netMode == NetmodeID.MultiplayerClient ||
+            !WorldGen.gen && NPC.AnyNPCs(ModContent.NPCType<BlankNotebookBoss>()))
             return false;
         Rectangle site = GrandLibraryBuilder.Site(originTileX, surfaceTileY);
         int margin = force ? 10 : 52;
@@ -196,16 +277,12 @@ public sealed partial class GrandLibraryWorldSystem : ModSystem
             return false;
         if (force)
             ClearEntitiesIn(site);
-        SurfaceBounds = new Rectangle(x - 32, y - 36, 65, 37);
-        VaultBounds = new Rectangle(x - 82, y + 14, 164, 184);
-        BookshelfOrigin = new Point16(x - 2, y - 4);
-        EaselOrigin = new Point16(x - 1, VaultBounds.Bottom - 2 - 44 - 4);
+        (SurfaceBounds, VaultBounds, BookshelfOrigin, EaselOrigin) = LayoutAt(x, y, CurrentVaultHeight);
         BookshelfOpen = false;
         GrandLibraryBuilder.Build(x, y, maze);
         HasLibrary = true;
         WorldGen.RangeFrame(site.Left, site.Top, site.Right - 1, site.Bottom - 1);
-        shellDirty = false;
-        LibraryShellIntact = ShellClosed();
+        LibraryShellIntact = true;
         if (Main.netMode == NetmodeID.Server && !WorldGen.gen)
         {
             SendTiles(site);
@@ -283,6 +360,9 @@ public sealed partial class GrandLibraryWorldSystem : ModSystem
             return false;
         }
 
+        if (NPC.AnyNPCs(ModContent.NPCType<BlankNotebookBoss>()))
+            return false;
+
         Rectangle hall = new(SurfaceBounds.Left - 2, SurfaceBounds.Top, SurfaceBounds.Width + 4, SurfaceBounds.Height);
         Rectangle foundation = new(SurfaceBounds.Left, SurfaceBounds.Bottom, SurfaceBounds.Width,
             Math.Max(0, VaultBounds.Top - SurfaceBounds.Bottom));
@@ -303,7 +383,7 @@ public sealed partial class GrandLibraryWorldSystem : ModSystem
         }
 
         HasLibrary = BookshelfOpen = false;
-        LibraryShellIntact = shellDirty = false;
+        LibraryShellIntact = false;
         SurfaceBounds = VaultBounds = Rectangle.Empty;
         BookshelfOrigin = EaselOrigin = default;
         foreach (Rectangle raw in parts)
@@ -385,8 +465,8 @@ public sealed partial class GrandLibraryWorldSystem : ModSystem
 
     public static bool TrySummonBlankNotebook(Player player)
     {
-        if (!player.active || player.dead || player.CCed || player.noItems ||
-            player.HeldItem.type != ModContent.ItemType<BlankSketchbook>())
+        if (!ShatteredFirmamentSystem.InMainWorld || !player.active || player.dead || player.ghost ||
+            player.CCed || player.noItems || player.HeldItem.type != ModContent.ItemType<BlankSketchbook>())
             return false;
         if (Main.netMode == NetmodeID.MultiplayerClient)
         {
@@ -395,19 +475,27 @@ public sealed partial class GrandLibraryWorldSystem : ModSystem
         }
 
         int type = ModContent.NPCType<BlankNotebookBoss>();
+        Point tile = player.Center.ToTileCoordinates();
+        Point spawn = new(EaselOrigin.X * 16 + 24, EaselOrigin.Y * 16 - 32);
         if (!NPC.downedGolemBoss)
             Tell(player, "Sealed");
-        else if (!HasLibrary || !VaultBounds.Contains(player.Center.ToTileCoordinates()))
+        else if (!HasLibrary && !TryShelf(player, tile, out spawn))
+            Tell(player, "Shelf");
+        else if (HasLibrary && !VaultBounds.Contains(tile))
             Tell(player, "Outside");
-        else if (player.Center.ToTileCoordinates().Y < VaultBounds.Bottom - 94)
+        else if (HasLibrary && tile.Y < VaultBounds.Bottom - 94)
             Tell(player, "FindGallery");
-        else if (NPC.AnyNPCs(type))
-            Tell(player, "Blank");
         else
         {
-            int index = NPC.NewNPC(player.GetSource_ItemUse(player.HeldItem), EaselOrigin.X * 16 + 24,
-                EaselOrigin.Y * 16 - 32, type, Target: player.whoAmI);
-            if (index < Main.maxNPCs)
+            foreach (NPC npc in Main.ActiveNPCs)
+            {
+                if (!LibraryBalance.BlocksSummon(npc.boss, npc.type, type))
+                    continue;
+                Tell(player, "Blank");
+                return false;
+            }
+            int index = NPC.NewNPC(player.GetSource_ItemUse(player.HeldItem), spawn.X, spawn.Y, type, Target: player.whoAmI);
+            if ((uint)index < Main.maxNPCs)
             {
                 Main.npc[index].netUpdate = true;
                 return true;
@@ -430,6 +518,7 @@ public sealed partial class GrandLibraryWorldSystem : ModSystem
         if (!HasLibrary || Main.netMode == NetmodeID.MultiplayerClient || ++housingTimer < 600)
             return;
         housingTimer = 0;
+        RestockCores();
         int guide = NPC.FindFirstNPC(NPCID.Guide);
         if (guide >= 0 && Main.npc[guide].homeless)
             OfferRoom(NPCID.Guide, guide, 3);
@@ -446,6 +535,8 @@ public sealed partial class GrandLibraryWorldSystem : ModSystem
         if (WorldGen.TownManager.HasRoomQuick(type))
             return false;
         Rectangle area = new(SurfaceBounds.Left + 16 * room, SurfaceBounds.Bottom - 29, 16, 9);
+        if (!SurfaceBounds.Contains(area) || !WorldGen.InWorld(area.Center.X, area.Center.Y, 5))
+            return false;
         // Respect manual reservations, including those of temporarily absent NPCs.
         for (int id = 0; id < NPCLoader.NPCCount; id++)
             if (WorldGen.TownManager.HasRoom(id, out Point position) && area.Contains(position))

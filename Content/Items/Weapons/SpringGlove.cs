@@ -19,7 +19,7 @@ public sealed class SpringGlove : ModItem
         Item.damage = 26;
         Item.knockBack = 4f;
         Item.useStyle = ItemUseStyleID.Shoot;
-        Item.useTime = Item.useAnimation = 24;
+        Item.useTime = Item.useAnimation = 22;
         Item.useLimitPerAnimation = 1;
         Item.autoReuse = Item.noUseGraphic = Item.noMelee = true;
         Item.shoot = ModContent.ProjectileType<SpringFist>();

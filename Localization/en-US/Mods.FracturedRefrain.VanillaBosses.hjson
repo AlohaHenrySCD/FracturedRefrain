@@ -1,0 +1,35 @@
+Projectiles: {
+    SlimeLanding.DisplayName: King Slime's Landing
+    GelWave.DisplayName: Gel Wave
+    BloodFang.DisplayName: Blood Fang
+    CorruptSpit.DisplayName: Corrupt Spit
+    BrainPhantom.DisplayName: Crossing Phantom
+    HoneyBubble.DisplayName: Venomous Honey Bubble
+    StaggeredStinger.DisplayName: Staggered Stinger
+    SpiralBone.DisplayName: Spiraling Bone
+    WallVolley.DisplayName: Flesh Volley
+    WallSweep.DisplayName: Focused Sweep
+    SlagWave.DisplayName: Slag Wave
+    SegmentLaser.DisplayName: Segment Volley
+    ProbeSweep.DisplayName: Probe Sweep
+    DrillRush.DisplayName: Burrowing Ambush
+    TwinSniper.DisplayName: Sniper Fan
+    FlameRush.DisplayName: Cursed Charge
+    CursedPillar.DisplayName: Cursed Flame Column
+    PrimeLaser.DisplayName: Crossing Laser
+    PrimeBlade.DisplayName: Spinning Saw
+    PetalShot.DisplayName: Petal Barrage
+    ThornBall.DisplayName: Thorn Ball
+    SpiralSpore.DisplayName: Spiral Spore
+    PlanteraBite.DisplayName: Lunging Bite
+    TempleSwing.DisplayName: Temple Hook
+    TempleColumn.DisplayName: Temple Light Pillar
+    TempleSweep.DisplayName: Temple Sweep
+    TempleQuake.DisplayName: Temple Tremor
+    ClapWave.DisplayName: Clap Shockwave
+    FrostSplit.DisplayName: Sixfold Ice Shard
+    HuntingFlame.DisplayName: Pursuing Flame
+    CrossArc.DisplayName: Crossing Arc
+    StarCross.DisplayName: Crossing Star Rays
+    DeathrayCue.DisplayName: Phantasmal Deathray Warning
+}

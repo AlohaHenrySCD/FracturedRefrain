@@ -17,6 +17,7 @@ public sealed class PrehardmodeCluesPlayer : ModPlayer
     private const string SeenKey = "PrehardmodeScenes";
     private TagCompound seen = new();
     private string world;
+    private bool bellPending;
     private bool checkedBook, sawFer, heardBell;
     private int page, entranceTicks;
     private uint? lastRead;
@@ -42,7 +43,7 @@ public sealed class PrehardmodeCluesPlayer : ModPlayer
 
     private void ResetSession()
     {
-        checkedBook = sawFer = heardBell = false;
+        checkedBook = sawFer = heardBell = bellPending = false;
         page = entranceTicks = 0;
         lastRead = null;
         world = null;
@@ -74,8 +75,28 @@ public sealed class PrehardmodeCluesPlayer : ModPlayer
         Witness(InvestigationClue.OldBookLoan);
     }
 
+    internal static bool Danger(Player player)
+    {
+        if (player.immune || player.itemAnimation > 0)
+            return true;
+        foreach (NPC npc in Main.ActiveNPCs)
+            if (!npc.friendly && (npc.boss || npc.damage > 0) &&
+                player.WithinRange(npc.Center, npc.boss ? 2400 : 460))
+                return true;
+        foreach (Projectile shot in Main.ActiveProjectiles)
+            if (shot.hostile && shot.damage > 0 && player.WithinRange(shot.Center, 560))
+                return true;
+        return false;
+    }
+
     public override void PostUpdate()
     {
+        if (bellPending && Player.whoAmI == Main.myPlayer && Main.netMode != NetmodeID.Server &&
+            ShatteredFirmamentSystem.InMainWorld && !Player.dead && !Player.ghost && !Danger(Player))
+        {
+            bellPending = false;
+            ReceiveScene(InvestigationClue.DungeonBell);
+        }
         if (!CanWitness)
         {
             entranceTicks = 0;
@@ -143,6 +164,9 @@ public sealed class PrehardmodeCluesPlayer : ModPlayer
                 if (ShimmerFer() is NPC fer)
                     Dust.NewDustPerfect(fer.Center, DustID.ShimmerSpark, Vector2.UnitY * 1.5f);
                 Main.NewText(Language.GetTextValue(prefix + "Drip"), Color.Thistle);
+                break;
+            case InvestigationClue.DungeonBell when Danger(Player) || Player.dead || Player.ghost:
+                bellPending = true;
                 break;
             case InvestigationClue.DungeonBell when FirstTime(2):
                 SoundEngine.PlaySound(new SoundStyle("FracturedRefrain/Assets/Sounds/LightsOut") { Volume = 0.55f });

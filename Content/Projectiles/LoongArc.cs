@@ -11,12 +11,14 @@ namespace FracturedRefrain.Content.Projectiles;
 
 public sealed class LoongArc : ModProjectile
 {
-    // ai[0..1] is the source point. Signed one-based target: positive magic, negative ranged.
-    private int Target => (int)System.MathF.Abs(Projectile.ai[2]) - 1;
+    // Signed one-based target. The second range is for summon (+) and generic (-) hits.
+    private int Encoded => (int)System.MathF.Abs(Projectile.ai[2]) - 1;
+    private int Target => Encoded % Main.maxNPCs;
+    private bool Bonus => Encoded >= Main.maxNPCs;
 
     private const int Lifetime = 14;
     // Stagger rifle hits so four projectiles cannot resolve in a single update.
-    private int ImpactTime => Projectile.ai[2] < 0 ? Lifetime - 2 : Lifetime;
+    private int ImpactTime => !Bonus && Projectile.ai[2] < 0 ? Lifetime - 2 : Lifetime;
     // Only the owner creates the next projectile. Other peers receive each arc via vanilla sync.
     private HashSet<int> visited;
 
@@ -57,7 +59,54 @@ public sealed class LoongArc : ModProjectile
             Fire(source, source.Center, second, damage, true);
     }
 
-    private static NPC Nearest(Projectile source, Vector2 start, float radius, HashSet<int> visited = null, int exclude = -1)
+    internal static void Splash(Projectile whip, NPC hit)
+    {
+        NPC next = Nearest(whip, hit.Center, 192f, exclude: hit.whoAmI);
+        if (next != null)
+            Projectile.NewProjectile(whip.GetSource_FromThis(), next.Center, Vector2.Zero,
+                ModContent.ProjectileType<LoongArc>(), System.Math.Max(1, whip.damage / 3), 0,
+                whip.owner, hit.Center.X, hit.Center.Y, Main.maxNPCs + next.whoAmI + 1);
+    }
+
+    // The pulse already covers its whole disk. Chain to two enemies beyond it, once each.
+    internal static void CounterChain(Projectile pulse, NPC hit, int radius)
+    {
+        var visited = new HashSet<int> { hit.whoAmI };
+        foreach (NPC npc in Main.ActiveNPCs)
+            if (Vector2.DistanceSquared(pulse.Center, npc.Hitbox.ClosestPointInRect(pulse.Center)) <= radius * radius)
+                visited.Add(npc.whoAmI);
+
+        Vector2 start = hit.Center;
+        for (int jump = 1; jump <= 2; jump++)
+        {
+            NPC next = Nearest(pulse, start, 320f, visited);
+            if (next == null)
+                break;
+            Projectile.NewProjectile(pulse.GetSource_FromThis(), next.Center, Vector2.Zero,
+                ModContent.ProjectileType<LoongArc>(), pulse.damage >> jump, 1, pulse.owner, start.X, start.Y,
+                -(Main.maxNPCs + next.whoAmI + 1));
+            visited.Add(next.whoAmI);
+            start = next.Center;
+        }
+    }
+
+    internal static void Infuse(Player player, NPC hit)
+    {
+        NPC next = Nearest(player, hit.Center, 192f, exclude: hit.whoAmI);
+        Vector2 start = hit.Center;
+        if (next == null)
+        {
+            if (!hit.CanBeChasedBy(player))
+                return;
+            next = hit;
+            start.Y -= 54;
+        }
+        Projectile.NewProjectile(player.GetSource_Misc("ThunderInfusion"), next.Center, Vector2.Zero,
+            ModContent.ProjectileType<LoongArc>(), 12, 0, player.whoAmI, start.X, start.Y,
+            -(Main.maxNPCs + next.whoAmI + 1));
+    }
+
+    private static NPC Nearest(Entity source, Vector2 start, float radius, HashSet<int> visited = null, int exclude = -1)
     {
         NPC best = null;
         float nearest = radius * radius;
@@ -91,7 +140,9 @@ public sealed class LoongArc : ModProjectile
 
     public override void AI()
     {
-        Projectile.DamageType = Projectile.ai[2] > 0 ? DamageClass.Magic : DamageClass.Ranged;
+        Projectile.DamageType = Bonus
+            ? (Projectile.ai[2] > 0 ? DamageClass.Summon : DamageClass.Generic)
+            : (Projectile.ai[2] > 0 ? DamageClass.Magic : DamageClass.Ranged);
         if (Target >= 0 && Target < Main.maxNPCs && Main.npc[Target].active)
             Projectile.Center = Main.npc[Target].Center;
 

@@ -1,35 +1,55 @@
 Stock: 原装部件
 
 Items: {
+    OverclockedGreatFurnace: {
+        DisplayName: "大熔炉 · 炽心"
+        Tooltip: "连斩和命中升温，四层起化作熔岩长鞭，甩出月牙和铁水\n右键泄热重砸，四层起沿地面连喷五柱，留下余烬"
+        Refit1: 重型剑脊 · 挥击伤害提高 30%，击退增强，攻速降低 15%
+        Refit2: 循环冷却 · 泄热时岩浆柱伤害提高 25%
+        Refit3: 拆除限温 · 温度上限升至六层，过热后继续延伸鞭梢
+    }
+    OverclockedHellBell: {
+        DisplayName: "地狱丧钟 · 焦鸣"
+        Tooltip: "双管交替，每管先打三丸再补两丸\n第二管和右键齐射追加追击前方敌人的爆裂弹芯，穿透 32 点护甲\n右键同时轰出扇形冲击波，空中可借后坐力变向"
+        Refit1: 长管 · 收窄散布，弹速提高 25%
+        Refit2: 短管 · 散布和后坐力增大，射速提高 18%
+        Refit3: 熔岩弹仓 · 每管额外射出一枚能穿透敌人的燃烧弹
+    }
+    OverclockedFurnaceBellows: {
+        DisplayName: "熔炉风箱 · 烈风"
+        Tooltip: "蓝白火流留下火种。右键吸敌并喷射高压焰流\n回收前方至多三枚自己的火种，把两束火焰卷成移动火暴\n吸气使首领和免击退敌人受到的火焰伤害提高 25%，持续 4 秒\n吹灯引发九滴熔铁暴雨"
+        Refit1: 加长风嘴 · 延长喷火和吸气的范围
+        Refit2: 双层气囊 · 吸气后从七束火焰增至九束
+        Refit3: 回火阀 · 两种用法的魔力消耗均降低 20%
+    }
+    OverclockedObsidianChandelier: {
+        DisplayName: "黑曜石吊灯 · 铸星"
+        Tooltip: "鞭抽吊灯或下方敌人震落五滴追踪铁雨\n烈风吹灯引发九滴暴雨，冷却 2 秒。每滴命中炸开熔铁星环"
+        Refit1: 细流口 · 滴落间隔缩至 15 帧，单滴伤害降低 12%
+        Refit2: 配重坠 · 加快滴落，铁水获得 10 点盔甲穿透
+        Refit3: 七枝灯架 · 风箱吹出的铁雨由五滴增至七滴
+    }
+    OverclockCore: {
+        DisplayName: "高炉超频核心"
+        Tooltip: "在地狱熔炉将地狱武器超频，保留前缀与改件"
+    }
     GreatFurnace: {
         DisplayName: 大熔炉
-        Tooltip:
-            '''
-            连续挥剑升温，第四击起剑刃软化成鞭
-            右键释放所有热量，在光标方向喷起岩浆柱
-            '''
+        Tooltip: "挥剑和命中都会升温，四层起化作熔岩长鞭并甩出锻铁回刃\n出刃前可微调准星，移动可改变回程路线，碰墙消散\n右键消耗全部热量，重砸并在光标方向喷起岩浆柱"
         Refit1: 重型剑脊 · 挥击伤害提高 30%，击退增强，攻速降低 15%
         Refit2: 循环冷却 · 泄热时岩浆柱伤害提高 25%
         Refit3: 拆除限温 · 温度上限升至六层，过热后继续延伸鞭梢
     }
     HellBell: {
         DisplayName: 地狱丧钟
-        Tooltip:
-            '''
-            双管轮流发射霰弹
-            右键两管齐发，朝脚下开火可借后坐力腾空
-            '''
+        Tooltip: "双管交替开火，每管五丸\n第二管和右键齐射追加一枚贯穿弹芯，穿透 32 点护甲\n右键朝下齐射可起跳，空中可借后坐力变向"
         Refit1: 长管 · 收窄散布，弹速提高 25%
         Refit2: 短管 · 散布和后坐力增大，射速提高 18%
         Refit3: 熔岩弹仓 · 每管额外射出一枚能穿透敌人的燃烧弹
     }
     FurnaceBellows: {
         DisplayName: 熔炉风箱
-        Tooltip:
-            '''
-            按住喷火，右键吸拢前方普通敌人后喷出扇形烈焰
-            烈焰吹中自己或队友的黑曜石吊灯会引发铁雨
-            '''
+        Tooltip: "左键连喷五次，火流亮金时蓄压完成，停火 1.5 秒后散失\n右键吸拢普通敌人后扇形喷涌\n满压时可在吸气中调整喷射方向，中央三束聚拢、加速并增伤\n烈焰吹中自己或队友的黑曜石吊灯会引发铁雨"
         Refit1: 加长风嘴 · 延长喷火和吸气的范围
         Refit2: 双层气囊 · 吸气后从七束火焰增至九束
         Refit3: 回火阀 · 两种用法的魔力消耗均降低 20%
@@ -38,7 +58,7 @@ Items: {
         DisplayName: 黑曜石吊灯
         Tooltip:
             '''
-            在空中悬挂一盏滴落铁水的哨兵灯
+            悬挂滴落铁水的哨兵灯，用鞭抽灯或下方敌人震落五滴追踪铁雨
             用熔炉风箱吹灯，铁雨便顺风洒出，每盏灯冷却 2 秒
             '''
         Refit1: 细流口 · 滴落间隔缩至 15 帧，单滴伤害降低 12%
@@ -48,11 +68,24 @@ Items: {
 }
 
 Projectiles: {
+    GaleCinder.DisplayName: 烈风火种
+    BellAction.DisplayName: 丧钟双管
+    ForgeWave.DisplayName: "熔金裂浪"
+    ForgeBurst.DisplayName: "熔铁星环"
+    DemonFlare.DisplayName: "恶魔火球"
     FurnaceEdge.DisplayName: 熔炉剑刃
+    TemperBlade.DisplayName: 锻铁回刃
     MagmaVent.DisplayName: 泄热岩浆柱
     SlagRound.DisplayName: 熔渣弹
     BellowsIntake.DisplayName: 风箱吸气
     BellowsFlame.DisplayName: 风箱烈焰
     HangingCrucible.DisplayName: 黑曜石吊灯
     MoltenIron.DisplayName: 铁水
+}
+
+Buffs: {
+    HeatSoak: {
+        DisplayName: "聚热易伤"
+        Description: "受到的火焰伤害提高 25%"
+    }
 }

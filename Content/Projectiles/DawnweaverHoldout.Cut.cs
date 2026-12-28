@@ -10,9 +10,10 @@ public sealed partial class DawnweaverHoldout
     private readonly (int Slot, int Root)[] comboTargets = new (int, int)[Capacity];
 
     // Distance to the near side of the actual hitbox, independent of target center or sprite size.
-    private static float Entry(NPC npc, Vector2 start, Vector2 direction)
+    private static float Entry(NPC npc, Vector2 start, Vector2 direction, int padding = 0)
     {
         Rectangle box = npc.Hitbox;
+        box.Inflate(padding, padding);
         Ray ray = new(new Vector3(start, 0f), new Vector3(direction, 0f));
         BoundingBox bounds = new(new Vector3(box.Left, box.Top, -1f), new Vector3(box.Right, box.Bottom, 1f));
         return ray.Intersects(bounds) ?? float.PositiveInfinity;
@@ -64,11 +65,11 @@ public sealed partial class DawnweaverHoldout
 
     private void Cut()
     {
-        if (ActionFrame == CutFrame)
+        if (Combo && ActionFrame == CutFrame)
             FreezeThread();
         bool finisher = Combo && ActionFrame == ComboFinalFrame;
         int beat = (ActionFrame - CutFrame) / ComboInterval;
-        int bladePercent = !Combo ? 350 : beat switch
+        int bladePercent = !Combo ? (ActionFrame == FirstSlashFrame ? 160 : 190) : beat switch
         {
             0 => 115,
             1 => 135,
@@ -80,7 +81,6 @@ public sealed partial class DawnweaverHoldout
         // Scale from the unrounded blade percentage. Precision adds 20%, each thread deals 60%.
         int bladeDamage = damage * bladePercent / 100;
         int precisionDamage = damage * (bladePercent * 6 / 5) / 100;
-        int stitchDamage = damage * (bladePercent * 3 / 5) / 100;
         Span<bool> swept = stackalloc bool[Main.maxNPCs];
         swept.Clear();
 
@@ -122,9 +122,13 @@ public sealed partial class DawnweaverHoldout
             DawnweaverStrike.Hit(Owner, npc, bladeDamage, melee: true);
         }
 
+        // Both twin slashes can score precision hits without cutting any thread.
+        if (!Combo)
+            return;
+        int stitchDamage = damage * (bladePercent * 3 / 5) / 100;
         for (int i = 0; i < stitchCount; i++)
             DawnweaverStrike.Hit(Owner, stitches[i].Target, stitchDamage);
-        if (Combo && !finisher)
+        if (!finisher)
             return;
 
         int returnDamage = damage * 2;
@@ -134,8 +138,6 @@ public sealed partial class DawnweaverHoldout
             DawnweaverStrike.Hit(Owner, second, returnDamage);
 
         stitchCount = 0;
-        if (!Combo)
-            Projectile.ai[2] = 0f;
         Projectile.netUpdate = true;
     }
 

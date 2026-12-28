@@ -48,17 +48,33 @@ public sealed class Witnesses : GlobalNPC
         if (Main.netMode == NetmodeID.Server || !Main.hardMode || !ShatteredFirmamentSystem.InMainWorld) return;
         Player p = Main.LocalPlayer;
         ModItem held = p.HeldItem.ModItem;
-        if (npc.ModNPC is Fer { IsRetreating: false } && !npc.IsShimmerVariant)
+        if (npc.ModNPC is Fer { IsRetreating: false })
         {
             if (held is ReaderIndex && !Expedition.Has(Record.Watch))
                 chat = Language.GetTextValue(Expedition.WatchLine);
-            else if (Expedition.Has(Record.Reader) && p.HasItem(ModContent.ItemType<BarnabyCard>()))
+            else if (Expedition.Has(Record.Reader) && ExpeditionRules.ShowCard(Expedition.CardReactionSeen,
+                held is BarnabyCard or ReaderIndex, Expedition.Carries<BarnabyCard>(p)))
+            {
                 chat = Language.GetTextValue(Expedition.Prefix + "Fer");
+                Expedition.CardReactionSeen = true;
+            }
         }
-        if ((npc.ModNPC is LibraryArchivistNPC || npc.type == NPCID.Guide && !HasLibrary) &&
-            held is ReaderIndex or UnfinishedPortrait or OldAdmission or SignedBall or BarnabyCard)
+        if (npc.ModNPC is LibraryArchivistNPC && IsReaderClue(held))
             chat = Language.GetTextValue(Expedition.Prefix + Expedition.ReaderHint(p));
-        if (npc.type == NPCID.Guide && held is SurveyLens or WorkOrder or RepairProbe or SkyOptic)
+    }
+
+    private static bool IsReaderClue(ModItem held) =>
+        held is ReaderIndex or UnfinishedPortrait or OldAdmission or SignedBall or BarnabyCard;
+
+    // Resolve the held item before the Guide appends his investigation aside.
+    internal static void ApplyGuideHint(ref string chat)
+    {
+        if (!Main.hardMode || !ShatteredFirmamentSystem.InMainWorld) return;
+        Player p = Main.LocalPlayer;
+        ModItem held = p.HeldItem.ModItem;
+        if (!HasLibrary && IsReaderClue(held))
+            chat = Language.GetTextValue(Expedition.Prefix + Expedition.ReaderHint(p));
+        else if (held is SurveyLens or WorkOrder or RepairProbe or SkyOptic)
             chat = Language.GetTextValue(Expedition.Prefix + Expedition.RepairHint(p));
     }
 }
@@ -77,13 +93,41 @@ internal static class TicketPuzzle
     internal static byte Rotation { get; private set; }
     internal static int Stamp => (int)((uint)Main.worldID % 4);
     internal static void Reset() => Rotation = 0;
-    internal static void Turn() => Rotation = (byte)((Rotation + 1) % 4);
+    internal static void Turn(bool reverse = false) => Rotation = (byte)((Rotation + (reverse ? 3 : 1)) % 4);
 }
 
 public sealed partial class Expedition
 {
     internal const string WatchLine = "Mods.FracturedRefrain.NPCs.Fer.Dialogue.PostWallOfFlesh_2";
     private int watchDelay;
+
+    internal static bool Carries<T>(Player player) where T : ModItem
+    {
+        if (player.HeldItem.ModItem is T || player.HasItem(ModContent.ItemType<T>())) return true;
+        for (int slot = 3; slot < 10; slot++)
+            if (player.IsItemSlotUnlockedAndUsable(slot) && player.armor[slot].ModItem is T) return true;
+        return false;
+    }
+
+    // Check the authoritative inventory, including old characters and delayed pickup sync.
+    public override void PostUpdatePlayers()
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient || !Main.hardMode || !ShatteredFirmamentSystem.InMainWorld) return;
+        foreach (Player p in Main.ActivePlayers)
+        {
+            if (Main.netMode == NetmodeID.Server && !Connected(p.whoAmI)) continue;
+            if (!Has(Record.Ticket) && Has(Record.Captain) && p.HasItem(ModContent.ItemType<OldAdmission>()))
+            {
+                Mark(Record.Ticket);
+                Tell(p, "TicketSeen");
+            }
+            if (!Has(Record.Needle) && Has(Record.Order) && p.HasItem(ModContent.ItemType<Foundry.OldNeedle>()))
+            {
+                Mark(Record.Needle);
+                Tell(p, "NeedleSeen");
+            }
+        }
+    }
 
     // GetChat can run before vanilla sends the talkNPC change. Wait for the line to be on screen.
     public override void UpdateUI(GameTime gameTime)
@@ -132,7 +176,7 @@ public sealed partial class Expedition
             if (!player.HasItem(ModContent.ItemType<SkyOptic>())) Tell(player, "CopyOptic");
             return;
         }
-        if (!Has(Record.Reader) || !player.HasItem(ModContent.ItemType<BarnabyCard>()))
+        if (!Has(Record.Reader) || !Carries<BarnabyCard>(player))
         {
             Tell(player, "Loose");
             return;
@@ -153,7 +197,7 @@ public sealed partial class Expedition
         if (Has(Record.Patch)) return "MendedCloth";
         if (!p.HasItem(ModContent.ItemType<SkyOptic>())) return "CopyOptic";
         if (!Has(Record.Reader)) return "Loose";
-        return p.HasItem(ModContent.ItemType<BarnabyCard>()) ? "Focus" : "CopyCard";
+        return Carries<BarnabyCard>(p) ? "Focus" : "CopyCard";
     }
 
     private static bool CanReadPortrait => Has(Record.Notebook) || !HasLibrary || DownedBlankNotebook;
@@ -167,7 +211,7 @@ public sealed partial class Expedition
     internal static string ReaderHint(Player p)
     {
         if (Has(Record.Reader))
-            return p.HasItem(ModContent.ItemType<BarnabyCard>()) ? "ShowFer" : "CopyCard";
+            return Carries<BarnabyCard>(p) ? "ShowFer" : "CopyCard";
         if (!Has(Record.Archive)) return HasLibrary ? "Start" : "NoLibrary";
         if (!Has(Record.Message))
         {
@@ -202,8 +246,17 @@ public sealed partial class Expedition
             if (x != 0 || y != 0 || data >= Main.maxNPCs || player.talkNPC != data) return;
             NPC npc = Main.npc[data];
             if (npc.active && npc.life > 0 && npc.ModNPC is Fer { IsRetreating: false } &&
-                !npc.IsShimmerVariant && player.Distance(npc.Center) <= 144)
+                player.Distance(npc.Center) <= 144)
                 Mark(Record.Watch);
+            return;
+        }
+        if (action == ExpeditionAction.Survey && data == 1)
+        {
+            if (!InReach(player, x, y)) return;
+            Tile relay = Main.tile[x, y];
+            if (!relay.HasTile || relay.TileType != ModContent.TileType<SurveyRelay>()) return;
+            SurveyRelay.Power(x, y);
+            Tell(player, !AtSeam(x, y) ? "Misplaced" : Has(Record.Seam) ? "Powered" : RepairHint(player));
             return;
         }
         if (action == ExpeditionAction.Overlay ? data >= 4 : data != 0) return;
@@ -231,7 +284,7 @@ public sealed partial class Expedition
         }
         if (!InReach(player, x, y)) { Tell(player, "Reach"); return; }
         Tile tile = Main.tile[x, y];
-        if (!tile.HasTile) { Tell(player, "Reach"); return; }
+        if (!tile.HasTile && action != ExpeditionAction.Card) { Tell(player, "Reach"); return; }
         int type = tile.TileType;
         if (action == ExpeditionAction.Archives)
         {
@@ -258,16 +311,17 @@ public sealed partial class Expedition
                 return;
             }
             Mark(Record.Ticket | Record.Message);
-            Tell(player, HasOriginalShelf() ? "Message" : "Moved");
+            bool intact = HasOriginalShelf();
+            Tell(player, intact ? "Message" : "Moved");
+            if (intact) Tell(player, "Behind");
             return;
         }
         if (action != ExpeditionAction.Card || !Has(Record.Message)) return;
         bool original = HasOriginalShelf();
+        Rectangle entrance = new(BookshelfOrigin.X - 3, BookshelfOrigin.Y - 1, 10, 13);
         bool correct = original
-            ? type == ModContent.TileType<SlidingBookshelfTile>() && BookshelfOpen &&
-                new Rectangle(BookshelfOrigin.X, BookshelfOrigin.Y, 4, 5).Contains(x,y) &&
-                player.Center.Y >= (BookshelfOrigin.Y + 5) * 16
-            : IsReadingShelf(type);
+            ? BookshelfOpen && entrance.Contains(x, y) && entrance.Contains(player.Center.ToTileCoordinates())
+            : tile.HasTile && IsReadingShelf(type);
         if (!correct) { Tell(player, original ? "Behind" : "LostShelf"); return; }
         Mark(Record.Reader);
         Tell(player, "Borrower");

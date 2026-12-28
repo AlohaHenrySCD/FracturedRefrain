@@ -19,6 +19,7 @@ public abstract class NotebookSketch : ModNPC
     protected BlankNotebookBoss Book => (uint)NPC.ai[0] < Main.maxNPCs &&
         Main.npc[(int)NPC.ai[0]] is { active: true, ModNPC: BlankNotebookBoss book } &&
         book.EncounterId == EncounterId && book.Fighting ? book : null;
+    protected const float CombatSpeed = 1.15f;
     private int spawnAge;
     protected float DrawIn => Pencil.Unit(spawnAge / 22f);
     protected float Pop => Pencil.EaseOutBack(DrawIn);
@@ -29,7 +30,8 @@ public abstract class NotebookSketch : ModNPC
     protected virtual float Rotation => 0;
     protected bool Empowered => !Left && Book is { Bold: true };
     protected int Time => Book?.Tick ?? 0;
-    protected int Clock => Empowered ? Time * 13 / 10 : Time;
+    protected float AttackTime => Empowered ? Time * 13 / 10f : Time;
+    protected int Clock => (int)AttackTime;
 
     public override void SetStaticDefaults()
     {
@@ -52,7 +54,7 @@ public abstract class NotebookSketch : ModNPC
 
     internal void Bind(BlankNotebookBoss book)
     {
-        NPC.realLife = book.NPC.whoAmI;
+        NPC.realLife = (uint)book.NPC.whoAmI < Main.maxNPCs ? book.NPC.whoAmI : -1;
         EncounterId = book.EncounterId;
         NPC.lifeMax = book.NPC.lifeMax;
         NPC.life = book.NPC.life;
@@ -83,13 +85,13 @@ public abstract class NotebookSketch : ModNPC
         Sequence = reader.ReadInt32();
         From = reader.ReadVector2();
         To = reader.ReadVector2();
-        NPC.realLife = (int)NPC.ai[0];
+        NPC.realLife = NPC.ai[0] >= 0 && NPC.ai[0] < Main.maxNPCs ? (int)NPC.ai[0] : -1;
     }
 
     public override bool CheckActive() => false;
     public override bool? DrawHealthBar(byte hbPosition, ref float scale, ref Vector2 position) => false;
     public override bool CanHitPlayer(Player target, ref int cooldownSlot) =>
-        Book is { } book && book.AttackSeq == Sequence && Charging && BlankNotebookBoss.Present(target);
+        Book is { } book && book.AttackSeq == Sequence && Charging && book.CanStrike(target);
 
     public sealed override void AI()
     {
@@ -109,7 +111,7 @@ public abstract class NotebookSketch : ModNPC
         if (Main.netMode != NetmodeID.Server && spawnAge < 22)
             spawnAge = spawnAge == 0 && book.Tick >= 22 ? 22 : spawnAge + 1;
         NPC.dontTakeDamage = false;
-        NPC.realLife = book.NPC.whoAmI;
+        NPC.realLife = (uint)book.NPC.whoAmI < Main.maxNPCs ? book.NPC.whoAmI : -1;
         NPC.life = book.NPC.life;
         NPC.lifeMax = book.NPC.lifeMax;
         NPC.target = book.NPC.target;
@@ -121,7 +123,7 @@ public abstract class NotebookSketch : ModNPC
     protected virtual void MoveSketch(BlankNotebookBoss book, Player player)
     {
         Vector2 rest = book.NPC.Center + new Vector2(Left ? -290 : 290, 60 * MathF.Sin(Time * .045f));
-        NPC.Center = Vector2.Lerp(NPC.Center, rest, .065f);
+        NPC.Center = Vector2.Lerp(NPC.Center, rest, .065f * CombatSpeed);
         NPC.spriteDirection = player.Center.X < NPC.Center.X ? -1 : 1;
     }
 
@@ -169,7 +171,10 @@ public abstract class ChargingSketch : NotebookSketch
     protected abstract int Count { get; }
     private int Part => (int)NPC.ai[1];
     private int Local => Clock - Part * Interval;
-    protected override bool Charging => Dashing && Local >= Warning && Local < Interval - 4;
+    // Preserve the locked line and beat. Fractional time keeps bold lunges from skipping two steps at once.
+    private float Progress => (AttackTime - Part * Interval - Warning)
+        * CombatSpeed / (Interval - Warning - 4);
+    protected override bool Charging => Dashing && Local >= Warning && Progress < 1;
 
     protected void Lock(Player player, int part)
     {
@@ -190,7 +195,7 @@ public abstract class ChargingSketch : NotebookSketch
         if (Main.netMode != NetmodeID.MultiplayerClient && Clock / Interval > Part)
             Lock(player, Clock / Interval);
         NPC.spriteDirection = To.X < From.X ? -1 : 1;
-        NPC.Center = Vector2.Lerp(From, To, MathHelper.Clamp((Local - Warning) / (float)(Interval - Warning - 4), 0, 1));
+        NPC.Center = Vector2.Lerp(From, To, MathHelper.Clamp(Progress, 0, 1));
     }
 
     protected override void Details(BlankNotebookBoss book)

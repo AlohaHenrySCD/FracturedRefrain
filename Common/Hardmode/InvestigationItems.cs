@@ -124,7 +124,9 @@ public sealed class SurveyRelay : UnpaddedTile
         TileObjectData.addTile(Type);
         AddMapEntry(Color.Gold, CreateMapEntryName());
     }
-    public override void HitWire(int i, int j)
+    public override void HitWire(int i, int j) => Power(i, j);
+
+    internal static void Power(int i, int j)
     {
         if (Main.netMode != NetmodeID.MultiplayerClient && Expedition.Has(Record.Engineer | Record.West | Record.East)
             && Expedition.AtSeam(i, j))
@@ -134,8 +136,7 @@ public sealed class SurveyRelay : UnpaddedTile
     public override bool RightClick(int i, int j)
     {
         if (Main.netMode != NetmodeID.Server)
-            Expedition.Tell(Main.LocalPlayer, !Expedition.AtSeam(i,j) ? "Misplaced" :
-                Expedition.Has(Record.Seam) ? "Powered" : "Power");
+            Expedition.Request(ExpeditionAction.Survey, 1, i, j);
         return true;
     }
 }

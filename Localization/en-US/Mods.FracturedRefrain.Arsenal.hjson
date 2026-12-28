@@ -1,51 +1,51 @@
 Items: {
     TideChapter: {
         DisplayName: "Tidal Chapter"
-        Tooltip: "Chain three waves for double damage on the third. Right-click to parry for 0.25 seconds and summon a whale on success. 2 second cooldown"
+        Tooltip: "Each slash sends a wave toward a foe near the cursor. The third wave sweeps back for another hit\nRight-click to parry for 0.3s with a 1.5s cooldown. A successful parry calls a breaching whale\nParry in the first 0.1s to slide and ready a heavy slash with a stronger return for 0.9s"
     }
     LeviathanHarpoon: {
         DisplayName: "Leviathan Harpoon"
-        Tooltip: "Fire three harpoons that tug enemies in. Hooking a boss pulls you towards it"
+        Tooltip: "Pierce and pin enemies with up to 3 harpoons for 10s\nRight-click to reel in small foes or swing around heavy ones and erupt in geysers. Steer with left or right"
     }
     PolarFuneral: {
         DisplayName: "Polar Funeral"
-        Tooltip: "Three converging forks. The central fork raises an iceberg on impact"
+        Tooltip: "Three icy waves converge at the cursor, calling a whale on impact or convergence\nThe whale breaches and crashes down, raising a ridge of ice that bursts into homing shards"
     }
     TwinSpirits: {
         DisplayName: "Twin Sea Spirits"
-        Tooltip: "Two fish crisscross their prey. Requires two minion slots"
+        Tooltip: "Alternately summon azure and golden spirits for 1 slot each\nPaired spirits unleash a tidal vortex every third crossing"
     }
     UniversalRoar: {
         DisplayName: "Universal Roar"
-        Tooltip: "Split into five blades around the cursor, then reassemble for a returning slash"
+        Tooltip: "Five blades cross paths and return as a single greatsword\nHold right-click as they join to drive the greatsword toward the cursor instead"
     }
     SiegeBreaker: {
         DisplayName: "Siegebreaker"
-        Tooltip: "Dash towards the cursor while unmounted. Recoil from an explosive hammer strike"
+        Tooltip: "The hammer steers toward a foe near the cursor. Blue jets spin it back into your hand for a second hit\nOn foot, hold right-click to steer, release to brake or fully charge to slam down\nOn bouncing off a foe, right-click again within 0.6s to pursue once. 2.5s cooldown"
     }
     ReverseEngineering: {
         DisplayName: "Reverse Engineering"
-        Tooltip: "Convert bullets to rivets. Right-click to recall them early and pierce enemies on the way back"
+        Tooltip: "Right-click to detonate and recall rivets, cycling between rivet gun, railgun and twin drones\nRecall at least 10 for +25% firing speed for 3s. Switching items resets to rivets"
     }
     MaxwellBox: {
         DisplayName: "Maxwell's Box"
-        Tooltip: "Left-click for a positive pole, right-click for a negative pole. Current flows between them for up to 4 seconds"
+        Tooltip: "Left-click to alternate poles and detonate after two pairs. Positive pulls small foes, negative repels them\nRight-click to place a negative pole or trigger a connected pole early"
     }
     WarFactory: {
         DisplayName: "War Factory"
-        Tooltip: "Each minion slot upgrades one shared mech. Up to three guns, with homing rounds at four slots"
+        Tooltip: "Each slot upgrades the twin guns. Two drones at 3 slots, furnace rays and homing shells at 5"
     }
     ThousandFolio: {
         DisplayName: "A Thousand Echoes"
-        Tooltip: "Leave six cuts within 4 seconds to replay their return strokes in order"
+        Tooltip: "Direct hits with the blade deal 30% damage. Flying slashes deal full damage\nSwing six times in 4s to bookmark your positions\nThe sixth swing turns the page. Six echoes slash in sequence at your final aim point"
     }
     PerspectiveLaw: {
         DisplayName: "Law of Perspective"
-        Tooltip: "Each arrow splits into five that cross at the cursor. Deal 60% more damage near the vanishing point"
+        Tooltip: "Split each arrow into five that meet at the cursor and fan out\nConverge at least three on an enemy to trigger a piercing collapse"
     }
     Redaction: {
         DisplayName: "Redaction"
-        Tooltip: "Mark three corners to close the outline. Repeatedly strike enemies on the edges and inside"
+        Tooltip: "Hold left-click and move the cursor to cut through enemies in red ink\nReturn to a previous point or cross a stroke to tear open the enclosed area"
     }
     PaperDragonslayer: {
         DisplayName: "Dragonslayer"
@@ -53,78 +53,51 @@ Items: {
     }
     AncientSwarm: {
         DisplayName: "Ancient Swarm"
-        Tooltip: "Summon an ancient queen that dashes twice before releasing her swarm"
+        Tooltip: "Summons a diving golden queen per slot\nWhip an enemy to command a volley of stingers, stacking venom and armor penetration up to 5 times"
     }
     CornerSun: {
         DisplayName: "Sun Around the Corner"
-        Tooltip: "Right-click to place a prism. Fire through it to bend three rays towards the cursor"
+        Tooltip: "Right-click to place up to two prisms for 12s\nHold left-click to route sunlight through them in order. Move the cursor to focus the three rays"
     }
     ThousandEyes: {
         DisplayName: "Thousand-Eyed Hunter"
-        Tooltip: "One arrow locks onto up to five targets near the cursor. Adds a straight shot against a lone foe"
+        Tooltip: "One arrow fires five shots. Keep shooting to open three golden eyes that snipe in sequence\nEvery third volley focuses near the cursor. Its central arrow bursts into a piercing ring on hit"
     }
     DungeonRequiem: {
         DisplayName: "Requiem"
-        Tooltip: "Twelve bone pipes charge briefly, then play in unison towards the cursor"
-    }
-    Silhouette: {
-        DisplayName: "Silhouette"
-        Tooltip: "Cut off an enemy's shadow. Strike the shadow with another blade to wound its owner"
-    }
-    RunawayProjector: {
-        DisplayName: "Runaway Projector"
-        Tooltip: "Place a sentry that shoots three frames, then plays them backwards"
-    }
-    LanternParade: {
-        DisplayName: "Lantern Parade"
-        Tooltip: "Mark enemies with lanterns for 4 seconds. Your minions ignite them on hit, scorching nearby foes"
-    }
-    HeadlessBequest: {
-        DisplayName: "The Horseman's Bequest"
-        Tooltip: "Charge horizontally while unmounted. Leave pumpkins that launch at nearby enemies"
-    }
-    SkatingStarter: {
-        DisplayName: "Skating Starter Pistol"
-        Tooltip: "Each bullet becomes three skaters that trace a widening and shrinking ring around the cursor"
-    }
-    AbsoluteZero: {
-        DisplayName: "Absolute Zero"
-        Tooltip: "Five converging forks. The central fork raises an iceberg that calls in five more from outside"
+        Tooltip: "Play three beats to build from four pipes of soul fire to eight with bone lances and twelve in a piercing blast\nRight-click within 0.7s of the third beat to fire twelve homing voices and restart the phrase"
     }
 }
 
 Projectiles: {
     GearBlade.DisplayName: "Gear Blade"
+    JetHammer.DisplayName: "Rocket Hammer"
+    MachineWave.DisplayName: "Industrial Shockwave"
     CavalryRush.DisplayName: "Charge"
     HammerBlast.DisplayName: "Hammer Blast"
-    PumpkinShade.DisplayName: "Pumpkin Shade"
+    GunAssembly.DisplayName: "Gun Assembly"
+    RailSlug.DisplayName: "Rail Slug"
     Rivet.DisplayName: "Reclaimed Rivet"
     MagneticPole.DisplayName: "Magnetic Pole"
     CornerLens.DisplayName: "Sun Prism"
     Sunbeam.DisplayName: "Bent Sunbeam"
     WatchingArrow.DisplayName: "Watching Arrow"
-    OrganPipe.DisplayName: "Bone Pipe"
-    IceSkater.DisplayName: "Skating Round"
+    OrganPipe.DisplayName: "Phantom Note"
+    TidalVortex.DisplayName: Tidal Vortex
     TwinFish.DisplayName: "Twin Sea Spirits"
     WarMachine.DisplayName: "War Machine"
+    FactoryRay.DisplayName: "Furnace Ray"
     FactoryShell.DisplayName: "Factory Shell"
-    AncientQueen.DisplayName: "Ancient Queen"
-    AncientBee.DisplayName: "Ancient Worker"
+    ExpeditionArray.DisplayName: "Eyes and Pipes"
+    AncientQueen.DisplayName: "Ancient Golden Queen"
+    AncientBee.DisplayName: "Golden Stinger"
     FolioCut.DisplayName: "Page Cut"
     FolioReplay.DisplayName: "Replayed Cut"
     VanishingArrow.DisplayName: "Vanishing Arrow"
     EditPoint.DisplayName: "Pen Point"
     EditRegion.DisplayName: "Redaction"
-    FilmCut.DisplayName: "Shadow Cutter"
-    FilmShadow.DisplayName: "Silhouette"
-    ShadowWound.DisplayName: "Shadow Wound"
-    FilmProjector.DisplayName: "Projector"
-    FilmFrame.DisplayName: "Rewinding Film"
     DragonWhip.DisplayName: "Dragonslayer Whip"
     PaperDragon.DisplayName: "Paper Dragon"
-    LanternWhip.DisplayName: "Lantern Whip"
-    ParadeLight.DisplayName: "Parade Lantern"
-    LanternFlame.DisplayName: "Lantern Flame"
     TidalWave.DisplayName: "Tidal Wave"
     TideGuard.DisplayName: "Tidal Guard"
     ReelingHarpoon.DisplayName: "Reeling Harpoon"

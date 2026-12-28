@@ -9,7 +9,7 @@ namespace FracturedRefrain.Content.Items.Weapons;
 
 public sealed class TruantChalk : ModItem
 {
-    internal const int ShotInterval = 27;
+    internal const int ShotInterval = 22;
 
     public override void SetStaticDefaults()
     {
@@ -26,21 +26,50 @@ public sealed class TruantChalk : ModItem
         Item.useStyle = ItemUseStyleID.Shoot;
         Item.useTime = Item.useAnimation = ShotInterval;
         Item.useLimitPerAnimation = 1;
-        Item.channel = true;
+        Item.autoReuse = true;
         Item.noMelee = true;
         Item.shoot = ModContent.ProjectileType<ChalkStroke>();
-        Item.shootSpeed = ChalkStroke.Speed;
+        Item.shootSpeed = 1f;
         Item.rare = ItemRarityID.White;
         Item.value = Item.sellPrice(copper: 40);
     }
 
+    private Vector2 first, second;
+    private int count;
+    private ulong lastStroke;
+
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position,
         Vector2 velocity, int type, int damage, float knockback)
     {
-        // Item use has already paid for the entire stroke, even with exactly 5 mana left.
-        if (Main.myPlayer == player.whoAmI)
-            Projectile.NewProjectile(source, player.Center, Vector2.Zero, type, damage, knockback, player.whoAmI);
-
+        Vector2 origin = player.MountedCenter;
+        Vector2 delta = Main.MouseWorld - origin;
+        Vector2 direction = delta.SafeNormalize(velocity.SafeNormalize(Vector2.UnitX));
+        float length = MathHelper.Clamp(delta.Length(), 12, 480);
+        float reach = 0;
+        while (reach < length)
+        {
+            float next = System.Math.Min(reach + 6, length);
+            if (!Collision.CanHitLine(origin + direction * reach, 1, 1, origin + direction * next, 1, 1))
+                break;
+            reach = next;
+        }
+        Vector2 end = origin + direction * reach;
+        Projectile.NewProjectile(source, origin, Vector2.Zero, type, damage, knockback, player.whoAmI,
+            end.X, end.Y);
+        if (Main.GameUpdateCount - lastStroke > 150 || count > 0 && Vector2.DistanceSquared(first, end) > 1100 * 1100
+            || count == 2 && Vector2.DistanceSquared(second, end) > 1100 * 1100)
+            count = 0;
+        lastStroke = Main.GameUpdateCount;
+        if (++count == 1)
+            first = end;
+        else if (count == 2)
+            second = end;
+        else
+        {
+            count = 0;
+            Projectile.NewProjectile(source, end, second - end, type, damage, knockback,
+                player.whoAmI, first.X, first.Y, 1);
+        }
         return false;
     }
 

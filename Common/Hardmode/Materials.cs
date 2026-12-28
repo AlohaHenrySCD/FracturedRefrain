@@ -53,7 +53,7 @@ public sealed class InfernalSteel : WorkshopMaterial
     public override void AddRecipes()
     {
         foreach (int bar in new[] { ItemID.TitaniumBar, ItemID.AdamantiteBar })
-            CreateRecipe(3).AddIngredient(bar).AddIngredient(ItemID.HellstoneBar, 2)
+            CreateRecipe(3).AddIngredient(bar).AddIngredient(ItemID.HellstoneBar)
                 .AddIngredient<LivingMagma>().AddTile(TileID.Hellforge)
                 .AddCondition(Condition.DownedMechBossAny).Register();
     }

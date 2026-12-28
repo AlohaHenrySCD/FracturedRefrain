@@ -7,18 +7,28 @@ namespace FracturedRefrain.Content.Projectiles.BlankNotebook;
 
 public sealed class PapalotlSpearProj : NotebookShot
 {
-    protected override int Lifetime => Book is { Bold: true } ? 102 : 136;
+    private NotebookFlight Flight => new(Windup, Book is { Bold: true } ? 60 : 94);
+    protected override int Lifetime => Flight.Lifetime;
     private float Angle => Aim.ToRotation() + Age * .21f;
     private Vector2 Path(float t) => Start + Aim * (1230 * MathF.Sin(t * MathHelper.Pi)) +
         new Vector2(-Aim.Y, Aim.X) * (84 * MathF.Sin(t * MathHelper.TwoPi));
 
-    protected override void Step() =>
-        Projectile.Center = Path(Pencil.Unit((Age - Windup) / (Lifetime - Windup - 10f)));
+    private Vector2 Position(float age) => Path(Pencil.Unit(Flight.Travel(age) / Flight.Steps));
+    protected override void Step() => Projectile.Center = Position(Age);
 
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
-        Vector2 v = Angle.ToRotationVector2() * 55;
-        return Pencil.Touches(targetHitbox, Projectile.Center - v, Projectile.Center + v, 19);
+        // A bold spear can travel 78 px and rotate .21 rad per tick. Sample the full
+        // shaft every ~15 px, deriving previous poses from the path even on late join.
+        for (int i = 0; i < (Age == Windup ? 1 : 6); i++)
+        {
+            float offset = i / 6f;
+            Vector2 center = Position(Age - offset);
+            Vector2 v = (Angle - offset * .21f).ToRotationVector2() * 55;
+            if (Pencil.Touches(targetHitbox, center - v, center + v, 19))
+                return true;
+        }
+        return false;
     }
 
     protected override void Draw()

@@ -16,6 +16,8 @@ public sealed partial class WardrobePlayer
 
     public override void DrawPlayer(Camera camera)
     {
+        if (Owner && !Player.dead && returnTicks > 0 && Has(Trinket.FrameThirteen))
+            Main.PlayerRenderer.DrawPlayer(camera, Player, returnPoint, 0, Vector2.Zero, .55f);
         if (Main.netMode != NetmodeID.Server && Set == Suit.Art && !Player.dead)
             Main.PlayerRenderer.DrawPlayer(camera, Player, Player.position + InkOffset,
                 Player.fullRotation, Player.fullRotationOrigin, .45f);
@@ -76,49 +78,61 @@ public sealed partial class WardrobePlayer
 
     internal bool HasPearl(int index) => index < pearls;
 
-    public override void OnHitNPCWithItem(Item item, NPC target, NPC.HitInfo hit, int damageDone) =>
-        Attack(target, damageDone, false);
+    public override void OnHitNPCWithItem(Item item, NPC target, NPC.HitInfo hit, int damageDone)
+    {
+        MaskHit(target, hit, damageDone, item.DamageType, null);
+        FoundryHit(target, hit, damageDone, item.CountsAsClass(DamageClass.Melee), Eligible(item));
+        if (Owner && !target.friendly && !target.CountsAsACritter && Set == Suit.Heavy &&
+            item.CountsAsClass(DamageClass.Melee) && damageDone > 0)
+            AddPressure(false);
+        Attack(target, damageDone);
+    }
 
     public override void OnHitNPCWithProj(Projectile proj, NPC target, NPC.HitInfo hit, int damageDone)
     {
+        if (proj.owner == Player.whoAmI && proj.friendly && !proj.hostile && proj.ModProjectile is not MaskStrike)
+            MaskHit(target, hit, damageDone, proj.DamageType, proj);
         if (proj.owner == Player.whoAmI && proj.friendly && !proj.hostile &&
-            proj.ModProjectile is not (WardrobeBolt or ParasiticBud))
-            Attack(target, damageDone, true);
+            proj.ModProjectile is not (ForgeArms.ForgeBurst or DemonFlare))
+            FoundryHit(target, hit, damageDone, proj.CountsAsClass(DamageClass.Melee),
+                proj.GetGlobalProjectile<QuenchSource>().Eligible);
+        if (Owner && proj.owner == Player.whoAmI && proj.friendly && !proj.hostile && damageDone > 0 &&
+            !target.friendly && !target.CountsAsACritter && proj.ModProjectile is not Arsenal.MachineWave)
+        {
+            if (Set == Suit.Heavy && proj.CountsAsClass(DamageClass.Melee)) AddPressure(false);
+            if (Set == Suit.Magnet && proj.CountsAsClass(DamageClass.Ranged) && !Arsenal.MachineRules.Charged(charge) &&
+                Arsenal.MachineRules.Charged(++charge))
+            {
+                surge = 180;
+                Notify("RailReady");
+            }
+        }
+        if (Owner && Set == Suit.Siren && damageDone > 0 && proj.owner == Player.whoAmI &&
+            proj.friendly && !proj.hostile && proj.TryGetGlobalProjectile(out SirenWhip whip) && !whip.Spent &&
+            CoastRules.Spend(ref pearls))
+        {
+            whip.Spent = true;
+            int damage = (int)Player.GetTotalDamage(DamageClass.Summon).ApplyTo(110);
+            Projectile.NewProjectile(proj.GetSource_FromThis(), target.Center, Vector2.Zero,
+                ModContent.ProjectileType<SirenPulse>(), damage, 3, Player.whoAmI);
+        }
+        if (proj.owner == Player.whoAmI && proj.friendly && !proj.hostile &&
+            proj.ModProjectile is not (WardrobeBolt or ParasiticBud or SirenPulse or ForgeArms.ForgeBurst or DemonFlare))
+            Attack(target, damageDone, proj);
     }
 
-    private void Attack(NPC target, int damage, bool ranged)
+    private void Attack(NPC target, int damage, Projectile source = null)
     {
         if (!Owner || Player.dead || hitDelay > 0 || damage <= 0 || !target.CanBeChasedBy() ||
             !target.WithinRange(Player.Center, 1400))
             return;
         switch (Set)
         {
-            case Suit.Kiln when furnace > 0:
-                target.AddBuff(BuffID.OnFire3, 240);
-                break;
-            case Suit.Magnet when ranged:
-                hitDelay = 12;
-                if (++charge >= 3)
-                {
-                    charge = 0;
-                    Volley(target, Shot.Arc, 95, 2);
-                }
-                break;
-            case Suit.Wake when souls < 3:
-                hitDelay = 60;
-                if (++souls == 3 && Variant == 0)
-                {
-                    souls = 0;
-                    Volley(target, Shot.Soul, 195, 3);
-                }
-                break;
+            case Suit.Wake:
+            case Suit.Sun:
             case Suit.Grove:
-                hitDelay = 30;
-                int type = ModContent.ProjectileType<ParasiticBud>();
-                if (Player.ownedProjectileCounts[type] >= 3)
-                    break;
-                Projectile.NewProjectile(Player.GetSource_Misc("Symbiosis"), target.Center, Vector2.Zero, type,
-                    38, 0, Player.whoAmI, target.whoAmI, target.type);
+                if (!target.friendly && !target.CountsAsACritter && source?.ModProjectile is not ExplorationEffect)
+                    ExplorationHit(target, source);
                 break;
             case Suit.Art:
                 hitDelay = 24;
@@ -186,32 +200,6 @@ public sealed class OrbitingPearl : WardrobeProjectile
     }
 }
 
-public sealed class ParasiticBud : WardrobeProjectile
-{
-    public override void SetDefaults()
-    {
-        base.SetDefaults();
-        Projectile.timeLeft = 300;
-        Projectile.penetrate = -1;
-    }
-
-    public override bool? CanHitNPC(NPC target) => target.whoAmI == (int)Projectile.ai[0] ? null : false;
-
-    public override void AI()
-    {
-        int slot = (int)Projectile.ai[0];
-        if ((uint)slot >= Main.maxNPCs || !Main.npc[slot].CanBeChasedBy() ||
-            Main.npc[slot].type != (int)Projectile.ai[1] || !Main.npc[slot].WithinRange(Wearer.Center, 1400) ||
-            (Main.myPlayer == Projectile.owner && Wearer.GetModPlayer<WardrobePlayer>().Set != Suit.Grove))
-        {
-            Projectile.Kill();
-            return;
-        }
-        Projectile.Center = Main.npc[slot].Center;
-        Projectile.rotation += .08f;
-    }
-}
-
 public sealed class WardrobeBolt : WardrobeProjectile
 {
     private Shot Kind => (Shot)Projectile.ai[1];
@@ -267,5 +255,87 @@ public sealed class WardrobeBolt : WardrobeProjectile
             target.AddBuff(BuffID.Frostburn2, 180);
         if (Kind == Shot.Molten)
             target.AddBuff(BuffID.OnFire3, 180);
+    }
+}
+
+// A single swing can hit many segments. Projectile slots may be reused on the next swing.
+public sealed class SirenWhip : GlobalProjectile
+{
+    public override bool InstancePerEntity => true;
+    public override bool AppliesToEntity(Projectile entity, bool lateInstantiation) =>
+        lateInstantiation && ProjectileID.Sets.IsAWhip[entity.type];
+    internal bool Spent;
+}
+
+// The pulse carries the frenzy clock through normal projectile synchronization.
+public sealed class SirenPulse : WardrobeProjectile
+{
+    public override string Texture => "FracturedRefrain/Common/Hardmode/Wardrobe/OrbitingPearl";
+    public override void SetDefaults()
+    {
+        base.SetDefaults();
+        Projectile.DamageType = DamageClass.Summon;
+        Projectile.penetrate = -1;
+        Projectile.localNPCHitCooldown = -1;
+        Projectile.netImportant = true;
+        Projectile.timeLeft = 240;
+    }
+
+    public override bool? CanDamage() => Projectile.ai[0] < 13 ? null : false;
+    public override void AI()
+    {
+        int age = (int)++Projectile.ai[0];
+        Projectile.timeLeft = Math.Min(Projectile.timeLeft, 241 - age);
+        if (age <= 12)
+            Projectile.Resize(age * 15, age * 15);
+        else
+            Projectile.hide = true;
+    }
+
+    public override bool PreDraw(ref Color lightColor)
+    {
+        if (Main.netMode != NetmodeID.Server)
+            WeaponLight.Ring(Projectile.Center, Projectile.width, Color.Aquamarine, 1 - Projectile.ai[0] / 14);
+        return false;
+    }
+}
+
+public sealed class SirenFrenzy : ModSystem
+{
+    private readonly System.Collections.Generic.List<(Projectile Shot, int Id, int Updates, int Added)> boosted = new();
+
+    public override void OnWorldUnload() => boosted.Clear();
+
+    // Three extra AI steps per twenty ticks, preserving the minion's native update rate.
+    public override void PreUpdateProjectiles()
+    {
+        int pulse = ModContent.ProjectileType<SirenPulse>();
+        Span<int> ages = stackalloc int[Main.maxPlayers];
+        ages.Fill(-1);
+        bool any = false;
+        foreach (Projectile wave in Main.ActiveProjectiles)
+        {
+            if (wave.type != pulse || wave.owner >= Main.maxPlayers) continue;
+            // Overlapping pulses refresh the effect without stacking it.
+            ages[wave.owner] = Math.Max(ages[wave.owner], (int)wave.ai[0]);
+            any = true;
+        }
+        if (!any) return;
+        foreach (Projectile p in Main.ActiveProjectiles)
+        {
+            if (!p.minion || p.owner >= Main.maxPlayers || ages[p.owner] < 0) continue;
+            int added = CoastRules.ExtraSteps(ages[p.owner] % 20, p.MaxUpdates);
+            if (added == 0) continue;
+            boosted.Add((p, p.identity, p.extraUpdates, added));
+            p.extraUpdates += added;
+        }
+    }
+
+    public override void PostUpdateProjectiles()
+    {
+        foreach (var (p, id, updates, added) in boosted)
+            if (p.active && p.identity == id && p.extraUpdates == updates + added)
+                p.extraUpdates = updates;
+        boosted.Clear();
     }
 }

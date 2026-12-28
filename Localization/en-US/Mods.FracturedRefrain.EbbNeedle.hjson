@@ -1,0 +1,16 @@
+Items: {
+    EbbNeedle: {
+        DisplayName: Ebb Needle
+        Tooltip:
+            '''
+            Tap to stab in a fan up to 24 tiles away or hold left click for rapid thrusts toward the cursor
+            Hit an enemy beyond 10 tiles to strike again on the way back and light the brass marks
+            Click again while the marks glow to slide backward until you hit a wall
+            You can still take damage during the slide
+            '''
+    }
+}
+
+Projectiles: {
+    EbbNeedleThrust.DisplayName: Ebb Needle
+}

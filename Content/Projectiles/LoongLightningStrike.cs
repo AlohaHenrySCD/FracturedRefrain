@@ -1,4 +1,5 @@
 using System;
+using FracturedRefrain.Common.Visuals;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -37,24 +38,12 @@ public sealed class LoongLightningStrike : ModProjectile
         if (Main.netMode == NetmodeID.Server)
             return;
 
-        if (Age <= Warning)
-        {
-            Vector2 ray = (Age * 2.4f).ToRotationVector2();
-            Dust.NewDustPerfect(Projectile.Center + ray * 55, DustID.Electric, -ray * 5).noGravity = true;
-            return;
-        }
         if (Age != Warning + 1)
             return;
 
         SoundEngine.PlaySound(SoundID.Thunder, Projectile.Center);
         for (int i = -12; i <= 12; i++)
-        {
-            Vector2 p = Projectile.Center + new Vector2(0, i * 32);
-            Dust.NewDustPerfect(Projectile.Center, DustID.Electric,
-                (i * 2.4f).ToRotationVector2() * (6 + i % 5)).noGravity = true;
-            Lighting.AddLight(p, 0.9f, 1f, 1f);
-            Dust.NewDustPerfect(p, DustID.Electric, new Vector2(i % 5, -2)).noGravity = true;
-        }
+            Lighting.AddLight(Projectile.Center + new Vector2(0, i * 32), 0.9f, 1f, 1f);
     }
 
     public override bool PreDraw(ref Color lightColor)
@@ -62,63 +51,103 @@ public sealed class LoongLightningStrike : ModProjectile
         if (Main.netMode == NetmodeID.Server)
             return false;
 
-        Vector2 center = Projectile.Center - Main.screenPosition;
-        Rectangle pixelRect = new(0, 0, 1, 1);
-        void Line(Vector2 a, Vector2 b, float width, Color color)
+        // Use the same integer rectangle as player collision, including fractional spawn positions.
+        Rectangle bounds = Projectile.Hitbox;
+        Vector2 top = new Vector2(bounds.Center.X, bounds.Top) - Main.screenPosition;
+        float radius = bounds.Width * 0.5f;
+        float seed = (Projectile.identity & 255) * 2.4f;
+        Texture2D mist = TextureAssets.Projectile[Type].Value;
+        if (Age > End)
         {
-            Vector2 d = b - a;
-            Main.EntitySpriteDraw(TextureAssets.MagicPixel.Value, center + a, pixelRect, color, d.ToRotation(),
-                new Vector2(0, 0.5f), new Vector2(d.Length() + 1, width), SpriteEffects.None);
+            DrawMist(mist, top, radius, bounds.Height, seed, Age - End);
+            return false;
         }
 
-        Texture2D glow = TextureAssets.Projectile[Type].Value;
-        void Halo(Vector2 p, float width, float height, Color color) =>
-            Main.EntitySpriteDraw(glow, center + p, null, color, 0, glow.Size() / 2,
-                new Vector2(width, height) / glow.Size(), SpriteEffects.None);
+        // Omit the tapered ends so neither the long edges nor the joints wink out.
+        // The projectile's own soft texture keeps the warning visible during asset loading.
+        if (!ModVfxAssets.TryGet(ModVfxAssets.EnergyBeam, out Texture2D beam))
+            beam = mist;
+        Rectangle strip = new(beam.Width / 8, beam.Height / 4, beam.Width * 3 / 4, beam.Height / 2);
+        Vector2 origin = new(0, strip.Height * 0.5f);
+        void Stroke(Vector2 start, float angle, float length, float width, Color color) =>
+            Main.EntitySpriteDraw(beam, start, strip, color, angle, origin,
+                new Vector2(length / strip.Width, width / strip.Height), SpriteEffects.None);
 
-        Color cyan = new(95, 222, 255, 0);
-        Color gold = new(255, 224, 130, 0);
-        Color whiteAdd = new(230, 248, 255, 0);
-        if (Age <= Warning)
+        Color ink = new(8, 25, 46, 222);
+        Color ice = new(125, 225, 255, 0);
+        bool warning = Age <= Warning;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vector2 edge = top + new Vector2(side * (radius - 2), 0);
+            Stroke(edge, MathHelper.PiOver2, bounds.Height, 4, ink);
+            Stroke(edge, MathHelper.PiOver2, bounds.Height, 2, ice * (warning ? 0.72f : 0.96f));
+        }
+
+        if (warning)
         {
             float charge = Age / (float)Warning;
-            float fade = MathF.Min(1f, Age / 12f);
-            float pulse = 0.78f + 0.22f * MathF.Sin(Age * 0.45f);
-            // Crisp additive vertical telegraph beam instead of stacked oval blobs.
-            Line(new(0, -1200), new(0, 1200), (34 - charge * 20), cyan * (0.16f * fade * pulse));
-            Line(new(0, -1200), new(0, 1200), (10 - charge * 5), cyan * (0.34f * fade * pulse));
-            Line(new(0, -1200), new(0, 1200), 1.5f + charge * 2.5f, gold * (0.45f + charge * 0.5f) * fade);
-            // Subtle additive glow at the upper storm cloud origin.
-            Halo(new(0, -520), 150, 90, cyan * (0.32f * fade * (0.5f + 0.5f * charge)));
-            Halo(new(0, -520), 64, 48, whiteAdd * (0.45f * charge));
+            float pinch = MathHelper.SmoothStep(0, 1, (Age - (Warning - 12)) / 12f);
+            float width = 4.5f - 2.5f * pinch;
+            Stroke(top, MathHelper.PiOver2, bounds.Height, width + 4, ink);
+            Stroke(top, MathHelper.PiOver2, bounds.Height, width, new Color(255, 198, 82, 0) * (0.62f + 0.38f * charge));
+            if (ModVfxAssets.TryGet(ModVfxAssets.MeteorStreak, out Texture2D rain))
+                DrawRain(rain, top, radius, bounds.Height, seed, charge);
+            return false;
         }
-        else
+
+        // The entire column is live on the first tick. Only the extra glint travels downward.
+        int flash = Age - Warning - 1;
+        float phase = seed + flash / 3 * 1.73f;
+        Vector2 last = top;
+        const int segments = 60;
+        for (int i = 1; i <= segments; i++)
         {
-            float alpha = Math.Min(1, (Lifetime - Age) / 12f);
-            float phase = Age / 3 + Projectile.identity * 0.73f;
-            Vector2 last = new(0, -1200);
-            for (int y = -1170; y <= 1200; y += 30)
-            {
-                Vector2 next = new(12 * MathF.Sin(y * 0.7f + phase) + 4 * MathF.Sin(y + phase), y);
-                Line(last, next, 32, cyan * (0.24f * alpha));
-                Line(last, next, 13, cyan * (0.52f * alpha));
-                Line(last, next, 6, gold * (0.85f * alpha));
-                Line(last, next, 3.2f, whiteAdd * alpha);
-                if (y is -300 or -150 or 30)
-                {
-                    Vector2 branch = next;
-                    int side = y == -150 ? -1 : 1;
-                    for (int j = 1; j <= 7; j++)
-                    {
-                        Vector2 fork = next + new Vector2(side * (j * 10 + 9 * MathF.Sin(phase + j * 2)), j * 14);
-                        Line(branch, fork, 4 - j * 0.45f, whiteAdd * (alpha * (1 - j * 0.09f)));
-                        branch = fork;
-                    }
-                }
-                last = next;
-            }
-            Halo(new(0, -520), 180, 100, cyan * (0.45f * alpha));
+            float offset = i == 1 || i >= segments - 1 ? 0 :
+                5 * MathF.Sin(i * 2.31f + phase) + 3 * MathF.Sin(i * 1.17f - phase);
+            Vector2 next = top + new Vector2(offset, i * bounds.Height / (float)segments);
+            Vector2 delta = next - last;
+            float angle = delta.ToRotation();
+            float length = delta.Length() + (i == segments ? 0 : 1);
+            float glint = MathF.Max(0, 1 - MathF.Abs(i - (flash + 1) * 5) / 9);
+            Stroke(last, angle, length, 20, new Color(10, 65, 102, 174));
+            Stroke(last, angle, length, 11 + 4 * glint, new Color(35, 171, 208, 0) * (0.65f + 0.35f * glint));
+            Stroke(last, angle, length, 4 + 3 * glint, new Color(200, 243, 255, 0) * (0.82f + 0.18f * glint));
+            last = next;
         }
         return false;
+    }
+
+    private void DrawRain(Texture2D rain, Vector2 top, float radius, int height, float seed, float charge)
+    {
+        // The bright end is on the right of the texture. Turn it upward, inside the fixed edges.
+        for (int i = 0; i < 32; i++)
+        {
+            int side = i % 2 == 0 ? -1 : 1;
+            float drift = MathF.Sin(seed + i * 4.6f);
+            float length = 84 + 32 * drift;
+            float rise = Age * (5 + 1.5f * drift + 6 * charge);
+            float y = (i * height / 32f + seed + height - rise) % height;
+            float fade = Math.Clamp(MathF.Min(y, height - y) / length * 2 - 1, 0, 1);
+            if (fade <= 0)
+                continue;
+            float x = MathHelper.Lerp(radius - 7 + 1.6f * drift, 3, charge * charge);
+            Vector2 center = top + new Vector2(side * x, y);
+            Main.EntitySpriteDraw(rain, center, null, new Color(110, 218, 255, 0) * (0.76f * fade),
+                -MathHelper.PiOver2, rain.Size() / 2, new Vector2(length, 8 - 4 * charge) / rain.Size(), SpriteEffects.None);
+        }
+    }
+
+    private static void DrawMist(Texture2D mist, Vector2 top, float radius, int height, float seed, int elapsed)
+    {
+        float fade = 1 - (elapsed - 1f) / (Lifetime - End);
+        for (int i = 0; i < 18; i++)
+        {
+            float wave = MathF.Sin(i * 4.1f + seed);
+            float x = 4 * MathF.Sin(i * 1.7f + seed + elapsed * 0.13f);
+            float y = (i + 0.5f) * height / 18 + 14 * wave - elapsed;
+            Vector2 size = new(2 * (radius - 5) - elapsed, 58 + 20 * wave);
+            Main.EntitySpriteDraw(mist, top + new Vector2(x, y), null,
+                new Color(78, 154, 183, 130) * (fade * 0.48f), 0, mist.Size() / 2, size / mist.Size(), SpriteEffects.None);
+        }
     }
 }

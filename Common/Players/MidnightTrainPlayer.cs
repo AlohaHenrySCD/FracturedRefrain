@@ -94,6 +94,9 @@ public sealed class MidnightTrainPlayer : ModPlayer
     {
         if (Main.netMode == NetmodeID.Server || Player.whoAmI != Main.myPlayer || !HasTicket)
             return;
+        var ui = ModContent.GetInstance<MidnightTrainSystem>();
+        if (ui.CapturesUse)
+            Player.controlUseItem = false;
         if (!Main.mouseRight)
             inspecting = false;
         if (inspecting)
@@ -104,10 +107,9 @@ public sealed class MidnightTrainPlayer : ModPlayer
         if (!Player.mount.Cart || Player.velocity.LengthSquared() > 0.01f || Player.mouseInterface ||
             !ShatteredFirmamentSystem.InMainWorld)
             return;
-        if (Vector2.DistanceSquared(Main.MouseWorld, Player.Center) > 52 * 52)
+        if (Vector2.DistanceSquared(Main.MouseWorld, Player.Center) > 64 * 64)
             return;
 
-        var ui = ModContent.GetInstance<MidnightTrainSystem>();
         if (ui.HoverCart(Player, Main.mouseRight && Player.controlUseTile && Player.releaseUseTile))
         {
             inspecting = true;

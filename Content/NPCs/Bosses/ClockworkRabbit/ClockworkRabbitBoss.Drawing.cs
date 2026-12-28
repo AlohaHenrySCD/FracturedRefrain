@@ -17,8 +17,51 @@ public sealed partial class ClockworkRabbitBoss
     private static readonly Color Brass = new(255, 204, 86);
     private static readonly Color Ice = new(111, 243, 255);
 
+    public override void HitEffect(NPC.HitInfo hit)
+    {
+        if (Main.netMode == NetmodeID.Server)
+            return;
+        if (NPC.life <= 0 && Fighting)
+        {
+            // Two broken springs unwind from the coat, away from the loot.
+            for (int side = -1; side <= 1; side += 2)
+            for (int i = 0; i < 12; i++)
+            {
+                Vector2 thread = new(side * (18 + i * 2), -8 + 14 * MathF.Sin(i * 0.55f));
+                Dust.NewDustPerfect(NPC.Center + thread, i % 3 == 0 ? DustID.Iron : DustID.Copper,
+                    new Vector2(side * (1 + i * 0.35f), -5 + i * 0.42f), Scale: 1.5f);
+            }
+            return;
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            Vector2 spoke = (MathHelper.TwoPi * i / 3).ToRotationVector2();
+            Dust.NewDustPerfect(NPC.Center + spoke * 24, i % 2 == 0 ? DustID.Copper : DustID.Iron,
+                spoke * 2, Scale: 1.4f).noGravity = true;
+        }
+    }
+
+    private bool seenBeat, playedOverload, opening;
+
     private void PlayCues()
     {
+        // Arrive can last several client ticks while waiting for the anchored first route.
+        if (State == Beat.Arrive)
+            return;
+        if (!seenBeat)
+        {
+            opening = State == Beat.WindUp && Step == 1 && Time <= 2 && !overloaded;
+            playedOverload = overloaded;
+            seenBeat = true;
+        }
+        if (State != Beat.WindUp || Step != 1 || Time >= 20)
+            opening = false;
+        if (overloaded && !playedOverload)
+        {
+            playedOverload = true;
+            SoundEngine.PlaySound(SoundID.Item37, NPC.Center);
+            CombatText.NewText(NPC.Hitbox, Ice, Mod.GetLocalization("ClockworkRabbit.Overload").Value);
+        }
         if (State == Beat.WindUp && (Time == 1 || Time == WarnTime - 12))
             SoundEngine.PlaySound(SoundID.MenuTick with
             {
@@ -34,12 +77,12 @@ public sealed partial class ClockworkRabbitBoss
     private enum Pose { Watch, Crouch, Leap, Startled }
 
     private static Asset<Texture2D> gentleman, windingKey;
-    private static readonly Vector2 Origin = new(96, 174);
+    private static readonly Vector2 Origin = new(112, 206);
 
     private void LoadCostume()
     {
         gentleman = ModContent.Request<Texture2D>(Texture + "_Gentleman");
-        windingKey = ModContent.Request<Texture2D>(Texture + "_Key");
+        windingKey = ModContent.Request<Texture2D>(ModContent.GetInstance<RabbitSpring>().Texture);
     }
 
     public override void Unload() => gentleman = windingKey = null;
@@ -49,7 +92,7 @@ public sealed partial class ClockworkRabbitBoss
         Beat.WindUp when Time >= WarnTime - 12 => Pose.Crouch,
         Beat.Move => Pose.Leap,
         Beat.ChaseKey when Time >= ChaseDelay =>
-            (Time - ChaseDelay) % HopTime is < 4 or >= HopTime - 4 ? Pose.Crouch : Pose.Leap,
+            HopTick < 4 || HopTick >= HopFlight - 4 ? Pose.Crouch : Pose.Leap,
         Beat.Stalled when StallActive => Pose.Startled,
         _ => Pose.Watch
     };
@@ -66,12 +109,22 @@ public sealed partial class ClockworkRabbitBoss
         ? MathHelper.Lerp(-0.08f, 0.08f, Rewinding ? 1 - progress : progress)
         : 0.05f * MathF.Sin(progress * MathHelper.Pi);
 
+    // Arrest the swing at the far end for six ticks. Run back through the
+    // vertical before the first reverse preview. This never moves his feet.
+    private static float Pendulum(int tick) =>
+        MathHelper.SmoothStep(0, 1, Math.Clamp(tick / 8f, 0, 1))
+        - 1.72f * MathHelper.SmoothStep(0, 1, Math.Clamp((tick - 14) / 10f, 0, 1));
+
     private float Lean => State switch
     {
         Beat.Move => StrideAngle(Math.Min(Time / (float)MoveTime, 1)),
+        Beat.Volley when overloaded => Pendulum(Time) * 0.105f,
+        Beat.WindUp when opening => -0.12f * (1 - MathHelper.SmoothStep(0, 1, Time / 20f)) + 0.045f * Time / WarnTime,
+        Beat.WindUp when Step == -4 => -0.076f * Math.Max(0, 1 - Time / 8f) + 0.045f * Time / WarnTime,
         Beat.WindUp => 0.045f * Time / WarnTime,
-        Beat.ChaseKey when Time >= ChaseDelay => 0.1f * ((Time - ChaseDelay) % HopTime / (float)HopTime - 0.5f),
-        Beat.Stalled => -0.08f * MathF.Exp(-Time / 16f) * MathF.Sin(Time * 0.45f),
+        Beat.ChaseKey when Time >= ChaseDelay => 0.1f * (HopProgress - 0.5f),
+        Beat.Stalled => -0.09f * MathHelper.SmoothStep(0, 1, Math.Min(Time / 5f, 1)) *
+            Math.Min(1, Math.Max(0, (StallTime - Time) / 12f)),
         _ => 0.015f * MathF.Sin(Time * 0.13f)
     };
 
@@ -85,50 +138,123 @@ public sealed partial class ClockworkRabbitBoss
         if (State == Beat.Leave)
             tint *= MathHelper.Clamp(1 - Time / 90f, 0, 1);
 
-        float progress = Time / (float)WarnTime;
-        if (State == Beat.WindUp && Rewinding)
-            DrawRabbit(batch, PositionAt(progress) + FootOffset - screenPos,
-                Pose.Leap, StrideAngle(progress), Ice * 0.52f);
+        float progress = Math.Min(1f, Time / (float)WarnTime);
+        if (!NPC.IsABestiaryIconDummy)
+            DrawMechanism(batch, feet);
+        if (Rewinding && (State == Beat.WindUp || State == Beat.Move && Time < MoveTime))
+            DrawRewind(batch, screenPos);
 
-        if (State == Beat.ChaseKey)
+        if (Chasing)
         {
-            float u = Math.Min(1f, Time / 48f);
-            Vector2 start = path[0] + FootOffset + KeyOffset(Pose.Watch, FacesRight);
-            Vector2 pos = Vector2.SmoothStep(start, key, u) - screenPos;
-            pos.Y -= 640 * u * (1 - u);
-            DrawKey(batch, pos, KeyAngle + u * MathHelper.TwoPi, Color.White, 1);
+            Vector2 previous = path[0] - screenPos;
+            for (int i = 1; i <= 36; i++)
+            {
+                float t = i / 36f;
+                Vector2 next = ChasePosition(t) - screenPos;
+                if (i % 2 != 0)
+                    Stroke(batch, previous, next, Brass, 2);
+                previous = next;
+            }
         }
-
         DrawRabbit(batch, feet, CurrentPose, Lean, tint);
+        if (Chasing)
+            DrawFlyingSpring(batch, screenPos);
+        if (StallActive && Time < 24)
+            DrawSpringRecoil(batch, screenPos);
         // Keep the arrows visible even when a short or vertical route overlaps the coat.
         if (State == Beat.WindUp)
             DrawWarning(batch, screenPos, progress);
         if (State == Beat.WindUp || State == Beat.Move && Time < MoveTime)
             DrawLanding(batch, PositionAt(1) - screenPos);
         if (StallActive)
-            DrawClock(batch, feet - Vector2.UnitY * 210, Time / (float)StallTime);
+            DrawClock(batch, feet - Vector2.UnitY * 240);
         if (State == Beat.Volley)
         {
             Texture2D button = TextureAssets.Projectile[ModContent.ProjectileType<Projectiles.RabbitButton>()].Value;
-            for (int i = 0; i < 5 - Time / 18; i++)
-                batch.Draw(button, feet + new Vector2((i - 2) * 16, -186), null,
+            for (int i = 0; i < 5 - Time * 5 / VolleyTime; i++)
+                batch.Draw(button, feet + new Vector2((i - 2) * 16, -216), null,
                     Color.White, 0, button.Size() / 2, 0.72f, SpriteEffects.None, 0);
         }
         return false;
+    }
+
+    private void DrawMechanism(SpriteBatch batch, Vector2 feet)
+    {
+        // Keep the light behind the upper body, clear of the foot markers and the real key.
+        if (State is Beat.ChaseKey or Beat.Leave or Beat.Arrive || State == Beat.Stalled && !StallActive)
+            return;
+        float sign = FacesRight ? 1 : -1;
+        Vector2 shoulder = feet + new Vector2(-36 * sign, -114);
+        if (ModVfxAssets.TryGet(ModVfxAssets.BloomCircle, out Texture2D glow))
+        {
+            float charge = State == Beat.WindUp ? Math.Min(1, Time / (float)WarnTime) : 0;
+            Color hue = overloaded ? new(86, 190, 255, 0) : new(255, 155, 54, 0);
+            hue = Color.Lerp(hue, new Color(118, 220, 255, 0), charge);
+            // A dim, slower backlight behind the coat, clipped to the encounter.
+            Vector2 parallax = (new Vector2(Main.screenWidth, Main.screenHeight) * 0.5f - shoulder) * 0.12f;
+            batch.Draw(glow, shoulder + parallax, null, hue * (0.19f + charge * 0.19f), Lean, glow.Size() / 2,
+                new Vector2(322, 228) / glow.Size(), SpriteEffects.None, 0);
+        }
+
+        RabbitWatchBrush brush = new(batch, TextureAssets.Npc[Type].Value);
+        if (State == Beat.Volley && overloaded)
+        {
+            // A short bob of light by the winding key. The previous samples catch
+            // up to it during the hold, then trail in the opposite direction.
+            Vector2 Bob(int tick) => shoulder + new Vector2(-39 * sign, -67) +
+                Vector2.UnitY.RotatedBy(sign * (0.25f + Pendulum(tick) * 0.66f)) * 93;
+            float fade = Math.Clamp((VolleyTime - Time) / 5f, 0, 1);
+            for (int i = 0; i < 3; i++)
+                brush.Trail(Bob(Time - 2 * i - 2), Bob(Time - 2 * i), 22,
+                    new Color(102, 224, 255, 0) * (fade * (0.92f - i * 0.27f)));
+            brush.Flash(Bob(Time), 0, Time is >= 8 and <= 14 ? 58 : 38,
+                (Time > 14 ? CopperGlow : new Color(130, 243, 255, 0)) * fade);
+        }
+        if (opening || (State == Beat.Move && Time < 8))
+        {
+            float fade = opening ? 1 - Time / 20f : 1 - Time / 8f;
+            Vector2 kick = opening ? new(-sign * 45, -74) : PositionAt(0) - PositionAt(0.12f);
+            Vector2 tip = shoulder - Vector2.UnitX * (24 * sign);
+            Color spark = opening ? new Color(143, 234, 255, 0) : CopperGlow;
+            brush.Trail(tip + kick * 1.6f, tip, 32, spark * fade);
+            brush.Flash(tip, Lean, 66, spark * fade);
+        }
+    }
+
+    private void DrawRewind(SpriteBatch batch, Vector2 screen)
+    {
+        // Sample the locked route so a skipped frame or a new spectator gets
+        // the same silhouettes, even on a nearly vertical return leap.
+        bool preview = State == Beat.WindUp;
+        int duration = preview ? WarnTime : MoveTime;
+        float progress = Math.Min(1f, Time / (float)duration);
+        Vector2 lead = PositionAt(progress);
+        for (int i = 2; i >= 1; i--)
+        {
+            float t = progress - 3f * i / duration;
+            if (t < 0)
+                continue;
+            Vector2 echo = PositionAt(t);
+            float separation = Math.Min(1, Vector2.Distance(echo, lead) / 42);
+            Color tint = new Color(108, 177, 197) * ((i == 1 ? 0.19f : 0.09f) * separation);
+            DrawRabbit(batch, echo + FootOffset - screen, Pose.Leap, StrideAngle(t), tint);
+        }
+        if (preview)
+            DrawRabbit(batch, lead + FootOffset - screen, Pose.Leap, StrideAngle(progress),
+                new Color(135, 222, 235) * 0.46f);
     }
 
     private float KeyAngle => FacesRight ? -1.06f : 1.06f;
 
     private static Vector2 KeyOffset(Pose pose, bool right)
     {
-        // Seat the shaft two pixels inside the coat, then offset to the centre of the key.
-        Vector2 socket = pose switch
+        // Key centre relative to the feet in each left-facing frame.
+        Vector2 offset = pose switch
         {
-            Pose.Crouch => new(16, -74),
-            Pose.Leap => new(24, -86),
-            _ => new(20, -90)
+            Pose.Crouch => new(38, -98),
+            Pose.Leap => new(47, -112),
+            _ => new(42, -117)
         };
-        Vector2 offset = socket + new Vector2(16, -9);
         return right ? new(-offset.X, offset.Y) : offset;
     }
 
@@ -137,13 +263,14 @@ public sealed partial class ClockworkRabbitBoss
         bool right = FacesRight;
         if (!right)
             angle = -angle;
-        float scale = NPC.IsABestiaryIconDummy ? 0.4f : 1f;
+        float scale = NPC.IsABestiaryIconDummy ? 0.34f : 1f;
         if (NPC.IsABestiaryIconDummy)
             feet.Y -= Height * (1 - scale) / 2;
         if (State is not Beat.ChaseKey and not Beat.Stalled)
         {
             Vector2 offset = KeyOffset(pose, right);
-            DrawKey(batch, feet + offset.RotatedBy(angle) * scale, KeyAngle + angle, tint, scale);
+            float winding = State == Beat.Volley && overloaded ? Pendulum(Time) * (right ? 0.46f : -0.46f) : 0;
+            DrawKey(batch, feet + offset.RotatedBy(angle) * scale, KeyAngle + angle + winding, tint, scale * 1.18f);
         }
 
         SpriteEffects flip = right ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
@@ -154,13 +281,13 @@ public sealed partial class ClockworkRabbitBoss
         {
             // Brighten the face of the watch already in his paw on the second tick.
             float flash = (WarnTime - Time) / 12f;
-            Vector2 offset = new(-46, -52);
-            Vector2 crop = Origin + offset - new Vector2(7);
-            Rectangle dial = new((int)crop.X, frame.Y + (int)crop.Y, 14, 14);
+            Vector2 offset = new(-54, -61);
+            Vector2 crop = Origin + offset - new Vector2(8);
+            Rectangle dial = new((int)crop.X, frame.Y + (int)crop.Y, 16, 16);
             if (right)
                 offset.X = -offset.X;
             Vector2 center = feet + offset.RotatedBy(angle) * scale;
-            batch.Draw(sheet, center, dial, new Color(255, 225, 156, 0) * flash, angle, new Vector2(7), scale, flip, 0);
+            batch.Draw(sheet, center, dial, new Color(255, 225, 156, 0) * flash, angle, new Vector2(8), scale, flip, 0);
             Glint(batch, center, Rewinding ? Ice : Brass, (18 + 34 * flash) * scale, flash);
         }
     }
@@ -171,13 +298,15 @@ public sealed partial class ClockworkRabbitBoss
         batch.Draw(texture, pos, null, tint, angle, texture.Size() / 2, 1.5f * scale, SpriteEffects.None, 0);
     }
 
-    private void DrawClock(SpriteBatch batch, Vector2 pos, float elapsed)
+    private void DrawClock(SpriteBatch batch, Vector2 pos)
     {
         Texture2D dial = TextureAssets.Npc[Type].Value;
         batch.Draw(dial, pos, null, Color.White, 0, dial.Size() / 2, 1.4f, SpriteEffects.None, 0);
         pos.Y += 4; // The winding crown sits above the face.
-        Vector2 hand = -Vector2.UnitY.RotatedBy(elapsed * MathHelper.TwoPi) * 15;
-        Color needle = elapsed < 2f / 3f ? Brass : Color.Crimson;
+        // Catch on the crown for six ticks, then recover the lost ticks by frame twelve.
+        float ticks = Time < 12 ? Math.Max(0, (Time - 6) * 2) : Time;
+        Vector2 hand = -Vector2.UnitY.RotatedBy(ticks / StallTime * MathHelper.TwoPi) * 15;
+        Color needle = Time < StallTime - 60 ? Brass : Color.Crimson;
         Stroke(batch, pos, pos + hand, needle, 3);
         Glint(batch, pos + hand, needle, 24, 0.75f);
     }
@@ -254,13 +383,13 @@ public sealed partial class ClockworkRabbitBoss
         }
     }
 
-    private static void Stroke(SpriteBatch batch, Vector2 from, Vector2 to, Color color, float width)
+    private void Stroke(SpriteBatch batch, Vector2 from, Vector2 to, Color color, float width)
     {
         Vector2 v = to - from;
-        Texture2D pixel = TextureAssets.MagicPixel.Value;
-        batch.Draw(pixel, from, new Rectangle(0, 0, 1, 1), Ink, v.ToRotation(), new Vector2(0, 0.5f),
-            new Vector2(v.Length(), width + 3), SpriteEffects.None, 0);
-        batch.Draw(pixel, from, new Rectangle(0, 0, 1, 1), color, v.ToRotation(), new Vector2(0, 0.5f),
-            new Vector2(v.Length(), width), SpriteEffects.None, 0);
+        RabbitWatchBrush brush = new(batch, TextureAssets.Npc[Type].Value);
+        float angle = v.ToRotation();
+        float length = v.Length();
+        brush.Band(from, angle, length, width + 3, Ink);
+        brush.Band(from, angle, length, width, color);
     }
 }

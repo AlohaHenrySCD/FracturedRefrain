@@ -1,5 +1,6 @@
 using System;
 using FracturedRefrain.Common.BlankNotebook;
+using FracturedRefrain.Common.Projectiles;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -14,7 +15,7 @@ public sealed class XolotlInkBlotProj : NotebookShot
     private float Spread => .22f + .78f * Pencil.EaseOutBack((Age - Windup) / 14f);
     protected override void Step()
     {
-        float t = Pencil.Unit(Age / (float)Windup);
+        float t = Pencil.Unit(Age * BossPace.Speed / Windup);
         Projectile.Center = Start + Aim * t - Vector2.UnitY * (570 * t * (1 - t));
         if (Age == Windup)
             Scraps(Projectile.Center, 8, 5);

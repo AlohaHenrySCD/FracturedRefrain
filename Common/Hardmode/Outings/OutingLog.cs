@@ -23,17 +23,18 @@ public sealed class OutingLog : ModSystem
     internal static Condition Stamp(int index) => new(Language.GetText(Prefix + "Gate" + index),
         () => Main.hardMode && Has(index) && ShatteredFirmamentSystem.InMainWorld);
 
-    internal static bool Unlock(int index)
+    internal static void AwardTier(int tier)
     {
         if (Main.netMode == NetmodeID.MultiplayerClient || !Main.hardMode ||
-            !ShatteredFirmamentSystem.InMainWorld || (uint)index >= 6 || Has(index))
-            return false;
-        stamps |= (byte)(1 << index);
+            !ShatteredFirmamentSystem.InMainWorld) return;
+        int added = OutingStamps.Pair(tier) & ~stamps;
+        if (added == 0) return;
+        stamps |= (byte)added;
         if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.WorldData);
         else refresh = true;
-        Announce("Award" + index);
+        for (int index = 0; index < 6; index++)
+            if ((added & (1 << index)) != 0) Announce("Award" + index);
         if (Has(6)) Announce("Complete");
-        return true;
     }
 
     private static void Announce(string key)
@@ -55,7 +56,7 @@ public sealed class OutingLog : ModSystem
         if (stamps != 0) tag[SaveKey] = stamps;
     }
 
-    public override void LoadWorldData(TagCompound tag) => stamps = (byte)(tag.GetByte(SaveKey) & All);
+    public override void LoadWorldData(TagCompound tag) => stamps = OutingStamps.Restore(tag.GetByte(SaveKey));
     public override void NetSend(BinaryWriter writer) => writer.Write(stamps);
 
     public override void NetReceive(BinaryReader reader)

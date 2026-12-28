@@ -20,6 +20,13 @@ public sealed class WindturnRudderPlayer : ModPlayer
 
         Player.runAcceleration *= 1.35f;
         if (fallSpeed > 0f)
+        {
             Player.runSlowdown *= 1.45f;
+            if (Player.controlDown && !Player.controlJump && fallSpeed < Player.maxFallSpeed)
+                Player.velocity.Y += Player.gravDir * System.MathF.Min(.18f, Player.maxFallSpeed - fallSpeed);
+        }
+        else if (Player.controlJump && Player.wingsLogic > 0 && fallSpeed > -6f &&
+                 SkyMotion.Flying(Player.wingTime, Player.wingTimeMax, Player.empressBrooch, Player.jump))
+            Player.velocity.Y -= Player.gravDir * System.MathF.Min(.10f, 6f + fallSpeed);
     }
 }
