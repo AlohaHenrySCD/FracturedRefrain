@@ -86,6 +86,12 @@ public sealed class GlitchAltarSystem : ModSystem
         OnBossSpawned = null;
     }
 
+    internal static void ResetSite()
+    {
+        recorded = AltarBuilt = false;
+        savedCenter = AltarCenter = default;
+    }
+
     public override void ClearWorld()
     {
         ownsData = recorded = AltarBuilt = DownedGlitchKing = false;

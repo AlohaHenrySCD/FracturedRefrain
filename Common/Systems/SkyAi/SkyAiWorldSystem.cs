@@ -62,6 +62,13 @@ public sealed class SkyAiWorldSystem : ModSystem
         Array.Clear(Centers);
     }
 
+    internal static void ResetSites()
+    {
+        built = usable = 0;
+        layoutVersion = 1;
+        Array.Clear(Centers);
+    }
+
     public static bool TryGetCenter(SkyAiKind kind, out Point center)
     {
         center = default;

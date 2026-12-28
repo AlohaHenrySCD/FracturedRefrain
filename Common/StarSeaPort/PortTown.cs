@@ -28,6 +28,17 @@ public sealed class PortTown : ModSystem
         plan = null;
     }
 
+    internal static void ResetForRebuild()
+    {
+        Pairs.Clear();
+        Missing = 0;
+        BrokenPortal = false;
+        plan = null;
+        PortTown instance = ModContent.GetInstance<PortTown>();
+        instance.timer = 0;
+        instance.settled = false;
+    }
+
     public override void OnWorldUnload() => ClearWorld();
 
     public override void PostUpdatePlayers()

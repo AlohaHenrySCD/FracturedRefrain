@@ -83,20 +83,46 @@ public sealed class ShatteredFirmamentSystem : ModSystem
         if (!InFirmament || Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
-        if (TerrainVersion >= FirmamentTerrain.CurrentTerrainVersion || existingWorld && TerrainVersion != 5)
+        if (TerrainVersion >= FirmamentTerrain.CurrentTerrainVersion)
             return;
         if (!FirmamentPort.TryBuild(existingWorld))
         {
-            if (!existingWorld)
-            {
-                TerrainVersion = 5;
-                FirmamentTerrain.BuildSky();
-            }
+            TerrainVersion = 5;
+            FirmamentTerrain.BuildSky();
             return;
         }
         TerrainVersion = FirmamentTerrain.CurrentTerrainVersion;
         if (existingWorld && Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.WorldData);
+    }
+
+    internal static bool ForceRebuildFirmament()
+    {
+        if (!InFirmament || Main.netMode == NetmodeID.MultiplayerClient)
+            return false;
+        if (!FirmamentPort.TryBuild(existing: true))
+            return false;
+        TerrainVersion = FirmamentTerrain.CurrentTerrainVersion;
+        SkyAi.SkyAiWorldSystem.EnsureSites();
+        if (Main.netMode == NetmodeID.Server)
+            Netplay.ResetSections();
+        Vector2 plaza = new(FirmamentPort.Plaza * 16 + 8, FirmamentPort.Street * 16);
+        foreach (Player player in Main.ActivePlayers)
+        {
+            if (player.dead)
+                continue;
+            Vector2 spot = new(plaza.X - player.width / 2f, plaza.Y - player.height);
+            if (Main.netMode == NetmodeID.Server)
+                RemoteClient.CheckSection(player.whoAmI, spot);
+            player.velocity = Vector2.Zero;
+            player.Teleport(spot, TeleportationStyleID.DebugTeleport);
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.TeleportEntity, -1, -1, null, 0, player.whoAmI,
+                    spot.X, spot.Y, TeleportationStyleID.DebugTeleport);
+        }
+        if (Main.netMode == NetmodeID.Server)
+            NetMessage.SendData(MessageID.WorldData);
+        return true;
     }
 
     public override void NetSend(BinaryWriter writer)

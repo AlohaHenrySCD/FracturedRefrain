@@ -124,7 +124,7 @@ internal sealed class StarTideBackdrop : Overlay
             batch.Draw(moon.Value, new Rectangle(moonX - size / 2, top + sky * 2 / 5 - size / 2, size, size), Color.White);
         }
 
-        int water = Math.Min(sea - horizon, h * 3 / 4);
+        int water = Math.Max(0, Math.Min(sea, view.Bottom) - horizon);
         Repeat(batch, ocean.Value, view, horizon, h * 3 / 2, water, turn + time / 144f, Color.White);
         HarborAurora.DrawReflections(batch, view, horizon, water, time);
         for (int i = 0; i < 88; i++)

@@ -15,7 +15,7 @@ public sealed class PortPrototypeCommand : ModCommand
     public override CommandType Type => CommandType.World;
     public override string Command => "portproto";
     public override bool IsCaseSensitive => true;
-    public override string Usage => "/portproto [build|plot|full|hill|cliff|kit|name <ship>]";
+    public override string Usage => "/portproto [build|plot|full|hill|cliff|kit|name <ship>|rebuild]";
     public override string Description => Language.GetTextValue(Key + "Description");
 
     public override void Action(CommandCaller caller, string input, string[] args)
@@ -27,6 +27,9 @@ public sealed class PortPrototypeCommand : ModCommand
             args[0] = args[0].ToLowerInvariant();
         switch (args)
         {
+            case ["rebuild"]:
+                Reply(Systems.ShatteredFirmamentSystem.ForceRebuildFirmament() ? "Rebuilt" : "RebuildFirmamentOnly");
+                break;
             case ["name", ..]:
                 string name = string.Join(" ", args, 1, args.Length - 1).Trim();
                 Reply(ShipyardUpgradeRegistry.Rename(player, name) ? "ShipNamed" : "ShipNameHelp", name);

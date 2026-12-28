@@ -56,14 +56,7 @@ internal static class FirmamentPort
     internal static readonly Rectangle TownBounds = new(1128, 920, 935, 145);
     internal static bool InTown(Point p) => Active && TownBounds.Contains(p);
 
-    private static bool IsDefaultV5Cloud(int x, int y, Tile t) =>
-        (y == 1170 && Math.Abs(x - 1600) <= 5 || y == 1171 && Math.Abs(x - 1600) <= 3) &&
-        t.HasTile && t.TileType == TileID.Cloud && !t.IsHalfBlock && t.Slope == SlopeType.Solid &&
-        t.WallType == WallID.None && t.LiquidAmount == 0 && !t.HasActuator &&
-        !t.RedWire && !t.BlueWire && !t.GreenWire && !t.YellowWire &&
-        t.TileColor == PaintID.None && t.WallColor == PaintID.None;
-
-    private static bool Empty(Rectangle area, bool allowV5Cloud = false)
+    private static bool Empty(Rectangle area)
     {
         foreach (Chest chest in Main.chest)
             if (chest != null && area.Intersects(new Rectangle(chest.x, chest.y, 2, 2)))
@@ -75,8 +68,6 @@ internal static class FirmamentPort
         for (int y = area.Top; y < area.Bottom; y++)
         {
             Tile t = Main.tile[x, y];
-            if (allowV5Cloud && IsDefaultV5Cloud(x, y, t))
-                continue;
             if (t.HasTile || t.WallType != WallID.None || t.LiquidAmount != 0 || t.HasActuator ||
                 t.RedWire || t.BlueWire || t.GreenWire || t.YellowWire || t.TileColor != PaintID.None || t.WallColor != PaintID.None)
                 return false;
@@ -84,14 +75,31 @@ internal static class FirmamentPort
         return true;
     }
 
+    private static void WipeSubworld()
+    {
+        for (int x = 0; x < Main.maxTilesX; x++)
+        for (int y = 0; y < Main.maxTilesY; y++)
+            Main.tile[x, y].ClearEverything();
+        Array.Clear(Main.chest);
+        Array.Clear(Main.sign);
+        TileEntity.ByID.Clear();
+        TileEntity.ByPosition.Clear();
+        for (int i = 0; i < Main.maxNPCs; i++)
+            Main.npc[i].active = false;
+        StarSeaPortProtoWorldSystem.Sites.Clear();
+        PortTown.ResetForRebuild();
+        SkyAiWorldSystem.ResetSites();
+        GlitchAltarSystem.ResetSite();
+    }
+
     internal static bool TryBuild(bool existing)
     {
         if (!SkyAiWorldSystem.InSky || Main.netMode == NetmodeID.MultiplayerClient)
             return false;
-        if (existing && (ShatteredFirmamentSystem.TerrainVersion != 5 || SkyAiWorldSystem.HasLegacySites ||
-            GlitchAltarSystem.HasLegacyAltar || StarSeaPortProtoWorldSystem.Sites.Count > 0))
-            return false;
-        if (!Array.TrueForAll(Regions, area => Empty(area, existing)))
+
+        if (existing)
+            WipeSubworld();
+        else if (!Array.TrueForAll(Regions, area => Empty(area)))
         {
             ModContent.GetInstance<ShatteredFirmamentSystem>().Mod.Logger.Warn("Thousand Sails skipped: occupied site.");
             return false;
@@ -99,18 +107,9 @@ internal static class FirmamentPort
 
         // A visually empty cell can still contain coating or frame bits. Keep
         // the raw cell values in memory only for the duration of generation.
-        var before = Array.ConvertAll(Regions, Capture);
+        var before = existing ? null : Array.ConvertAll(Regions, Capture);
         try
         {
-            if (existing)
-            {
-                for (int dx = -5; dx <= 5; dx++)
-                {
-                    Main.tile[1600 + dx, 1170].ClearTile();
-                    if (Math.Abs(dx) <= 3)
-                        Main.tile[1600 + dx, 1171].ClearTile();
-                }
-            }
             StarSeaPortPrototypeBuilder.BuildPort();
             BuildBasin();
             foreach (Rectangle area in Regions)
@@ -119,12 +118,15 @@ internal static class FirmamentPort
         }
         catch (Exception ex)
         {
-            for (int i = 0; i < Regions.Length; i++)
+            if (before != null)
             {
-                Rectangle area = Regions[i];
-                for (int x = 0; x < area.Width; x++)
-                for (int y = 0; y < area.Height; y++)
-                    before[i][x, y].Restore(Main.tile[area.Left + x, area.Top + y]);
+                for (int i = 0; i < Regions.Length; i++)
+                {
+                    Rectangle area = Regions[i];
+                    for (int x = 0; x < area.Width; x++)
+                    for (int y = 0; y < area.Height; y++)
+                        before[i][x, y].Restore(Main.tile[area.Left + x, area.Top + y]);
+                }
             }
             ModContent.GetInstance<ShatteredFirmamentSystem>().Mod.Logger.Warn("Rolled back Thousand Sails.", ex);
             return false;
