@@ -1,6 +1,6 @@
 Button: Play Catch · 1 catch for a Bounce Bell, 15 for an Inertia Star Knot
-Join: "Fer: {0} seconds left! Head it, swing a sword or shoot! Your first catch earns a Bounce Bell. Make 15 catches yourself this round for an Inertia Star Knot. I'll only give you what you're missing!"
-KnotGift: "Fer: Fifteen! That's your Inertia Star Knot at your feet. Take it for a spin!"
+Join: "Fer: {0} seconds left! Head it, swing a sword, or shoot—up to you. Your first catch earns a Bounce Bell, and 15 catches yourself earns an Inertia Star Knot. No duplicates if you already have them!"
+KnotGift: "Fer: Fifteen flat! That Inertia Star Knot at your feet is yours—take it for a spin while it's fresh!"
 Items: {
     InertiaStarKnot: {
         DisplayName: Inertia Star Knot
@@ -12,5 +12,5 @@ Items: {
             '''
     }
 }
-Gift: "Fer: Nice catch! Make room for the Bounce Bell at your feet."
-Curtain: "Mr. Barnaby: {0} catches between them, miss. May I toss you the broom for the confetti?"
+Gift: "Fer: Clean catch! The Bounce Bell's right by your boots—make room and grab it."
+Curtain: "Mr. Barnaby: {0} catches in all, Miss. Might you be inclined to help sweep up the confetti?"

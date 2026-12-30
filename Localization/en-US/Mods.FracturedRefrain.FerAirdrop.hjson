@@ -5,24 +5,24 @@ Offer0: 1 draw · Rare gear 7% · Rare catch 3%
 Offer1: 1 draw · Rare gear 25% · Rare catch 15%
 Offer2: 20 draws · Last guarantees rare gear or catch
 Wallet: Carried coins only. Leave 1 slot after change, 20 for platinum.
-Intro: Pick a price to pay! You get the box, I get the ribbon.
-ConfirmHint: Spend 1 platinum? One kick and down it comes!
+Intro: Pick a price and drop your coin—what's inside is yours, the ribbon's mine.
+ConfirmHint: Really spending 1 platinum? Then I'm kicking the big crate straight down.
 Back: Back to chat
 Cancel: Keep my coins
 Confirm: Pay 1 platinum
 Pending: Barnaby is counting the coins…
-Insufficient: Short on coins! Have you checked your Piggy Bank?
-NoRoom: Make room for the prizes and your change first.
-Invalid: No deliveries here. Come see me back in town.
-Busy: Give that last box a moment to land!
+Insufficient: Not enough coins on you—checked your Piggy Bank?
+NoRoom: Clear a slot for the prizes and change first.
+Invalid: No opening crates out here. Come find me back in town.
+Busy: Wait for the last crate to land, what's the rush?
 Timeout: Late receipt. Check your coins and inventory first.
 Single: "{0} delivered! Where's my ribbon?"
-Bundle: "20 prizes delivered, including {0}!"
-Catch: "{0}! That explains the leak!"
-Jackpot: "{0}! I almost kept that one!"
-Fertilizer: "{0}! It's fertilizer. For the crops!"
-Mountain: "{0}! Go build a mountain!"
-Shoe: "{0}! The other one's in the next box. Maybe."
-Can: "{0}! Limited edition. Very collectible."
-Stink: "{0}! Go visit the Tax Collector. You didn't get it from me."
-Salad: "{0}! Who packed my salad?"
+Bundle: "20 prizes stuffed right in, including {0}."
+Catch: "{0}! No wonder the crate was dripping when I hauled it."
+Jackpot: "{0}! Honestly, I was tempted to keep this one myself."
+Fertilizer: "{0}! Don't frown—it's fertilizer, for proper farming."
+Mountain: "{0}! Enough to pile up a small hill, at least."
+Shoe: "{0}! Looking for the other one? Might be in the next box."
+Can: "{0}! Limited-edition tin. That's called taste, you know."
+Stink: "{0}! Great for teasing the Tax Collector—just don't say I gave it to you."
+Salad: "{0}! Hold on, who packed my salad?"
