@@ -2,6 +2,7 @@
 // The last 14 rows of tiles are a separate atlas for the real station tiles.
 // Read back top-to-bottom so FNA can upload the result without a CPU flip.
 bool atlas;
+uniform float atlasStart;
 uniform sampler2D photo;
 uniform float time;
 uniform float strength;
@@ -564,8 +565,9 @@ vec3 seaLight(vec2 uv,vec3 old){
 }
 
 void main(){
- atlas=gl_FragCoord.y>=viewport.y;
- vec2 uv=vec2(gl_FragCoord.x/viewport.x, (gl_FragCoord.y-(atlas?408.:0.))/viewport.y);
+ // Duplicate the adjacent sky and sea rows on each side of the atlas boundary.
+ atlas=gl_FragCoord.y>=atlasStart-1.;
+ vec2 uv=vec2(gl_FragCoord.x/viewport.x, (gl_FragCoord.y-(atlas?atlasStart-600.:0.))/viewport.y);
  uv.y+=647./941.-87./126.;
  vec3 base=textureLod(photo,uv,0.).rgb;
  vec3 still=base;

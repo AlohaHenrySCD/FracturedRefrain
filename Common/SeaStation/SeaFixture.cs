@@ -30,7 +30,7 @@ public abstract class SeaFixture : ModTile
         int x = i - SeaVisit.Center + 112;
         int y = j - SeaVisit.Deck + 12;
         if ((uint)x >= 224 || (uint)y > 12) return false;
-        var rect = new Rectangle(x * 8, SeaContext.Height + y * 8, 8, y == 12 ? 12 : 8);
+        var rect = new Rectangle(x * 8, SeaContext.AtlasStart + y * 8, 8, y == 12 ? 12 : 8);
         var position = new Vector2(i, j) * 16 - Main.screenPosition;
         spriteBatch.Draw(SeaScape.Atlas, position, rect, Color.White, 0, Vector2.Zero, 2, SpriteEffects.None, 0);
         return false;
