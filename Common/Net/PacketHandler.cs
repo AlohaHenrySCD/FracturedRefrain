@@ -78,63 +78,6 @@ internal static class PacketHandler
         packet.Send(recipient);
     }
 
-    internal static void SendLucidDragUpdate(byte targetKind, short targetIndex, float cursorX, float cursorY, byte flags)
-    {
-        if (Main.netMode != NetmodeID.MultiplayerClient)
-            return;
-        ModPacket packet = ModContent.GetInstance<FracturedRefrain>().GetPacket();
-        packet.Write((byte)PacketType.LucidDragUpdate);
-        packet.Write(targetKind);
-        packet.Write(targetIndex);
-        packet.Write(cursorX);
-        packet.Write(cursorY);
-        packet.Write(flags);
-        packet.Send();
-    }
-
-    internal static void SendLucidEraseProjectiles(float cursorX, float cursorY)
-    {
-        if (Main.netMode != NetmodeID.MultiplayerClient)
-            return;
-        ModPacket packet = ModContent.GetInstance<FracturedRefrain>().GetPacket();
-        packet.Write((byte)PacketType.LucidEraseProjectiles);
-        packet.Write(cursorX);
-        packet.Write(cursorY);
-        packet.Send();
-    }
-
-    internal static void RequestLucidRealityShutter()
-    {
-        if (Main.netMode != NetmodeID.MultiplayerClient)
-            return;
-        ModPacket packet = ModContent.GetInstance<FracturedRefrain>().GetPacket();
-        packet.Write((byte)PacketType.LucidRealityShutter);
-        packet.Send();
-    }
-
-    internal static void BroadcastLucidRealityShutter(byte casterWhoAmI)
-    {
-        if (Main.netMode != NetmodeID.Server)
-            return;
-        ModPacket packet = ModContent.GetInstance<FracturedRefrain>().GetPacket();
-        packet.Write((byte)PacketType.LucidRealityShutter);
-        packet.Write(casterWhoAmI);
-        packet.Send();
-    }
-
-    internal static void SendLucidCustomDamagePop(int recipient, float worldX, float worldY, int damage, byte styleFlags)
-    {
-        if (Main.netMode != NetmodeID.Server)
-            return;
-        ModPacket packet = ModContent.GetInstance<FracturedRefrain>().GetPacket();
-        packet.Write((byte)PacketType.LucidCustomDamagePop);
-        packet.Write(worldX);
-        packet.Write(worldY);
-        packet.Write(damage);
-        packet.Write(styleFlags);
-        packet.Send(recipient);
-    }
-
     internal static void Handle(BinaryReader reader, int whoAmI)
     {
         if (Main.netMode == NetmodeID.SinglePlayer || (Main.netMode == NetmodeID.Server && (uint)whoAmI >= Main.maxPlayers))
@@ -213,11 +156,9 @@ internal static class PacketHandler
                 Hardmode.UnderworldTransit.Use(Main.player[whoAmI], reader.ReadByte());
             return;
         }
-        if (type is PacketType.LucidBossBar or PacketType.LucidPage or PacketType.LucidMetaResult or PacketType.LucidRetake)
-        {
-            LucidMetaPackets.Handle(reader, whoAmI, type, size);
+        // The old photograph combat actions are retired. Never reuse their wire IDs.
+        if (type is >= PacketType.LucidDragUpdate and <= PacketType.LucidRetake)
             return;
-        }
         if (type is PacketType.SkyAiChallenge or PacketType.SkyAiEvent or PacketType.SkyAiAck or
             PacketType.GlitchAltarPlace or PacketType.GlitchKingSync)
         {
@@ -232,62 +173,9 @@ internal static class PacketHandler
                 ShatteredFirmamentSystem.Exit();
             else if (size == 1 && type == PacketType.MidnightTrain)
                 Main.LocalPlayer.GetModPlayer<MidnightTrainPlayer>().ReceiveTicket();
-            else if (size == 2 && type == PacketType.LucidRealityShutter)
-            {
-                byte casterWhoAmI = reader.ReadByte();
-                LucidSnapshotPlayer.OnClientReceiveRealityShutter(casterWhoAmI);
-            }
-            else if (size == 14 && type == PacketType.LucidCustomDamagePop)
-            {
-                float worldX = reader.ReadSingle();
-                float worldY = reader.ReadSingle();
-                int damage = reader.ReadInt32();
-                byte styleFlags = reader.ReadByte();
-                if (float.IsFinite(worldX) && float.IsFinite(worldY) && damage > 0 && styleFlags <= 3)
-                {
-                    bool isReality = (styleFlags & 1) != 0;
-                    bool isCrit = (styleFlags & 2) != 0;
-                    LucidRealityVisualSystem.SpawnDamageNumber(new(worldX, worldY), damage, isReality, isCrit);
-                }
-            }
             return;
         }
 
-        if (type is PacketType.LucidDragUpdate or PacketType.LucidEraseProjectiles or PacketType.LucidRealityShutter)
-        {
-            if (Main.netMode != NetmodeID.Server || Netplay.Clients[whoAmI].State != 10)
-                return;
-        }
-        if (type == PacketType.LucidDragUpdate)
-        {
-            if (size != 13)
-                return;
-            byte targetKind = reader.ReadByte();
-            short targetIndex = reader.ReadInt16();
-            float cursorX = reader.ReadSingle();
-            float cursorY = reader.ReadSingle();
-            byte flags = reader.ReadByte();
-            if (targetKind == 0 ? targetIndex != -1 || flags > LucidSnapshotPlayer.CancelDragFlag : flags != 0)
-                return;
-            LucidSnapshotPlayer.HandleDragUpdatePacket(Main.player[whoAmI], targetKind, targetIndex, cursorX, cursorY, flags);
-            return;
-        }
-        if (type == PacketType.LucidEraseProjectiles)
-        {
-            if (size != 9)
-                return;
-            float cursorX = reader.ReadSingle();
-            float cursorY = reader.ReadSingle();
-            LucidSnapshotPlayer.HandleEraseProjectilesPacket(Main.player[whoAmI], cursorX, cursorY);
-            return;
-        }
-        if (type == PacketType.LucidRealityShutter)
-        {
-            if (size != 1)
-                return;
-            LucidSnapshotPlayer.TriggerRealityShutterServer(Main.player[whoAmI]);
-            return;
-        }
         // Registered handlers and client notifications have already returned.
         var sender = Netplay.Clients[whoAmI];
         if (!LegacyRequestGate.Allows(type, sender.State, sender.PendingTermination))

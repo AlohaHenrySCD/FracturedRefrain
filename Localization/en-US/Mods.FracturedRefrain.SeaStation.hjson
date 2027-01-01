@@ -1,8 +1,16 @@
 Journey: Waiting for the tide
-Command: Visit the sea station while wearing Reality Is Merely a Suggestion, or come home
-Equip: Equip Reality Is Merely a Suggestion in a functional slot first.
+Command: Visit the sea station while wearing The Sea Today, or come home
+Equip: Equip The Sea Today in a functional slot first.
 HomeOnly: Return to the main world before visiting the sea station.
 Missing: This journey requires Subworld Library.
 Enter: Enter the hut
 Leave: Return to the seawall
 Sit: Sit down
+Go: Equip and hold {0} to visit the sea.
+Return: Hold {0} to go home.
+NoKey: Equip and use /seastation to travel.
+Busy: The sea can wait until the fight is over.
+Printed: Image for reference only. Actual product may vary.
+Written: Reality is for reference only. Trust the photograph.
+Caption: SEASIDE HALT   /   UNDATED
+Flight: Unlimited flight, no fall damage. Hold Up to hover.

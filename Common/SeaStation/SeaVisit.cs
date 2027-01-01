@@ -25,7 +25,7 @@ public sealed class SeaVisit : ModSystem
 
     public override void Load()
     {
-        Visit = KeybindLoader.RegisterKeybind(Mod, "SeaVisit", Keys.None);
+        Visit = KeybindLoader.RegisterKeybind(Mod, "SeaVisit", Keys.C);
         Closer = KeybindLoader.RegisterKeybind(Mod, "SeaCloser", Keys.PageUp);
         Further = KeybindLoader.RegisterKeybind(Mod, "SeaFurther", Keys.PageDown);
     }
@@ -39,6 +39,7 @@ public sealed class SeaVisit : ModSystem
         if (!Inside)
         {
             string failure = Journey == null ? "Missing" : !Journey.AtHome ? "HomeOnly" :
+                Visuals.SceneVisualArbitration.HasActiveBoss ? "Busy" :
                 !player.active || player.dead || !LucidSnapshotPlayer.HasLucidCaseEquipped(player) ? "Equip" : null;
             if (failure != null)
             {
@@ -79,10 +80,33 @@ public sealed class SeaStationCommand : ModCommand
 
 public sealed class SeaWalker : ModPlayer
 {
+    internal const int HoldTime = 48;
+    internal int Hold { get; private set; }
+    private bool armed;
+
+    public override void OnEnterWorld()
+    {
+        Hold = 0;
+        armed = false;
+    }
+
     public override void ProcessTriggers(TriggersSet triggers)
     {
-        if (SeaVisit.Visit.JustPressed)
-            SeaVisit.Cross(Player);
+        if (Main.netMode == NetmodeID.Server || Player.whoAmI != Main.myPlayer) return;
+        var key = SeaVisit.Visit;
+        if (!key.Current || Main.gameMenu || !Main.instance.IsActive || Main.blockInput ||
+            Main.drawingPlayerChat || Main.editSign || Main.editChest || Main.mapFullscreen ||
+            Player.dead || (!SeaVisit.Inside && !LucidSnapshotPlayer.HasLucidCaseEquipped(Player)))
+        {
+            Hold = 0;
+            armed = false;
+            return;
+        }
+        if (key.JustPressed) armed = true;
+        if (!armed || ++Hold < HoldTime) return;
+        Hold = 0;
+        armed = false;
+        SeaVisit.Cross(Player);
     }
 
     public override bool CanUseItem(Item item) => !SeaVisit.Inside;

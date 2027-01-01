@@ -371,16 +371,12 @@ StarryEncoreValise: {
 }
 
 LucidSnapshotCase: {
-	DisplayName: Reality Is Merely a Suggestion
+	DisplayName: The Sea Today
 	Tooltip:
 		'''
-		If reality disagrees with the dream, go with the dream.
-		You now have partial editing rights to this world.
-		Partial rights include, but are not limited to, all rights.
-		Hold [V] to pick up an object. Boss health bars count.
-		Tap [C] to freeze reality for eight seconds.
-		Hold [C] to skip the scene. Cast included.
-		Every 30 seconds, you can die by mistake.
+		Unlimited flight, no fall damage. Hold Up to hover.
+		Equip and hold [C] to visit the sea.
+		Reality is for reference only. Trust the photograph.
 		'''
 }
 
