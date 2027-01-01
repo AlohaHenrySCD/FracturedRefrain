@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.DataStructures;
+using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace FracturedRefrain.Common.SeaStation;
@@ -12,10 +13,21 @@ public abstract class SeaFixture : ModTile
     {
         Main.tileFrameImportant[Type] = true;
         Main.tileLavaDeath[Type] = false;
+        TileID.Sets.CanBeClearedDuringGeneration[Type] = false;
+        TileID.Sets.CanBeClearedDuringOreRunner[Type] = false;
+        TileID.Sets.AvoidedByMeteorLanding[Type] = true;
         AddMapEntry(new Color(72, 79, 111));
     }
 
     public override bool CanKillTile(int i, int j, ref bool blockDamaged) => false;
+    public override bool CanReplace(int i, int j, int tileTypeBeingPlaced) => false;
+    public override bool Slope(int i, int j) => false;
+    public override void KillTile(int i, int j, ref bool fail, ref bool effectOnly, ref bool noItem)
+    {
+        fail = true;
+        noItem = true;
+    }
+
     public override bool CanExplode(int i, int j) => false;
     public override bool CanDrop(int i, int j) => false;
 

@@ -10,7 +10,7 @@
 | `On_WorldMap.UpdateType`、`On_Main.DrawMap` | 客户端隐藏区地图采样、Neon 厅地图遮挡 |
 | `On_Main.DrawPlayers_BehindNPCs`、`On_Main.DoDraw_WallsAndBlacks`、`Main.OnPreDraw` | 客户端港区与林泽室内切面，图书馆也挂第一项 |
 | `IL_Main.DoDraw`、`IL_Main.DoDraw_Tiles_Solid`、`IL_Main.DoDraw_Tiles_NonSolid` | 客户端「今天的海」的方块内部视差 |
-| `On_Main.DoDraw`、`On_Main.DrawInterface` | 海站往返淡入淡出及隐藏界面 |
+| `On_Main.DoDraw`、`ModifyInterfaceLayers` | 海站往返淡入淡出及物品栏界面筛选 |
 | `IL_Projectile.Damage` | 非专服的 Gemini 闪避和 `ScopeCriticalRoll` 暴击。鞭标记与指挥铃由原版平衡的 `WhipTagBalance` 处理，加载灾厄时由 `ConductorRoll` 接入指挥铃 |
 | `IL_Player.ProcessHitAgainstNPC` | 非专服的 `NeonHitDetection` 近战闪避 |
 | `On_Player.MinionNPCTargetAim`、`On_Item.CanShimmer` | 分别用于指挥铃选敌和铸造厂试炼物品保护 |
@@ -112,7 +112,7 @@
 ## 世界仅供参考（原梦醒留影匣）
 
 - [世界仅供参考](../features/lucid-snapshot-case.md) 由 `LucidSnapshotPlayer` 按玩家维护装备标记、拖拽、拒死冷却及演出。功能栏 `UpdateAccessory` 写入装备与隐藏标记，PostUpdateEquips 赋予控制减免、防击退、免摔、呼吸与持续飞行，PreUpdateMovement 仅操作本地无翼起飞和悬停。UpdateDead 清除演出与进行中的手势，卸装不清冷却。远端伴灵只读原生已解锁功能槽 3..9。客户端 `LucidRealityVisualSystem` 在 PostDrawTiles 和 ModifyInterfaceLayers 绘制。自定义包 见[包登记](packets.md)。
-- 客户端对实心与非实心方块层做视差。海站内停用主世界效果，隐藏界面并在返回时恢复。详见[今天的海](../features/lucid-snapshot-case.md)。
+- 客户端对实心与非实心方块层做视差。海站内停用主世界效果，只保留物品栏相关界面，返回时恢复。详见[今天的海](../features/lucid-snapshot-case.md)。
 - `LucidSnapshotPlayer` 的 PreKill 只由本机角色拦截非 PvP 的生命归零，DeepSeek 倒血期间禁止拒死、回血和反击，单机与服务端检查本人战局，本机另查 Active。ChatGPT 的致死反噬即使在胜利退场后也须结算。仅本机 `SkyAiChatGPTPlayer.FlushRecoil` 调用 KillMe 期间置位 ResolvingLethalRecoil，PreKill 据此放行反噬，finally 清除标记。普通受击仍可拒死。回满后同步 PlayerLifeMana，设置 120 帧无敌与 1800 帧冷却，单机直接反击。联机仅在原生 HurtInfo 经 OnHurt 记录非 PvP 致命命中后 30 帧内处理一次本人 27 号申请。服务端选定 1400 px 内合法敌人，创建零伤害 `LucidRetakeStar`。纸飞机禁用原生伤害和 PvP，权威端独占施放者与目标引用，逐帧复核装备、目标类型、存活、距离和战局资格，抵达时通过 StrikeNPC 结算一次 192 万，避免原生弹幕伤害 Int16 截断。蓄力、抓条、收弹均为短期交互，不存档，服务端只向本人回执数量、翻页与回血。ProcessTriggers 优先处理血条，普通拖拽保持独立于渲染。
 - `NeonHudSystem.IsMaskingActive` 在客户端检查本机功能栏佩戴状态。佩戴时保留准星并跳过 Gemini 遮罩，摘下后按原战局规则恢复。双人验证佩戴、摘下、ESC、鼠标持物、死亡与重连，不影响旁观者、战局回执和闪避判定。
 - 摄影和翻页已停用，不再给 NPC 附加沉默及物理状态同步。客户端与服务端需一起升级。

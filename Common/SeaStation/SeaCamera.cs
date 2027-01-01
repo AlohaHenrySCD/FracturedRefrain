@@ -1,5 +1,6 @@
 using System;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent.Drawing;
 using Terraria.Graphics;
@@ -10,7 +11,7 @@ namespace FracturedRefrain.Common.SeaStation;
 [Autoload(Side = ModSide.Client)]
 public sealed class SeaCamera : ModSystem
 {
-    internal const float Wide = 126f, Close = 72f, Foot = 87f / 126f;
+    internal const float Wide = 126f, Close = 40f, Foot = 87f / 126f;
     private const float CabinHeight = 44, CabinClose = 30;
     private float height = Wide, target = Wide, focus = SeaVisit.Center * 16, outside;
     private bool indoors;
@@ -20,11 +21,13 @@ public sealed class SeaCamera : ModSystem
     public override void Load()
     {
         On_Main.DoDraw_WallsTilesNPCs += DrawDirect;
+        On_Main.DrawWalls += DrawWalls;
         On_TileDrawing.GetScreenDrawArea += Extend;
     }
     public override void Unload()
     {
         On_Main.DoDraw_WallsTilesNPCs -= DrawDirect;
+        On_Main.DrawWalls -= DrawWalls;
         On_TileDrawing.GetScreenDrawArea -= Extend;
     }
     public override void OnWorldLoad()
@@ -63,6 +66,11 @@ public sealed class SeaCamera : ModSystem
     {
         if (!Active) return;
         var center = new Vector2(focus, SeaVisit.Deck * 16 - (Foot - .5f) * height * 16);
+        // At close zoom keep higher floors in view without moving the sea
+        // in the default wide shot or showing the top edge of the sky.
+        float half = height * 8;
+        float highest = (SeaVisit.Deck - 87) * 16 + half;
+        center.Y = Math.Max(highest, Math.Min(center.Y, Main.LocalPlayer.Center.Y + half * .45f));
         Main.screenPosition = (center - new Vector2(Main.screenWidth, Main.screenHeight) * .5f).Floor();
     }
 
@@ -80,6 +88,21 @@ public sealed class SeaCamera : ModSystem
         bool previous = Main.drawToScreen;
         try { Main.drawToScreen = true; orig(self); }
         finally { Main.drawToScreen = previous; }
+    }
+
+    private static void DrawWalls(On_Main.orig_DrawWalls orig, Main self)
+    {
+        if (Active && Main.drawToScreen)
+        {
+            // Flush the deferred seascape before Terraria submits walls. Its
+            // direct wall pass assumes identity zoom, unlike both tile passes.
+            Main.spriteBatch.End();
+            Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
+                DepthStencilState.None, Main.Rasterizer, null, Main.Transform);
+            Main.tileBatch.End();
+            Main.tileBatch.Begin(Main.Rasterizer, Main.Transform);
+        }
+        orig(self);
     }
 
     private static void Extend(On_TileDrawing.orig_GetScreenDrawArea orig, TileDrawing self,

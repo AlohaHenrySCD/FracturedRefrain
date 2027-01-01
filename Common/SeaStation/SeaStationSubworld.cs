@@ -22,7 +22,9 @@ public sealed class SeaStationSubworld : Subworld, ISeaJourney
 {
     public override int Width => 2400;
     public override int Height => 800;
-    public override bool ShouldSave => false;
+    // Native world saves keep tile entities, painted blocks and chest contents
+    // together, scoped to the parent world. Generate only runs on first visit.
+    public override bool ShouldSave => true;
     public override List<GenPass> Tasks => [new PassLegacy("SeaStation", Generate)];
 
     public override void Load() => SeaVisit.Journey = this;

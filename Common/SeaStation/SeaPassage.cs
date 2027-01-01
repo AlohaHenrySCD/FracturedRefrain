@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using FracturedRefrain.Common.Players;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
+using Terraria.UI;
 
 namespace FracturedRefrain.Common.SeaStation;
 
@@ -20,13 +22,11 @@ public sealed class SeaPassage : ModSystem
     public override void Load()
     {
         On_Main.DoDraw += Draw;
-        On_Main.DrawInterface += DrawInterface;
     }
 
     public override void Unload()
     {
         On_Main.DoDraw -= Draw;
-        On_Main.DrawInterface -= DrawInterface;
     }
 
     internal void Begin()
@@ -52,6 +52,15 @@ public sealed class SeaPassage : ModSystem
             Set(Phase.Arriving);
             return;
         }
+        // The cursor and an open container belong to the departing world.
+        if (!Main.mouseItem.IsAir || Main.editChest || Main.editSign)
+        {
+            Set(Phase.Arriving);
+            return;
+        }
+        if (Main.LocalPlayer.chest != -1)
+            Main.LocalPlayer.chest = -1;
+        Main.playerInventory = false;
         Set(Phase.Loading);
         SeaVisit.Journey.Cross();
     }
@@ -59,30 +68,31 @@ public sealed class SeaPassage : ModSystem
     public override void PostUpdateInput()
     {
         if (!SeaCamera.Active) return;
-        // This also runs while auto-pause would block world updates.
-        // Do not let the invisible inventory or map intercept the return key.
-        Main.playerInventory = false;
         Main.mapFullscreen = false;
     }
 
-    private static void DrawInterface(On_Main.orig_DrawInterface orig, Main self, GameTime time)
+    public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
     {
-        if (!SeaCamera.Active)
-            orig(self, time);
+        if (!SeaCamera.Active) return;
+        // Keep Terraria's inventory input, crafting and chest handling together.
+        // tML resets Active on each frame, including the first frame back home.
+        foreach (GameInterfaceLayer layer in layers)
+        {
+            if (layer.Name is "Vanilla: Interface Logic 1" or "Vanilla: Interface Logic 2"
+                or "Vanilla: Interface Logic 3" or "Vanilla: Interface Logic 4"
+                or "Vanilla: Inventory" or "Vanilla: Hotbar" or "Vanilla: Radial Hotbars"
+                or "Vanilla: Mouse Text" or "Vanilla: Cursor" or "Vanilla: Mouse Item / NPC Head"
+                or "Vanilla: Mouse Over" or "Vanilla: Interact Item Icon")
+                continue;
+            if (layer.Name == "Vanilla: NPC / Sign Dialog" && (Main.editChest || Main.LocalPlayer.sign >= 0))
+                continue;
+            layer.Active = false;
+        }
     }
 
     private void Draw(On_Main.orig_DoDraw orig, Main self, GameTime time)
     {
-        bool hidden = Main.hideUI;
-        try
-        {
-            if (SeaCamera.Active) Main.hideUI = true;
-            orig(self, time);
-        }
-        finally
-        {
-            Main.hideUI = hidden;
-        }
+        orig(self, time);
 
         if (phase == Phase.Idle) return;
         long elapsed = Environment.TickCount64 - started;

@@ -47,7 +47,8 @@ public sealed class SeaVisit : ModSystem
                 return;
             }
         }
-        ModContent.GetInstance<SeaPassage>().Begin();
+        if (Main.mouseItem.IsAir && !Main.editChest && !Main.editSign)
+            ModContent.GetInstance<SeaPassage>().Begin();
     }
 
     public override void OnWorldLoad() => Ticks = Arrival;
@@ -109,7 +110,17 @@ public sealed class SeaWalker : ModPlayer
         SeaVisit.Cross(Player);
     }
 
-    public override bool CanUseItem(Item item) => !SeaVisit.Inside;
+    public override bool CanUseItem(Item item)
+    {
+        if (!SeaVisit.Inside) return true;
+        // Use the native placement, mining and item-consumption paths, including
+        // modded blocks, furniture and containers. Keep combat and summons off.
+        return item.createTile > -1 || item.createWall > WallID.None || item.pick > 0 || item.axe > 0 || item.hammer > 0
+            || item.type is ItemID.Paintbrush or ItemID.PaintRoller or ItemID.PaintScraper
+                or ItemID.SpectrePaintbrush or ItemID.SpectrePaintRoller or ItemID.SpectrePaintScraper
+                or ItemID.Wrench or ItemID.BlueWrench or ItemID.GreenWrench or ItemID.YellowWrench
+                or ItemID.MulticolorWrench or ItemID.WireCutter or ItemID.ActuationRod;
+    }
 
     public override void PreUpdateMovement()
     {
@@ -122,7 +133,13 @@ public sealed class SeaWalker : ModPlayer
         float margin = (SeaVisit.Center - 108) * 16;
         Player.position.X = Math.Clamp(Player.position.X, margin, Main.maxTilesX * 16f - margin - Player.width);
         float y = SeaVisit.Deck * 16 - Player.height;
-        if (Player.position.Y > y + 16 || Player.position.Y < y - 480)
+        float ceiling = (SeaVisit.Deck - 87) * 16;
+        if (Player.position.Y < ceiling)
+        {
+            Player.position.Y = ceiling;
+            Player.velocity.Y = Math.Max(0, Player.velocity.Y);
+        }
+        if (Player.position.Y > y + 16)
         {
             Player.position.Y = y;
             Player.velocity.Y = 0f;
