@@ -44,10 +44,23 @@ public abstract class SeaFixture : ModTile
         if ((uint)x >= 224 || (uint)y > 12) return false;
         int start = SeaContext.AtlasStart + x / 112 * SeaContext.StripHeight;
         var rect = new Rectangle(x % 112 * 16, start + y * 16, 16, y == 12 ? 24 : 16);
+        if (y < 12 && SeaScape.CloseUp)
+        {
+            int local = x - SeaContext.Canopy;
+            if ((uint)local < 35)
+                rect = new Rectangle((local + 1) * 32, SeaContext.DetailStart + y * 32, 32, 32);
+            else if ((uint)(x - SeaContext.Cabin) < 15)
+                rect = new Rectangle((x - SeaContext.Cabin + SeaContext.Split + 1) * 32, SeaContext.DetailStart + y * 32, 32, 32);
+        }
         var position = new Vector2(i, j) * 16 - Main.screenPosition;
-        spriteBatch.Draw(SeaScape.Atlas, position, rect, Color.White);
+        if (!ModContent.GetInstance<SeaBuildingReflections>().Defer(position, rect))
+            DrawFixture(spriteBatch, position, rect);
         return false;
     }
+
+    internal static void DrawFixture(SpriteBatch batch, Vector2 position, Rectangle source) =>
+        batch.Draw(SeaScape.Atlas, position, source, Color.White, 0, Vector2.Zero,
+            16f / source.Width, SpriteEffects.None, 0);
 
     public override void DrawEffects(int i, int j, SpriteBatch batch, ref TileDrawInfo info)
     {

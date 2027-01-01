@@ -20,6 +20,7 @@ public sealed class SeaScape : ModSystem
     private SeaFrames frames;
     private bool attempted;
     internal static Texture2D Atlas { get; private set; }
+    internal static bool CloseUp => ModContent.GetInstance<SeaScape>().frames?.CloseUp == true;
     internal static bool Preparing => ModContent.GetInstance<SeaScape>().frames != null && Atlas == null;
     private Filter mirror;
     private Effect horizon;
@@ -107,13 +108,12 @@ public sealed class SeaScape : ModSystem
         tileColor = Color.Lerp(new Color(111, 134, 182), Color.White, w.X + .62f * w.Y + .25f * w.Z);
     }
 
-    private static void DrawBackground()
+    internal static void DrawBackground()
     {
         // The scene is locked to the same world origin as the native tiles.
-        // Only the atmosphere and water are drawn here. The two full-detail
+        // Only the atmosphere and water are drawn here. The full-detail
         // station strips are sampled exclusively by SeaFixture.
         var batch = Main.spriteBatch;
-        batch.End();
         Main.instance.GraphicsDevice.Clear(ClearOptions.Target, new Color(7, 11, 25), 1, 0);
         batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
             DepthStencilState.None, Main.Rasterizer, null, Main.Transform);
@@ -137,8 +137,17 @@ public sealed class SeaScape : ModSystem
             {
                 Stop();
                 Atlas = frames.Update();
-                DrawBackground();
-                if (Atlas != null) ModContent.GetInstance<SeaReflections>().Draw(Main.spriteBatch);
+                Main.spriteBatch.End();
+                if (Atlas == null || !ModContent.GetInstance<SeaBuildingReflections>().TryBegin())
+                {
+                    DrawBackground();
+                    if (Atlas != null) ModContent.GetInstance<SeaReflections>().Draw(Main.spriteBatch);
+                }
+                else
+                {
+                    Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
+                        DepthStencilState.None, Main.Rasterizer, null, Main.Transform);
+                }
                 return;
             }
         }

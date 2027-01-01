@@ -18,6 +18,8 @@ internal sealed class SeaFrames : IDisposable
     private readonly Thread worker;
     private volatile bool finished, closing;
     private bool busy, ready;
+    private int rows;
+    internal bool CloseUp { get; private set; }
     private float hour, wave, opening;
     private Exception failure;
     private int last = -1;
@@ -65,7 +67,7 @@ internal sealed class SeaFrames : IDisposable
             {
                 wake.WaitOne();
                 if (closing) return;
-                context.Render(hour, wave, opening, rgba);
+                context.Render(hour, wave, opening, rows, rgba);
                 finished = true;
             }
         }
@@ -81,7 +83,8 @@ internal sealed class SeaFrames : IDisposable
         if (finished)
         {
             if (failure != null) throw new InvalidOperationException("Could not render sea", failure);
-            frame.SetData(rgba);
+            frame.SetData(0, new Microsoft.Xna.Framework.Rectangle(0, 0, Width, rows), rgba, 0, Width * rows * 4);
+            CloseUp = rows == Full;
             ready = true;
             busy = finished = false;
         }
@@ -89,6 +92,9 @@ internal sealed class SeaFrames : IDisposable
         if (!busy && (last < 0 || Math.Abs(tick - last) >= 2))
         {
             last = tick;
+            // Ship the extra strip only while zoomed in. Switch tile UVs
+            // after the corresponding worker frame actually arrives.
+            rows = Main.GameViewMatrix.Zoom.Y > .8f ? Full : DetailStart;
             hour = SeaVisit.Hour;
             wave = SeaVisit.WaveTime;
             opening = SeaCamera.Opening;

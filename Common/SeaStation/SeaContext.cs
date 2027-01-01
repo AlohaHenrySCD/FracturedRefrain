@@ -111,7 +111,10 @@ internal sealed class SeaContext : IDisposable
     internal readonly record struct Image(int Width, int Height, byte[] Pixels);
     // Each side of the join gets a guard row for bilinear sampling at close zoom.
     internal const int Width = 1792, Height = 1008, AtlasStart = Height + 2;
-    internal const int StripHeight = 14 * 16 + 2, Full = AtlasStart + StripHeight * 2;
+    internal const int StripHeight = 14 * 16 + 2, DetailStart = AtlasStart + StripHeight * 2;
+    // Two close-up ranges in a single row, with a tile of filtering margin.
+    internal const int Canopy = 112 - 81, Cabin = 112 + 55, Split = 35 + 2;
+    internal const int Full = DetailStart + 12 * 32 + 2;
 
     internal void Start(string fragment, Image[] sources)
     {
@@ -138,6 +141,7 @@ internal sealed class SeaContext : IDisposable
         pair(locate(program, "viewport"), Width, Height);
         Set("atlasStart", AtlasStart);
         Set("stripHeight", StripHeight);
+        quad(locate(program, "closeStrip"), DetailStart, Split, Canopy - 1, Cabin - 1 - Split);
         Set("span", 34);
         Set("strength", 1);
         Set("tide", 2);
@@ -155,13 +159,12 @@ internal sealed class SeaContext : IDisposable
             Upload(src.Width, src.Height, src.Pixels);
             Load<Integer>("Uniform1i")(locate(program, names[i]), i);
         }
-        glViewport(0, 0, Width, Full);
         if (glGetError() != 0) throw new InvalidOperationException("Sea texture setup failed");
     }
 
     private void Set(string name, float value) => scalar(locate(program, name), value);
 
-    internal void Render(float t, float waves, float opening, byte[] dest)
+    internal void Render(float t, float waves, float opening, int rows, byte[] dest)
     {
         var light = SeaLight.Weights(t);
         quad(locate(program, "w"), light.X, light.Y, light.Z, light.W);
@@ -177,8 +180,9 @@ internal sealed class SeaContext : IDisposable
         Set("afterglow", SeaLight.Smooth(31, 45, t) * (1 - SeaLight.Smooth(45, 74, t)));
         Set("trainTime", train);
         Set("pass", SeaLight.Smooth(94, 99, train) * (1 - SeaLight.Smooth(111, 116, train)));
+        glViewport(0, 0, Width, rows);
         glDrawArrays(4, 0, 3);
-        glReadPixels(0, 0, Width, Full, Rgba, UnsignedByte, dest);
+        glReadPixels(0, 0, Width, rows, Rgba, UnsignedByte, dest);
         if (glGetError() != 0) throw new InvalidOperationException("Sea frame failed");
     }
 

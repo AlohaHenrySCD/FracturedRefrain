@@ -84,18 +84,25 @@ public sealed class SeaCamera : ModSystem
     private static void DrawDirect(On_Main.orig_DoDraw_WallsTilesNPCs orig, Main self)
     {
         if (!Active) { orig(self); return; }
-        ModContent.GetInstance<SeaScape>().Draw();
         bool previous = Main.drawToScreen;
-        try { Main.drawToScreen = true; orig(self); }
-        finally { Main.drawToScreen = previous; }
+        try
+        {
+            ModContent.GetInstance<SeaScape>().Draw();
+            Main.drawToScreen = true;
+            orig(self);
+        }
+        finally
+        {
+            Main.drawToScreen = previous;
+            ModContent.GetInstance<SeaBuildingReflections>().Restore();
+        }
     }
 
     private static void DrawWalls(On_Main.orig_DrawWalls orig, Main self)
     {
         if (Active && Main.drawToScreen)
         {
-            // Flush the deferred seascape before Terraria submits walls. Its
-            // direct wall pass assumes identity zoom, unlike both tile passes.
+            // The direct wall pass assumes identity zoom, unlike both tile passes.
             Main.spriteBatch.End();
             Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
                 DepthStencilState.None, Main.Rasterizer, null, Main.Transform);

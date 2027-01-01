@@ -3,6 +3,7 @@
 // Read back top-to-bottom so FNA can upload the result without a CPU flip.
 bool atlas;
 uniform float atlasStart,stripHeight;
+uniform vec4 closeStrip; // start row, split column and two source offsets (tiles)
 uniform sampler2D photo,roomTex;
 uniform float opening;
 uniform float time;
@@ -496,7 +497,7 @@ vec3 roomImage(vec2 uv,vec3 outside,bool water){
  vec2 world=(uv-vec2(.5,647./941.))*vec2(3584.,2016.);
  vec2 q=(world-vec2(944.,-96.))/vec2(136.,84.);
  if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(1.))))return outside;
- vec3 room=textureLod(roomTex,q,water?4.6:2.65).rgb;
+ vec3 room=textureLod(roomTex,q,water?4.6:1.65).rgb;
  // Skylight fills the timber shadows while the brass lamp keeps its amber pool.
  float lamp=1.-smoothstep(.10,.49,length((q-vec2(.49,.39))*vec2(1.32,.86)));
  float wood=smoothstep(.015,.16,room.r-room.b);
@@ -604,19 +605,36 @@ vec4 cubic(float f){
  return vec4(-.75*(f3-2.*f2+f),1.+1.25*f3-2.25*f2,
              .75*f+1.5*f2-1.25*f3,.75*(f3-f2));
 }
-vec3 stationSample(vec2 uv){
- vec2 p=uv*resolution-.5;
+// Smooth reference over the same 4x4 neighbourhood. Unlike a box average,
+// these weights vary continuously as the sample crosses a source pixel.
+vec4 spline(float f){
+ float g=1.-f;
+ return vec4(g*g*g,4.-6.*f*f+3.*f*f*f,4.-6.*g*g+3.*g*g*g,f*f*f)/6.;
+}
+vec3 stationSample(vec2 uv,bool closeUp){
+ ivec2 size=textureSize(photo,0);
+ vec2 p=uv*vec2(size)-.5;
  vec4 wx=cubic(fract(p.x)), wy=cubic(fract(p.y));
+ vec4 sx=spline(fract(p.x)), sy=spline(fract(p.y));
  ivec2 base=ivec2(floor(p))-1;
  vec3 sum=vec3(0.), lo=vec3(1.), hi=vec3(0.), average=vec3(0.);
  for(int j=0;j<4;j++)for(int i=0;i<4;i++){
-   vec3 c=texelFetch(photo,clamp(base+ivec2(i,j),ivec2(0),ivec2(resolution)-1),0).rgb;
+   vec3 c=texelFetch(photo,clamp(base+ivec2(i,j),ivec2(0),size-1),0).rgb;
    sum+=c*wx[i]*wy[j];
    if(i>=1&&i<=2&&j>=1&&j<=2){
      lo=min(lo,c);
      hi=max(hi,c);
    }
-   average+=c*(1./16.);
+   average+=c*(closeUp?sx[i]*sy[j]:1./16.);
+ }
+ if(closeUp){
+   // Preserve the glass transmission. Dark struts and the cabin can
+   // take more contrast than the bright sky visible through the roof.
+   float glass=1.-smoothstep(.28,.49,sum.b);
+   float gain=uv.x<.5 ? mix(.08,.94,glass) : 1.18;
+   float delta=dot(sum-average,vec3(.25,.65,.10));
+   float light=delta*gain/(1.+abs(delta)*9.);
+   return clamp(sum+light,lo-.022,hi+.022);
  }
  vec3 detail=clamp((sum-average)*.32,vec3(-.046),vec3(.046));
  return clamp(sum+detail,lo-.014,hi+.014);
@@ -626,13 +644,18 @@ void main(){
  // Duplicate the adjacent sky and sea rows on each side of the atlas boundary.
  atlas=gl_FragCoord.y>=atlasStart-1.;
  vec2 uv=gl_FragCoord.xy/viewport;
- if(atlas){
+ bool closeUp=gl_FragCoord.y>=closeStrip.x-1.;
+ if(closeUp){
+   float column=gl_FragCoord.x/32.;
+   uv.x=(column+(column<closeStrip.y?closeStrip.z:closeStrip.w))/224.;
+   uv.y=(600.+.25*(gl_FragCoord.y-closeStrip.x))/viewport.y;
+ }else if(atlas){
    float side=step(atlasStart+stripHeight-1.,gl_FragCoord.y);
    uv.x=.5*(uv.x+side);
    uv.y=(600.+.5*(gl_FragCoord.y-atlasStart-side*stripHeight))/viewport.y;
  }
  uv.y+=647./941.-87./126.;
- vec3 base=atlas ? stationSample(uv) : textureLod(photo,uv,0.).rgb;
+ vec3 base=atlas ? stationSample(uv,closeUp) : textureLod(photo,uv,0.).rgb;
  vec3 still=base;
  base=breeze(uv,base);
  if(uv.y*resolution.y<657.){
