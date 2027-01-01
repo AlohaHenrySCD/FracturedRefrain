@@ -21,9 +21,11 @@ public sealed class SeaCabin : SeaFixture
     {
         if (Main.netMode == NetmodeID.Server || SeaCamera.Opening <= 0 ||
             i != SeaRoom.Door + 4 || j != SeaRoom.Floor - 4) return;
-        r = 1.05f * SeaCamera.Opening;
-        g = .76f * SeaCamera.Opening;
-        b = .46f * SeaCamera.Opening;
+        // Warm light over the table, with some blue from the window at dusk.
+        float sky = 1 - SeaLight.Night(SeaLight.Weights(SeaVisit.Hour));
+        r = .91f * SeaCamera.Opening;
+        g = .74f * SeaCamera.Opening;
+        b = (.57f + .18f * sky) * SeaCamera.Opening;
     }
 
     public override void ModifySittingTargetInfo(int i, int j, ref TileRestingInfo info)

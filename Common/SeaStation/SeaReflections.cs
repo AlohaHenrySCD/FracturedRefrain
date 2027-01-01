@@ -65,6 +65,21 @@ public sealed class SeaReflections : ModSystem
                 local.position += offset;
                 pose.Layers.Add(local);
             }
+
+            // Match the painted station when magnified. Never change the
+            // inventory portrait, dyes or the sampler used by the next draw.
+            if (Main.GameViewMatrix.Zoom.Y > 1)
+            {
+                var samplers = Main.instance.GraphicsDevice.SamplerStates;
+                var previous = samplers[0];
+                try
+                {
+                    samplers[0] = SamplerState.LinearClamp;
+                    orig(ref info);
+                }
+                finally { samplers[0] = previous; }
+                return;
+            }
         }
         orig(ref info);
     }
@@ -129,6 +144,8 @@ public sealed class SeaReflections : ModSystem
             if (!pose.Ready || !player.active || player.dead) continue;
             Vector2 foot = player.Bottom;
             float rise = Deck - foot.Y;
+            float opacity = foot.X >= SeaRoom.Door * 16 && foot.X <= (SeaRoom.Door + 9) * 16
+                ? 1 - .25f * SeaCamera.Opening : 1;
             float x = (foot.X - SeaVisit.Center * 16) * (1672f / 3584) + 836;
             // The quay casts a short shadow between the feet and the water.
             // Use the same phase and two short ripples as the station reflection.
@@ -142,7 +159,7 @@ public sealed class SeaReflections : ModSystem
                 float fade = 1 - SeaLight.Smooth(10, 138, below) * .53f;
                 float sway = MathF.Sin(.17f * d - 2 * t + .024f * x);
                 float drift = (1.48f * a + 1.1f * sway) * SeaLight.Smooth(0, 12, below);
-                float alpha = (.65f + .08f * a) * fade;
+                float alpha = (.65f + .08f * a) * fade * opacity;
                 var tint = new Color(.56f, .67f, .84f, 1) * alpha;
                 var src = new Rectangle(0, Sole + h - 2, Size, 2);
                 var at = new Vector2(foot.X - Size / 2 - drift, Deck + 23 + below) - Main.screenPosition;

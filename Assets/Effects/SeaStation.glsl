@@ -497,6 +497,15 @@ vec3 roomImage(vec2 uv,vec3 outside,bool water){
  vec2 q=(world-vec2(944.,-96.))/vec2(136.,84.);
  if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(1.))))return outside;
  vec3 room=textureLod(roomTex,q,water?4.6:2.65).rgb;
+ // Skylight fills the timber shadows while the brass lamp keeps its amber pool.
+ float lamp=1.-smoothstep(.10,.49,length((q-vec2(.49,.39))*vec2(1.32,.86)));
+ float wood=smoothstep(.015,.16,room.r-room.b);
+ float shade=wood*(1.-.82*lamp)*(1.-smoothstep(.40,.84,room.r));
+ vec3 ambient=mix(vec3(.46,.58,.75),vec3(.53,.49,.71),w.z+w.w);
+ ambient=mix(ambient,vec3(.14,.18,.36),dark);
+ room=mix(room,ambient,shade*(.21+.06*dark));
+ room*=1.-shade*(.08+.18*dark);
+ room+=vec3(.042,.027,.009)*lamp*lamp*wood;
  if(q.x>.45&&q.x<.68&&q.y>.258&&q.y<.516){
    float pane=smoothstep(.01,.085,room.b-room.r);
    vec3 seaTint=mix(vec3(.54,.68,.94),vec3(.12,.17,.34),dark);
