@@ -103,25 +103,6 @@ internal static class PacketHandler
         packet.Send();
     }
 
-    internal static void RequestLucidRealityShutter()
-    {
-        if (Main.netMode != NetmodeID.MultiplayerClient)
-            return;
-        ModPacket packet = ModContent.GetInstance<FracturedRefrain>().GetPacket();
-        packet.Write((byte)PacketType.LucidRealityShutter);
-        packet.Send();
-    }
-
-    internal static void BroadcastLucidRealityShutter(byte casterWhoAmI)
-    {
-        if (Main.netMode != NetmodeID.Server)
-            return;
-        ModPacket packet = ModContent.GetInstance<FracturedRefrain>().GetPacket();
-        packet.Write((byte)PacketType.LucidRealityShutter);
-        packet.Write(casterWhoAmI);
-        packet.Send();
-    }
-
     internal static void SendLucidCustomDamagePop(int recipient, float worldX, float worldY, int damage, byte styleFlags)
     {
         if (Main.netMode != NetmodeID.Server)
@@ -213,7 +194,7 @@ internal static class PacketHandler
                 Hardmode.UnderworldTransit.Use(Main.player[whoAmI], reader.ReadByte());
             return;
         }
-        if (type is PacketType.LucidBossBar or PacketType.LucidPage or PacketType.LucidMetaResult or PacketType.LucidRetake)
+        if (type is PacketType.LucidBossBar or PacketType.LucidMetaResult or PacketType.LucidRetake)
         {
             LucidMetaPackets.Handle(reader, whoAmI, type, size);
             return;
@@ -232,11 +213,6 @@ internal static class PacketHandler
                 ShatteredFirmamentSystem.Exit();
             else if (size == 1 && type == PacketType.MidnightTrain)
                 Main.LocalPlayer.GetModPlayer<MidnightTrainPlayer>().ReceiveTicket();
-            else if (size == 2 && type == PacketType.LucidRealityShutter)
-            {
-                byte casterWhoAmI = reader.ReadByte();
-                LucidSnapshotPlayer.OnClientReceiveRealityShutter(casterWhoAmI);
-            }
             else if (size == 14 && type == PacketType.LucidCustomDamagePop)
             {
                 float worldX = reader.ReadSingle();
@@ -253,7 +229,7 @@ internal static class PacketHandler
             return;
         }
 
-        if (type is PacketType.LucidDragUpdate or PacketType.LucidEraseProjectiles or PacketType.LucidRealityShutter)
+        if (type is PacketType.LucidDragUpdate or PacketType.LucidEraseProjectiles)
         {
             if (Main.netMode != NetmodeID.Server || Netplay.Clients[whoAmI].State != 10)
                 return;
@@ -279,13 +255,6 @@ internal static class PacketHandler
             float cursorX = reader.ReadSingle();
             float cursorY = reader.ReadSingle();
             LucidSnapshotPlayer.HandleEraseProjectilesPacket(Main.player[whoAmI], cursorX, cursorY);
-            return;
-        }
-        if (type == PacketType.LucidRealityShutter)
-        {
-            if (size != 1)
-                return;
-            LucidSnapshotPlayer.TriggerRealityShutterServer(Main.player[whoAmI]);
             return;
         }
         // Registered handlers and client notifications have already returned.

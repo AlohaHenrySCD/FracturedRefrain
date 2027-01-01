@@ -1,6 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
-using FracturedRefrain.Common.SeaStation;
+using Terraria.Localization;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -15,9 +15,8 @@ namespace FracturedRefrain.Common.Visuals;
 // A single print, with the native price, prefix and mod lines kept below it.
 internal sealed class SeaPrintTooltip
 {
-    private const int Width = 436, Height = 390;
+    private const int Width = 436, Height = 336;
     private static readonly Color Ink = new(39, 53, 79);
-    private static readonly Color Pencil = new(66, 90, 127);
     private static long start, last;
     private readonly int[] nativeY;
     private readonly int nativeX;
@@ -64,13 +63,11 @@ internal sealed class SeaPrintTooltip
             batch.Draw(TextureAssets.MagicPixel.Value, Pos(px, py), new Rectangle(0, 0, 1, 1),
                 tint, 0, Vector2.Zero, new Vector2(w, h) * scale, SpriteEffects.None, 0);
         }
-        float Label(string text, float px, float py, float size, int room, Color color, bool right = false)
+        void Label(string text, float px, float py, float size, int room, Color color)
         {
             float factor = Math.Min(size, room / Math.Max(1f, font.MeasureString(text).X));
-            float span = font.MeasureString(text).X * factor;
-            batch.DrawString(font, text, Pos(right ? px - span : px, py), color, 0,
+            batch.DrawString(font, text, Pos(px, py), color, 0,
                 Vector2.Zero, factor * scale, SpriteEffects.None, 0);
-            return span;
         }
         Block(3, 4, Width, Height, Color.Black * .36f);
         if (extra > 0) Block(0, Height - 1, Width, extra + 11, new Color(29, 39, 65));
@@ -93,23 +90,11 @@ internal sealed class SeaPrintTooltip
             Block(lamp - 3 + MathF.Sin(phase) * 3, 184 + i * 5, 5 + 3 * MathF.Cos(phase), 1,
                 new Color(255, 233, 169) * (.38f + .29f * MathF.Cos(phase)));
         }
-        Label(title, 16, 251, 1.18f, 175, Ink);
-        Label(SeaVisit.Text("Caption"), 418, 258, .75f, 225, Pencil, true);
-        Label(SeaVisit.Text("Note"), 17, 286, .85f, 402, Pencil);
-        Block(17, 313, 401, 1, new Color(210, 203, 190));
-
-        // The printed disclaimer is struck through once, leaving Fer's correction.
-        float cross = MathHelper.SmoothStep(0, 1, (seconds - .85f) / .48f);
-        float reveal = MathHelper.SmoothStep(0, 1, (seconds - 1.42f) / .42f);
-        if (reveal < 1)
-        {
-            float span = Label(SeaVisit.Text("Printed"), 17, 338, .84f, 253, Pencil * (1 - reveal));
-            Block(15, 350, (span + 5) * cross, 1.6f, new Color(152, 74, 58) * (1 - reveal));
-        }
-        if (reveal > 0)
-            Label(SeaVisit.Text("Written"), 17, 338, .93f, 253, new Color(104, 62, 58) * reveal);
+        Label(title, 17, 252, 1.18f, 252, Ink);
+        Label(Language.GetTextValue("Mods.FracturedRefrain.Items.LucidSnapshotCase.Tooltip"),
+            17, 292, .93f, 253, new Color(104, 62, 58));
         if (LucidLetterInk.Ready)
-            LucidLetterInk.Signature(batch, Pos(347, 349), 26 * scale, Ink, seconds);
+            LucidLetterInk.Signature(batch, Pos(347, 288), 26 * scale, Ink, seconds);
     }
 
     internal bool NativeLine(DrawableTooltipLine line)

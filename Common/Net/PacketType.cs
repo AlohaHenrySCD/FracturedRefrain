@@ -25,10 +25,10 @@ internal enum PacketType : byte
     GlitchKingSync = 17,
     LucidDragUpdate = 20,
     LucidEraseProjectiles = 21,
-    LucidRealityShutter = 22,
+    // 22 retired (shutter).
     LucidCustomDamagePop = 23,
     LucidBossBar = 24,
-    LucidPage = 25,
+    // 25 retired (page turn).
     LucidMetaResult = 26,
     LucidRetake = 27,
     // 28–35 retired (archived in archive/subworlds-v1: Harbor/Grove).

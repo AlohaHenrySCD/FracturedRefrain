@@ -372,11 +372,7 @@ StarryEncoreValise: {
 
 LucidSnapshotCase: {
 	DisplayName: The Sea Today
-	Tooltip:
-		'''
-		“If we get separated, meet me in the picture.”
-		Reality is for reference only. Trust the photograph.
-		'''
+	Tooltip: Reality is for reference only. Trust the photograph.
 }
 
 ClockworkRabbitBag: {

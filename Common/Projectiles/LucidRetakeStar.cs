@@ -56,7 +56,7 @@ public sealed class LucidRetakeStar : ModProjectile
             authority && (Projectile.owner != Main.myPlayer || target != _target || target.type != _targetType ||
                 !LucidSnapshotPlayer.IsEquippedAuthoritative(_caster) || _caster.GetModPlayer<LucidSnapshotPlayer>().ScriptedLife ||
                 !LucidSnapshotPlayer.CanStrike(_caster, target) ||
-                LucidSnapshotPlayer.DamageRoot(target) != target || !target.WithinRange(_caster.Center, LucidSnapshotPlayer.RealityShutterRadius)))
+                LucidSnapshotPlayer.DamageRoot(target) != target || !target.WithinRange(_caster.Center, LucidSnapshotPlayer.RetakeRadius)))
         {
             if (authority)
                 Projectile.Kill();

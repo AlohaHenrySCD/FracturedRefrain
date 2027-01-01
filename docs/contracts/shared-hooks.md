@@ -9,8 +9,8 @@
 | `On_WorldMap.UpdateLighting`、`On_ScreenDarkness.DrawFront` | 客户端图书馆和隐藏区共用 |
 | `On_WorldMap.UpdateType`、`On_Main.DrawMap` | 客户端隐藏区地图采样、Neon 厅地图遮挡 |
 | `On_Main.DrawPlayers_BehindNPCs`、`On_Main.DoDraw_WallsAndBlacks`、`Main.OnPreDraw` | 客户端港区与林泽室内切面，图书馆也挂第一项 |
-| `On_Main.GetPreferredBGStyleForPlayer`、`On_SkyManager.DrawDepthRange`、`On_SkyManager.ProcessTileColor`、`On_SkyManager.ProcessCloudAlpha` | 客户端「世界仅供参考」的背景和天空优先级 |
-| `IL_FilterManager.Update`、`IL_FilterManager.EndCapture` | 客户端「世界仅供参考」的回廊、摄影与翻页滤镜 |
+| `IL_Main.DoDraw`、`IL_Main.DoDraw_Tiles_Solid`、`IL_Main.DoDraw_Tiles_NonSolid` | 客户端「今天的海」的方块内部视差 |
+| `On_Main.DoDraw`、`On_Main.DrawInterface` | 海站往返淡入淡出及隐藏界面 |
 | `IL_Projectile.Damage` | 非专服的 Gemini 闪避和 `ScopeCriticalRoll` 暴击。鞭标记与指挥铃由原版平衡的 `WhipTagBalance` 处理，加载灾厄时由 `ConductorRoll` 接入指挥铃 |
 | `IL_Player.ProcessHitAgainstNPC` | 非专服的 `NeonHitDetection` 近战闪避 |
 | `On_Player.MinionNPCTargetAim`、`On_Item.CanShimmer` | 分别用于指挥铃选敌和铸造厂试炼物品保护 |
@@ -111,14 +111,14 @@
 
 ## 世界仅供参考（原梦醒留影匣）
 
-- [世界仅供参考](../features/lucid-snapshot-case.md) 由 `LucidSnapshotPlayer` 按玩家维护装备标记、拖拽、840 帧共用冷却、480 帧摄影及 90 帧翻页和拒死演出。功能栏 `UpdateAccessory` 写入装备与隐藏标记，PostUpdateEquips 赋予控制减免、防击退、免摔、呼吸与持续飞行，PreUpdateMovement 仅操作本地无翼起飞和悬停。UpdateDead 清除演出与进行中的手势，卸装不清冷却。远端伴灵只读原生已解锁功能槽 3..9。客户端 `LucidRealityVisualSystem` 在 PostDrawTiles 和 ModifyInterfaceLayers 绘制，配合 `FerStarrySky` 管理天空和滤镜。自定义包 20..27 见[包登记](packets.md)。
-- 仅客户端在 `On_Main.GetPreferredBGStyleForPlayer` 取最终地表背景槽，`On_SkyManager.DrawDepthRange / ProcessTileColor / ProcessCloudAlpha` 在本机梦境或摄影天空启用时接管绘制、染色和云量，缝星天幕同步让位。`LucidFilterPriority` 在 `IL_FilterManager.Update` 和 `EndCapture` 保留外部滤镜更新名额，仅在 `Filters.Scene` 按翻页、摄影（含 Sepia 回退）、梦境顺序选首个激活且可见的滤镜独占绘制，保留 OnPostDraw 与界面。任一挂点不匹配时告警并沿用原版筛选。双人分测满额滤镜、小眼睛、附近摄影、翻页、死亡、卸装和切图后的恢复。
+- [世界仅供参考](../features/lucid-snapshot-case.md) 由 `LucidSnapshotPlayer` 按玩家维护装备标记、拖拽、拒死冷却及演出。功能栏 `UpdateAccessory` 写入装备与隐藏标记，PostUpdateEquips 赋予控制减免、防击退、免摔、呼吸与持续飞行，PreUpdateMovement 仅操作本地无翼起飞和悬停。UpdateDead 清除演出与进行中的手势，卸装不清冷却。远端伴灵只读原生已解锁功能槽 3..9。客户端 `LucidRealityVisualSystem` 在 PostDrawTiles 和 ModifyInterfaceLayers 绘制。自定义包 见[包登记](packets.md)。
+- 客户端对实心与非实心方块层做视差。海站内停用主世界效果，隐藏界面并在返回时恢复。详见[今天的海](../features/lucid-snapshot-case.md)。
 - `LucidSnapshotPlayer` 的 PreKill 只由本机角色拦截非 PvP 的生命归零，DeepSeek 倒血期间禁止拒死、回血和反击，单机与服务端检查本人战局，本机另查 Active。ChatGPT 的致死反噬即使在胜利退场后也须结算。仅本机 `SkyAiChatGPTPlayer.FlushRecoil` 调用 KillMe 期间置位 ResolvingLethalRecoil，PreKill 据此放行反噬，finally 清除标记。普通受击仍可拒死。回满后同步 PlayerLifeMana，设置 120 帧无敌与 1800 帧冷却，单机直接反击。联机仅在原生 HurtInfo 经 OnHurt 记录非 PvP 致命命中后 30 帧内处理一次本人 27 号申请。服务端选定 1400 px 内合法敌人，创建零伤害 `LucidRetakeStar`。纸飞机禁用原生伤害和 PvP，权威端独占施放者与目标引用，逐帧复核装备、目标类型、存活、距离和战局资格，抵达时通过 StrikeNPC 结算一次 192 万，避免原生弹幕伤害 Int16 截断。蓄力、抓条、收弹均为短期交互，不存档，服务端只向本人回执数量、翻页与回血。ProcessTriggers 优先处理血条，普通拖拽保持独立于渲染。
 - `NeonHudSystem.IsMaskingActive` 在客户端检查本机功能栏佩戴状态。佩戴时保留准星并跳过 Gemini 遮罩，摘下后按原战局规则恢复。双人验证佩戴、摘下、ESC、鼠标持物、死亡与重连，不影响旁观者、战局回执和闪避判定。
-- `LucidRealitySilenceGlobalNPC` 按实体挂载于非友好非小动物及初始友好的圣殿 Boss，OnSpawn 清零，SendExtraAI / ReceiveExtraAI 在字节流写 Int16 沉默计时，在位流依次写 noGravity 和 noTileCollide 各一位。仅权威端决定物理标志，沉默开始、脱离实心砖开启碰撞及结束恢复时设置 netUpdate。客户端只在接收沉默及首次恢复包时应用标志，即使本地计时先归零仍接收恢复。ModifyIncomingHit 对沉默目标施加一次 1.8 倍易伤，`InLucidTrueDamageStrike` 仅在匣子计算命中时忽略防御并抵消小于 1 的正 takenDamageMultiplier。再次摄影刷新时长和剩余段数，由最后一次施放者结算，不叠乘易伤。HitEffect 在权威端记录沉默期间命中伤害，包括最后 45 帧内的 12 段显影，累计最多 1200 万。自然结束时对仍合法的目标结算 192 万加记录值两倍，提前失效无终结。
-- `LucidSnapshotCase` 的 `PreDrawTooltip` 在客户端用 `LucidLetterTooltip` 绘制信纸，`PreDrawTooltipLine` 保留词缀、价格和其他模组的附加行。字库未就绪时交回原生绘制。双人分别翻面并改键，确认只影响各自的界面。
+- 摄影和翻页已停用，不再给 NPC 附加沉默及物理状态同步。客户端与服务端需一起升级。
+- `LucidSnapshotCase` 的 `PreDrawTooltip` 在客户端用 `SeaPrintTooltip` 绘制照片、单句描述和菲尔的签名，`PreDrawTooltipLine` 保留词缀、价格和其他模组的附加行。
 - `LucidBattleDialogue` 只管理当前客户端的喊话。由 `LucidRealityVisualSystem` 更新，独立界面层将伴灵投影到屏幕坐标后绘制，换世界时清空。喊话与伤害结算相互独立，不发送新网络包。
-- 权威端对翻页、摄影和 `LucidSnapshotBurstSystem` 每段爆裂按 realLife 主体去重。圣殿 Boss 复用 SkyAiBoss.Allows，拖拽目的地也须在场内。所有消弹均核验圣殿弹幕所处战局与施放者成员资格、场区。双人核对普通城镇 NPC、旁观与离场、锁血、重复触发、多人连续摄影、掉线换人和沉默结束后 AI 恢复。
+- 权威端对`LucidSnapshotBurstSystem` 每段爆裂按 realLife 主体去重。圣殿 Boss 复用 SkyAiBoss.Allows，拖拽目的地也须在场内。所有消弹均核验圣殿弹幕所处战局与施放者成员资格、场区。双人核对普通城镇 NPC、旁观与离场、锁血、重复触发和掉线换人。
 
 ## 裁霞破晓剪
 

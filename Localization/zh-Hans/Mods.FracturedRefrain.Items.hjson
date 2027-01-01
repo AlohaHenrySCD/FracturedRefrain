@@ -371,11 +371,7 @@ StarryEncoreValise: {
 
 LucidSnapshotCase: {
 	DisplayName: 今天的海
-	Tooltip:
-		'''
-		「要是走散了，我们就在里面碰头。」
-		世界仅供参考，请以照片为准。
-		'''
+	Tooltip: 世界仅供参考，请以照片为准。
 }
 
 ClockworkRabbitBag: {

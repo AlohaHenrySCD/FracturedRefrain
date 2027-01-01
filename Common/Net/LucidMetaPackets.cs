@@ -11,7 +11,7 @@ internal enum BarAction : byte { Begin, Pull, Drop, Edge, Hearts, Throw }
 internal static class LucidMetaPackets
 {
     // 0..32 are absolute marble counts. The remaining messages are owner-only events.
-    internal const byte Page = 33;
+    // 33 retired. Do not reuse for another effect.
     internal const byte Heal = 34;
 
     internal static void RequestBar(BarAction action, int index, int type, short x, short aimX, short aimY)
@@ -35,16 +35,6 @@ internal static class LucidMetaPackets
             return;
         ModPacket packet = ModContent.GetInstance<FracturedRefrain>().GetPacket();
         packet.Write((byte)PacketType.LucidRetake);
-        packet.Send();
-    }
-
-    internal static void RequestPage(bool commit)
-    {
-        if (Main.netMode != NetmodeID.MultiplayerClient)
-            return;
-        ModPacket packet = ModContent.GetInstance<FracturedRefrain>().GetPacket();
-        packet.Write((byte)PacketType.LucidPage);
-        packet.Write((byte)(commit ? 1 : 0));
         packet.Send();
     }
 
@@ -76,11 +66,5 @@ internal static class LucidMetaPackets
         else if (type == PacketType.LucidBossBar && size == 14)
             mp.HandleBar((BarAction)reader.ReadByte(), reader.ReadInt16(), reader.ReadInt32(),
                 reader.ReadInt16(), reader.ReadInt16(), reader.ReadInt16());
-        else if (type == PacketType.LucidPage && size == 2)
-        {
-            byte intent = reader.ReadByte();
-            if (intent <= 1)
-                mp.HandlePageIntent(intent == 1);
-        }
     }
 }

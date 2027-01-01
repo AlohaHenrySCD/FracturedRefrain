@@ -15,25 +15,19 @@ namespace FracturedRefrain.Common.Visuals;
 
 internal static partial class LucidMetaVisuals
 {
-    private static Asset<Texture2D> _fer, _portrait, _barnaby;
-    private static bool _portraitShot;
-    private static int _personalExposure;
+    private static Asset<Texture2D> _barnaby;
     private static string _lastDragLine;
     private static uint _lastDragTick;
 
     internal static void Load()
     {
-        _fer = ModContent.Request<Texture2D>("FracturedRefrain/Content/NPCs/Fer_Shimmer");
-        _portrait = ModContent.Request<Texture2D>("FracturedRefrain/Assets/UI/FerPortrait_Shimmer");
         _barnaby = ModContent.Request<Texture2D>("FracturedRefrain/Content/NPCs/Fer_Barnaby");
     }
 
-    internal static void Unload() => _fer = _portrait = _barnaby = null;
+    internal static void Unload() => _barnaby = null;
 
     private static void ResetDialogue()
     {
-        _personalExposure = 0;
-        _portraitShot = false;
         _lastDragLine = null;
         LucidBattleDialogue.Reset();
     }
@@ -62,8 +56,6 @@ internal static partial class LucidMetaVisuals
             LucidBattleDialogue.Say(text, priority, yell, barnaby);
     }
 
-    // Nearby shutters refresh the shared film effect, but only our own shot can
-    // start a portrait and its dialogue. Never replay cues from a draw callback.
     internal static void UpdateDialogue(Player player)
     {
         if (Main.gameMenu || player is not { active: true, dead: false } ||
@@ -74,111 +66,8 @@ internal static partial class LucidMetaVisuals
         }
 
         LucidBattleDialogue.Update();
-        if (_personalExposure > 0)
-        {
-            _personalExposure--;
-            if (_personalExposure == LucidSnapshotPlayer.RealityVisualDuration - LucidRealityVisualSystem.ShutterTotalTicks)
-            {
-                if (_portraitShot)
-                    Say(Keys + "Fer", 3);
-                else
-                    SayRandom("RealityShutter", 2);
-            }
-            else if (_personalExposure == 90)
-                Say(Keys + "Develop", 2);
-        }
-        if (mp.PageTimer == 89)
-            Say(Keys + "Turn", 2, yell: true);
         if (mp.RetakeTimer == 72)
             Say(Keys + "Retake", 3, yell: true);
-    }
-
-    internal static void Expose()
-    {
-        Player player = Main.LocalPlayer;
-        _personalExposure = LucidSnapshotPlayer.RealityVisualDuration;
-        _portraitShot = false;
-        LucidSnapshotPlayer mp = player.GetModPlayer<LucidSnapshotPlayer>();
-        if (mp.CompanionInitialized && Vector2.DistanceSquared(mp.CompanionPos, Main.MouseWorld) <= 54 * 54)
-            _portraitShot = true;
-        foreach (NPC npc in Main.ActiveNPCs)
-            if (npc.ModNPC is Fer && npc.Hitbox.Distance(Main.MouseWorld) < 24)
-                _portraitShot = true;
-    }
-
-    internal static bool DrawShimmer(SpriteBatch sb, Vector2 at, int facing, float tilt)
-    {
-        if (!ModVfxAssets.TryGet(_fer, out var sprite))
-            return false;
-        Rectangle src = sprite.Frame(1, 25);
-        sb.Draw(sprite, at, src, Color.White, tilt, src.Size() * .5f, 1.22f,
-            facing > 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
-        return true;
-    }
-
-    // A tiny print on the enemy's real hitbox keeps custom boss telegraphs visible.
-    internal static void DrawNegative(SpriteBatch sb, NPC npc, float alpha)
-    {
-        if (!LucidRealityVisualSystem.RealityClosed || npc.realLife >= 0 && npc.realLife != npc.whoAmI)
-            return;
-        Vector2 p = npc.Top - Main.screenPosition - new Vector2(0, 19);
-        if (p.X < -60 || p.Y < -60 || p.X > Main.screenWidth + 60 || p.Y > Main.screenHeight + 60)
-            return;
-        int id = npc.type switch
-        {
-            NPCID.EyeofCthulhu or NPCID.Retinazer or NPCID.Spazmatism => ItemID.Lens,
-            NPCID.SkeletronHead or NPCID.SkeletronPrime or NPCID.SkeletronHand => ItemID.Bone,
-            NPCID.KingSlime or NPCID.QueenSlimeBoss => ItemID.Gel,
-            NPCID.QueenBee => ItemID.BottledHoney,
-            NPCID.WallofFlesh => ItemID.GuideVoodooDoll,
-            NPCID.Plantera => ItemID.JungleRose,
-            NPCID.DukeFishron => ItemID.TruffleWorm,
-            NPCID.MoonLordCore => ItemID.FallenStar,
-            _ => npc.wet ? ItemID.WaterBucket : npc.noGravity ? ItemID.Feather :
-                npc.defense > 30 ? ItemID.Chain : ItemID.Book
-        };
-        if (TextureAssets.Item[id] is not { IsLoaded: true })
-            Main.instance.LoadItem(id);
-        if (!ModVfxAssets.TryGet(TextureAssets.Item[id], out var icon))
-            return;
-        float angle = .085f * MathF.Sin(Main.GlobalTimeWrappedHourly * 3 + npc.whoAmI);
-        PaperPiece(sb, p, 32, 38, Paper * alpha, angle);
-        p.Y -= 3;
-        PaperPiece(sb, p, 28, 28, Ink * alpha, angle);
-        Rectangle src = Main.itemAnimations[id]?.GetFrame(icon) ?? icon.Bounds;
-        sb.Draw(icon, p, src, Paper * alpha, angle, src.Size() * .5f, 24f / Math.Max(src.Width, src.Height), 0, 0);
-    }
-
-    private static void DrawPage(SpriteBatch sb, LucidSnapshotPlayer mp)
-    {
-        Vector2 size = new(Main.screenWidth, Main.screenHeight);
-        if (mp.ShutterHoldTicks > 0)
-        {
-            float f = Math.Clamp(mp.ShutterHoldTicks / 45f, 0, 1);
-            Vector2 at = new(size.X * .5f, size.Y * .78f);
-            Film(sb, at, f, .94f, .67f);
-            Caption(sb, at - Vector2.UnitY * 27, Language.GetTextValue(Keys + (f < .22f ? "Photo" : "Charge")), Paper);
-            Glint(sb, size - new Vector2(18, 14), 260 * f, f);
-            return;
-        }
-
-        float age = 90 - mp.PageTimer;
-        float fade = Math.Clamp(mp.PageTimer / 24f, 0, 1);
-        float sweep = MathHelper.SmoothStep(1.04f, -.24f, age / 66);
-        // Keep the loose scraps on the exact fold used by LucidPageTurnSystem.
-        for (int i = 0; i < 30; i++)
-        {
-            float y = (i * .618f) % 1;
-            float x = (sweep - .35f * y) / .65f;
-            if (x is < -.1f or > 1.1f)
-                continue;
-            float flutter = age * .15f + i * 13;
-            Vector2 p = new Vector2(x, y) * size + new Vector2(MathF.Sin(flutter) * 37, MathF.Cos(flutter) * 22);
-            float w = 6 + i % 4 * 4;
-            PaperPiece(sb, p, w, 2 + MathF.Abs(MathF.Cos(flutter)) * 6, (i % 3 == 0 ? Silver : Paper) * (.8f * fade), flutter);
-            if (i % 4 == 0)
-                Glint(sb, p, 33, fade, true);
-        }
     }
 
     private static void DrawRetake(SpriteBatch sb, int remaining)

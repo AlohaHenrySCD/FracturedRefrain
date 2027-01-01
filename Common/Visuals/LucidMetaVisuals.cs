@@ -244,8 +244,6 @@ internal static partial class LucidMetaVisuals
         }
         if (mp.DragActive && mp.CapturedCount > 0)
             DrawMarbles(sb, pointer, mp.CapturedCount);
-        if (mp.ShutterHoldTicks > 0 || mp.PageTimer > 0)
-            DrawPage(sb, mp);
         if (mp.RetakeTimer > 0)
             DrawRetake(sb, mp.RetakeTimer);
         return true;

@@ -1,6 +1,5 @@
 using System;
 using FracturedRefrain.Common.Net;
-using FracturedRefrain.Common.NPCs;
 using FracturedRefrain.Common.Systems;
 using FracturedRefrain.Common.Systems.SkyAi;
 using FracturedRefrain.Common.Visuals;
@@ -16,15 +15,13 @@ namespace FracturedRefrain.Common.Players;
 
 /// <summary>
 /// Manages Lucid Snapshot Case state: Dream Drag (hold V), passive cursor projectile erasure (220px),
-/// Reality Shutter (press C), and zero-bandwidth equipped detection for remote companion rendering.
+/// and zero-bandwidth equipped detection for remote companion rendering.
 /// </summary>
 public sealed partial class LucidSnapshotPlayer : ModPlayer
 {
     public const float DragAcquireRadius = 120f;
     public const float EraseFieldRadius = 220f;
-    public const float RealityShutterRadius = 1400f;
-    public const int RealityCooldownDuration = 840;
-    public const int RealityVisualDuration = 480;
+    public const float RetakeRadius = 1400f;
 
     private const float MaxInteractionRange = 2600f;
     internal const byte CancelDragFlag = 3;
@@ -39,8 +36,6 @@ public sealed partial class LucidSnapshotPlayer : ModPlayer
     public Vector2 DragCursorWorld;
     public int DragSyncCooldown;
 
-    public int RealityCooldown;
-    public int RealityVisualTimer;
     public int EraseNetCooldown;
     public int EraseLineChanceCooldown;
 
@@ -168,10 +163,7 @@ public sealed partial class LucidSnapshotPlayer : ModPlayer
         // but a short visit must not refill either combat ability.
         bool sea = SeaStation.SeaVisit.Inside;
         if (sea || _visitingSea)
-        {
             ResetDragAndVisualStates();
-            RealityVisualTimer = 0;
-        }
         else
             ResetAllStates();
         _visitingSea = sea;
@@ -186,7 +178,6 @@ public sealed partial class LucidSnapshotPlayer : ModPlayer
             StopClientDrag(released: false);
         }
 
-        RealityVisualTimer = 0;
         ResetDragAndVisualStates();
     }
 
@@ -195,8 +186,6 @@ public sealed partial class LucidSnapshotPlayer : ModPlayer
         ResetDragAndVisualStates();
         RetakeCooldown = 0;
         _barCooldown = 0;
-        RealityCooldown = 0;
-        RealityVisualTimer = 0;
         EraseNetCooldown = 0;
         EraseLineChanceCooldown = 0;
         _serverReleaseBurstCooldown = 0;
@@ -272,7 +261,7 @@ public sealed partial class LucidSnapshotPlayer : ModPlayer
             return;
         }
 
-        // Keybind 1: Hold V for Dream Drag
+        // Hold V for Dream Drag
         bool holdingDrag = LucidSnapshotKeybinds.DreamDragKey is not null && LucidSnapshotKeybinds.DreamDragKey.Current;
         if (HandleBossBar(holdingDrag))
         {
@@ -287,8 +276,6 @@ public sealed partial class LucidSnapshotPlayer : ModPlayer
         {
             StopClientDrag(released: LucidSnapshotKeybinds.DreamDragKey?.JustReleased == true);
         }
-
-        HandleShutterKey();
     }
 
     private void HandleClientDreamDragTick()
@@ -471,16 +458,6 @@ public sealed partial class LucidSnapshotPlayer : ModPlayer
     public override void PostUpdate()
     {
         UpdateMetaActions();
-        if (RealityCooldown > 0)
-        {
-            RealityCooldown--;
-        }
-
-        if (RealityVisualTimer > 0)
-        {
-            RealityVisualTimer--;
-        }
-
         if (DragSyncCooldown > 0)
         {
             DragSyncCooldown--;
@@ -664,16 +641,7 @@ public sealed partial class LucidSnapshotPlayer : ModPlayer
         }
 
         bool isCrit = Main.rand.NextFloat(100f) < critChance;
-        NPC.HitInfo hitInfo;
-        LucidRealitySilenceGlobalNPC.InLucidTrueDamageStrike = true;
-        try
-        {
-            hitInfo = npc.CalculateHitInfo(baseDamage, hitDirection: 1, crit: isCrit, knockBack: 0f, damageType: DamageClass.Generic, damageVariation: false);
-        }
-        finally
-        {
-            LucidRealitySilenceGlobalNPC.InLucidTrueDamageStrike = false;
-        }
+        NPC.HitInfo hitInfo = npc.CalculateHitInfo(baseDamage, hitDirection: 1, crit: isCrit, knockBack: 0f, damageType: DamageClass.Generic, damageVariation: false);
 
         hitInfo.HideCombatText = true;
         hitInfo.InstantKill = false;
@@ -880,101 +848,5 @@ public sealed partial class LucidSnapshotPlayer : ModPlayer
         }
         if (previousCount != mp.CapturedCount)
             mp.SyncCaptureCount();
-    }
-
-    internal static void TriggerRealityShutterServer(Player caster)
-    {
-        if (Main.netMode == NetmodeID.MultiplayerClient)
-        {
-            return;
-        }
-
-        if (!IsEquippedAuthoritative(caster))
-        {
-            return;
-        }
-
-        var mp = caster.GetModPlayer<LucidSnapshotPlayer>();
-        if (mp.RealityCooldown > 0)
-        {
-            return;
-        }
-
-        mp._pageCharge = 0;
-        mp._pageRequested = false;
-        mp.RealityCooldown = RealityCooldownDuration;
-        float rangeSq = RealityShutterRadius * RealityShutterRadius;
-
-        foreach (Projectile proj in Main.ActiveProjectiles)
-        {
-            if (!CanErase(caster, proj))
-            {
-                continue;
-            }
-
-            if (Vector2.DistanceSquared(proj.Center, caster.Center) <= rangeSq)
-            {
-                proj.active = false;
-                proj.timeLeft = 0;
-                if (Main.netMode == NetmodeID.Server)
-                {
-                    NetMessage.SendData(MessageID.KillProjectile, -1, -1, null, proj.identity, proj.owner);
-                }
-            }
-        }
-
-        ScratchRoots.Clear();
-        foreach (NPC npc in Main.ActiveNPCs)
-        {
-            if (!CanStrike(caster, npc) || Vector2.DistanceSquared(caster.Center, npc.Center) > rangeSq)
-                continue;
-
-            NPC root = DamageRoot(npc);
-            if (CanStrike(caster, root) && ScratchRoots.Add(root.whoAmI))
-                LucidRealitySilenceGlobalNPC.ApplyRealitySnapshot(root, caster, RealityVisualDuration, developHits: 12);
-        }
-
-        if (Main.netMode == NetmodeID.SinglePlayer)
-        {
-            OnClientReceiveRealityShutter((byte)caster.whoAmI);
-        }
-        else
-        {
-            PacketHandler.BroadcastLucidRealityShutter((byte)caster.whoAmI);
-        }
-    }
-
-    internal static void OnClientReceiveRealityShutter(byte casterWhoAmI)
-    {
-        if (Main.netMode == NetmodeID.Server || casterWhoAmI >= Main.maxPlayers)
-        {
-            return;
-        }
-
-        Player caster = Main.player[casterWhoAmI];
-        if (caster is null || !caster.active)
-        {
-            return;
-        }
-
-        Player local = Main.LocalPlayer;
-        if (local is null || !local.active)
-        {
-            return;
-        }
-
-        const float visualRangeSq = 2000f * 2000f;
-        if (casterWhoAmI == Main.myPlayer || Vector2.DistanceSquared(local.Center, caster.Center) <= visualRangeSq)
-        {
-            var localMp = local.GetModPlayer<LucidSnapshotPlayer>();
-            localMp.RealityVisualTimer = RealityVisualDuration;
-            if (casterWhoAmI == Main.myPlayer)
-            {
-                localMp.RealityCooldown = RealityCooldownDuration;
-                LucidMetaVisuals.Expose();
-            }
-
-            LucidRealityVisualSystem.TriggerRealityShutterClientFx(caster.Center);
-        }
     }
 }

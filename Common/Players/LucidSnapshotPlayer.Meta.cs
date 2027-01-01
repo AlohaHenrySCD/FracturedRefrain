@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using FracturedRefrain.Common.Net;
 using FracturedRefrain.Common.Projectiles;
 using FracturedRefrain.Common.Systems;
@@ -16,18 +15,12 @@ public sealed partial class LucidSnapshotPlayer
 {
     internal int RetakeTimer { get; private set; }
     internal int RetakeCooldown { get; private set; }
-    internal int ShutterHoldTicks { get; private set; }
-    internal int PageTimer { get; private set; }
     internal int CapturedCount { get; private set; }
 
-    private const int ChargeDuration = 45;
     private const int CaptureLimit = 32;
     private int _captureTimeout;
     private int _lethalWindow;
     private Vector2 _throwVelocity;
-    private int _pageCharge;
-    private bool _pageRequested;
-    private List<(NPC Body, int Slot, int Type)> _pageTargets;
 
     private void ApplyDreamPassives()
     {
@@ -121,8 +114,8 @@ public sealed partial class LucidSnapshotPlayer
 
     private void LaunchRetake()
     {
-        NPC target = NearestEnemy(Player.Center, RealityShutterRadius);
-        if (target != null && target.WithinRange(Player.Center, RealityShutterRadius))
+        NPC target = NearestEnemy(Player.Center, RetakeRadius);
+        if (target != null && target.WithinRange(Player.Center, RetakeRadius))
             LucidRetakeStar.Launch(Player, target);
     }
 
@@ -176,151 +169,12 @@ public sealed partial class LucidSnapshotPlayer
             StrikeTrueDamage(target, Player, count * 48_000, 0f, isReality: false);
     }
 
-    private void HandleShutterKey()
-    {
-        var key = LucidSnapshotKeybinds.RealityShutterKey;
-        if (key == null || RealityCooldown > 0)
-        {
-            ShutterHoldTicks = 0;
-            return;
-        }
-        if (key.JustPressed)
-        {
-            ShutterHoldTicks = 1;
-            SendPageIntent(false);
-        }
-        else if (ShutterHoldTicks > 0 && key.Current)
-        {
-            if (++ShutterHoldTicks >= ChargeDuration)
-            {
-                ShutterHoldTicks = 0;
-                SendPageIntent(true);
-            }
-        }
-        else if (ShutterHoldTicks > 0)
-        {
-            ShutterHoldTicks = 0;
-            if (Main.netMode == NetmodeID.SinglePlayer)
-                TriggerRealityShutterServer(Player);
-            else
-            {
-                RealityCooldown = 20;
-                PacketHandler.RequestLucidRealityShutter();
-            }
-        }
-    }
-
-    private void SendPageIntent(bool commit)
-    {
-        if (Main.netMode == NetmodeID.SinglePlayer)
-            HandlePageIntent(commit);
-        else
-        {
-            if (commit)
-                RealityCooldown = 20;
-            LucidMetaPackets.RequestPage(commit);
-        }
-    }
-
-    internal void HandlePageIntent(bool commit)
-    {
-        if (Main.netMode == NetmodeID.MultiplayerClient || RealityCooldown > 0 || !IsEquippedAuthoritative(Player))
-            return;
-        if (!commit)
-        {
-            _pageCharge = 1;
-            _pageRequested = false;
-        }
-        else if (_pageCharge > 0)
-            _pageRequested = true;
-    }
-
-    private void TurnPage()
-    {
-        _pageRequested = false;
-        _pageCharge = 0;
-        _pageTargets?.Clear();
-        RealityCooldown = RealityCooldownDuration;
-        PageTimer = 90;
-        if (Main.netMode == NetmodeID.Server)
-            LucidMetaPackets.Notify(Player, LucidMetaPackets.Page);
-    }
-
-    private void CapturePageTargets()
-    {
-        const float rangeSq = MaxInteractionRange * MaxInteractionRange;
-        foreach (Projectile proj in Main.ActiveProjectiles)
-        {
-            if (!CanErase(Player, proj) || Vector2.DistanceSquared(Player.Center, proj.Center) > rangeSq)
-                continue;
-            proj.active = false;
-            proj.timeLeft = 0;
-            if (Main.netMode == NetmodeID.Server)
-                NetMessage.SendData(MessageID.KillProjectile, -1, -1, null, proj.identity, proj.owner);
-        }
-        // Each active root occurs exactly once. Finish the snapshot before any hit
-        // can spawn a replacement, a later phase or another enemy.
-        _pageTargets ??= new(Main.maxNPCs);
-        foreach (NPC root in Main.ActiveNPCs)
-        {
-            if (ValidPageTarget(root))
-                _pageTargets.Add((root, root.whoAmI, root.type));
-        }
-    }
-
-    private bool ValidPageTarget(NPC root) =>
-        CanStrike(Player, root) && DamageRoot(root) == root &&
-        Vector2.DistanceSquared(Player.Center, root.Center) <= MaxInteractionRange * MaxInteractionRange;
-
-    private static int PageDamage(int lifeMax) =>
-        (int)Math.Min(100_000_000L, lifeMax * 4L + 4_800_000L);
-
-    private void UpdatePageStrikes()
-    {
-        if (PageTimer == 0 || !SkyAiEncounterSystem.Online(Player))
-        {
-            PageTimer = 0;
-            _pageTargets?.Clear();
-            return;
-        }
-
-        if (PageTimer == 48)
-            CapturePageTargets();
-        if (_pageTargets is not { Count: > 0 })
-            return;
-
-        // Remove invalid targets even between hits. Leaving range or entering a
-        // protected phase ends this cast for that target, even if it later returns.
-        bool strike = PageTimer is 48 or 42 or 36 or 30;
-        for (int i = _pageTargets.Count - 1; i >= 0; i--)
-        {
-            var (body, slot, type) = _pageTargets[i];
-            if ((uint)slot >= Main.maxNPCs || Main.npc[slot] != body || body.whoAmI != slot ||
-                body.type != type || !ValidPageTarget(body))
-            {
-                _pageTargets.RemoveAt(i);
-                continue;
-            }
-            if (!strike)
-                continue;
-
-            StrikeTrueDamage(body, Player, PageDamage(body.lifeMax), 0f, isReality: true);
-            if (PageTimer == 30 || !ValidPageTarget(body))
-                _pageTargets.RemoveAt(i);
-        }
-    }
-
     internal void ReceiveMetaResult(byte result)
     {
         if (Main.netMode == NetmodeID.Server || Player.whoAmI != Main.myPlayer || !IsEquippedAuthoritative(Player))
             return;
         if (result <= CaptureLimit)
             CapturedCount = DragActive ? result : 0;
-        else if (result == LucidMetaPackets.Page)
-        {
-            RealityCooldown = RealityCooldownDuration;
-            PageTimer = 90;
-        }
         else if (result == LucidMetaPackets.Heal && !ScriptedLife && Player.statLife > 0 && Player.statLife < Player.statLifeMax2)
         {
             Player.Heal(Player.statLifeMax2 - Player.statLife);
@@ -330,9 +184,7 @@ public sealed partial class LucidSnapshotPlayer
 
     private void ResetMetaActions()
     {
-        _lethalWindow = _pageCharge = ShutterHoldTicks = RetakeTimer = PageTimer = _captureTimeout = CapturedCount = 0;
-        _pageRequested = false;
-        _pageTargets?.Clear();
+        _lethalWindow = RetakeTimer = _captureTimeout = CapturedCount = 0;
         ClearBar();
     }
 
@@ -351,22 +203,9 @@ public sealed partial class LucidSnapshotPlayer
         }
         if (RetakeTimer > 0)
             RetakeTimer--;
-        if (PageTimer > 0)
-        {
-            PageTimer--;
-            if (Main.netMode != NetmodeID.MultiplayerClient)
-                UpdatePageStrikes();
-        }
 
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
-        if (_pageCharge > 0)
-        {
-            if (_pageRequested && _pageCharge >= ChargeDuration)
-                TurnPage();
-            else if (++_pageCharge > 120)
-                _pageCharge = 0;
-        }
         if (_captureTimeout > 0 && --_captureTimeout == 0 && CapturedCount > 0)
         {
             CapturedCount = 0;

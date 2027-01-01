@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using FracturedRefrain.Common.NPCs;
 using FracturedRefrain.Common.Players;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -9,9 +8,6 @@ using ReLogic.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
-using Terraria.GameContent.Shaders;
-using Terraria.Graphics.Effects;
-using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.UI;
@@ -27,8 +23,6 @@ public sealed class LucidRealityVisualSystem : ModSystem
     private const int MaxClickRipples = 16;
     private const int CompanionFrameCount = 8;
     private const int CompanionTrailLen = 6;
-    internal const int ShutterTotalTicks = 24;
-    private const int ShutterClosedFrame = ShutterTotalTicks - 9;
 
     private struct DamagePop
     {
@@ -81,21 +75,12 @@ public sealed class LucidRealityVisualSystem : ModSystem
     private static bool _prevMouseLeft;
     private static bool _prevMouseRight;
     private static int _companionTrailHead;
-    private static int _shutterTimer;
-    internal static bool RealityClosed => !Main.dedServ && !Main.gameMenu && _shutterTimer <= ShutterClosedFrame &&
-        Main.LocalPlayer is { active: true, dead: false } p && p.GetModPlayer<LucidSnapshotPlayer>().RealityVisualTimer > 0;
     private static float _targetHitPulse;
 
     public override void Load()
     {
         if (!Main.dedServ)
             LucidMetaVisuals.Load();
-        if (Main.dedServ || Filters.Scene is null)
-        {
-            return;
-        }
-
-        LucidFilterPriority.Load(Mod);
     }
 
     public override void ClearWorld()
@@ -112,7 +97,6 @@ public sealed class LucidRealityVisualSystem : ModSystem
     {
         ResetClientVisuals();
         LucidMetaVisuals.Unload();
-        LucidFilterPriority.Unload();
     }
 
     private static void ResetClientVisuals()
@@ -129,35 +113,8 @@ public sealed class LucidRealityVisualSystem : ModSystem
         _prevMouseLeft = false;
         _prevMouseRight = false;
         _companionTrailHead = 0;
-        _shutterTimer = 0;
         _targetHitPulse = 0f;
 
-    }
-
-    internal static void TriggerRealityShutterClientFx(Vector2 casterWorldPos)
-    {
-        if (Main.netMode == NetmodeID.Server)
-        {
-            return;
-        }
-
-        _shutterTimer = ShutterTotalTicks;
-        SoundEngine.PlaySound(SoundID.Camera with { Volume = 0.95f, Pitch = -0.18f }, casterWorldPos);
-        SoundEngine.PlaySound(SoundID.Item37 with { Volume = 0.72f, Pitch = 0.35f }, casterWorldPos);
-        SoundEngine.PlaySound(SoundID.Item29 with { Volume = 0.55f, Pitch = -0.45f }, casterWorldPos);
-
-        for (int i = 0; i < 36; i++)
-        {
-            Vector2 dir = Main.rand.NextVector2CircularEdge(1f, 1f);
-            Dust d = Dust.NewDustPerfect(
-                casterWorldPos + dir * Main.rand.NextFloat(12f, 54f),
-                i % 2 == 0 ? DustID.SilverCoin : DustID.Torch,
-                dir * Main.rand.NextFloat(2.5f, 7.5f),
-                110,
-                i % 2 == 0 ? new Color(230, 232, 240) : new Color(214, 178, 108),
-                Main.rand.NextFloat(0.95f, 1.45f));
-            d.noGravity = true;
-        }
     }
 
     internal static void TriggerReleaseBurstClientFx(Vector2 worldPos)
@@ -264,7 +221,6 @@ public sealed class LucidRealityVisualSystem : ModSystem
             return;
         }
 
-        if (_shutterTimer > 0) _shutterTimer--;
 
         if (_targetHitPulse > 0f)
         {
@@ -339,7 +295,6 @@ public sealed class LucidRealityVisualSystem : ModSystem
             var mp = p.GetModPlayer<LucidSnapshotPlayer>();
             bool isLocal = p.whoAmI == Main.myPlayer;
             bool isLocalDragging = isLocal && mp.DragActive;
-            bool isLocalReality = isLocal && mp.RealityVisualTimer > 0;
 
             float hoverBob = MathF.Sin(time * 0.048f + i * 1.3f) * 7.5f;
             int desiredFacing = p.direction >= 0 ? 1 : -1;
@@ -389,7 +344,7 @@ public sealed class LucidRealityVisualSystem : ModSystem
                     Pos = mp.CompanionPos,
                     Tilt = mp.CompanionTilt,
                     Facing = mp.CompanionFacing,
-                    Frame = GetCompanionFrame(p, isLocalDragging, isLocalReality)
+                    Frame = GetCompanionFrame(p, isLocalDragging)
                 };
             }
 
@@ -458,9 +413,9 @@ public sealed class LucidRealityVisualSystem : ModSystem
         }
     }
 
-    private static int GetCompanionFrame(Player player, bool isDragging, bool isReality)
+    private static int GetCompanionFrame(Player player, bool isDragging)
     {
-        if (isDragging || isReality)
+        if (isDragging)
         {
             return 4 + (int)((Main.GameUpdateCount / 6) % 4);
         }
@@ -526,15 +481,12 @@ public sealed class LucidRealityVisualSystem : ModSystem
 
                     Vector2 drawPos = mp.CompanionPos - Main.screenPosition;
                     bool isLocal = p.whoAmI == Main.myPlayer;
-                    bool isReality = isLocal && mp.RealityVisualTimer > 0;
                     bool isDragging = isLocal && mp.DragActive;
                     float auraPulse = 1f + 0.04f * MathF.Sin(time * 0.06f + i);
 
                     if (hasBloom)
                     {
-                        Color auraColor = isReality
-                            ? new Color(186, 182, 174, 0) * 0.22f
-                            : (isDragging ? new Color(145, 171, 255, 0) * 0.45f : new Color(141, 155, 243, 0) * 0.26f);
+                        Color auraColor = (isDragging ? new Color(145, 171, 255, 0) * 0.45f : new Color(141, 155, 243, 0) * 0.26f);
                         sb.Draw(
                             bloomTex,
                             drawPos + new Vector2(0f, 4f),
@@ -602,11 +554,10 @@ public sealed class LucidRealityVisualSystem : ModSystem
 
                     Vector2 drawPos = mp.CompanionPos - Main.screenPosition;
                     bool isLocal = p.whoAmI == Main.myPlayer;
-                    bool isReality = isLocal && mp.RealityVisualTimer > 0;
                     bool isDragging = isLocal && mp.DragActive;
                     SpriteEffects fx = mp.CompanionFacing < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
 
-                    if (isLocal && !isReality && (isDragging || p.velocity.Length() > 4.5f))
+                    if (isLocal && (isDragging || p.velocity.Length() > 4.5f))
                     {
                         for (int layer = 0; layer < 3; layer++)
                         {
@@ -638,14 +589,9 @@ public sealed class LucidRealityVisualSystem : ModSystem
                         }
                     }
 
-                    if (isReality && RealityClosed && LucidMetaVisuals.DrawShimmer(sb, drawPos, mp.CompanionFacing, mp.CompanionTilt))
-                        continue;
-
-                    int frame = Math.Clamp(GetCompanionFrame(p, isDragging, isReality), 0, CompanionFrameCount - 1);
+                    int frame = Math.Clamp(GetCompanionFrame(p, isDragging), 0, CompanionFrameCount - 1);
                     Rectangle srcRect = new(0, frame * frameHeight, portraitTex.Width, frameHeight);
-                    Color tint = isReality
-                        ? Color.Lerp(Color.White, new Color(216, 220, 228), 0.72f)
-                        : Color.White;
+                    Color tint = Color.White;
 
                     sb.Draw(
                         portraitTex,
@@ -700,16 +646,13 @@ public sealed class LucidRealityVisualSystem : ModSystem
                     }
 
                     Vector2 drawPos = mp.CompanionPos - Main.screenPosition;
-                    bool isReality = p.whoAmI == Main.myPlayer && mp.RealityVisualTimer > 0;
 
                     for (int s = 0; s < 3; s++)
                     {
                         float ang = time * (0.032f + s * 0.008f) + s * (MathHelper.TwoPi / 3f) + i;
                         Vector2 offset = new(MathF.Cos(ang) * 40f, MathF.Sin(ang * 1.3f) * 30f - 6f);
                         float pulse = 0.45f + 0.55f * MathF.Sin(time * 0.08f + s * 2.1f);
-                        Color starColor = isReality
-                            ? new Color(220, 224, 232, 0) * (0.42f * pulse)
-                            : (s == 1
+                        Color starColor = (s == 1
                                 ? new Color(255, 236, 206, 0) * (0.72f * pulse)
                                 : new Color(145, 171, 255, 0) * (0.72f * pulse));
 
@@ -955,41 +898,7 @@ public sealed class LucidRealityVisualSystem : ModSystem
             }
         }
 
-        // 3. Vintage gold corner framing on silenced NPCs (retain TryGetGlobalNPC guard)
-        if (pixel is not null)
-        {
-            Color cornerGold = new(216, 184, 112);
-            foreach (NPC npc in Main.ActiveNPCs)
-            {
-                if (!npc.TryGetGlobalNPC(out LucidRealitySilenceGlobalNPC silence) || silence.SilenceTimer <= 0)
-                {
-                    continue;
-                }
-
-                float fade = Math.Min(1f, silence.SilenceTimer / 20f);
-                LucidMetaVisuals.DrawNegative(sb, npc, fade);
-                Rectangle box = npc.Hitbox;
-                box.Inflate(8, 8);
-                Vector2 tl = new Vector2(box.Left, box.Top) - Main.screenPosition;
-                Vector2 tr = new Vector2(box.Right, box.Top) - Main.screenPosition;
-                Vector2 bl = new Vector2(box.Left, box.Bottom) - Main.screenPosition;
-                Vector2 br = new Vector2(box.Right, box.Bottom) - Main.screenPosition;
-
-                const float arm = 10f;
-                const float thick = 2f;
-                Color c = cornerGold * (0.88f * fade);
-                DrawLine(sb, pixel, tl, tl + new Vector2(arm, 0f), thick, c);
-                DrawLine(sb, pixel, tl, tl + new Vector2(0f, arm), thick, c);
-                DrawLine(sb, pixel, tr, tr + new Vector2(-arm, 0f), thick, c);
-                DrawLine(sb, pixel, tr, tr + new Vector2(0f, arm), thick, c);
-                DrawLine(sb, pixel, bl, bl + new Vector2(arm, 0f), thick, c);
-                DrawLine(sb, pixel, bl, bl + new Vector2(0f, -arm), thick, c);
-                DrawLine(sb, pixel, br, br + new Vector2(-arm, 0f), thick, c);
-                DrawLine(sb, pixel, br, br + new Vector2(0f, -arm), thick, c);
-            }
-        }
-
-        // 4. Custom large DeathText damage number pool
+        // 3. Custom large DeathText damage number pool
         DynamicSpriteFont deathFont = FontAssets.DeathText.Value;
         if (deathFont is not null)
         {
