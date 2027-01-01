@@ -20,6 +20,7 @@ public sealed class SeaVisit : ModSystem
     internal static ModKeybind Visit, Closer, Further;
     internal static int Ticks { get; private set; }
     internal static float Hour => Ticks / 1200f;
+    internal static float WaveTime => ((Ticks - Arrival) % 1080 / 60f + 20.25f) % 18;
     internal static string Text(string key) => Language.GetTextValue("Mods.FracturedRefrain.SeaStation." + key);
 
     public override void Load()

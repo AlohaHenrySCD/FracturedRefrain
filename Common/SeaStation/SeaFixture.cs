@@ -25,14 +25,15 @@ public abstract class SeaFixture : ModTile
         if (SeaScape.Atlas == null) return !SeaScape.Preparing;
         if (!Main.drawToScreen) return false;
 
-        // Sample just this tile's sprite. The low lip of the wall extends four
-        // texels below its collision box to meet the water without a seam.
+        // Each half of the station has its own strip at 16 texels per tile.
+        // The lip extends eight pixels below the wall to meet the water.
         int x = i - SeaVisit.Center + 112;
         int y = j - SeaVisit.Deck + 12;
         if ((uint)x >= 224 || (uint)y > 12) return false;
-        var rect = new Rectangle(x * 8, SeaContext.AtlasStart + y * 8, 8, y == 12 ? 12 : 8);
+        int start = SeaContext.AtlasStart + x / 112 * SeaContext.StripHeight;
+        var rect = new Rectangle(x % 112 * 16, start + y * 16, 16, y == 12 ? 24 : 16);
         var position = new Vector2(i, j) * 16 - Main.screenPosition;
-        spriteBatch.Draw(SeaScape.Atlas, position, rect, Color.White, 0, Vector2.Zero, 2, SpriteEffects.None, 0);
+        spriteBatch.Draw(SeaScape.Atlas, position, rect, Color.White);
         return false;
     }
 

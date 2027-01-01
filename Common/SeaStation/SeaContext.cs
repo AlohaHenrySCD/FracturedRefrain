@@ -110,7 +110,8 @@ internal sealed class SeaContext : IDisposable
 
     internal readonly record struct Image(int Width, int Height, byte[] Pixels);
     // Each side of the join gets a guard row for bilinear sampling at close zoom.
-    internal const int Width = 1792, Height = 1008, AtlasStart = Height + 2, Full = AtlasStart + 112;
+    internal const int Width = 1792, Height = 1008, AtlasStart = Height + 2;
+    internal const int StripHeight = 14 * 16 + 2, Full = AtlasStart + StripHeight * 2;
 
     internal void Start(string fragment, Image[] sources)
     {
@@ -136,6 +137,7 @@ internal sealed class SeaContext : IDisposable
         pair(locate(program, "resolution"), 1672, 941);
         pair(locate(program, "viewport"), Width, Height);
         Set("atlasStart", AtlasStart);
+        Set("stripHeight", StripHeight);
         Set("span", 34);
         Set("strength", 1);
         Set("tide", 2);

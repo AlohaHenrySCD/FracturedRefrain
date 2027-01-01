@@ -86,7 +86,7 @@ internal sealed class SeaFrames : IDisposable
         {
             last = tick;
             hour = SeaVisit.Hour;
-            wave = ((tick - SeaVisit.Arrival) % 1080 / 60f + 20.25f) % 18;
+            wave = SeaVisit.WaveTime;
             busy = true;
             wake.Set();
         }

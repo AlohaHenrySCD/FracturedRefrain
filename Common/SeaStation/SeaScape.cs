@@ -110,8 +110,8 @@ public sealed class SeaScape : ModSystem
     private static void DrawBackground()
     {
         // The scene is locked to the same world origin as the native tiles.
-        // Only the atmosphere and water are drawn here. The last 14 rows
-        // belong to the tile atlas, sampled exclusively by SeaFixture.
+        // Only the atmosphere and water are drawn here. The two full-detail
+        // station strips are sampled exclusively by SeaFixture.
         var batch = Main.spriteBatch;
         batch.End();
         Main.instance.GraphicsDevice.Clear(ClearOptions.Target, new Color(7, 11, 25), 1, 0);
@@ -138,6 +138,7 @@ public sealed class SeaScape : ModSystem
                 Stop();
                 Atlas = frames.Update();
                 DrawBackground();
+                if (Atlas != null) ModContent.GetInstance<SeaReflections>().Draw(Main.spriteBatch);
                 return;
             }
         }

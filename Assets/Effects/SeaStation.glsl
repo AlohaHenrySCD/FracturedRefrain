@@ -1,8 +1,8 @@
 #version 330
-// The last 14 rows of tiles are a separate atlas for the real station tiles.
+// Two strips hold the station tiles at twice the density of the sky and sea.
 // Read back top-to-bottom so FNA can upload the result without a CPU flip.
 bool atlas;
-uniform float atlasStart;
+uniform float atlasStart,stripHeight;
 uniform sampler2D photo;
 uniform float time;
 uniform float strength;
@@ -564,12 +564,42 @@ vec3 seaLight(vec2 uv,vec3 old){
  return surface;
 }
 
+// Reconstruct edges in the station plate once at the native tile scale.
+// Bound the cubic lobes by the local colour range to protect the lit panes.
+vec4 cubic(float f){
+ float f2=f*f, f3=f2*f;
+ return vec4(-.75*(f3-2.*f2+f),1.+1.25*f3-2.25*f2,
+             .75*f+1.5*f2-1.25*f3,.75*(f3-f2));
+}
+vec3 stationSample(vec2 uv){
+ vec2 p=uv*resolution-.5;
+ vec4 wx=cubic(fract(p.x)), wy=cubic(fract(p.y));
+ ivec2 base=ivec2(floor(p))-1;
+ vec3 sum=vec3(0.), lo=vec3(1.), hi=vec3(0.), average=vec3(0.);
+ for(int j=0;j<4;j++)for(int i=0;i<4;i++){
+   vec3 c=texelFetch(photo,clamp(base+ivec2(i,j),ivec2(0),ivec2(resolution)-1),0).rgb;
+   sum+=c*wx[i]*wy[j];
+   if(i>=1&&i<=2&&j>=1&&j<=2){
+     lo=min(lo,c);
+     hi=max(hi,c);
+   }
+   average+=c*(1./16.);
+ }
+ vec3 detail=clamp((sum-average)*.32,vec3(-.046),vec3(.046));
+ return clamp(sum+detail,lo-.014,hi+.014);
+}
+
 void main(){
  // Duplicate the adjacent sky and sea rows on each side of the atlas boundary.
  atlas=gl_FragCoord.y>=atlasStart-1.;
- vec2 uv=vec2(gl_FragCoord.x/viewport.x, (gl_FragCoord.y-(atlas?atlasStart-600.:0.))/viewport.y);
+ vec2 uv=gl_FragCoord.xy/viewport;
+ if(atlas){
+   float side=step(atlasStart+stripHeight-1.,gl_FragCoord.y);
+   uv.x=.5*(uv.x+side);
+   uv.y=(600.+.5*(gl_FragCoord.y-atlasStart-side*stripHeight))/viewport.y;
+ }
  uv.y+=647./941.-87./126.;
- vec3 base=textureLod(photo,uv,0.).rgb;
+ vec3 base=atlas ? stationSample(uv) : textureLod(photo,uv,0.).rgb;
  vec3 still=base;
  base=breeze(uv,base);
  if(uv.y*resolution.y<657.){frag=vec4(skyAndStation(uv,still,base),1.);return;}
