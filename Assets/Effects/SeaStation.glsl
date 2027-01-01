@@ -380,41 +380,50 @@ vec3 closeStation(vec2 uv,vec3 sky){
  return mix(sky,place,smoothstep(.015,.985,texel.a));
 }
 
-// Match the original signal lens, blade and three lamp filaments to the
-// existing reflections. All geometry stays on the native fixture tiles.
-vec3 closeLight(vec2 p,vec3 sky){
+// The station painting owns the silhouette, including the uneven brackets
+// and rungs. Read fine surface detail only where the painted iron covers it.
+vec3 closeLight(vec2 p,vec3 original,float coverage,vec3 sky){
  bool semaphore=p.x>650.&&p.x<710.;
  float lampX=p.x<300.?95.7:(p.x<1100.?598.4:1502.2);
  float y=min(p.y,646.18);
  vec2 px;
  if(semaphore){
+   // Align the lens, arm and railing separately. Below the platform
+   // retain the original asymmetric ladder rather than a second set of bars.
    float dx=p.x-667.35;
-   px=vec2(348.+19.65*dx,140.+(y-568.4)*23.12);
-   // Keep the long arm and narrow post at their original widths.
-   if(px.y<475.)px.x-=5.75*max(dx-5.,0.);
+   float arm=smoothstep(572.,576.,y)*(1.-smoothstep(582.,586.,y));
+   px.x=348.+19.65*dx-arm*5.75*max(dx-5.,0.);
+   px.y=y<573.?140.+(y-568.4)*25.:
+        y<584.?327.+(y-579.)*18.:
+        y<602.?577.+(y-591.5)*19.:
+               780.+(y-602.)*26.2;
  }else{
-   px=vec2(362.+21.65*(p.x-lampX),2156.+(y-646.5)*31.58);
+   // The original lantern has a deep hood, short shaft and broad foot.
+   float shaft=smoothstep(596.,601.,y);
+   px.x=362.+mix(21.1,16.8,shaft)*(p.x-lampX);
+   px.y=y<600.?192.+(y-587.85)*24.7:
+        y<628.?492.+(y-600.)*43.8:1718.+(y-628.)*23.5;
  }
  vec2 q=px/(semaphore?vec2(803.,1958.):vec2(724.,2172.));
- if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(1.))))return sky;
- vec4 art=semaphore?textureLod(signalTex,q,2.17):textureLod(lampTex,q,2.49);
- float shadow=shade(vec2((p.x+.5)/resolution.x,.58));
- vec3 iron=art.rgb*vec3(.69,.69,.81)*(1.+.39*w.x+.1*w.y)*(1.-.22*shadow*w.x);
- iron=mix(iron,iron*.20+vec3(.009,.013,.029),dark);
- float lamps=smoothstep(.04,.78,dark);
- vec2 bulb=p-vec2(lampX,587.55);
- if(!semaphore && px.y<395.){
-   float glass=smoothstep(.36,.7,art.b)*smoothstep(180.,219.,px.y)*(1.-smoothstep(363.,390.,px.y));
-   vec3 pane=mix(iron,sky,.52);
-   pane=mix(pane,vec3(.96,.64,.30)*(.48+.52*gauss(length(bulb)/3.4)),lamps);
-   iron=mix(iron,pane,glass);
- }
- vec3 c=mix(sky,iron,smoothstep(.015,.985,art.a));
+ if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(1.))))return original;
+ vec4 art=semaphore?textureLod(signalTex,q,2.55):textureLod(lampTex,q,2.94);
+ float enamel=semaphore?smoothstep(.12,.32,art.r-art.b):0.;
+ vec3 iron=art.rgb*mix(vec3(.46,.49,.65),vec3(.81,.62,.69),enamel);
+ iron*=1.+.3*w.x+.08*w.y;
+ iron=mix(iron,iron*.15+vec3(.009,.013,.029),dark);
+ float weight=semaphore?mix(.22,.66,1.-smoothstep(582.,593.,y)):.58;
+ vec3 c=mix(original,iron,weight*art.a*coverage);
  if(!semaphore){
-   float light=flare(bulb,vec2(0.),vec2(1.29,1.82))+.21*gauss(length(bulb)/5.1);
-   c+=vec3(.82,.52,.21)*light*lamps;
+   float lamps=smoothstep(.04,.78,dark);
+   vec2 bulb=p-vec2(lampX,591.5);
+   float pane=smoothstep(185.,214.,px.y)*(1.-smoothstep(359.,383.,px.y));
+   float glass=smoothstep(.34,.7,art.b);
+   vec3 light=mix(sky,vec3(.95,.61,.29)*(.51+.49*gauss(length(bulb)/3.6)),lamps);
+   c=mix(c,mix(iron,light,glass),.84*pane*art.a);
+   float glow=flare(bulb,vec2(0.),vec2(1.4,1.97))+.18*gauss(length(bulb)/5.9);
+   c+=vec3(.81,.53,.22)*glow*lamps;
  }
- return c;
+ return mix(original,c,detailMix);
 }
 
 vec3 skyAndStation(vec2 uv,vec3 still,vec3 old){
@@ -448,8 +457,9 @@ vec3 skyAndStation(vec2 uv,vec3 still,vec3 old){
    off*=1.-shade(vec2(uv.x,.58*h))*(.195*w.x+.123*w.y+.076*w.z+.046*w.w);
    sky=mix(sky,off,smoothstep(611.9,614.,y));
  }
- if(repaint)return lightStrip?closeLight(p,sky):closeStation(uv,sky);
- if(!atlas||m<.001)return sky;
+ if(repaint)return closeStation(uv,sky);
+ bool light=lightStrip && paintedLights>0.;
+ if(!atlas||(m<.001&&!light))return sky;
  float shadow=shade(vec2(uv.x,.58));
  vec3 place=still*(1.+.47*w.x+.07*w.z+.16*w.y)*(1.-.31*shadow*lit);
  place+=w.x*vec3(.045,.069,.076)+w.y*vec3(.055,.018,.009);
@@ -474,7 +484,9 @@ vec3 skyAndStation(vec2 uv,vec3 still,vec3 old){
  }
  vec2 dial=p-vec2(460.3,619.);
  c=clockFace(c,dial);
- c+=lamps*bulbs*vec3(.635,.406,.201);
+ vec3 glow=lamps*bulbs*vec3(.635,.406,.201);
+ if(light)return closeLight(p,c,m,sky)+glow*(1.-detailMix)*m;
+ c+=glow;
  return c;
 }
 // Soft wind-driven offshore swells, fading in the haze towards the horizon.
@@ -801,7 +813,7 @@ void main(){
  uv.y+=647./941.-87./126.;
  // Retain the wide painting down to the last pixel. During the short
  // zoom transition blend two complete elevations, never two alpha masks.
- bool detailed=closeUp && (lightStrip?paintedLights:painted)>0. && uv.y<648./941.;
+ bool detailed=closeUp && !lightStrip && painted>0. && uv.y<648./941.;
  repaint=false;
  vec3 base=vec3(0.);
  if(!detailed||detailMix<1.){
