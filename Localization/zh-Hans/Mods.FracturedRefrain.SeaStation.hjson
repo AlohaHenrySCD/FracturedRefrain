@@ -6,11 +6,8 @@ Missing: 这趟旅程需要启用 Subworld Library。
 Enter: 推门进屋
 Leave: 回到长堤
 Sit: 坐下
-Go: 戴好后，长按 {0} 去看海。
-Return: 长按 {0} 回家。
-NoKey: 戴好后输入 /seastation 往返
 Busy: 等这场战斗结束，再去看海吧。
 Printed: 图片仅供参考，请以实物为准。
 Written: 世界仅供参考，请以照片为准。
 Caption: 海边车站  ·  未署日期
-Flight: 无限飞行，免疫摔伤。按住上键悬停。
+Note: 「要是走散了，我们就在里面碰头。」

@@ -22,7 +22,8 @@ public sealed class NeonHudSystem : ModSystem
 
     internal static bool IsMaskingActive => Main.netMode != NetmodeID.Server && !Main.gameMenu &&
         SkyAiEncounterSystem.LocalSession is { Kind: SkyAiKind.Neon, Fighting: true } session &&
-        SkyAiEncounterSystem.IsMember(Main.myPlayer, session.Kind, session.Id) && !Main.LocalPlayer.creativeGodMode;
+        SkyAiEncounterSystem.IsMember(Main.myPlayer, session.Kind, session.Id) && !Main.LocalPlayer.creativeGodMode &&
+        !LucidSnapshotPlayer.IsEquippedAuthoritative(Main.LocalPlayer);
 
     public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
     {

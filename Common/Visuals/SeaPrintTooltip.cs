@@ -15,7 +15,7 @@ namespace FracturedRefrain.Common.Visuals;
 // A single print, with the native price, prefix and mod lines kept below it.
 internal sealed class SeaPrintTooltip
 {
-    private const int Width = 436, Height = 398;
+    private const int Width = 436, Height = 390;
     private static readonly Color Ink = new(39, 53, 79);
     private static readonly Color Pencil = new(66, 90, 127);
     private static long start, last;
@@ -23,7 +23,7 @@ internal sealed class SeaPrintTooltip
     private readonly int nativeX;
     private readonly float nativeScale;
 
-    internal SeaPrintTooltip(ReadOnlyCollection<TooltipLine> lines, int x, int y, string title, string action)
+    internal SeaPrintTooltip(ReadOnlyCollection<TooltipLine> lines, int x, int y, string title)
     {
         long now = Environment.TickCount64;
         if (now - last > 400 || last == 0) start = now;
@@ -95,20 +95,21 @@ internal sealed class SeaPrintTooltip
         }
         Label(title, 16, 251, 1.18f, 175, Ink);
         Label(SeaVisit.Text("Caption"), 418, 258, .75f, 225, Pencil, true);
-        Label(SeaVisit.Text("Flight"), 17, 283, .81f, 404, Pencil);
-        Label(action, 17, 308, .92f, 404, Ink);
-        Block(17, 337, 401, 1, new Color(210, 203, 190));
+        Label(SeaVisit.Text("Note"), 17, 286, .85f, 402, Pencil);
+        Block(17, 313, 401, 1, new Color(210, 203, 190));
 
         // The printed disclaimer is struck through once, leaving Fer's correction.
         float cross = MathHelper.SmoothStep(0, 1, (seconds - .85f) / .48f);
         float reveal = MathHelper.SmoothStep(0, 1, (seconds - 1.42f) / .42f);
         if (reveal < 1)
         {
-            float span = Label(SeaVisit.Text("Printed"), 17, 351, .84f, 401, Pencil * (1 - reveal));
-            Block(15, 363, (span + 5) * cross, 1.6f, new Color(152, 74, 58) * (1 - reveal));
+            float span = Label(SeaVisit.Text("Printed"), 17, 338, .84f, 253, Pencil * (1 - reveal));
+            Block(15, 350, (span + 5) * cross, 1.6f, new Color(152, 74, 58) * (1 - reveal));
         }
         if (reveal > 0)
-            Label(SeaVisit.Text("Written"), 17, 351, .93f, 401, new Color(104, 62, 58) * reveal);
+            Label(SeaVisit.Text("Written"), 17, 338, .93f, 253, new Color(104, 62, 58) * reveal);
+        if (LucidLetterInk.Ready)
+            LucidLetterInk.Signature(batch, Pos(347, 349), 26 * scale, Ink, seconds);
     }
 
     internal bool NativeLine(DrawableTooltipLine line)

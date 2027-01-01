@@ -25,7 +25,7 @@ public sealed class SeaVisit : ModSystem
 
     public override void Load()
     {
-        Visit = KeybindLoader.RegisterKeybind(Mod, "SeaVisit", Keys.C);
+        Visit = KeybindLoader.RegisterKeybind(Mod, "SeaVisitPhoto", Keys.K);
         Closer = KeybindLoader.RegisterKeybind(Mod, "SeaCloser", Keys.PageUp);
         Further = KeybindLoader.RegisterKeybind(Mod, "SeaFurther", Keys.PageDown);
     }
@@ -47,7 +47,7 @@ public sealed class SeaVisit : ModSystem
                 return;
             }
         }
-        Journey.Cross();
+        ModContent.GetInstance<SeaPassage>().Begin();
     }
 
     public override void OnWorldLoad() => Ticks = Arrival;

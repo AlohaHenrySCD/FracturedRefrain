@@ -1,11 +1,9 @@
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using FracturedRefrain.Common.Players;
 using FracturedRefrain.Common.Rarities;
 using FracturedRefrain.Common.SeaStation;
 using FracturedRefrain.Common.Visuals;
 using Terraria;
-using Terraria.GameInput;
 using Terraria.ModLoader;
 
 namespace FracturedRefrain.Content.Items.Accessories;
@@ -24,25 +22,9 @@ public sealed class LucidSnapshotCase : ModItem
         Item.value = Item.sellPrice(platinum: 2);
     }
 
-    internal static string Directions()
-    {
-        if (SeaVisit.Journey == null) return SeaVisit.Text("Missing");
-        var mode = PlayerInput.UsingGamepad ? InputMode.XBoxGamepad : InputMode.Keyboard;
-        var keys = SeaVisit.Visit.GetAssignedKeys(mode);
-        return keys.Count == 0 ? SeaVisit.Text("NoKey")
-            : string.Format(SeaVisit.Text(SeaVisit.Inside ? "Return" : "Go"), "[" + keys[0] + "]");
-    }
-
-    public override void ModifyTooltips(List<TooltipLine> lines)
-    {
-        foreach (var line in lines)
-            if (line.Mod == "Terraria" && line.Name == "Tooltip1")
-                line.Text = Directions();
-    }
-
     public override bool PreDrawTooltip(ReadOnlyCollection<TooltipLine> lines, ref int x, ref int y)
     {
-        photo = new SeaPrintTooltip(lines, x, y, DisplayName.Value, Directions());
+        photo = new SeaPrintTooltip(lines, x, y, DisplayName.Value);
         return true;
     }
 
@@ -53,8 +35,12 @@ public sealed class LucidSnapshotCase : ModItem
 
     public override void UpdateAccessory(Player player, bool hideVisual)
     {
+        if (SeaVisit.Inside) return;
         var owner = player.GetModPlayer<LucidSnapshotPlayer>();
-        owner.WearingPhoto = true;
-        owner.ShowCompanion |= !hideVisual;
+        owner.Equipped = true;
+        owner.HideSkyVisual = hideVisual;
+        player.GetDamage(DamageClass.Generic) += .35f;
+        player.GetCritChance(DamageClass.Generic) += 20f;
+        player.GetAttackSpeed(DamageClass.Generic) += .20f;
     }
 }

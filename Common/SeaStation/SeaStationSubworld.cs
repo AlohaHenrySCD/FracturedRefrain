@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Microsoft.Xna.Framework;
 using SubworldLibrary;
 using Terraria;
 using Terraria.GameContent.Generation;
@@ -35,6 +36,13 @@ public sealed class SeaStationSubworld : Subworld, ISeaJourney
             SubworldSystem.Exit();
         else if (SubworldSystem.Current == null)
             SubworldSystem.Enter<SeaStationSubworld>();
+    }
+
+    // Subworld Library has already opened the menu batch here.
+    public override void DrawMenu(GameTime gameTime)
+    {
+        if (!Main.dedServ)
+            SeaPassage.DrawCurtain(1f);
     }
 
     private static void Generate(GenerationProgress progress, GameConfiguration config)

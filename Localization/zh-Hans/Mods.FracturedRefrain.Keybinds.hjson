@@ -1,6 +1,9 @@
+LucidDreamDrag.DisplayName: 梦境拖拽与拎取血条（今天的海）
+LucidRealityShutter.DisplayName: 轻按摄影 · 长按翻页（今天的海）
+
 FoundryEmergency: {
     DisplayName: "紧急停机按钮"
 }
-SeaVisit.DisplayName: 今天的海 · 长按往返
+SeaVisitPhoto.DisplayName: 今天的海 · 长按往返海边车站
 SeaCloser.DisplayName: 海边车站 · 拉近镜头
 SeaFurther.DisplayName: 海边车站 · 拉远镜头

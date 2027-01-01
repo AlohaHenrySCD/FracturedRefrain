@@ -374,8 +374,7 @@ LucidSnapshotCase: {
 	DisplayName: The Sea Today
 	Tooltip:
 		'''
-		Unlimited flight, no fall damage. Hold Up to hover.
-		Equip and hold [C] to visit the sea.
+		“If we get separated, meet me in the picture.”
 		Reality is for reference only. Trust the photograph.
 		'''
 }
