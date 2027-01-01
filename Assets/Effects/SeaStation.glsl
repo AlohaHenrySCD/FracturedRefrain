@@ -1,10 +1,11 @@
 #version 330
 // Two strips hold the station tiles at twice the density of the sky and sea.
 // Read back top-to-bottom so FNA can upload the result without a CPU flip.
-bool atlas;
+bool atlas,repaint;
 uniform float atlasStart,stripHeight;
 uniform vec4 closeStrip; // start row, split column and two source offsets (tiles)
-uniform sampler2D photo,roomTex;
+uniform sampler2D photo,roomTex,canopyTex,cabinTex;
+uniform float painted,detailMix;
 uniform float opening;
 uniform float time;
 uniform float strength;
@@ -289,6 +290,94 @@ float architecture(vec2 p,vec3 c){
 if(p.x>473.&&p.x<490.&&p.y>610.&&p.y<628.)m=max(m,1.-smoothstep(.04,.15,c.b-c.r));
  return m;
 }
+// A six-second red pulse, tied to the same loop as the reflected ripples.
+float beacon(){
+ float phase=mod(time+3.,6.)-3.;
+ return 1.-smoothstep(.09,.83,abs(phase));
+}
+vec3 signalLight(vec2 p){
+ vec2 d=p-vec2(667.35,568.4);
+ float pulse=beacon();
+ float r=length(d);
+ float lens=1.-smoothstep(1.15,2.65,r);
+ float halo=gauss(r/4.35);
+ float core=gauss(r/.94);
+ return vec3(1.,.16,.055)*(lens*(.12+.16*dark)+pulse*(.64*lens+.38*halo))
+       +vec3(.86,.58,.30)*pulse*core;
+}
+
+vec3 clockFace(vec3 c,vec2 dial){
+ if(length(dial)<4.7){
+   float hr=mod(hour*.2+5.,24.);
+   vec2 hand=vec2(sin(hr*tau),-cos(hr*tau));
+   vec2 shortHand=vec2(sin(hr*tau/12.),-cos(hr*tau/12.));
+   float line=min(length(dial-hand*clamp(dot(dial,hand),0.,3.72)),length(dial-shortHand*clamp(dot(dial,shortHand),0.,2.52)));
+   vec3 face=mix(vec3(.792,.756,.712),vec3(.204,.174,.162),dark);
+   c=mix(c,mix(face,vec3(.054,.054,.091),1.-smoothstep(.23,.86,line)),1.-smoothstep(3.9,4.7,length(dial)));
+ }
+ return c;
+}
+// Coordinates are world pixels from the middle of the deck. The two
+// transparent elevations include their own margins. Register the ironwork
+// to the four existing feet and the hut to its sill and chimney.
+vec3 closeStation(vec2 uv,vec3 sky){
+ vec2 world=(uv-vec2(.5,647./941.))*vec2(3584.,2016.);
+ // Clamp the last sample to the column feet, including the guard row
+ // between the 32-pixel elevation and the 16-pixel deck.
+ world.y=min(world.y,-1.35);
+ bool cabin=world.x>0.;
+ vec2 coords=cabin ? vec2(89.+(world.x-896.)*5.98,1134.+world.y*6.28)/vec2(1347.,1168.)
+                   : vec2(169.+(world.x+1244.5)*4.,704.+world.y*4.31)/vec2(2182.,721.);
+ if(any(lessThan(coords,vec2(0.)))||any(greaterThan(coords,vec2(1.))))return sky;
+ vec4 texel=cabin ? textureLod(cabinTex,coords,1.52) : textureLod(canopyTex,coords,.95);
+ if(texel.a<.025)return sky;
+ vec3 pigment=texel.rgb;
+ float lit=w.x+.59*w.y+.51*w.z+.32*w.w;
+ float shadow=shade(vec2(uv.x,.58));
+ vec3 place=pigment*(cabin?vec3(.78,.77,.84):vec3(.64,.67,.76));
+ if(cabin){
+   // Re-use the station plate's weathered siding for the broad colour
+   // and shadows. Take only small relief from the new plank joints.
+   vec2 px=coords*vec2(1347.,1168.);
+   float wall=smoothstep(359.,387.,px.x)*(1.-smoothstep(1164.,1198.,px.x))
+             *smoothstep(524.,566.,px.y)*(1.-smoothstep(1074.,1114.,px.y));
+   vec2 frame=abs(px-vec2(899.,704.));
+   wall*=max(smoothstep(129.,145.,frame.x),smoothstep(152.,165.,frame.y));
+   if(wall>0.){
+     vec2 original=clamp(uv*resolution-.5,vec2(1282.,602.),vec2(1336.,643.));
+     // Sample unbroken boards around the old door and lit window.
+     if(original.y<629.)original.x=original.x<1322.?clamp(original.x,1300.,1304.):max(original.x,1329.);
+     else original.x=max(original.x,1291.);
+     vec3 wood=textureLod(photo,(original+.5)/resolution,0.).rgb;
+     vec3 relief=pigment-textureLod(cabinTex,coords,4.).rgb;
+     vec3 siding=wood+.34*relief;
+     float door=(1.-smoothstep(575.,607.,px.x))*(1.-smoothstep(942.,983.,px.y));
+     siding=mix(siding,mix(place,wood,.45)+.18*relief,door);
+     place=mix(place,siding,.91*wall);
+   }
+ }
+ place*= (1.+.44*w.x+.08*w.z+.13*w.y)*(1.-.29*shadow*lit);
+ place+=w.x*vec3(.045,.069,.076)+w.y*vec3(.046,.016,.008);
+ place=mix(place,place*.16+vec3(.009,.013,.029),dark);
+ if(cabin){
+   // Only window glass emits light. Keep reflected amber on the timber
+   // subdued, even where the trim has the same hue as the lit panes.
+   vec2 pane=abs(coords*vec2(1347.,1168.)-vec2(899.,702.));
+   float glass=(1.-smoothstep(92.,98.,pane.x))*(1.-smoothstep(111.,117.,pane.y));
+   float amber=glass*smoothstep(.1,.42,pigment.r-pigment.b)*smoothstep(.42,.9,pigment.r);
+   vec3 lamp=pigment*vec3(1.,.91,.83);
+   place=mix(place,lamp,amber);
+   place+=vec3(1.,.46,.12)*(.043+.17*dark+.05*w.w)*flare(world,vec2(1031.,-68.),vec2(36.,35.));
+ }else{
+   // The canopy borrows the sky colour through the glass only.
+   float glass=smoothstep(.32,.71,pigment.r)*(1.-smoothstep(.30,.33,coords.y));
+   place=mix(place,sky*(.74+.28*pigment.b),.7*glass);
+   vec2 dial=(coords*vec2(2182.,721.)-vec2(1918.,423.))*.112;
+   place=clockFace(place,dial);
+ }
+ return mix(sky,place,smoothstep(.015,.985,texel.a));
+}
+
 vec3 skyAndStation(vec2 uv,vec3 still,vec3 old){
  vec2 p=uv*resolution-.5;float y=p.y;
  float gap;
@@ -320,6 +409,7 @@ vec3 skyAndStation(vec2 uv,vec3 still,vec3 old){
    off*=1.-shade(vec2(uv.x,.58*h))*(.195*w.x+.123*w.y+.076*w.z+.046*w.w);
    sky=mix(sky,off,smoothstep(611.9,614.,y));
  }
+ if(repaint)return closeStation(uv,sky);
  if(!atlas||m<.001)return sky;
  float shadow=shade(vec2(uv.x,.58));
  vec3 place=still*(1.+.47*w.x+.07*w.z+.16*w.y)*(1.-.31*shadow*lit);
@@ -344,14 +434,7 @@ vec3 skyAndStation(vec2 uv,vec3 still,vec3 old){
    bulbs+=flare(p,vec2(x,588.),vec2(2.1,2.7))+.08*flare(p,vec2(x,588.),vec2(9.));
  }
  vec2 dial=p-vec2(460.3,619.);
- if(length(dial)<4.7){
-   float hr=mod(hour*.2+5.,24.);
-   vec2 hand=vec2(sin(hr*tau),-cos(hr*tau));
-   vec2 shortHand=vec2(sin(hr*tau/12.),-cos(hr*tau/12.));
-   float line=min(length(dial-hand*clamp(dot(dial,hand),0.,3.72)),length(dial-shortHand*clamp(dot(dial,shortHand),0.,2.52)));
-   vec3 face=mix(vec3(.792,.756,.712),vec3(.204,.174,.162),dark);
-   c=mix(c,mix(face,vec3(.054,.054,.091),1.-smoothstep(.23,.86,line)),1.-smoothstep(3.9,4.7,length(dial)));
- }
+ c=clockFace(c,dial);
  c+=lamps*bulbs*vec3(.635,.406,.201);
  return c;
 }
@@ -367,7 +450,7 @@ vec3 openWater(vec2 px,vec3 still,float t){
  float outer=smoothstep(.35,.569,still.b)*smoothstep(.117,.212,still.b-still.g);
  float clear=mix(station,outer,smoothstep(625.,630.,y));
  if(x>1277.&&x<1341.&&y>601.)clear=0.;
- if(!atlas && architecture(px,still)>.01)clear=1.;
+ if(repaint||(!atlas && architecture(px,still)>.01))clear=1.;
  if(clear<=.001)return still;
  float h=clamp(distancePx/span,0.,1.);
  float z=1./(.51+h);
@@ -585,6 +668,14 @@ vec3 seaLight(vec2 uv,vec3 old){
    }
    surface+=vec3(.344,.203,.079)*dark*pools*(.75+.24*sin(label.y*1.86));
  }
+ // Break the returning light into flecks on the existing swell.
+ if(abs(p.x-667.35)<16. && abs(p.y-735.)<25.){
+   vec2 d=lightUV-vec2(667.35,735.6);
+   d.x+=1.25*sin(.76*d.y-3.*wavePhase);
+   float fleck=.23+.77*smoothstep(-.55,.86,sin(1.06*d.y-4.*wavePhase+.21*d.x));
+   float reflected=flare(d,vec2(0.),vec2(3.45,6.82))*fleck;
+   surface+=vec3(1.,.19,.075)*reflected*(.048*dark+(.34+.16*dark)*beacon());
+ }
  if(pass>0.&&p.y<752.){
    float run=(trainTime-94.)/22.;
    vec2 coord=vec2((p.x+du.x*1330.-mix(-1010.,1460.,run)) / 1.02,649.+(p.y-659.+du.y*384.)/1.05);
@@ -655,13 +746,27 @@ void main(){
    uv.y=(600.+.5*(gl_FragCoord.y-atlasStart-side*stripHeight))/viewport.y;
  }
  uv.y+=647./941.-87./126.;
- vec3 base=atlas ? stationSample(uv,closeUp) : textureLod(photo,uv,0.).rgb;
- vec3 still=base;
- base=breeze(uv,base);
+ // Retain the wide painting down to the last pixel. During the short
+ // zoom transition blend two complete elevations, never two alpha masks.
+ bool detailed=closeUp && painted>0. && uv.y<648./941.;
+ repaint=false;
+ vec3 base=vec3(0.);
+ if(!detailed||detailMix<1.){
+   vec3 still=atlas ? stationSample(uv,closeUp) : textureLod(photo,uv,0.).rgb;
+   base=breeze(uv,still);
+   if(uv.y*resolution.y<657.)base=skyAndStation(uv,still,base);
+ }
  if(uv.y*resolution.y<657.){
-   vec3 color=skyAndStation(uv,still,base);
-   if(atlas&&opening>0.)color=roomImage(uv,color,false);
-   frag=vec4(color,1.);
+   if(detailed){
+     repaint=true;
+     vec3 clean=vec3(.314,.395,.643);
+     vec3 fine=skyAndStation(uv,clean,breeze(uv,clean));
+     base=mix(base,fine,detailMix);
+   }
+   if(atlas&&abs(uv.x*resolution.x-668.)<10. && uv.y*resolution.y<581.)
+     base+=signalLight(uv*resolution-.5);
+   if(atlas&&opening>0.)base=roomImage(uv,base,false);
+   frag=vec4(base,1.);
    return;
  }
  float s=time/7.6;

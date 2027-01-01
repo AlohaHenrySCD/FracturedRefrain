@@ -15,6 +15,9 @@ public sealed class SeaCamera : ModSystem
     private const float CabinHeight = 44, CabinClose = 30;
     private float height = Wide, target = Wide, focus = SeaVisit.Center * 16, outside;
     private bool indoors;
+    // Base this on the number of tiles in view, independent of screen DPI.
+    internal static float Detail => MathHelper.SmoothStep(0, 1,
+        (76f - ModContent.GetInstance<SeaCamera>().height) / 18f);
     internal static float Opening { get; private set; }
     internal static bool Active => SeaVisit.Inside && !Main.gameMenu;
     private float Scale => Math.Min(Main.screenHeight, Main.screenWidth * 9f / 16) / (height * 16);

@@ -20,7 +20,7 @@ internal sealed class SeaFrames : IDisposable
     private bool busy, ready;
     private int rows;
     internal bool CloseUp { get; private set; }
-    private float hour, wave, opening;
+    private float hour, wave, opening, detail;
     private Exception failure;
     private int last = -1;
     private readonly Texture2D frame;
@@ -32,21 +32,36 @@ internal sealed class SeaFrames : IDisposable
         string[] names = ["Station", "Day", "Dusk", "First", "Blue", "Reflection"];
         string PathOf(string name) => Path.Combine(directory, name + ".png");
         if (!Array.TrueForAll(names, name => File.Exists(PathOf(name)))) return null;
-        var inputs = new Image[names.Length + 1];
-        for (int i = 0; i < names.Length; i++)
+        Image Read(string name)
         {
-            using var stream = File.OpenRead(PathOf(names[i]));
+            using var stream = File.OpenRead(PathOf(name));
             using var texture = Texture2D.FromStream(device, stream);
             var pixels = new byte[texture.Width * texture.Height * 4];
             texture.GetData(pixels);
-            inputs[i] = new Image(texture.Width, texture.Height, pixels);
+            return new Image(texture.Width, texture.Height, pixels);
         }
+        var inputs = new System.Collections.Generic.List<Image>(9);
+        foreach (string name in names) inputs.Add(Read(name));
         var room = SeaRoom.Art;
         var rgba = new byte[room.Width * room.Height * 4];
         room.GetData(rgba);
-        inputs[^1] = new Image(room.Width, room.Height, rgba);
+        inputs.Add(new Image(room.Width, room.Height, rgba));
+        if (File.Exists(PathOf("CanopyDetail")) && File.Exists(PathOf("CabinDetail")))
+        {
+            try
+            {
+                var canopy = Read("CanopyDetail");
+                var cabin = Read("CabinDetail");
+                inputs.Add(canopy);
+                inputs.Add(cabin);
+            }
+            catch (Exception ex)
+            {
+                mod.Logger.Warn("Cannot read close-ups, keeping the original station artwork", ex);
+            }
+        }
         string code = Encoding.UTF8.GetString(mod.GetFileBytes("Assets/Effects/SeaStation.glsl"));
-        return new SeaFrames(device, code, inputs);
+        return new SeaFrames(device, code, inputs.ToArray());
     }
 
     private SeaFrames(GraphicsDevice device, string code, Image[] inputs)
@@ -67,7 +82,7 @@ internal sealed class SeaFrames : IDisposable
             {
                 wake.WaitOne();
                 if (closing) return;
-                context.Render(hour, wave, opening, rows, rgba);
+                context.Render(hour, wave, opening, detail, rows, rgba);
                 finished = true;
             }
         }
@@ -94,7 +109,8 @@ internal sealed class SeaFrames : IDisposable
             last = tick;
             // Ship the extra strip only while zoomed in. Switch tile UVs
             // after the corresponding worker frame actually arrives.
-            rows = Main.GameViewMatrix.Zoom.Y > .8f ? Full : DetailStart;
+            detail = SeaCamera.Detail;
+            rows = detail > 0 ? Full : DetailStart;
             hour = SeaVisit.Hour;
             wave = SeaVisit.WaveTime;
             opening = SeaCamera.Opening;
