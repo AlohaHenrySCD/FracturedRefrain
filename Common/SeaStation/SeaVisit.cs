@@ -1,0 +1,114 @@
+using System;
+using System.IO;
+using FracturedRefrain.Common.Players;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
+using Terraria;
+using Terraria.GameInput;
+using Terraria.ID;
+using Terraria.Localization;
+using Terraria.ModLoader;
+
+namespace FracturedRefrain.Common.SeaStation;
+
+public sealed class SeaVisit : ModSystem
+{
+    internal const int Center = 1200, Deck = 280;
+    internal const int Period = 40 * 60 * 60, Arrival = 75_000;
+    internal static ISeaJourney Journey;
+    public static bool Inside => Journey?.Inside == true;
+    internal static ModKeybind Visit, Closer, Further;
+    internal static int Ticks { get; private set; }
+    internal static float Hour => Ticks / 1200f;
+    internal static string Text(string key) => Language.GetTextValue("Mods.FracturedRefrain.SeaStation." + key);
+
+    public override void Load()
+    {
+        Visit = KeybindLoader.RegisterKeybind(Mod, "SeaVisit", Keys.None);
+        Closer = KeybindLoader.RegisterKeybind(Mod, "SeaCloser", Keys.PageUp);
+        Further = KeybindLoader.RegisterKeybind(Mod, "SeaFurther", Keys.PageDown);
+    }
+
+    public override void Unload() => Visit = Closer = Further = null;
+
+    internal static void Cross(Player player)
+    {
+        if (Main.gameMenu || Main.netMode == NetmodeID.Server || player.whoAmI != Main.myPlayer)
+            return;
+        if (!Inside)
+        {
+            string failure = Journey == null ? "Missing" : !Journey.AtHome ? "HomeOnly" :
+                !player.active || player.dead || !LucidSnapshotPlayer.HasLucidCaseEquipped(player) ? "Equip" : null;
+            if (failure != null)
+            {
+                Main.NewText(Text(failure), Color.LightSteelBlue);
+                return;
+            }
+        }
+        Journey.Cross();
+    }
+
+    public override void OnWorldLoad() => Ticks = Arrival;
+    public override void OnWorldUnload() => Ticks = 0;
+
+    public override void PostUpdateEverything()
+    {
+        if (!Inside) return;
+        Ticks = (Ticks + 1) % Period;
+        if (Main.netMode == NetmodeID.Server && Ticks % 3600 == 0)
+            NetMessage.SendData(MessageID.WorldData);
+    }
+
+    // A world-data snapshot also reaches late joiners; there is no per-frame traffic.
+    public override void NetSend(BinaryWriter writer) => writer.Write(Inside ? Ticks : -1);
+    public override void NetReceive(BinaryReader reader)
+    {
+        int value = reader.ReadInt32();
+        if ((uint)value < Period) Ticks = value;
+    }
+}
+
+public sealed class SeaStationCommand : ModCommand
+{
+    public override string Command => "seastation";
+    public override CommandType Type => CommandType.Chat;
+    public override string Description => SeaVisit.Text("Command");
+    public override void Action(CommandCaller caller, string input, string[] args) => SeaVisit.Cross(caller.Player);
+}
+
+public sealed class SeaWalker : ModPlayer
+{
+    public override void ProcessTriggers(TriggersSet triggers)
+    {
+        if (SeaVisit.Visit.JustPressed)
+            SeaVisit.Cross(Player);
+    }
+
+    public override bool CanUseItem(Item item) => !SeaVisit.Inside;
+
+    public override void PreUpdateMovement()
+    {
+        if (!SeaVisit.Inside || Player.dead || Main.netMode == NetmodeID.MultiplayerClient && Player.whoAmI != Main.myPlayer)
+            return;
+        if (Player.mount.Active) Player.mount.Dismount(Player);
+        Player.gravDir = 1f;
+        Player.noFallDmg = true;
+        Player.velocity.X = Math.Clamp(Player.velocity.X, -5f, 5f);
+        float margin = (SeaVisit.Center - 108) * 16;
+        Player.position.X = Math.Clamp(Player.position.X, margin, Main.maxTilesX * 16f - margin - Player.width);
+        float y = SeaVisit.Deck * 16 - Player.height;
+        if (Player.position.Y > y + 16 || Player.position.Y < y - 480)
+        {
+            Player.position.Y = y;
+            Player.velocity.Y = 0f;
+        }
+    }
+}
+
+public sealed class SeaQuiet : GlobalNPC
+{
+    public override void EditSpawnRate(Player player, ref int spawnRate, ref int maxSpawns)
+    {
+        if (SeaVisit.Inside) maxSpawns = 0;
+    }
+}

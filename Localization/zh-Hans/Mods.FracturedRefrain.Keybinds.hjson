@@ -4,3 +4,6 @@ LucidRealityShutter.DisplayName: 轻按摄影 · 长按翻页（世界仅供参�
 FoundryEmergency: {
     DisplayName: "紧急停机按钮"
 }
+SeaVisit.DisplayName: 海边车站 · 前往或返回
+SeaCloser.DisplayName: 海边车站 · 拉近镜头
+SeaFurther.DisplayName: 海边车站 · 拉远镜头

@@ -70,6 +70,7 @@ public sealed class LucidSnapshotCase : ModItem
 
     public override void UpdateAccessory(Player player, bool hideVisual)
     {
+        if (Common.SeaStation.SeaVisit.Inside) return;
         var mp = player.GetModPlayer<LucidSnapshotPlayer>();
         mp.Equipped = true;
         mp.HideSkyVisual = hideVisual;

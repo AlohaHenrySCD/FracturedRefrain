@@ -4,3 +4,6 @@ LucidRealityShutter.DisplayName: Tap for Shutter, Hold to Turn the Page (Reality
 FoundryEmergency: {
     DisplayName: "Emergency Stop Button"
 }
+SeaVisit.DisplayName: Sea station · Visit or return
+SeaCloser.DisplayName: Sea station · Zoom in
+SeaFurther.DisplayName: Sea station · Zoom out
