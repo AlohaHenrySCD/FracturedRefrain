@@ -11,7 +11,10 @@ namespace FracturedRefrain.Common.SeaStation;
 public sealed class SeaCamera : ModSystem
 {
     internal const float Wide = 126f, Close = 72f, Foot = 87f / 126f;
-    private float height = Wide, target = Wide, focus = SeaVisit.Center * 16;
+    private const float CabinHeight = 44, CabinClose = 30;
+    private float height = Wide, target = Wide, focus = SeaVisit.Center * 16, outside;
+    private bool indoors;
+    internal static float Opening { get; private set; }
     internal static bool Active => SeaVisit.Inside && !Main.gameMenu;
     private float Scale => Math.Min(Main.screenHeight, Main.screenWidth * 9f / 16) / (height * 16);
     public override void Load()
@@ -26,21 +29,32 @@ public sealed class SeaCamera : ModSystem
     }
     public override void OnWorldLoad()
     {
-        height = target = Wide;
+        height = target = outside = Wide;
+        Opening = 0;
+        indoors = false;
         focus = SeaVisit.Center * 16;
     }
     public override void PostUpdateEverything()
     {
         if (!Active) return;
+        if (indoors != SeaRoom.Local.Indoors)
+        {
+            indoors = !indoors;
+            if (indoors) outside = target;
+            target = indoors ? CabinHeight : outside;
+        }
+        Opening = MathHelper.Clamp(Opening + (indoors ? .045f : -.065f), 0, 1);
         if (!Main.drawingPlayerChat && !Main.editSign && !Main.editChest && !Main.blockInput)
         {
             int direction = (SeaVisit.Further.Current ? 1 : 0) - (SeaVisit.Closer.Current ? 1 : 0);
-            target = Math.Clamp(target + direction * .83f, Close, Wide);
+            target = Math.Clamp(target + direction * (indoors ? .47f : .83f), indoors ? CabinClose : Close, Wide);
         }
         const float middle = SeaVisit.Center * 16;
         height = MathHelper.Lerp(height, target, .124f);
         float x = Main.LocalPlayer.Center.X;
         float span = Math.Max(0, 112 * 16 - Main.screenWidth * .5f / Scale);
+        // Keep the roof at 13% of a 16:9 viewport and the room just right of centre.
+        if (indoors) x = (SeaRoom.Door + 4.25f - .12f * height * 16 / 9) * 16;
         float desired = Math.Clamp(x, middle - span, middle + span);
         focus = Math.Clamp(MathHelper.Lerp(focus, desired, .115f), middle - span, middle + span);
     }

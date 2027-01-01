@@ -18,7 +18,7 @@ internal sealed class SeaFrames : IDisposable
     private readonly Thread worker;
     private volatile bool finished, closing;
     private bool busy, ready;
-    private float hour, wave;
+    private float hour, wave, opening;
     private Exception failure;
     private int last = -1;
     private readonly Texture2D frame;
@@ -30,7 +30,7 @@ internal sealed class SeaFrames : IDisposable
         string[] names = ["Station", "Day", "Dusk", "First", "Blue", "Reflection"];
         string PathOf(string name) => Path.Combine(directory, name + ".png");
         if (!Array.TrueForAll(names, name => File.Exists(PathOf(name)))) return null;
-        var inputs = new Image[names.Length];
+        var inputs = new Image[names.Length + 1];
         for (int i = 0; i < names.Length; i++)
         {
             using var stream = File.OpenRead(PathOf(names[i]));
@@ -39,6 +39,10 @@ internal sealed class SeaFrames : IDisposable
             texture.GetData(pixels);
             inputs[i] = new Image(texture.Width, texture.Height, pixels);
         }
+        var room = SeaRoom.Art;
+        var rgba = new byte[room.Width * room.Height * 4];
+        room.GetData(rgba);
+        inputs[^1] = new Image(room.Width, room.Height, rgba);
         string code = Encoding.UTF8.GetString(mod.GetFileBytes("Assets/Effects/SeaStation.glsl"));
         return new SeaFrames(device, code, inputs);
     }
@@ -61,7 +65,7 @@ internal sealed class SeaFrames : IDisposable
             {
                 wake.WaitOne();
                 if (closing) return;
-                context.Render(hour, wave, rgba);
+                context.Render(hour, wave, opening, rgba);
                 finished = true;
             }
         }
@@ -87,6 +91,7 @@ internal sealed class SeaFrames : IDisposable
             last = tick;
             hour = SeaVisit.Hour;
             wave = SeaVisit.WaveTime;
+            opening = SeaCamera.Opening;
             busy = true;
             wake.Set();
         }

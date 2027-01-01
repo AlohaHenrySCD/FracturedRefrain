@@ -147,7 +147,7 @@ internal sealed class SeaContext : IDisposable
         Load<Connect>("FramebufferTexture2D")(Framebuffer, 0x8CE0, Texture, Upload(Width, Full, null), 0);
         if (Load<Check>("CheckFramebufferStatus")(Framebuffer) != 0x8CD5)
             throw new NotSupportedException("Incomplete sea framebuffer");
-        string[] names = ["photo", "dayTex", "duskTex", "firstTex", "blueTex", "trainTex"];
+        string[] names = ["photo", "dayTex", "duskTex", "firstTex", "blueTex", "trainTex", "roomTex"];
         for (int i = 0; i < names.Length; i++)
         {
             Load<ObjectAction>("ActiveTexture")((uint)(0x84C0 + i));
@@ -161,12 +161,13 @@ internal sealed class SeaContext : IDisposable
 
     private void Set(string name, float value) => scalar(locate(program, name), value);
 
-    internal void Render(float t, float waves, byte[] dest)
+    internal void Render(float t, float waves, float opening, byte[] dest)
     {
         var light = SeaLight.Weights(t);
         quad(locate(program, "w"), light.X, light.Y, light.Z, light.W);
         float mt = t >= 103 ? t - 120 : t;
         float train = 103 + (t - 103) * 20;
+        Set("opening", opening);
         Set("hour", t);
         Set("time", waves);
         Set("dark", SeaLight.Night(light));

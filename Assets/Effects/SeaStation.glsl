@@ -3,7 +3,8 @@
 // Read back top-to-bottom so FNA can upload the result without a CPU flip.
 bool atlas;
 uniform float atlasStart,stripHeight;
-uniform sampler2D photo;
+uniform sampler2D photo,roomTex;
+uniform float opening;
 uniform float time;
 uniform float strength;
 uniform vec2 resolution,viewport;
@@ -489,6 +490,25 @@ vec3 breeze(vec2 uv,vec3 still){
 }
 
 
+// In world pixels relative to the deck. The jambs sit under the original
+// eaves; the sill, roof, chimney and stairs stay in place as the wall fades.
+vec3 roomImage(vec2 uv,vec3 outside,bool water){
+ vec2 world=(uv-vec2(.5,647./941.))*vec2(3584.,2016.);
+ vec2 q=(world-vec2(944.,-96.))/vec2(136.,84.);
+ if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(1.))))return outside;
+ vec3 room=textureLod(roomTex,q,water?4.6:2.65).rgb;
+ if(q.x>.45&&q.x<.68&&q.y>.258&&q.y<.516){
+   float pane=smoothstep(.01,.085,room.b-room.r);
+   vec3 seaTint=mix(vec3(.54,.68,.94),vec3(.12,.17,.34),dark);
+   room=mix(room,mix(room,room*seaTint,.48*w.w+.95*dark)+vec3(.1,.14,.13)*w.x,pane);
+ }
+ if(water){
+   room=room*vec3(.73,.67,.68)+vec3(.04,.075,.16)*(1.-dark);
+   room=mix(outside,room,.56);
+ }
+ return mix(outside,room,smoothstep(0.,1.,opening));
+}
+
 vec3 seaLight(vec2 uv,vec3 old){
  vec2 p=uv*resolution-.5;
  float v=(p.y-657.)/284.;
@@ -561,6 +581,10 @@ vec3 seaLight(vec2 uv,vec3 old){
    vec4 tr=textureLod(trainTex,coord/resolution,.6);
    surface=mix(surface,tr.rgb*vec3(.985,.94,.858),tr.a*pass*.91*smoothstep(657.,663.,p.y));
  }
+ if(opening>0. && p.x>1264. && p.x<1352. && p.y<724.){
+   vec2 reflected=vec2(uv.x,1304./941.-uv.y)+du*vec2(1.15,-.94);
+   surface=roomImage(reflected,surface,true);
+ }
  return surface;
 }
 
@@ -602,7 +626,12 @@ void main(){
  vec3 base=atlas ? stationSample(uv) : textureLod(photo,uv,0.).rgb;
  vec3 still=base;
  base=breeze(uv,base);
- if(uv.y*resolution.y<657.){frag=vec4(skyAndStation(uv,still,base),1.);return;}
+ if(uv.y*resolution.y<657.){
+   vec3 color=skyAndStation(uv,still,base);
+   if(atlas&&opening>0.)color=roomImage(uv,color,false);
+   frag=vec4(color,1.);
+   return;
+ }
  float s=time/7.6;
  float fade=smoothstep(.0,.23,s)*(1.-smoothstep(.69,1.,s));
  if(uv.y<.704 || fade<=0. || strength==0.){frag=vec4(seaLight(uv,base),1.);return;}
