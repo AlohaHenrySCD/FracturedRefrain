@@ -51,6 +51,19 @@ public abstract class SeaFixture : ModTile
                 rect = new Rectangle((local + 1) * 32, SeaContext.DetailStart + y * 32, 32, 32);
             else if ((uint)(x - SeaContext.Cabin) < 15)
                 rect = new Rectangle((x - SeaContext.Cabin + SeaContext.Split + 1) * 32, SeaContext.DetailStart + y * 32, 32, 32);
+            else
+            {
+                int column = (uint)(x - SeaContext.West) < 4 ? x - SeaContext.West + 1
+                    : (uint)(x - SeaContext.Middle) < 4 ? x - SeaContext.Middle + 7
+                    : (uint)(x - SeaContext.East) < 4 ? x - SeaContext.East + 13
+                    : (uint)(x - SeaContext.Signal) < 6 ? x - SeaContext.Signal + 19 : -1;
+                if (column >= 0)
+                {
+                    // One guard pixel on either side of the mid-post join.
+                    int row = SeaContext.AtlasStart + (y < 6 ? -1 : SeaContext.StripHeight);
+                    rect = new Rectangle(column * 32, row + y % 6 * 32, 32, 32);
+                }
+            }
         }
         var position = new Vector2(i, j) * 16 - Main.screenPosition;
         if (!ModContent.GetInstance<SeaBuildingReflections>().Defer(position, rect))

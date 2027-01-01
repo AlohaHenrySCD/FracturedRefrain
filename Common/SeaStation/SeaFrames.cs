@@ -40,28 +40,32 @@ internal sealed class SeaFrames : IDisposable
             texture.GetData(pixels);
             return new Image(texture.Width, texture.Height, pixels);
         }
-        var inputs = new System.Collections.Generic.List<Image>(9);
-        foreach (string name in names) inputs.Add(Read(name));
+        var inputs = new Image[11];
+        for (int i = 0; i < names.Length; i++) inputs[i] = Read(names[i]);
         var room = SeaRoom.Art;
         var rgba = new byte[room.Width * room.Height * 4];
         room.GetData(rgba);
-        inputs.Add(new Image(room.Width, room.Height, rgba));
-        if (File.Exists(PathOf("CanopyDetail")) && File.Exists(PathOf("CabinDetail")))
+        inputs[6] = new Image(room.Width, room.Height, rgba);
+
+        void ReadPair(int slot, string first, string second)
         {
+            if (!File.Exists(PathOf(first)) || !File.Exists(PathOf(second))) return;
             try
             {
-                var canopy = Read("CanopyDetail");
-                var cabin = Read("CabinDetail");
-                inputs.Add(canopy);
-                inputs.Add(cabin);
+                var a = Read(first);
+                var b = Read(second);
+                inputs[slot] = a;
+                inputs[slot + 1] = b;
             }
             catch (Exception ex)
             {
-                mod.Logger.Warn("Cannot read close-ups, keeping the original station artwork", ex);
+                mod.Logger.Warn($"Cannot read {first} and {second}, keeping the original artwork", ex);
             }
         }
+        ReadPair(7, "CanopyDetail", "CabinDetail");
+        ReadPair(9, "LampDetail", "SignalDetail");
         string code = Encoding.UTF8.GetString(mod.GetFileBytes("Assets/Effects/SeaStation.glsl"));
-        return new SeaFrames(device, code, inputs.ToArray());
+        return new SeaFrames(device, code, inputs);
     }
 
     private SeaFrames(GraphicsDevice device, string code, Image[] inputs)

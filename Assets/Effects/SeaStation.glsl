@@ -1,11 +1,13 @@
 #version 330
 // Two strips hold the station tiles at twice the density of the sky and sea.
 // Read back top-to-bottom so FNA can upload the result without a CPU flip.
-bool atlas,repaint;
+bool atlas,repaint,lightStrip;
 uniform float atlasStart,stripHeight;
 uniform vec4 closeStrip; // start row, split column and two source offsets (tiles)
 uniform sampler2D photo,roomTex,canopyTex,cabinTex;
-uniform float painted,detailMix;
+uniform float painted,paintedLights,detailMix;
+uniform vec4 lightOffsets;
+uniform sampler2D lampTex,signalTex;
 uniform float opening;
 uniform float time;
 uniform float strength;
@@ -378,6 +380,43 @@ vec3 closeStation(vec2 uv,vec3 sky){
  return mix(sky,place,smoothstep(.015,.985,texel.a));
 }
 
+// Match the original signal lens, blade and three lamp filaments to the
+// existing reflections. All geometry stays on the native fixture tiles.
+vec3 closeLight(vec2 p,vec3 sky){
+ bool semaphore=p.x>650.&&p.x<710.;
+ float lampX=p.x<300.?95.7:(p.x<1100.?598.4:1502.2);
+ float y=min(p.y,646.18);
+ vec2 px;
+ if(semaphore){
+   float dx=p.x-667.35;
+   px=vec2(348.+19.65*dx,140.+(y-568.4)*23.12);
+   // Keep the long arm and narrow post at their original widths.
+   if(px.y<475.)px.x-=5.75*max(dx-5.,0.);
+ }else{
+   px=vec2(362.+21.65*(p.x-lampX),2156.+(y-646.5)*31.58);
+ }
+ vec2 q=px/(semaphore?vec2(803.,1958.):vec2(724.,2172.));
+ if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(1.))))return sky;
+ vec4 art=semaphore?textureLod(signalTex,q,2.17):textureLod(lampTex,q,2.49);
+ float shadow=shade(vec2((p.x+.5)/resolution.x,.58));
+ vec3 iron=art.rgb*vec3(.69,.69,.81)*(1.+.39*w.x+.1*w.y)*(1.-.22*shadow*w.x);
+ iron=mix(iron,iron*.20+vec3(.009,.013,.029),dark);
+ float lamps=smoothstep(.04,.78,dark);
+ vec2 bulb=p-vec2(lampX,587.55);
+ if(!semaphore && px.y<395.){
+   float glass=smoothstep(.36,.7,art.b)*smoothstep(180.,219.,px.y)*(1.-smoothstep(363.,390.,px.y));
+   vec3 pane=mix(iron,sky,.52);
+   pane=mix(pane,vec3(.96,.64,.30)*(.48+.52*gauss(length(bulb)/3.4)),lamps);
+   iron=mix(iron,pane,glass);
+ }
+ vec3 c=mix(sky,iron,smoothstep(.015,.985,art.a));
+ if(!semaphore){
+   float light=flare(bulb,vec2(0.),vec2(1.29,1.82))+.21*gauss(length(bulb)/5.1);
+   c+=vec3(.82,.52,.21)*light*lamps;
+ }
+ return c;
+}
+
 vec3 skyAndStation(vec2 uv,vec3 still,vec3 old){
  vec2 p=uv*resolution-.5;float y=p.y;
  float gap;
@@ -409,7 +448,7 @@ vec3 skyAndStation(vec2 uv,vec3 still,vec3 old){
    off*=1.-shade(vec2(uv.x,.58*h))*(.195*w.x+.123*w.y+.076*w.z+.046*w.w);
    sky=mix(sky,off,smoothstep(611.9,614.,y));
  }
- if(repaint)return closeStation(uv,sky);
+ if(repaint)return lightStrip?closeLight(p,sky):closeStation(uv,sky);
  if(!atlas||m<.001)return sky;
  float shadow=shade(vec2(uv.x,.58));
  vec3 place=still*(1.+.47*w.x+.07*w.z+.16*w.y)*(1.-.31*shadow*lit);
@@ -736,19 +775,33 @@ void main(){
  atlas=gl_FragCoord.y>=atlasStart-1.;
  vec2 uv=gl_FragCoord.xy/viewport;
  bool closeUp=gl_FragCoord.y>=closeStrip.x-1.;
+ lightStrip=false;
  if(closeUp){
    float column=gl_FragCoord.x/32.;
    uv.x=(column+(column<closeStrip.y?closeStrip.z:closeStrip.w))/224.;
    uv.y=(600.+.25*(gl_FragCoord.y-closeStrip.x))/viewport.y;
  }else if(atlas){
    float side=step(atlasStart+stripHeight-1.,gl_FragCoord.y);
-   uv.x=.5*(uv.x+side);
-   uv.y=(600.+.5*(gl_FragCoord.y-atlasStart-side*stripHeight))/viewport.y;
+   float line=gl_FragCoord.y-atlasStart-side*stripHeight;
+   float column=gl_FragCoord.x/32.;
+   // The upper and lower six tiles fit in the space above the deck
+   // vacated by the close-up canopy. Leave a gutter between lights.
+   lightStrip=detailMix>0. && column<26. && line<192.;
+   if(lightStrip){
+     float offset=column<6.?lightOffsets.x:column<12.?lightOffsets.y:
+                  column<18.?lightOffsets.z:lightOffsets.w;
+     uv.x=(column+offset)/224.;
+     uv.y=(600.+.25*(line+mix(1.,192.,side)))/viewport.y;
+     closeUp=true;
+   }else{
+     uv.x=.5*(uv.x+side);
+     uv.y=(600.+.5*line)/viewport.y;
+   }
  }
  uv.y+=647./941.-87./126.;
  // Retain the wide painting down to the last pixel. During the short
  // zoom transition blend two complete elevations, never two alpha masks.
- bool detailed=closeUp && painted>0. && uv.y<648./941.;
+ bool detailed=closeUp && (lightStrip?paintedLights:painted)>0. && uv.y<648./941.;
  repaint=false;
  vec3 base=vec3(0.);
  if(!detailed||detailMix<1.){

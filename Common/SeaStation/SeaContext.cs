@@ -114,6 +114,9 @@ internal sealed class SeaContext : IDisposable
     internal const int StripHeight = 14 * 16 + 2, DetailStart = AtlasStart + StripHeight * 2;
     // Two close-up ranges in a single row, with a tile of filtering margin.
     internal const int Canopy = 112 - 81, Cabin = 112 + 55, Split = 35 + 2;
+    // At close zoom reserve columns 0..25 of each ordinary strip for
+    // the two halves of the lights. The deck and station sign stay put.
+    internal const int West = 112 - 101, Middle = 112 - 34, East = 112 + 87, Signal = 112 - 24;
     internal const int Full = DetailStart + 12 * 32 + 2;
 
     internal void Start(string fragment, Image[] sources)
@@ -142,6 +145,7 @@ internal sealed class SeaContext : IDisposable
         Set("atlasStart", AtlasStart);
         Set("stripHeight", StripHeight);
         quad(locate(program, "closeStrip"), DetailStart, Split, Canopy - 1, Cabin - 1 - Split);
+        quad(locate(program, "lightOffsets"), West - 1, Middle - 7, East - 13, Signal - 19);
         Set("span", 34);
         Set("strength", 1);
         Set("tide", 2);
@@ -151,10 +155,12 @@ internal sealed class SeaContext : IDisposable
         Load<Connect>("FramebufferTexture2D")(Framebuffer, 0x8CE0, Texture, Upload(Width, Full, null), 0);
         if (Load<Check>("CheckFramebufferStatus")(Framebuffer) != 0x8CD5)
             throw new NotSupportedException("Incomplete sea framebuffer");
-        string[] names = ["photo", "dayTex", "duskTex", "firstTex", "blueTex", "trainTex", "roomTex", "canopyTex", "cabinTex"];
-        Set("painted", sources.Length == names.Length ? 1 : 0);
+        string[] names = ["photo", "dayTex", "duskTex", "firstTex", "blueTex", "trainTex", "roomTex", "canopyTex", "cabinTex", "lampTex", "signalTex"];
+        Set("painted", sources[7].Pixels != null ? 1 : 0);
+        Set("paintedLights", sources[9].Pixels != null ? 1 : 0);
         for (int i = 0; i < sources.Length; i++)
         {
+            if (sources[i].Pixels == null) continue;
             Load<ObjectAction>("ActiveTexture")((uint)(0x84C0 + i));
             Image src = sources[i];
             Upload(src.Width, src.Height, src.Pixels);
